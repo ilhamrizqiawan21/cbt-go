@@ -2,7 +2,7 @@
 
 ## Format tiket (`docs/tiket/<ID>.md`, ditulis Claude)
 ```
-# <ID> — <judul>
+# <ID>: <judul>
 Eksekutor: Gemini | Codex
 Konteks: <temuan/keputusan terkait, mis. A7, G-005>
 Kontrak: <interface/fungsi/rute/JSON/migrasi yang WAJIB diikuti>
@@ -14,7 +14,7 @@ Di luar scope: <yang jangan disentuh>
 
 ## Format laporan eksekutor
 ```
-## Laporan <ID> — <agen>
+## Laporan <ID>: <agen>
 File diubah: ...
 Tes ditambah: ... (bukti gagal sebelum implementasi: tempel)
 make check: <tempel keluaran asli>

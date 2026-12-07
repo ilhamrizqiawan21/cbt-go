@@ -1,4 +1,4 @@
-# HANDOFF.md — jurnal pekerjaan (append-only, entri terbaru di BAWAH)
+# HANDOFF.md: jurnal pekerjaan (append-only, entri terbaru di BAWAH)
 
 Setiap agen (Claude, Codex, Gemini) WAJIB menambah satu entri setiap selesai bekerja atau berhenti di tengah jalan, agar agen atau sesi berikutnya bisa melanjutkan tanpa menebak.
 
@@ -33,3 +33,12 @@ Bukti: `git remote -v` menunjukkan origin; `git ls-remote` kosong.
 Belum diverifikasi: –
 Keputusan terkait: G-012, G-013, G-014
 Lanjutan: owner commit + push awal; lalu PL-09 (Codex).
+
+### HO-003 | 2026-12-07 | Claude | DB-02, DB-03, DB-04 + dokumen produk
+Status: selesai
+Dikerjakan: PRD v1 (tujuan, FR/NFR yang dipetakan ke ID TODO, alur, pertanyaan terbuka), ERD (mermaid + mesin status), SCHEMA (kamus data, bentuk JSON soal/jawaban, invariants), ARCHITECTURE, kerangka DESIGN yang merujuk standar-ui-project + antislop. Migrasi 00001 direvisi mengikuti PRD.
+File: `docs/{PRD,ERD,SCHEMA,ARCHITECTURE,DESIGN,TODO,DECISION}.md`, `AGENTS.md`, `migrations/00001_init.sql`
+Bukti: 00001 diterapkan ke container `mysql:8.4` (TZ +07:00) dan ke-16 tabel terbentuk tanpa error. Percobaan pertama menemukan CHECK `ck_sl_pemilik` ditolak karena kolomnya dipakai FK dengan ON DELETE CASCADE, jadi constraint itu dihapus dan aturannya dipindah ke aplikasi. `make check` dijalankan ulang (lihat commit).
+Belum diverifikasi: runner `db.Migrate` (kode Go) belum diuji ke MySQL; itu PL-09. DESIGN.md masih kerangka.
+Keputusan terkait: G-015, G-016, G-017, G-018 (menunggu)
+Lanjutan: owner memilih mode antislop dan mengonfirmasi O-4; Claude mengerjakan UI-01; Codex mengerjakan PL-09.

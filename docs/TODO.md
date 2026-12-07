@@ -4,7 +4,7 @@ Sumber kebenaran pekerjaan. Ringkasan urutan ada di `ROADMAP.md`. Rincian temuan
 
 **Aturan**
 - Ambil item yang statusnya `[ ]` dan semua dependensinya (`Dep`) sudah `[x]`.
-- Item selesai bila: tes ditulis lebih dulu, `make check` hijau (ditambah `make test-race` untuk item bertanda ⚡), review Claude LULUS, dan entri tercatat di `HANDOFF.md`.
+- Item UI juga wajib lulus Delivery Gate antislop dan standar-ui-project (G-016, G-017). Item selesai bila: tes ditulis lebih dulu, `make check` hijau (ditambah `make test-race` untuk item bertanda ⚡), review Claude LULUS, dan entri tercatat di `HANDOFF.md`.
 - Status: `[ ]` belum, `[~]` dikerjakan (tulis agen dan tanggal), `[r]` menunggu review, `[x]` selesai, `[-]` dibatalkan (alasan masuk ke DECISION).
 - Eksekutor: **Cl** = Claude, **C** = Codex/ChatGPT, **G** = Gemini, **U** = User.
 - Prioritas: **P0** = wajib untuk ujian pertama, **P1** = penting, **P2** = setelah G3.
@@ -29,9 +29,9 @@ Sumber kebenaran pekerjaan. Ringkasan urutan ada di `ROADMAP.md`. Rincian temuan
 | ID | Tugas | Eks | Dep | Pri | Kriteria terima |
 |---|---|---|---|---|---|
 | [x] DB-01 | Skema inti 00001 (pengguna, kelas, siswa, ujian, soal, sesi, jawaban, pelanggaran, log) | Cl | PL-03 | P0 | Ter-embed. Belum diuji ke MySQL (lihat PL-09) |
-| [ ] DB-02 | Review ERD dan tulis `docs/ERD.md` | Cl | DB-01 | P1 | Diagram + penjelasan tiap relasi |
-| [ ] DB-03 | Migrasi 00002: tabel `sesi_login` (token hash, peran, kedaluwarsa, user agent) | Cl→C | AU-01 | P0 | Kontrak dan migrasi dari Claude |
-| [ ] DB-04 | Migrasi 00002/3: `pengaturan_sekolah` (nama, logo, batas default) | Cl→G | DB-01 | P1 | |
+| [x] DB-02 | ERD, SCHEMA, revisi 00001 sesuai PRD | Cl | DB-01 | P1 | Diterapkan ke MySQL 8.4 tanpa error (2026-12-07) |
+| [x] DB-03 | Tabel `sesi_login` (masuk 00001) | Cl | – | P0 | G-015 |
+| [x] DB-04 | Tabel `pengaturan` (masuk 00001) | Cl | – | P1 | G-015 |
 | [ ] DB-05 | Lapisan repository per paket (tanpa ORM), query memakai placeholder, tanpa N+1 | C/G | DB-01 | P0 | Ditinjau per tiket |
 | [ ] DB-06 | Uji zona waktu: `NOW()` DB dan `time.Now()` app sama-sama Asia/Jakarta | C | PL-09 | P0 | Tes integrasi |
 
@@ -82,7 +82,7 @@ Sumber kebenaran pekerjaan. Ringkasan urutan ada di `ROADMAP.md`. Rincian temuan
 | [ ] UJ-04 | Token ujian/PIN ruang (opsional, diputuskan Claude) | Cl | – | P1 | Keputusan tercatat |
 | [ ] UJ-05 | Susulan per siswa dengan jam mulai dan selesai (B6) | C | SE-02 | P1 | |
 
-## 6. Sesi ujian siswa (`internal/sesi`) — zona Codex
+## 6. Sesi ujian siswa (`internal/sesi`): zona Codex
 | ID | Tugas | Eks | Dep | Pri | Kriteria terima |
 |---|---|---|---|---|---|
 | [ ] SE-01 | Kontrak siklus status: `belum_mulai → sedang_ujian → selesai / keluar_paksa` dan transisinya | Cl | – | P0 | Diagram + tipe di `internal/sesi/status.go` |
@@ -107,6 +107,7 @@ Sumber kebenaran pekerjaan. Ringkasan urutan ada di `ROADMAP.md`. Rincian temuan
 |---|---|---|---|---|---|
 | [ ] NL-01 | Fungsi murni skor PG dan menjodohkan (parsial atau tidak, diputuskan Claude) | C | BS-01 | P0 | Tes tabel lengkap |
 | [ ] NL-02 | Simpan nilai saat selesai dan hitung ulang massal per ujian | C ⚡ | NL-01, SE-04 | P0 | Transaksi, tanpa N+1 |
+| [ ] NL-04 | Input nilai essay per soal (form + impor Excel), lalu status_koreksi menjadi final | G | NL-02 | P0 | Skor ≤ bobot |
 | [ ] NL-03 | Analisis butir soal (tingkat kesukaran, daya beda) | G | NL-02 | P2 | |
 
 ## 9. Anti-cheat (`internal/sesi/pelanggaran` + `web/static/js`)
@@ -121,7 +122,7 @@ Sumber kebenaran pekerjaan. Ringkasan urutan ada di `ROADMAP.md`. Rincian temuan
 | [ ] AC-06 | Fullscreen wajib untuk laptop, diabaikan untuk HP | G | AC-03, AU-07 | P0 | |
 | [ ] AC-07 | Uji manual HP: tekan lama, keyboard virtual, notifikasi, dialog | U | AC-04, AC-05 | P0 | Catatan per perangkat di HANDOFF |
 
-## 10. Realtime (`internal/realtime`) — zona Codex
+## 10. Realtime (`internal/realtime`): zona Codex
 | ID | Tugas | Eks | Dep | Pri | Kriteria terima |
 |---|---|---|---|---|---|
 | [ ] RT-01 | Kontrak pesan WS (nama event, payload) dan pilihan library | Cl | – | P0 | DECISION + dokumen |
@@ -141,7 +142,7 @@ Sumber kebenaran pekerjaan. Ringkasan urutan ada di `ROADMAP.md`. Rincian temuan
 ## 12. Antarmuka (`web/`)
 | ID | Tugas | Eks | Dep | Pri | Kriteria terima |
 |---|---|---|---|---|---|
-| [ ] UI-01 | Desain sistem: token, layout admin, komponen (tabel, form, modal, toast) selaras standar-ui-project | Cl | – | P0 | `docs/DESIGN.md` + mockup |
+| [ ] UI-01 | Lengkapi DESIGN.md (Design Read, dial, motif), token CSS indigo-pulse, font/ikon lokal, komponen dasar sesuai standar-ui-project | Cl | mode antislop | P0 | Lulus Delivery Gate antislop + mockup disetujui owner |
 | [ ] UI-02 | Implementasi layout admin/guru dan navigasi | G | UI-01, PL-07 | P0 | Playwright + antislop |
 | [ ] UI-03 | Halaman ujian siswa: satu soal per layar, grid nomor, status simpan, timer | G | UI-01, JW-02 | P0 | Uji HP 360px |
 | [ ] UI-04 | Layar terkunci, peringatan, dan selesai dengan copy dari Claude | Cl→G | UI-03 | P0 | |

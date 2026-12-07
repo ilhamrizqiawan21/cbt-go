@@ -1,0 +1,109 @@
+# SCHEMA: kamus data cbt-go
+
+Sumber kebenaran: `migrations/*.sql`. Dokumen ini menjelaskan arti kolom, bentuk JSON, dan aturan yang tidak bisa ditulis sebagai constraint SQL. Diagram relasi ada di [ERD.md](ERD.md).
+
+Konvensi:
+- Nama tabel dan kolom memakai bahasa Indonesia, `snake_case`, tabel berbentuk tunggal.
+- PK `BIGINT UNSIGNED AUTO_INCREMENT`. Charset `utf8mb4_unicode_ci` untuk tabel yang berisi teks.
+- Waktu memakai `DATETIME` zona Asia/Jakarta, yang diisi dari `NOW()` database, bukan dari jam aplikasi. Kolom yang dipakai untuk dedup dan urutan memakai presisi milidetik (`DATETIME(3)`).
+- Hash password/PIN memakai argon2id atau bcrypt (diputuskan di AU-02). Token disimpan sebagai SHA-256 hex (`CHAR(64)`), nilai aslinya tidak pernah disimpan.
+
+## pengguna
+Akun admin dan guru.
+| Kolom | Arti |
+|---|---|
+| `username` | unik, huruf kecil |
+| `peran` | `admin` atau `guru`. Pengawas (B5) menambah nilai enum lewat migrasi baru |
+| `aktif` | false = tidak bisa login, data tetap ada |
+
+## kelas, siswa
+- `kelas.tingkat`: 7, 8, 9 (dipakai untuk filter dan kenaikan kelas B4).
+- `siswa.nis`: identitas login. `pin_hash`: PIN 6 digit yang di-hash.
+- Siswa tidak dihapus bila sudah punya sesi ujian. Gunakan `aktif=false`.
+
+## mapel, guru_mapel
+Guru hanya boleh mengelola ujian dan soal dengan `mapel_id` yang ada di `guru_mapel` miliknya. Admin bebas.
+
+## sesi_login
+Sesi cookie untuk semua peran. Tepat satu dari `pengguna_id` / `siswa_id` terisi (dicek di aplikasi; MySQL melarang CHECK pada kolom FK yang memakai ON DELETE CASCADE). Baris kedaluwarsa dibersihkan oleh job berkala. Restart server tidak me-logout siapa pun (NFR-02).
+
+## ujian
+| Kolom | Arti |
+|---|---|
+| `mulai`, `selesai` | jendela waktu siswa boleh **memulai** ujian |
+| `durasi_menit` | lama pengerjaan sejak siswa mulai |
+| `batas_pelanggaran` | jumlah pelanggaran yang mengunci sesi |
+| `acak_soal`, `acak_opsi` | diterapkan per sesi memakai `sesi_ujian.seed_acak` |
+| `token_ujian` | opsional. Bila terisi, siswa wajib memasukkannya sebelum mulai |
+
+## soal
+| Kolom | Arti |
+|---|---|
+| `tipe` | `pg`, `menjodohkan`, `essay_kertas` |
+| `arah_teks` | `rtl` untuk teks Arab. Klien memakai font Arab lokal |
+| `gambar` | path relatif di direktori unggahan, bukan URL luar |
+| `bobot` | poin maksimum soal, bawaan 2 |
+
+Bentuk JSON (divalidasi di `internal/bank`, BS-01):
+```jsonc
+// pg
+"opsi":  [{"id":"A","teks":"..."},{"id":"B","teks":"..."},{"id":"C","teks":"..."},{"id":"D","teks":"..."}]
+"kunci": "B"
+
+// menjodohkan (maksimal 50 pasangan, teks maksimal 500 karakter)
+"opsi":  {"kiri":[{"id":"k1","teks":"..."}], "kanan":[{"id":"n1","teks":"..."}]}
+"kunci": {"k1":"n3","k2":"n1"}
+
+// essay_kertas
+"opsi": null, "kunci": null
+```
+Aturan: `kunci` **tidak pernah** dikirim ke klien. Soal tidak boleh diubah selama ujian punya sesi `sedang_ujian` (BS-07).
+
+## sesi_ujian
+Satu baris per (ujian, siswa). Inilah inti integritas ujian.
+| Kolom | Arti |
+|---|---|
+| `status` | lihat mesin status di ERD.md |
+| `device_token` | hash token perangkat aktif. Login di perangkat baru menggantinya. Event dari token lama ditolak (A2) |
+| `device_type` | ditentukan server dari User-Agent, bukan dari klaim klien (A7) |
+| `seed_acak` | dibuat sekali saat sesi dibuat. Urutan soal/opsi = f(seed), stabil setelah reload |
+| `batas_waktu` | `mulai_pada + durasi_menit + tambahan_menit`, dihitung ulang setiap tambahan waktu. Dibatasi `susulan_selesai` bila ada |
+| `terakhir_aktif` | diperbarui oleh heartbeat/sinkron untuk status online/offline di monitor |
+| `cara_selesai` | alasan sesi berakhir, untuk berita acara |
+| `skor_otomatis` | total poin PG + menjodohkan |
+| `skor_essay` | total `nilai_essay.skor`, NULL bila belum ada yang dinilai |
+| `nilai_akhir` | 0–100 sesuai PRD §5. NULL sampai sesi selesai |
+| `status_koreksi` | `belum` → `menunggu_essay` (bila ujian punya essay) → `final` |
+| `susulan_mulai/selesai` | jendela pribadi untuk susulan (B6). NULL = ikut jadwal ujian |
+
+Invariants:
+1. Transisi status selalu memakai `WHERE status=<asal>` dan memeriksa `RowsAffected`.
+2. `selesai` bersifat final. Tidak ada jalur yang mengubahnya kembali.
+3. Hanya `sedang_ujian` yang menerima jawaban dan pelanggaran.
+
+## jawaban
+| Kolom | Arti |
+|---|---|
+| `isi` | pg: `"B"`, menjodohkan: `{"k1":"n3"}`, kosong: `null` |
+| `versi` | angka naik dari klien per soal. Server hanya menyimpan bila `versi` baru > yang tersimpan, sehingga paket yang datang terlambat tidak menimpa jawaban baru |
+
+## nilai_essay
+Skor per soal essay per sesi, `0 ≤ skor ≤ soal.bobot` (dicek di aplikasi). `dinilai_oleh` adalah guru pengampu atau admin.
+
+## pelanggaran
+Log append-only. `jenis` ∈ {`pindah_tab`, `blur`, `keluar_fullscreen`, `copy_paste`} (lihat `internal/sesi/pelanggaran.go`).
+Jumlah pelanggaran = `COUNT(*) WHERE sesi_id=? AND dicatat_pada > COALESCE(buka_kunci terakhir, '1000-01-01')`.
+Dedup: jenis sama dalam 3 detik (dihitung dengan `NOW(3)` database) tidak dimasukkan. Indeks `idx_pelanggaran_dedup` mendukung query ini.
+
+## buka_kunci
+Jejak setiap buka kunci oleh pengawas/admin. Menjadi titik nol penghitungan pelanggaran berikutnya.
+
+## log_aktivitas
+Audit aksi admin/guru (`aksi` contoh: `soal.ubah`, `sesi.buka_kunci`, `siswa.reset_pin`). `detail` berisi ringkasan perubahan tanpa password atau PIN.
+
+## pengaturan
+Kunci-nilai untuk satu sekolah: `nama_sekolah`, `logo`, `kop_laporan`, `tema` (`terang`/`gelap`).
+
+## Kebijakan migrasi
+- Migrasi 00001 boleh direvisi **hanya sampai dipakai di server mana pun** (G-015). Setelah itu, setiap perubahan dibuat sebagai file baru `0000N_nama.sql`.
+- Pernyataan dipisah dengan baris `-- +statement`. DDL MySQL melakukan commit implisit, jadi satu migrasi sebaiknya berisi satu perubahan logis.
