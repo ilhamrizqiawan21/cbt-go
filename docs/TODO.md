@@ -64,7 +64,9 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 2 | AU-01, SE-01, BS-01, JW-01, RT-01 | Cl | Kontrak + tiket. AU-01/SE-01 menunggu GV-05, BS-01 menunggu GV-04. PL-06 sudah ada tiket (HO-007) |
 | 3 | PL-09 | G | Selesai [x] (HO-016) |
 | 4 | PL-06, PL-04, PL-05, PL-07, PL-12 | G | Selesai [x] (HO-012) |
-| 5 | PL-08 | G | CI. Dialihkan dari Codex ke Gemini (owner, 2026-12-07) |
+| 5 | PL-08, PL-11 | G | Selesai [x] (HO-021, HO-023)
+| 6 | PL-10 | G | [r] menunggu CI di PR `platform/pl-11` (HO-025) |
+| 7 | DB-06 | G | Tiket siap, prompt Gemini sudah diberikan |
 
 ---
 
