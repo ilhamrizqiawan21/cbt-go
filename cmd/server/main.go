@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"cbt-go/internal/auth"
 	"cbt-go/internal/config"
 	"cbt-go/internal/db"
 	"cbt-go/internal/httpx"
@@ -43,21 +45,13 @@ func run(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	conn, err := db.Open(ctx, cfg.DatabaseDSN)
+	conn, err := siapkanDB(ctx, cfg)
 	if err != nil {
 		return err
 	}
 	defer conn.Close()
 
-	if err := db.CekZonaWaktu(ctx, conn); err != nil {
-		return err
-	}
-
-	if cfg.AutoMigrate {
-		if err := db.Migrate(ctx, conn); err != nil {
-			return err
-		}
-	}
+	go auth.JalankanPembersihSesi(ctx, conn, auth.JedaBersihSesi, log)
 
 	tmplFS := web.Templates()
 	devMode := cfg.AppEnv == "dev"
@@ -92,4 +86,24 @@ func run(log *slog.Logger) error {
 		return srv.Shutdown(shutdownCtx)
 	}
 	return nil
+}
+
+// siapkanDB membuka koneksi, memeriksa zona waktu +07:00, dan menjalankan migrasi bila aktif.
+// Gagal setelah Open menutup koneksi sebelum kembali.
+func siapkanDB(ctx context.Context, cfg config.Config) (*sql.DB, error) {
+	conn, err := db.Open(ctx, cfg.DatabaseDSN)
+	if err != nil {
+		return nil, err
+	}
+	if err := db.CekZonaWaktu(ctx, conn); err != nil {
+		conn.Close()
+		return nil, err
+	}
+	if cfg.AutoMigrate {
+		if err := db.Migrate(ctx, conn); err != nil {
+			conn.Close()
+			return nil, err
+		}
+	}
+	return conn, nil
 }

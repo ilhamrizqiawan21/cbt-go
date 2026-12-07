@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -181,7 +182,7 @@ func TestSesi_Kedaluwarsa(t *testing.T) {
 	r := httptest.NewRequest("GET", "https://sekolah/", nil)
 	r.AddCookie(&http.Cookie{Name: NamaCookie, Value: v.Token})
 	w := httptest.NewRecorder()
-	Sesi(p)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	Sesi(p, false, slog.Default())(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := PelakuDari(r.Context()); ok {
 			t.Error("pelaku kedaluwarsa")
 		}
@@ -211,7 +212,7 @@ func TestSesi_RestartServerTetapLogin(t *testing.T) {
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("GET", "http://sekolah/", nil)
 	r.AddCookie(&http.Cookie{Name: NamaCookie, Value: v.Token})
-	Sesi(BaruPenyimpanDB(conn))(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	Sesi(BaruPenyimpanDB(conn), false, slog.Default())(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		pel, ok := PelakuDari(r.Context())
 		if !ok || pel.ID != u || pel.SesiID != v.SesiID {
 			t.Error("sesi hilang setelah koneksi baru")

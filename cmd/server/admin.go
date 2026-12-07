@@ -16,7 +16,6 @@ import (
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/config"
-	"cbt-go/internal/db"
 )
 
 // PembacaSandi memisahkan IO pembacaan kata sandi dari logika CLI agar mudah diuji.
@@ -31,21 +30,11 @@ func runAdmin(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	conn, err := db.Open(ctx, cfg.DatabaseDSN)
+	conn, err := siapkanDB(ctx, cfg)
 	if err != nil {
 		return err
 	}
 	defer conn.Close()
-
-	if err := db.CekZonaWaktu(ctx, conn); err != nil {
-		return err
-	}
-
-	if cfg.AutoMigrate {
-		if err := db.Migrate(ctx, conn); err != nil {
-			return err
-		}
-	}
 
 	return jalankanAdmin(ctx, args, conn, bacaSandiTerminal, os.Stdout)
 }

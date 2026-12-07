@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -64,7 +65,7 @@ func TestSesi_Middleware(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			p := &penyimpanTes{err: tc.err}
 			called := false
-			h := Sesi(p)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			h := Sesi(p, false, slog.Default())(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				called = true
 				pel, ok := PelakuDari(r.Context())
 				if ok != tc.pelaku || (ok && pel.ID != 42) {
@@ -88,5 +89,26 @@ func TestSesi_Middleware(t *testing.T) {
 				t.Fatal("galat tidak standar/bocor")
 			}
 		})
+	}
+}
+
+func TestSesi_HapusCookieIkutConfig(t *testing.T) {
+	p := &penyimpanTes{err: ErrSesiKedaluwarsa}
+	h := Sesi(p, true, slog.Default())(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(204)
+	}))
+	// Request HTTP biasa (tanpa TLS), mensimulasikan traffic di belakang reverse proxy TLS.
+	r := httptest.NewRequest("GET", "http://sekolah/", nil)
+	r.AddCookie(&http.Cookie{Name: NamaCookie, Value: "token-kedaluwarsa"})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+
+	cs := w.Result().Cookies()
+	if len(cs) != 1 {
+		t.Fatalf("jumlah cookie = %d, harap 1", len(cs))
+	}
+	c := cs[0]
+	if !c.Secure || c.MaxAge != -1 {
+		t.Fatalf("cookie penghapus tidak mengikuti aman=true: %+v", c)
 	}
 }

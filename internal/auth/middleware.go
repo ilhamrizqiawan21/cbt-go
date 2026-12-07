@@ -10,7 +10,10 @@ import (
 )
 
 // Sesi memasang pelaku bila cookie sah; otorisasi tetap tugas middleware peran.
-func Sesi(p Penyimpan) func(http.Handler) http.Handler {
+func Sesi(p Penyimpan, aman bool, log *slog.Logger) func(http.Handler) http.Handler {
+	if log == nil {
+		log = slog.Default()
+	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			cookie, err := r.Cookie(NamaCookie)
@@ -19,17 +22,17 @@ func Sesi(p Penyimpan) func(http.Handler) http.Handler {
 				return
 			}
 			if err != nil {
-				httpx.TulisGalatDomain(w, r, slog.Default(), err)
+				httpx.TulisGalatDomain(w, r, log, err)
 				return
 			}
 			pelaku, err := p.Cari(r.Context(), cookie.Value)
 			if errors.Is(err, ErrSesiKedaluwarsa) {
-				HapusCookie(w, r.TLS != nil)
+				HapusCookie(w, aman)
 				next.ServeHTTP(w, r)
 				return
 			}
 			if err != nil {
-				httpx.TulisGalatDomain(w, r, slog.Default(), err)
+				httpx.TulisGalatDomain(w, r, log, err)
 				return
 			}
 			next.ServeHTTP(w, r.WithContext(DenganPelaku(r.Context(), pelaku)))
