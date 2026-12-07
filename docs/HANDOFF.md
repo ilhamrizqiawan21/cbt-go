@@ -356,3 +356,15 @@ Posisi: branch lokal `platform/pl-11` berisi PL-11 [x], PL-10 [r], tiket DB-06; 
 Belum diverifikasi: run CI PL-10 (`make vuln`) di GitHub.
 Keputusan terkait: tidak ada
 Lanjutan: (1) owner setujui push + PR `platform/pl-11` -> bila hijau PL-10 [x]; (2) review laporan Gemini DB-06 (entri HO berikutnya HO-027); (3) owner jawab GV-01..GV-05 agar AU-01/SE-01/BS-01 bisa ditulis.
+
+### HO-027 | 2026-12-07 | Claude | lanjut sesi: PR #2, GV-04/GV-05, kontrak AU-01
+Status: AU-01 [~] (sisa tiket AU-04..AU-08); AU-02, AU-03 siap untuk Codex; DB-06 tetap untuk Gemini
+Dikerjakan:
+- Push `platform/pl-11` + PR #2 atas persetujuan owner.
+- Owner memutuskan GV-05 (G-026: `sesi_login.device_token_hash`, migrasi `00002_sesi_login_device.sql`) dan GV-04 (G-027 menggantikan G-006: `essay_kertas` didukung v1). Usulan G-028 (argon2id) dicatat.
+- Kontrak `internal/auth/kontrak.go` (Peran, Pelaku, Penyimpan, SesiBaru/SesiTerbit, error, cookie, PelakuDari/DenganPelaku). SCHEMA.md diperbarui.
+- Tiket `docs/tiket/AU-02.md`, `docs/tiket/AU-03.md` (eksekutor Codex).
+Bukti (container golang:1.26 --network host, MySQL 3307): `make check` LULUS; `CBT_WAJIB_DB=1 go test ./internal/db/` ok (migrasi 00002 terpasang di DB nyata).
+Belum diverifikasi: CI PR #2.
+Keputusan terkait: G-026, G-027 (disetujui owner), G-028 (usulan)
+Lanjutan: (1) Gemini DB-06, Codex AU-02 paralel; (2) review laporan keduanya; (3) CI PR #2 hijau -> PL-10 [x]; (4) Claude tulis kontrak SE-01, BS-01 dan tiket AU-04..AU-08.

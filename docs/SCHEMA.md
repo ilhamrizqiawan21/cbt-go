@@ -26,6 +26,7 @@ Guru hanya boleh mengelola ujian dan soal dengan `mapel_id` yang ada di `guru_ma
 
 ## sesi_login
 Sesi cookie untuk semua peran. Tepat satu dari `pengguna_id` / `siswa_id` terisi (dicek di aplikasi; MySQL melarang CHECK pada kolom FK yang memakai ON DELETE CASCADE). Baris kedaluwarsa dibersihkan oleh job berkala. Restart server tidak me-logout siapa pun (NFR-02).
+`device_token_hash` (00002, G-026): hanya sesi siswa. Hash token perangkat yang diterbitkan saat login; disalin ke `sesi_ujian.device_token` saat sesi ujian dibuat dan diganti saat login di perangkat baru.
 
 ## ujian
 | Kolom | Arti |

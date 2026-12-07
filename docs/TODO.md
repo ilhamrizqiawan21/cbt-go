@@ -52,21 +52,22 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | GV-01 | Centang G-031..G-035 di `eksekusi/02-KEPUTUSAN.md` (dicatat sebagai G-007..G-011) | AC-02 (G-033 rute baru), BS-07 (G-034), OP-02 (G-032), semua P2 (G-035) | [ ] |
 | GV-02 | Setujui lembar komponen UI-01 dan mockup UI-00 | UI-02, UI-03, semua item [UI] | [ ] |
 | GV-03 | Jawab pertanyaan terbuka PRD §9 (O-1, O-2, O-3, O-5) | AU-06 (O-3 PIN), UJ-01 (O-2), UI-04 (O-1), LP-03 (O-5) | [ ] |
-| GV-04 | Konflik G-006 vs PRD: G-006 menyatakan essay belum didukung, PRD v1 + G-018 + skema memuat `essay_kertas`. Usulan Claude: entri baru "menggantikan G-006: `essay_kertas` didukung di v1, essay diketik (B2) tetap tidak" | BS-01, BS-10, NL-01, NL-04 | [ ] |
-| GV-05 | Lokasi `device_token` sebelum `sesi_ujian` ada. `sesi_login` tidak punya kolom token perangkat, sedangkan `sesi_ujian` baru dibuat saat mulai. Claude memutuskan di kontrak AU-01/SE-01 (opsi: buat `sesi_ujian` saat login, atau migrasi 00002 menambah kolom ke `sesi_login`) lalu minta persetujuan | AU-06, SE-02, RT-02 | [ ] |
+| GV-04 | Konflik G-006 vs PRD: G-006 menyatakan essay belum didukung, PRD v1 + G-018 + skema memuat `essay_kertas`. Usulan Claude: entri baru "menggantikan G-006: `essay_kertas` didukung di v1, essay diketik (B2) tetap tidak" | BS-01, BS-10, NL-01, NL-04 | [x] G-027 |
+| GV-05 | Lokasi `device_token` sebelum `sesi_ujian` ada. `sesi_login` tidak punya kolom token perangkat, sedangkan `sesi_ujian` baru dibuat saat mulai. Claude memutuskan di kontrak AU-01/SE-01 (opsi: buat `sesi_ujian` saat login, atau migrasi 00002 menambah kolom ke `sesi_login`) lalu minta persetujuan | AU-06, SE-02, RT-02 | [x] G-026 |
 
 ---
 
 ## C. Antrean siap dikerjakan (perbarui setiap ada item `[x]`)
 | Urutan | ID | Eks | Catatan |
 |---|---|---|---|
-| 1 | GV-01..GV-04 | U | Owner, tanpa ini jalur P0 tertahan |
-| 2 | AU-01, SE-01, BS-01, JW-01, RT-01 | Cl | Kontrak + tiket. AU-01/SE-01 menunggu GV-05, BS-01 menunggu GV-04. PL-06 sudah ada tiket (HO-007) |
+| 1 | GV-01..GV-03 | U | Owner, tanpa ini jalur P0 tertahan (GV-04, GV-05 selesai) |
+| 2 | AU-01 (sisa tiket AU-04..AU-08), SE-01, BS-01, JW-01, RT-01 | Cl | Kontrak + tiket. GV-04/GV-05 sudah diputuskan (G-026, G-027) |
 | 3 | PL-09 | G | Selesai [x] (HO-016) |
 | 4 | PL-06, PL-04, PL-05, PL-07, PL-12 | G | Selesai [x] (HO-012) |
 | 5 | PL-08, PL-11 | G | Selesai [x] (HO-021, HO-023) |
-| 6 | PL-10 | G | [r] menunggu CI di PR `platform/pl-11` (HO-025) |
+| 6 | PL-10 | G | [r] menunggu CI di PR #2 `platform/pl-11` (HO-025) |
 | 7 | DB-06 | G | Tiket siap, prompt Gemini sudah diberikan |
+| 8 | AU-02 lalu AU-03 | C | Tiket siap (HO-027). AU-03 mulai setelah AU-02 diterima |
 
 ---
 
@@ -206,12 +207,12 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 ### 2. Autentikasi dan otorisasi (`internal/auth`)
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] AU-01 | Kontrak auth (+ keputusan GV-05) | Cl | – | P0 | – |
-| [ ] AU-02 | Hash password/PIN | C | AU-01 | P0 | – |
-| [ ] AU-03 | Sesi login DB + cookie ⚡ [DB] | C | AU-02, PL-09 | P0 | – |
+| [~] Claude 2026-12-07 AU-01 | Kontrak auth (+ keputusan GV-05) | Cl | – | P0 | `internal/auth/kontrak.go` |
+| [ ] AU-02 | Hash password/PIN | C | AU-01 | P0 | [AU-02](tiket/AU-02.md) |
+| [ ] AU-03 | Sesi login DB + cookie ⚡ [DB] | C | AU-02, PL-09 | P0 | [AU-03](tiket/AU-03.md) |
 | [ ] AU-04 | Login/logout admin & guru [UI] | G | AU-03, PL-07, UI-02 | P0 | – |
 | [ ] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08 | P0 | – |
-| [ ] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01, GV-05 | P0 | – |
+| [ ] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | – |
 | [ ] AU-07 | `device_type` dari User-Agent (A7) | C | AU-06 | P0 | – |
 | [ ] AU-08 | Rate limit login sadar NAT ⚡ | C | AU-04 | P0 | – |
 | [ ] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | – |
@@ -219,11 +220,11 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [ ] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | – |
 | [ ] AU-12 | Halaman login siswa + beranda siswa [UI] | G | AU-06, UJ-06, UI-02 | P0 | – |
 
-#### AU-01 Kontrak auth (Claude)
-- [ ] `internal/auth/kontrak.go`: tipe `Peran` (`admin`, `guru`, `siswa`), `Pelaku{ID, Peran, Nama}`, interface `Penyimpan` (buat/cari/hapus sesi), error `ErrKredensialSalah`, `ErrAkunNonaktif`, `ErrSesiKedaluwarsa`, `ErrTerlaluBanyakPercobaan`
-- [ ] Nama cookie (`cbt_sesi`), umur sesi (admin/guru 12 jam, siswa sampai akhir hari), helper `PelakuDari(ctx)`
-- [ ] Putuskan GV-05 dan tulis di tiket + usulan DECISION
-- [ ] Tiket AU-02..AU-08
+#### AU-01 Kontrak auth (Claude) [~]
+- [x] `internal/auth/kontrak.go`: tipe `Peran` (`admin`, `guru`, `siswa`), `Pelaku{ID, Peran, Nama}`, interface `Penyimpan` (buat/cari/hapus sesi), error `ErrKredensialSalah`, `ErrAkunNonaktif`, `ErrSesiKedaluwarsa`, `ErrTerlaluBanyakPercobaan`
+- [x] Nama cookie (`cbt_sesi`), umur sesi (admin/guru 12 jam, siswa sampai akhir hari), helper `PelakuDari(ctx)`
+- [x] Putuskan GV-05 dan tulis di tiket + usulan DECISION (G-026, migrasi 00002)
+- [ ] Tiket AU-02..AU-08 (AU-02, AU-03 selesai; AU-04..AU-08 menyusul)
 
 #### AU-02 Hash
 - [ ] argon2id (parameter tertulis di DECISION) atau bcrypt cost ≥ 12; pilih satu, catat alasan
