@@ -67,8 +67,9 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 5 | PL-08, PL-11 | G | Selesai [x] (HO-021, HO-023) |
 | 6 | PL-10 | G | Selesai [x] (HO-028, CI PR #2 hijau) |
 | 7 | DB-06 | G | Selesai [x] (HO-033) |
-| 8 | AU-03 | C | AU-02 selesai [x] (HO-036). AU-03 siap, termasuk perbaikan MINOR AU-02 |
-| 9 | AU-09 | G | Tiket siap (HO-034) |
+| 8 | AU-03 | C | Selesai [x] (HO-039). Codex berikutnya AU-06 setelah kontrak SE-01 |
+| 9 | AU-09 | G | Selesai [x] (HO-038) |
+| 10 | AU-11 | G | Tiket siap (HO-039), termasuk Langkah 0 MINOR AU-03/AU-09 |
 
 ---
 
@@ -210,15 +211,15 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 |---|---|---|---|---|---|
 | [~] Claude 2026-12-07 AU-01 | Kontrak auth (+ keputusan GV-05) | Cl | – | P0 | `internal/auth/kontrak.go` |
 | [x] AU-02 | Hash password/PIN | C | AU-01 | P0 | [AU-02](tiket/AU-02.md) |
-| [ ] AU-03 | Sesi login DB + cookie ⚡ [DB] | C | AU-02, PL-09 | P0 | [AU-03](tiket/AU-03.md) |
+| [x] AU-03 | Sesi login DB + cookie ⚡ [DB] | C | AU-02, PL-09 | P0 | [AU-03](tiket/AU-03.md) |
 | [ ] AU-04 | Login/logout admin & guru [UI] | G | AU-03, PL-07, UI-02 | P0 | – |
 | [ ] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08 | P0 | – |
 | [ ] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | – |
 | [ ] AU-07 | `device_type` dari User-Agent (A7) | C | AU-06 | P0 | – |
 | [ ] AU-08 | Rate limit login sadar NAT ⚡ | C | AU-04 | P0 | – |
-| [ ] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
+| [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
 | [ ] AU-10 | Ganti password sendiri, reset oleh admin [UI] | G | AU-05 | P1 | – |
-| [ ] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | – |
+| [ ] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
 | [ ] AU-12 | Halaman login siswa + beranda siswa [UI] | G | AU-06, UJ-06, UI-02 | P0 | – |
 
 #### AU-01 Kontrak auth (Claude) [~]
@@ -233,11 +234,11 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [x] Ukur waktu hash di laptop server: login 450 siswa serentak tidak boleh > 30 detik total CPU; catat angka
 - Tes: `TestHash_Cocok`, `_Salah`, `_HashBerbedaTiapPanggil`, benchmark
 
-#### AU-03 Sesi login
-- [ ] Token 32 byte `crypto/rand`, disimpan SHA-256 hex di `sesi_login.token_hash`
-- [ ] Cookie HttpOnly, SameSite=Lax, Path=/, `Secure` dari config, tanpa `Domain`
-- [ ] Login merotasi token (hapus sesi lama milik browser itu); logout menghapus baris + cookie
-- [ ] Middleware membaca cookie → `Pelaku` di context; kedaluwarsa dicek dengan `NOW()` DB
+#### [x] AU-03 Sesi login (Codex 2026-12-07, HO-037)
+- [x] Token 32 byte `crypto/rand`, disimpan SHA-256 hex di `sesi_login.token_hash`
+- [x] Cookie HttpOnly, SameSite=Lax, Path=/, `Secure` dari config, tanpa `Domain`
+- [x] Login merotasi token (hapus sesi lama milik browser itu); logout menghapus baris + cookie
+- [x] Middleware membaca cookie → `Pelaku` di context; kedaluwarsa dicek dengan `NOW()` DB
 - Tes [DB]: `TestSesi_FlagCookie`, `_Kedaluwarsa401`, `_LogoutMenghapus`, `_RestartServerTetapLogin` (buat ulang handler, sesi tetap sah)
 
 #### AU-04 Login admin/guru [UI]
@@ -272,9 +273,9 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [ ] Respons 429 + pesan Indonesia; login sukses mereset hitungan akun
 - Tes ⚡: `TestRateLimit_450SiswaSatuIP`, `_BruteForceSatuAkun`, `_Paralel`
 
-#### AU-09 CLI admin
-- [ ] `cbt-go admin buat --username x`; password dibaca dari stdin tanpa echo, konfirmasi dua kali
-- [ ] Menolak username yang sudah ada; tidak ada akun bawaan di migrasi
+#### AU-09 CLI admin [x]
+- [x] `cbt-go admin buat --username x`; password dibaca dari stdin tanpa echo, konfirmasi dua kali
+- [x] Menolak username yang sudah ada; tidak ada akun bawaan di migrasi
 - Tes: fungsi inti dipisah dari IO
 
 #### AU-10 Ganti/reset password [UI]

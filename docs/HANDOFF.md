@@ -719,3 +719,325 @@ Temuan:
 Bukti Claude (Go 1.26.11 lokal): `gofmt -l`/`go vet` bersih; `go test -race ./internal/auth/` ok; `BenchmarkHash-8` 29.856.905 ns/op, 19.927.569 B/op -> 450 login = 13,4 detik CPU total, ~1,7 detik dinding di 8 core (syarat <= 30 detik terpenuhi); `make vuln` tidak ada kerentanan yang dipanggil.
 Keputusan terkait: G-028 (masih usulan; angka benchmark mendukung, menunggu persetujuan owner)
 Lanjutan: Codex AU-03 (HO-037), Gemini AU-09 (HO-035), Claude kontrak SE-01/BS-01.
+
+
+### HO-035 | 2026-12-07 | Gemini | AU-09
+Status: menunggu review
+Dikerjakan:
+- Menambahkan konstanta `AksiAdminDibuat Aksi = "admin.dibuat"` di `internal/audit/audit.go`.
+- Mengimplementasikan `ErrUsernameDipakai`, `ErrInputAdmin`, `AdminBaru`, dan `BuatAdmin(ctx, conn, a)` di `internal/auth/admin.go`: validasi username (`^[a-z0-9._-]{3,64}$`), nama (`1..150` rune, kosong -> username), password (`12..128` karakter), hash Argon2id via `Hash`, lalu dalam satu transaksi `db.DalamTx` menyisipkan baris `pengguna` ber-peran `admin` (duplikat 1062 -> `ErrUsernameDipakai`) dan mencatat `log_aktivitas` (`admin.dibuat`) tanpa menyertakan password.
+- Menambahkan CLI `cmd/server/admin.go` (`runAdmin`, `jalankanAdmin`, `PembacaSandi`, `bacaSandiTerminal` memakai `golang.org/x/term.ReadPassword` tanpa echo serta menolak stdin non-terminal) dan menghubungkannya di `cmd/server/main.go` saat `os.Args[1] == "admin"`.
+- Menambahkan `golang.org/x/term v0.48.0` di `go.mod`/`go.sum` (tanpa menghapus `golang.org/x/crypto`) dan bagian "Membuat admin pertama" di `README.md`.
+- Menambahkan tes di `internal/auth/admin_test.go` (`TestBuatAdmin_Sukses`, `TestBuatAdmin_UsernameDipakai`, `TestBuatAdmin_InputTidakSah`) dan `cmd/server/admin_test.go` (`TestJalankanAdmin_SandiTidakSama`, `TestJalankanAdmin_TanpaUsername`, `TestJalankanAdmin_SubperintahTakDikenal`).
+File: `internal/audit/audit.go`, `internal/auth/admin.go`, `internal/auth/admin_test.go`, `cmd/server/admin.go`, `cmd/server/admin_test.go`, `cmd/server/main.go`, `go.mod`, `go.sum`, `README.md`, `docs/TODO.md`, `docs/HANDOFF.md`
+Bukti:
+- Tes gagal sebelum implementasi (`go test ./internal/auth ./cmd/server`): `undefined: auth.BuatAdmin`, `undefined: audit.AksiAdminDibuat`, `undefined: jalankanAdmin` (`FAIL` build).
+- Setelah implementasi (`go1.26.11`, `TEST_DATABASE_DSN` dari `.env.example` ke MySQL `127.0.0.1:3307`):
+  - `make check`: `gofmt`, `go vet ./...`, `go test -count=1 ./...` seluruh paket `ok` (exit 0).
+  - `make test-race`: `go test -race -count=1 ./...` seluruh paket `ok` (exit 0).
+  - `make vuln`: `No vulnerabilities found.` (`Your code is affected by 0 vulnerabilities.`, exit 0).
+  - `bash docs/eksekusi/scripts/verifikasi.sh`: `check`, `race`, `test-db`, `build`, `vuln` seluruhnya `LULUS`, `tidak ada baris SKIP`, akhir `VERIFIKASI LULUS` (exit 0).
+  - Jalan manual via PTY (`go run ./cmd/server admin buat --username adminuji` ke `cbt_sekolah_go_test`): exit 0, stderr `Kata sandi:` + `Ulangi kata sandi:`, stdout `Admin adminuji dibuat (id 1).` (password tidak dicetak).
+Belum diverifikasi:
+- Penolakan stdin non-terminal (pipa) pada `bacaSandiTerminal` belum diuji lewat tes otomatis maupun eksekusi manual (hanya diverifikasi lewat inspeksi `term.IsTerminal(fd)` di `cmd/server/admin.go`).
+- Eksekusi `cmd/server` sebagai HTTP server tanpa argumen tidak dijalankan ulang secara manual setelah perubahan `main.go` (percabangan `len(os.Args) > 1 && os.Args[1] == "admin"` diverifikasi lewat inspeksi kode dan `make build`).
+Keputusan terkait: tidak ada (dependensi `golang.org/x/term` sesuai izin eksplisit tiket `docs/tiket/AU-09.md`).
+Lanjutan: Review Claude untuk AU-09.
+
+### HO-038 | 2026-12-07 | Claude | review AU-09 (HO-035)
+Status: LULUS dengan 1 temuan MINOR, AU-09 [x]
+Review: `auth.BuatAdmin` sesuai kontrak (validasi sebelum DB, INSERT + audit `admin.dibuat` dalam satu `DalamTx`, 1062 -> `ErrUsernameDipakai`, password tidak masuk detail/log). CLI memisahkan IO lewat `PembacaSandi`, `term.ReadPassword` tanpa echo, menolak stdin non-terminal. `x/term` kini dependensi langsung.
+Temuan:
+- MINOR `cmd/server/admin.go:119-145` menduplikasi urutan buka DB dari `run()` (Load, Open, CekZonaWaktu, Migrate). Ekstrak helper bersama saat tiket berikutnya menyentuh `cmd/server`.
+Bukti Claude (worktree terpisah = HEAD + file AU-09 saja, karena AU-03 Codex sedang di working tree): `gofmt`/`go vet` bersih; `go mod tidy -diff` bersih; `go test -race ./cmd/server/ ./internal/auth/ ./internal/audit/` ok.
+Menutup "belum diverifikasi" HO-035: binary dengan stdin pipa -> `"err":"baca kata sandi: stdin bukan terminal interaktif"`, exit 1; binary tanpa argumen -> server tetap jalan (dihentikan timeout, exit 124).
+Keputusan terkait: tidak ada
+Lanjutan: review AU-03 Codex (HO-037); Gemini berikutnya AU-11 setelah AU-03 diterima.
+
+
+### HO-037 | 2026-12-07 | Codex | AU-03
+Status: menunggu review ([r]); implementasi dan seluruh gerbang lulus
+Dikerjakan:
+- Tiket cocok dengan kontrak Penyimpan, helper db.DalamTx, skema sesi_login dan migrasi 00002. Tidak mengubah kontrak atau migrasi.
+- Langkah 0 HO-036: batas m<=262144 KiB, t<=10, p<=16, salt 8..64 byte dan hasil 16..64 byte sebelum Argon2; komentar dokumentasi ErrHashRusak/Hash/Cocok. Tes merah awal memakai biaya kecil agar tidak OOM; kasus m=262145 dan m=4294967295 ditambahkan setelah pembatas aktif.
+- Penyimpan DB: validasi tepat satu ID, rotasi token lama dan INSERT/readback kedaluwarsa dalam satu transaksi; token 32 byte acak base64url, token/device token disimpan SHA-256 hex. User-Agent dipotong 255 rune. Staf memakai NOW()+12 jam; siswa TIMESTAMP(CURDATE(),'23:59:59').
+- Cari memakai satu query LEFT JOIN pengguna/siswa, memastikan tepat satu pemilik, aktif dan belum kedaluwarsa dengan NOW(). Hapus idempoten. Middleware memasang Pelaku ke context, meneruskan request anonim bila sesi tidak sah, menghapus cookie tidak sah; error lain lewat httpx menjadi 500. Cookie HttpOnly, SameSite=Lax, Path=/, Domain kosong, Secure sesuai argumen.
+File: internal/auth/hash.go, internal/auth/hash_test.go, internal/auth/sesi.go, internal/auth/sesi_test.go, internal/auth/middleware.go, internal/auth/middleware_test.go; docs/TODO.md dan docs/HANDOFF.md untuk pencatatan wajib.
+File paralel AU-09 (internal/auth/admin*.go, cmd/server/*, go.mod, README.md, internal/audit/audit.go) tidak disentuh; hasil gate mencakup working tree bersama saat dieksekusi.
+Tes baru AU-03: 9 tes DB (token hash/metadata/umur staf, hapus idempoten, rotasi dan rollback pada FK gagal, akun staf/siswa nonaktif, device token dan umur siswa, staf tanpa device token, kedua ID dan tanpa ID, kedaluwarsa lewat middleware, koneksi DB/handler baru dengan token sama) serta 2 tes HTTP (flag cookie terbit/hapus untuk Secure true/false dan tabel middleware anonim/sah/kedaluwarsa/error DB). Seluruhnya lulus tanpa SKIP.
+Lingkungan: setiap shell diawali export PATH=$HOME/.local/go/bin:$PATH GOPATH=/tmp/cbt-gopath GOCACHE=/tmp/cbt-gocache GOTOOLCHAIN=local. TEST_DATABASE_DSN hanya dari .env.example; CBT_WAJIB_DB=1 pada tes auth dan seluruh gerbang. Tidak membaca .env, tidak memakai data siswa asli, tidak commit/push.
+
+Langkah 0: go test ./internal/auth -run ^TestHash_FormatRusak$ (gagal sebelum perbaikan), keluaran asli:
+```text
+--- FAIL: TestHash_FormatRusak (0.00s)
+    --- FAIL: TestHash_FormatRusak/$argon2id$v=19$m=8,t=1,p=1$AAAAAAAAAA$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+        hash_test.go:82: Cocok = false, <nil>
+    --- FAIL: TestHash_FormatRusak/$argon2id$v=19$m=8,t=1,p=1$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+        hash_test.go:82: Cocok = false, <nil>
+    --- FAIL: TestHash_FormatRusak/$argon2id$v=19$m=8,t=1,p=1$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAA (0.00s)
+        hash_test.go:82: Cocok = false, <nil>
+    --- FAIL: TestHash_FormatRusak/$argon2id$v=19$m=8,t=1,p=1$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA (0.00s)
+        hash_test.go:82: Cocok = false, <nil>
+    --- FAIL: TestHash_FormatRusak/$argon2id$v=19$m=8,t=11,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+        hash_test.go:82: Cocok = false, <nil>
+FAIL
+FAIL	cbt-go/internal/auth	0.003s
+FAIL
+```
+
+Langkah 0: go test ./internal/auth -run ^TestHash (exit 0), keluaran asli:
+```text
+ok  	cbt-go/internal/auth	0.436s
+```
+
+go test ./internal/auth (build gagal sebelum implementasi sesi/middleware), keluaran asli:
+```text
+# cbt-go/internal/auth [cbt-go/internal/auth.test]
+internal/auth/middleware_test.go:30:5: undefined: HapusCookie
+internal/auth/middleware_test.go:32:5: undefined: TulisCookie
+internal/auth/middleware_test.go:67:9: undefined: Sesi
+internal/auth/sesi_test.go:43:15: undefined: BaruPenyimpanDB
+internal/auth/sesi_test.go:184:2: undefined: Sesi
+internal/auth/sesi_test.go:214:2: undefined: Sesi
+internal/auth/sesi_test.go:214:7: undefined: BaruPenyimpanDB
+FAIL	cbt-go/internal/auth [build failed]
+FAIL
+```
+
+go test -count=1 -v ./internal/auth (exit 0), keluaran asli:
+```text
+=== RUN   TestHash_Cocok
+--- PASS: TestHash_Cocok (0.14s)
+=== RUN   TestHash_Salah
+--- PASS: TestHash_Salah (0.09s)
+=== RUN   TestHash_Kosong
+--- PASS: TestHash_Kosong (0.00s)
+=== RUN   TestHash_HashBerbedaTiapPanggil
+--- PASS: TestHash_HashBerbedaTiapPanggil (0.06s)
+=== RUN   TestHash_FormatRusak
+=== RUN   TestHash_FormatRusak/#00
+=== RUN   TestHash_FormatRusak/bukan_hash
+=== RUN   TestHash_FormatRusak/$argon2i$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=18$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=abc,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=0,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=0$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=256$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=0,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=4294967296,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=1$!DEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY$extra
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2x,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=-1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=1$$
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=136,t=1,p=17$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=8,t=1,p=1$AAAAAAAAAA$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=8,t=1,p=1$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=8,t=1,p=1$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAA
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=8,t=1,p=1$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=8,t=11,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=262145,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=4294967295,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+--- PASS: TestHash_FormatRusak (0.00s)
+    --- PASS: TestHash_FormatRusak/#00 (0.00s)
+    --- PASS: TestHash_FormatRusak/bukan_hash (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2i$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=18$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=abc,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=0,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=0$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=256$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=0,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=4294967296,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=1$!DEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY$extra (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2x,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=-1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=1$$ (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=136,t=1,p=17$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=8,t=1,p=1$AAAAAAAAAA$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=8,t=1,p=1$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=8,t=1,p=1$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAA (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=8,t=1,p=1$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=8,t=11,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=262145,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=4294967295,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+=== RUN   TestHash_ParameterDariString
+--- PASS: TestHash_ParameterDariString (0.03s)
+=== RUN   TestHash_Serentak
+--- PASS: TestHash_Serentak (0.12s)
+=== RUN   TestSesi_FlagCookie
+--- PASS: TestSesi_FlagCookie (0.00s)
+=== RUN   TestSesi_Middleware
+=== RUN   TestSesi_Middleware/tanpa_cookie
+=== RUN   TestSesi_Middleware/sah
+=== RUN   TestSesi_Middleware/kedaluwarsa
+=== RUN   TestSesi_Middleware/galat_DB
+2026/12/07 20:07:09 ERROR galat internal err="rahasia database" path=/
+--- PASS: TestSesi_Middleware (0.00s)
+    --- PASS: TestSesi_Middleware/tanpa_cookie (0.00s)
+    --- PASS: TestSesi_Middleware/sah (0.00s)
+    --- PASS: TestSesi_Middleware/kedaluwarsa (0.00s)
+    --- PASS: TestSesi_Middleware/galat_DB (0.00s)
+=== RUN   TestSesi_TokenDisimpanSebagaiHash
+--- PASS: TestSesi_TokenDisimpanSebagaiHash (0.64s)
+=== RUN   TestSesi_LogoutMenghapus
+--- PASS: TestSesi_LogoutMenghapus (0.64s)
+=== RUN   TestSesi_RotasiTokenLama
+--- PASS: TestSesi_RotasiTokenLama (0.64s)
+=== RUN   TestSesi_AkunNonaktifDitolak
+--- PASS: TestSesi_AkunNonaktifDitolak (0.73s)
+=== RUN   TestSesi_SiswaPunyaDeviceToken
+--- PASS: TestSesi_SiswaPunyaDeviceToken (0.66s)
+=== RUN   TestSesi_StafTanpaDeviceToken
+--- PASS: TestSesi_StafTanpaDeviceToken (0.64s)
+=== RUN   TestSesi_DuaIDDitolak
+--- PASS: TestSesi_DuaIDDitolak (0.67s)
+=== RUN   TestSesi_Kedaluwarsa
+--- PASS: TestSesi_Kedaluwarsa (0.67s)
+=== RUN   TestSesi_RestartServerTetapLogin
+--- PASS: TestSesi_RestartServerTetapLogin (0.65s)
+=== RUN   TestBuatAdmin_Sukses
+--- PASS: TestBuatAdmin_Sukses (0.69s)
+=== RUN   TestBuatAdmin_UsernameDipakai
+--- PASS: TestBuatAdmin_UsernameDipakai (0.69s)
+=== RUN   TestBuatAdmin_InputTidakSah
+=== RUN   TestBuatAdmin_InputTidakSah/username_pendek
+=== RUN   TestBuatAdmin_InputTidakSah/username_huruf_besar
+=== RUN   TestBuatAdmin_InputTidakSah/username_karakter_ilegal
+=== RUN   TestBuatAdmin_InputTidakSah/username_terlalu_panjang
+=== RUN   TestBuatAdmin_InputTidakSah/nama_terlalu_panjang
+=== RUN   TestBuatAdmin_InputTidakSah/password_kurang_dari_12
+=== RUN   TestBuatAdmin_InputTidakSah/password_lebih_dari_128
+--- PASS: TestBuatAdmin_InputTidakSah (0.00s)
+    --- PASS: TestBuatAdmin_InputTidakSah/username_pendek (0.00s)
+    --- PASS: TestBuatAdmin_InputTidakSah/username_huruf_besar (0.00s)
+    --- PASS: TestBuatAdmin_InputTidakSah/username_karakter_ilegal (0.00s)
+    --- PASS: TestBuatAdmin_InputTidakSah/username_terlalu_panjang (0.00s)
+    --- PASS: TestBuatAdmin_InputTidakSah/nama_terlalu_panjang (0.00s)
+    --- PASS: TestBuatAdmin_InputTidakSah/password_kurang_dari_12 (0.00s)
+    --- PASS: TestBuatAdmin_InputTidakSah/password_lebih_dari_128 (0.00s)
+PASS
+ok  	cbt-go/internal/auth	7.744s
+```
+
+make check (exit 0), keluaran asli:
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	3.463s
+ok  	cbt-go/internal/audit	10.714s
+ok  	cbt-go/internal/auth	22.955s
+ok  	cbt-go/internal/config	0.043s
+ok  	cbt-go/internal/db	18.147s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.060s
+ok  	cbt-go/internal/sesi	0.014s
+ok  	cbt-go/internal/tampilan	0.039s
+ok  	cbt-go/internal/testdb	5.788s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make test-race (exit 0), keluaran asli:
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	3.406s
+ok  	cbt-go/internal/audit	11.401s
+ok  	cbt-go/internal/auth	24.527s
+ok  	cbt-go/internal/config	1.040s
+ok  	cbt-go/internal/db	18.679s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.107s
+ok  	cbt-go/internal/sesi	1.037s
+ok  	cbt-go/internal/tampilan	1.058s
+ok  	cbt-go/internal/testdb	6.740s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+bash docs/eksekusi/scripts/verifikasi.sh (exit 0), keluaran asli:
+```text
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI LULUS
+```
+
+Gerbang penuh: make test-db (exit 0), keluaran asli:
+```text
+CBT_WAJIB_DB=1 go test -count=1 -p 4 ./...
+ok  	cbt-go/cmd/server	1.145s
+ok  	cbt-go/internal/audit	4.872s
+ok  	cbt-go/internal/auth	11.324s
+ok  	cbt-go/internal/config	0.002s
+ok  	cbt-go/internal/db	8.527s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.006s
+ok  	cbt-go/internal/sesi	0.002s
+ok  	cbt-go/internal/tampilan	0.004s
+ok  	cbt-go/internal/testdb	2.719s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Gerbang penuh: make build (exit 0), keluaran asli:
+```text
+CGO_ENABLED=0 go build -trimpath -o bin/cbt-go ./cmd/server
+```
+
+Gerbang penuh: make vuln (exit 0), keluaran asli:
+```text
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+=== Symbol Results ===
+
+No vulnerabilities found.
+
+Your code is affected by 0 vulnerabilities.
+This scan also found 1 vulnerability in packages you import and 0
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
+```
+
+Definition of Done A.2 (disalin):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Catatan DoD: semua input SQL memakai placeholder; ekspresi waktu dipilih hanya dari dua literal internal peran. Error sumber DB/crypto dibungkus %w; sql.ErrNoRows sengaja dipetakan ke ErrSesiKedaluwarsa sesuai kontrak. Tidak ada transisi status ujian atau event realtime. Otorisasi peran, handler login/logout dan pencatatan audit aksi pengguna bukan scope AU-03 (AU-04/AU-05); tes penyimpan tidak menggantikan otorisasi handler. Tidak ada dependensi ditambahkan oleh Codex; go.mod dikelola Gemini untuk AU-09. Pengecualian daftar file hanya TODO/HANDOFF sesuai brief.
+Keputusan & asumsi: batas hash persis Langkah 0; tidak menurunkan parameter default G-028. Penghapusan cookie pada middleware memakai r.TLS!=nil karena kontrak Sesi tidak menerima config Secure; helper TulisCookie/HapusCookie mengikuti argumen aman dari pemanggil. Koneksi restart diuji dengan *sql.DB dan handler baru menuju database sementara yang sama.
+Risiko / Belum diverifikasi: belum terhubung ke handler login/logout produksi dan router (di luar scope); penutupan/restart proses server nyata belum diuji, persistensi diuji lewat objek koneksi dan handler baru. TLS termination/reverse proxy belum diuji. Takeover siswa, sinkron device token ke sesi_ujian, rate limit dan job pembersihan tetap AU-06/AU-08/AU-11. Batas maksimum hash dapat memakai 256 MiB per slot; G-028 tetap memakai 19 MiB untuk hash baru.
+Konsep Go: interface Penyimpan dengan implementasi pointer privat, closure transaksi db.DalamTx, sql.Tx dan placeholder, sql.ErrNoRows/errors.Is, error wrapping %w, any nil menjadi SQL NULL, crypto/rand+SHA-256/base64url, []rune untuk pemotongan karakter, context request dan immutable WithContext, middleware higher-order function, httptest recorder dan cookie HTTP.
+Design Gate: N/A (backend murni, tidak ada HTML/CSS/JS atau copy UI baru). Antislop-code PASS: komentar menambahkan kontrak/batas keamanan, tanpa dekorasi atau narasi implementasi. Delivery Gate visual dan screenshot N/A karena UI tidak diubah.
+Verifikasi tambahan: git diff --check lulus. Keluaran tes verbose tidak mengandung SKIP; gerbang penuh VERIFIKASI LULUS.
+Keputusan terkait: G-026, G-028 dan Langkah 0 tiket AU-03; tidak ada keputusan baru.
+Lanjutan: Claude review HO-037 dan diff AU-03; hanya Claude boleh mengubah [r] menjadi [x].
+
+### HO-039 | 2026-12-07 | Claude | review AU-03 (HO-037)
+Status: LULUS dengan 2 temuan MINOR, AU-03 [x]; MINOR masuk Langkah 0 tiket AU-11 (Gemini)
+Review: Langkah 0 AU-02 ditutup (batas m<=256 MiB, t<=10, p<=16, salt 8..64, hash 16..64; komentar dok). `Buat` dalam satu `DalamTx`: hapus TokenLama, token 32 byte base64url, simpan SHA-256 hex, kedaluwarsa dari ekspresi DB per peran (bukan input), baca balik. `Cari` satu query JOIN dengan `kedaluwarsa > NOW()` dan `aktif`. Cookie HttpOnly/Lax/Path=/ tanpa Domain.
+Temuan:
+- MINOR `internal/auth/middleware.go:27` (`HapusCookie(w, r.TLS != nil)`): di belakang reverse proxy TLS, `r.TLS` nil sehingga cookie penghapus tanpa Secure tidak bisa menimpa cookie Secure. Akar: kontrak `Sesi(p)` dari Claude tidak membawa `aman`. Kontrak direvisi di tiket AU-11: `Sesi(p, aman, log)`.
+- MINOR `internal/auth/middleware.go:22,32`: `slog.Default()` bukan logger aplikasi; ikut revisi yang sama.
+Bukti Claude (Go 1.26.11 lokal, MySQL 3307): `bash docs/eksekusi/scripts/verifikasi.sh` -> check/race/test-db/build/vuln LULUS, tidak ada SKIP, "VERIFIKASI LULUS". 10 tes wajib tiket ada + `TestSesi_Middleware`, semua PASS.
+Keputusan terkait: G-026
+Lanjutan: Gemini AU-11 (HO-040). Codex menunggu kontrak SE-01 dari Claude untuk AU-06.
