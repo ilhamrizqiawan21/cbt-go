@@ -61,7 +61,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | Urutan | ID | Eks | Catatan |
 |---|---|---|---|
 | 1 | GV-02 | U | Owner meninjau mockup UI-00/UI-01; membuka semua item [UI]. GV-01, GV-03..05 selesai |
-| 2 | SE-01, JW-01, RT-01, tiket NL-01, AU-04..AU-08 | Cl | Kontrak + tiket (sesi baru mulai dari SE-01, HO-048) |
+| 2 | JW-01, RT-01, tiket AU-04, AU-07, AU-08, SE-02 (setelah AU-06 + UJ-02) | Cl | SE-01 [x] (HO-051); tiket NL-01, SE-03, AU-05, AU-06 siap |
 | 3 | PL-09 | G | Selesai [x] (HO-016) |
 | 4 | PL-06, PL-04, PL-05, PL-07, PL-12 | G | Selesai [x] (HO-012) |
 | 5 | PL-08, PL-11 | G | Selesai [x] (HO-021, HO-023) |
@@ -215,8 +215,8 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] AU-02 | Hash password/PIN | C | AU-01 | P0 | [AU-02](tiket/AU-02.md) |
 | [x] AU-03 | Sesi login DB + cookie ⚡ [DB] | C | AU-02, PL-09 | P0 | [AU-03](tiket/AU-03.md) |
 | [ ] AU-04 | Login/logout admin & guru [UI] | G | AU-03, PL-07, UI-02 | P0 | – |
-| [ ] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08 | P0 | – |
-| [ ] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | – |
+| [ ] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08a | P0 | [AU-05](tiket/AU-05.md) |
+| [ ] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | [AU-06](tiket/AU-06.md) (domain; rute HTTP di AU-12) |
 | [ ] AU-07 | `device_type` dari User-Agent (A7) | C | AU-06 | P0 | – |
 | [ ] AU-08 | Rate limit login sadar NAT ⚡ | C | AU-04 | P0 | – |
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
@@ -446,9 +446,9 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 ### 6. Sesi ujian siswa (`internal/sesi`): zona Codex
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] SE-01 | Kontrak siklus status (+ GV-05) | Cl | – | P0 | – |
+| [x] SE-01 | Kontrak siklus status (+ GV-05) | Cl | – | P0 | `internal/sesi/layanan.go` (HO-051) |
 | [ ] SE-02 | Mulai sesi idempoten ⚡ [DB] | C | SE-01, AU-06, UJ-02 | P0 | – |
-| [ ] SE-03 | Acak soal/opsi deterministik | C | SE-01 | P0 | – |
+| [ ] SE-03 | Acak soal/opsi deterministik + TransisiSah | C | SE-01 | P0 | [SE-03](tiket/SE-03.md) |
 | [ ] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | – |
 | [ ] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | – |
 | [ ] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | – |
@@ -457,11 +457,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [ ] SE-09 | API muat soal sesi (tanpa kunci, terurut seed) [DB] | C | SE-02, SE-03, BS-01 | P0 | – |
 | [ ] SE-10 | Tambah waktu + paksa selesai (domain) ⚡ [DB] | C | SE-04 | P0 | – |
 
-#### SE-01 Kontrak (Claude)
-- [ ] `internal/sesi/status.go`: konstanta status, `cara_selesai`, fungsi `TransisiSah(asal, tujuan)`
-- [ ] Interface `Layanan`: `Mulai`, `Muat`, `Selesai`, `BukaKunci`, `TambahWaktu`, `PaksaSelesai`, `Detak`; error `ErrDiLuarJadwal`, `ErrSudahSelesai`, `ErrTokenLama`, `ErrSesiTidakAktif`
-- [ ] Rumus `batas_waktu = LEAST(mulai_pada + durasi + tambahan, susulan_selesai/ujian.selesai?)`: putuskan apakah durasi dipotong jadwal selesai ujian, tulis di SCHEMA
-- [ ] Tiket SE-02..SE-10
+#### [x] SE-01 Kontrak (Claude, HO-051)
+- [x] `internal/sesi/status.go`: konstanta status, `cara_selesai`, tabel transisi (isi `TransisiSah` di SE-03, G-040)
+- [x] Interface `Layanan`: `Mulai`, `Muat`, `Selesai`, `BukaKunci`, `TambahWaktu`, `PaksaSelesai`, `Detak`; error `ErrDiLuarJadwal`, `ErrSudahSelesai`, `ErrTokenLama`, `ErrSesiTidakAktif`
+- [x] Rumus `batas_waktu = LEAST(mulai_pada + durasi + tambahan, susulan_selesai/ujian.selesai?)`: putuskan apakah durasi dipotong jadwal selesai ujian, tulis di SCHEMA → G-036, SCHEMA diperbarui
+- [ ] Tiket SE-02..SE-10 (SE-03 siap; sisanya menunggu AU-06, UJ-02)
 
 #### SE-02 Mulai sesi
 - [ ] Cek: siswa di kelas yang ditugaskan, `NOW()` dalam jendela ujian, token ujian (UJ-06)
@@ -548,7 +548,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 ### 8. Penilaian (`internal/penilaian`)
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] NL-01 | Fungsi murni skor PG + menjodohkan (G-018) | C | BS-01 | P0 | – |
+| [ ] NL-01 | Fungsi murni skor PG + menjodohkan (G-018) | C | BS-01 | P0 | [NL-01](tiket/NL-01.md) |
 | [ ] NL-02 | Simpan nilai + hitung ulang massal ⚡ [DB] | C | NL-01, SE-01 | P0 | – |
 | [ ] NL-03 | Analisis butir soal | G | NL-02 | P2 | – |
 | [ ] NL-04 | Input nilai essay (form + impor) [UI] [DB] | G | NL-02, BS-10 | P0 | – |

@@ -8,6 +8,8 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"cbt-go/internal/galat"
 )
 
 // Jenis pelanggaran yang diterima server. Nilai lain ditolak (400).
@@ -24,14 +26,14 @@ const JedaDedup = 3 * time.Second
 
 var (
 	ErrJenisTidakSah  = errors.New("jenis pelanggaran tidak sah") // HTTP 400
-	ErrSesiTidakAktif = errors.New("sesi tidak sedang ujian")     // HTTP 403
-	ErrTokenLama      = errors.New("device token sudah diganti")  // HTTP 409
+	ErrSesiTidakAktif = galat.ErrSesiTidakAktif                   // HTTP 403 lewat httpx.TulisGalatDomain
+	ErrTokenLama      = galat.ErrTokenLama                        // HTTP 409
 )
 
 // LaporanPelanggaran adalah masukan dari WebSocket atau POST /api/pelanggaran.
 type LaporanPelanggaran struct {
 	SesiID      uint64
-	DeviceToken string
+	DeviceToken string // sesi_login.device_token_hash pelaku (Perangkat.DeviceHash), bukan token mentah
 	Jenis       string
 }
 

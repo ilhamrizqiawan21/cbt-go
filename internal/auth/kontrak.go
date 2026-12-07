@@ -40,6 +40,9 @@ type Pelaku struct {
 	Peran  Peran
 	Nama   string
 	SesiID uint64 // sesi_login.id
+	// DeviceHash: sesi_login.device_token_hash, hanya siswa (G-026, AU-06). Dipakai
+	// sesi.Perangkat untuk dibandingkan dengan sesi_ujian.device_token.
+	DeviceHash string
 }
 
 // SesiBaru adalah masukan Penyimpan.Buat. Tepat satu dari PenggunaID/SiswaID terisi;
@@ -61,15 +64,22 @@ type SesiTerbit struct {
 	Token       string    // nilai cookie, 32 byte crypto/rand, base64url tanpa padding
 	DeviceToken string    // hanya siswa (AU-06, G-026); kosong untuk staf
 	Kedaluwarsa time.Time // dari DB, untuk atribut Expires cookie
+	// DiambilAlih: sesi_ujian.id siswa yang device_token-nya diganti login ini
+	// (status sedang_ujian/keluar_paksa). Pemanggil mengirim event diambil_alih
+	// SESUDAH commit (RT-02). Kosong untuk staf.
+	DiambilAlih []uint64
 }
 
 // Penyimpan menyimpan sesi_login. Semua perbandingan waktu memakai NOW() DB.
 type Penyimpan interface {
-	// Buat menerbitkan sesi baru. Untuk siswa, AU-06 menambah aturan takeover;
-	// AU-03 cukup menyimpan device_token_hash bila SiswaID terisi.
+	// Buat menerbitkan sesi baru. Untuk siswa (AU-06, G-038), dalam transaksi yang sama:
+	// kunci baris siswa FOR UPDATE, simpan device_token_hash baru, lalu
+	// UPDATE sesi_ujian SET device_token=<hash baru> untuk sesi sedang_ujian/keluar_paksa
+	// siswa itu. Baris sesi_login lama TIDAK dihapus, sehingga perangkat lama tetap
+	// masuk tetapi setiap aksi ujian ditolak sesi.ErrTokenLama (409).
 	Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error)
 	// Cari memetakan token cookie ke Pelaku. Tidak ada, kedaluwarsa, atau akun
-	// nonaktif -> ErrSesiKedaluwarsa.
+	// nonaktif -> ErrSesiKedaluwarsa. Untuk siswa, Pelaku.DeviceHash diisi (AU-06).
 	Cari(ctx context.Context, token string) (Pelaku, error)
 	// Hapus menghapus baris sesi milik token. Token tak dikenal bukan error.
 	Hapus(ctx context.Context, token string) error

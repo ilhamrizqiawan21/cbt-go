@@ -68,7 +68,7 @@ Satu baris per (ujian, siswa). Inilah inti integritas ujian.
 | `device_token` | hash token perangkat aktif. Login di perangkat baru menggantinya. Event dari token lama ditolak (A2) |
 | `device_type` | ditentukan server dari User-Agent, bukan dari klaim klien (A7) |
 | `seed_acak` | dibuat sekali saat sesi dibuat. Urutan soal/opsi = f(seed), stabil setelah reload |
-| `batas_waktu` | `mulai_pada + durasi_menit + tambahan_menit`, dihitung ulang setiap tambahan waktu. Dibatasi `susulan_selesai` bila ada |
+| `batas_waktu` | `LEAST(mulai_pada + durasi_menit + tambahan_menit, COALESCE(susulan_selesai, ujian.selesai))` saat Mulai (G-036). TambahWaktu menambah nilai yang ada tanpa dipotong jadwal (G-037) |
 | `terakhir_aktif` | diperbarui oleh heartbeat/sinkron untuk status online/offline di monitor |
 | `cara_selesai` | alasan sesi berakhir, untuk berita acara |
 | `skor_otomatis` | total poin PG + menjodohkan |

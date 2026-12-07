@@ -1639,3 +1639,18 @@ Temuan:
 Bukti Claude: `gofmt -l` kosong; `go vet ./internal/master ./internal/audit` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -v ./internal/master` 10/10 PASS (DB nyata, tanpa SKIP).
 Keputusan terkait: G-031
 Lanjutan: tiket AU-05 (Gemini).
+
+### HO-051 | 2026-12-07 | Claude | kontrak SE-01, tiket NL-01, SE-03, AU-05, AU-06
+Status: selesai; owner mendelegasikan keputusan teknis ke Claude (G-040)
+Dikerjakan:
+- Kontrak SE-01: `internal/sesi/status.go` (Status, CaraSelesai, tabel transisi), `internal/sesi/layanan.go` (interface `Layanan`, `Perangkat`, `Info`, `Muatan`, `Tambahan`, `PemeriksaAkses`, error membungkus `galat`). `pelanggaran.go`: `ErrSesiTidakAktif`/`ErrTokenLama` kini alias `galat` (mapping HTTP otomatis), `DeviceToken` diperjelas sebagai hash.
+- Kontrak AU-05: `internal/akses/kontrak.go` (`ErrTidakBerwenang`). Kontrak NL-01: `internal/penilaian/kontrak.go`.
+- `internal/auth/kontrak.go`: `Pelaku.DeviceHash`, `SesiTerbit.DiambilAlih`, dokumen takeover di `Penyimpan.Buat`/`Cari`.
+- Tiket: `docs/tiket/NL-01.md` (Codex), `SE-03.md` (Codex, termasuk isi `TransisiSah`/`CaraSah`), `AU-05.md` (Gemini), `AU-06.md` (Codex).
+- DECISION G-036..G-040; SCHEMA `batas_waktu` diperbarui.
+Koreksi owner: Claude sempat menulis isi `TransisiSah`/`CaraSah` + tes. Itu implementasi, bukan kontrak; sudah dihapus dan dipindah ke tiket SE-03 (G-040).
+Bukti: `gofmt -l .` kosong; `go vet ./...` bersih; `go build ./...` ok; `CBT_WAJIB_DB=1 go test -count=1 ./internal/sesi ./internal/auth ./internal/httpx` ok.
+Belum dikerjakan: tiket SE-02, SE-04..SE-10 (menunggu AU-06, UJ-02), JW-01, RT-01, AU-04, AU-07, AU-08.
+Menunggu owner: GV-02 (tinjauan visual mockup `docs/mockups/`).
+Keputusan terkait: G-036, G-037, G-038, G-039, G-040
+Lanjutan: Codex NL-01 → SE-03 → AU-06 (urutan bebas, tidak saling bergantung); Gemini AU-05.
