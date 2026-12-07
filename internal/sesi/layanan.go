@@ -122,6 +122,11 @@ type Layanan interface {
 	//   - Sesi sudah ada: selesai -> ErrSudahSelesai; device beda -> ErrTokenLama
 	//     (pindah perangkat hanya lewat login ulang, AU-06); selain itu kembalikan Info
 	//     yang sama tanpa mengubah mulai_pada, batas_waktu, seed_acak.
+	//   - Sesi belum ada atau belum_mulai: p.DeviceHash wajib sama dengan device_token_hash
+	//     login siswa TERBARU yang belum kedaluwarsa (sesi_login id terbesar); selain itu
+	//     ErrTokenLama. Perangkat lama yang masih login tidak bisa merebut ujian dari login
+	//     yang lebih baru (G-038, HO-071). Dibaca sesudah kunci siswa, jadi login yang sudah
+	//     commit selalu terlihat.
 	//   - Paralel untuk siswa+ujian yang sama menghasilkan satu baris (uq_sesi).
 	Mulai(ctx context.Context, p Perangkat, ujianID uint64, tokenUjian string) (Info, error)
 

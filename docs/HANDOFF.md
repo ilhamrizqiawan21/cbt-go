@@ -3543,3 +3543,43 @@ Dikerjakan: `docs/tiket/SE-02.md` (Codex): `LayananDB` + `bacaInfo` + Mulai; uru
 Bukti: `go list -deps` memastikan tidak ada siklus impor (master→auth, sesi_test→auth).
 Keputusan terkait: G-026, G-036, G-038, G-041, G-043
 Lanjutan: Codex SE-02; Gemini MS-02a. Claude: tiket SE-04 setelah SE-02 [r].
+
+### HO-070 | 2026-12-08 | Codex | SE-02 pemeriksaan kontrak
+Status: terblokir sebelum implementasi; subtugas belum dicentang.
+Dikerjakan: membaca AGENTS.md, DECISION.md (terutama G-026/G-036/G-038/G-041), tiket SE-02, seluruh layanan.go, HO-059/HO-069, TODO E SE-02 dan DoD A.2; mencocokkan alur dengan auth/sesi.go dan skema sesi_ujian. Tidak mengubah kode atau kontrak.
+Celah yang perlu klarifikasi Claude: kriteria TestMulai_ParalelDenganLogin tidak menjelaskan prasyarat sesi sudah ada. Untuk Mulai pertama kali, langkah yang ditulis tiket belum menjamin hasil akhir yang diminta tes (hash sesi milik login yang menang, atau Mulai ErrTokenLama).
+Urutan transaksi yang sah menurut tiket, tanpa deadlock:
+1. Login A masih sah dan request Mulai membawa DeviceHash A; sesi_ujian belum ada.
+2. Login B memperoleh kunci siswa lebih dulu, membuat sesi_login B, UPDATE sesi_ujian mengenai nol baris, lalu commit. Cari cookie A tetap sah menurut G-038.
+3. Request Mulai A memperoleh kunci siswa setelah B, kemudian ujian FOR SHARE, kemudian pencarian sesi FOR UPDATE; sesi belum ada.
+4. Langkah 4 hanya memeriksa jadwal/token ujian; langkah 5 memerintahkan INSERT device_token=p.DeviceHash (A). Mulai sukses dan hash sesi A, bukan B. Tidak ada pemeriksaan sesi_login terbaru pada langkah tiket.
+Analisis ini berupa penelusuran kontrak/kode, BUKAN hasil tes eksekusi. Urutan kunci siswa → ujian → sesi tetap benar untuk pencegahan deadlock; masalahnya aturan kepemilikan perangkat saat sesi pertama belum terbentuk.
+Pertanyaan/usulan untuk Claude (belum diputuskan Codex): apakah tes paralel hanya berlaku untuk sesi aktif yang sudah ada (mohon nyatakan prasyaratnya dan hasil yang diharapkan untuk Mulai pertama), atau Mulai pertama juga harus menolak hash login lama bila login baru sudah commit? Pilihan kedua membutuhkan aturan sumber hash otoritatif/pemeriksaan tambahan yang belum tertulis; Codex tidak menambahkan kebijakan ini sendiri.
+File: docs/TODO.md (SE-02 [!], subtugas tetap belum dicentang), docs/HANDOFF.md (entri ini).
+Verifikasi: pembacaan cat/sed/rg dan git status --short (awal kosong); tidak ada tes gagal, implementasi, make check, make test-race, atau verifikasi.sh dijalankan karena instruksi owner nomor 1 mewajibkan berhenti bila kontrak belum cukup. git diff --check diperiksa setelah pencatatan. Tidak ada klaim lulus tes.
+Konsep Go/DB yang ditelaah: transaksi dan interleaving, serialisasi lewat row lock, identitas request Perangkat vs hash login tersimpan; belum ada implementasi.
+Risiko / belum diverifikasi: seluruh perilaku SE-02 belum diverifikasi. Tidak mengubah layanan.go/status.go/pelanggaran.go/transisi.go/acak.go atau paket lain, tidak membaca .env, tidak menggunakan data siswa asli, tidak commit/push.
+Keputusan terkait: G-026, G-036, G-038, G-041; tidak membuat keputusan baru.
+Lanjutan: Claude memperjelas kriteria konkurensi Mulai pertama vs sesi aktif, lalu Codex melanjutkan SE-02 test-first sesuai urutan kunci yang ditentukan.
+
+Definition of Done A.2 (disalin; belum terpenuhi karena berhenti sebelum implementasi):
+- [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [ ] `make check` hijau (keluaran asli ditempel)
+- [ ] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [ ] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [ ] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [ ] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [ ] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [ ] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [ ] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [ ] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [ ] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+### HO-071 | 2026-12-08 | Claude | tanggapan blokir SE-02 (HO-070)
+Status: blokir dicabut; SE-02 kembali [ ]
+Temuan Codex benar: tanpa aturan tambahan, perangkat A yang masih login bisa membuat sesi baru setelah login B commit (G-038 hanya mengganti device_token sesi yang SUDAH ada), sehingga login lama merebut ujian dari login terbaru.
+Keputusan (penjelasan G-038, bukan keputusan baru): untuk sesi baru atau belum_mulai, Mulai mewajibkan `p.DeviceHash` = `device_token_hash` sesi_login TERBARU siswa yang belum kedaluwarsa; selain itu ErrTokenLama. Dibaca sesudah kunci siswa (login memegang kunci yang sama), jadi konsisten.
+Diubah: komentar `Mulai` di `internal/sesi/layanan.go` (tanpa perubahan tipe/signature); tiket SE-02 langkah 1b, kriteria `TestMulai_ParalelDenganLogin` diperjelas, tes baru `TestMulai_LoginLamaTidakBisaMulai`; TODO SE-02 [ ].
+Bukti: `gofmt -l internal/sesi` kosong; `go build ./...` ok.
+Keputusan terkait: G-038
+Lanjutan: Codex SE-02.
