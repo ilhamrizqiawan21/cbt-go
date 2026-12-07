@@ -302,7 +302,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | – |
+| [ ] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [tiket](tiket/MS-01a.md) (domain, G-043); MS-01b UI menunggu GV-02 |
 | [ ] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | – |
 | [ ] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | – |
 | [ ] MS-04 | Aksi massal siswa (B7) [UI] | G | MS-02 | P1 | – |
@@ -413,7 +413,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [~] UJ-01 | CRUD ujian [UI] [DB] | G | AU-05, MS-08 | P0 | UJ-01a [x] ([tiket](tiket/UJ-01a.md), HO-061, review HO-063); UJ-01b UI menunggu GV-02 |
-| [ ] UJ-02 | Penugasan kelas ke ujian [UI] | G | UJ-01, MS-01 | P0 | – |
+| [ ] UJ-02 | Penugasan kelas ke ujian [UI] | G | UJ-01, MS-01 | P0 | UJ-02a [tiket](tiket/UJ-02a.md) (domain, G-043); UJ-02b UI menunggu GV-02 |
 | [ ] UJ-03 | Pratinjau ujian sebagai siswa [UI] | G | UJ-01, BS-02, UI-03 | P1 | – |
 | [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
 | [ ] UJ-05 | Susulan per siswa (B6) | C | SE-02, GV-01 | P2 | – |
@@ -550,7 +550,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] NL-01 | Fungsi murni skor PG + menjodohkan (G-018) | C | BS-01 | P0 | [NL-01](tiket/NL-01.md) |
-| [ ] NL-02 | Simpan nilai + hitung ulang massal ⚡ [DB] | C | NL-01, SE-01 | P0 | – |
+| [ ] NL-02 | Simpan nilai + hitung ulang massal ⚡ [DB] | C | NL-01, SE-01 | P0 | [NL-02](tiket/NL-02.md) |
 | [ ] NL-03 | Analisis butir soal | G | NL-02 | P2 | – |
 | [ ] NL-04 | Input nilai essay (form + impor) [UI] [DB] | G | NL-02, BS-10 | P0 | – |
 

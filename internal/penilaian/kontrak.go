@@ -8,13 +8,19 @@ package penilaian
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"cbt-go/internal/bank"
+	"cbt-go/internal/galat"
 )
 
 // ErrKunciRusak: kunci soal tidak bisa dibaca. Ini data guru yang rusak, jadi
 // penilaian gagal keras alih-alih memberi nol diam-diam.
 var ErrKunciRusak = errors.New("penilaian: kunci soal rusak")
+
+// ErrSesiBelumSelesai: HitungSesi dipanggil untuk sesi yang statusnya bukan
+// selesai. Pemanggil wajib mengubah status lebih dulu di transaksi yang sama (NL-02).
+var ErrSesiBelumSelesai = fmt.Errorf("penilaian: sesi belum selesai: %w", galat.ErrKonflik)
 
 // Butir adalah satu soal ujian beserta jawaban siswa pada sesi itu.
 // Semua poin dalam satuan seratusan (bobot 2.00 -> 200) agar aritmetika eksak.

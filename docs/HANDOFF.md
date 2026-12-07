@@ -2915,3 +2915,11 @@ NL-01 revisi: essay_kertas kini menerima nil, kosong/spasi, dan `null` setara (`
 Bukti Claude: `gofmt -l internal` kosong; `go vet` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -v ./internal/ujian` 8/8 PASS tanpa SKIP; `go test -race ./internal/penilaian` ok; fuzz FuzzHitung 10 detik PASS; kontrak ujian/penilaian tidak berubah.
 Keputusan terkait: G-018, G-039, G-041, G-042
 Lanjutan: NL-01 membuka NL-02 (butuh SE-01 [x]; tiket Claude). UJ-01a membuka UJ-02a. Claude: pecah MS-01/UJ-02, tiket NL-02.
+
+### HO-064 | 2026-12-08 | Claude | tiket MS-01a, UJ-02a, NL-02
+Status: selesai
+Dikerjakan: tiket `docs/tiket/MS-01a.md` dan `UJ-02a.md` (Gemini, berurutan), `NL-02.md` (Codex). Kontrak `internal/penilaian/kontrak.go` + `ErrSesiBelumSelesai`. DECISION G-043 (pemecahan MS-01/UJ-02; nilai_akhir sementara). TODO diperbarui.
+Catatan: SE-02 tidak menunggu halaman; data kelas/penugasan di tesnya di-seed lewat SQL. Tiket SE-02 menyusul (aturan kunci: siswa `FOR SHARE` lalu ujian `FOR SHARE` lalu sesi_ujian, HO-059/HO-060).
+Bukti: `gofmt`/`go vet ./internal/penilaian` bersih.
+Keputusan terkait: G-039, G-043
+Lanjutan: Gemini MS-01a → UJ-02a; Codex NL-02; Claude tiket SE-02.
