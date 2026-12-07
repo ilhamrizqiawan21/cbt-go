@@ -65,7 +65,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 3 | PL-09 | G | Selesai [x] (HO-016) |
 | 4 | PL-06, PL-04, PL-05, PL-07, PL-12 | G | Selesai [x] (HO-012) |
 | 5 | PL-08, PL-11 | G | Selesai [x] (HO-021, HO-023) |
-| 6 | PL-10 | G | [r] menunggu CI di PR #2 `platform/pl-11` (HO-025) |
+| 6 | PL-10 | G | Selesai [x] (HO-028, CI PR #2 hijau) |
 | 7 | DB-06 | G | Tiket siap, prompt Gemini sudah diberikan |
 | 8 | AU-02 lalu AU-03 | C | Tiket siap (HO-027). AU-03 mulai setelah AU-02 diterima |
 
@@ -109,7 +109,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] PL-07 | Renderer `html/template` | G | PL-02 | P0 | [PL-07](tiket/PL-07.md) |
 | [x] PL-08 | CI GitHub Actions | G | – | P1 | [PL-08](tiket/PL-08.md) |
 | [x] PL-09 | Uji migrasi MySQL nyata + helper `testdb` [DB] | G | PL-03 | P0 | [PL-09](tiket/PL-09.md) |
-| [r] PL-10 | `govulncheck` + `verifikasi.sh` lulus | G | PL-08, PL-09 | P0 | [PL-10](tiket/PL-10.md) |
+| [x] PL-10 | `govulncheck` + `verifikasi.sh` lulus | G | PL-08, PL-09 | P0 | [PL-10](tiket/PL-10.md) |
 | [x] PL-11 | Helper transaksi `db.DalamTx` + pencatat `log_aktivitas` [DB] | Cl→G | PL-09 | P0 | [PL-11](tiket/PL-11.md) |
 | [x] PL-12 | Header CSP ketat + uji tanpa inline script | G | PL-02, PL-07 | P0 | [PL-12](tiket/PL-12.md) |
 
