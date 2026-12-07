@@ -1,0 +1,11 @@
+/* Token dasar. Selaraskan dengan ~/Projects/standar-ui-project/themes sebelum F1. */
+:root {
+  --warna-teks: #1f2933;
+  --warna-latar: #f7f8fa;
+  --warna-utama: #1d4ed8;
+  --radius: 8px;
+  font-family: system-ui, sans-serif;
+  color: var(--warna-teks);
+  background: var(--warna-latar);
+}
+.halaman-login { max-width: 420px; margin: 15vh auto; padding: 0 16px; }

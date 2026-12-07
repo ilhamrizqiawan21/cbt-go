@@ -1,0 +1,17 @@
+# Hanya untuk pengembangan lokal. Server ujian dipasang sesuai docs/DEPLOYMENT.md.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root_dev_only
+      MYSQL_DATABASE: cbt_sekolah_go
+      MYSQL_USER: cbt
+      MYSQL_PASSWORD: cbt_dev_only
+      TZ: Asia/Jakarta
+    command: ["--default-time-zone=+07:00"]
+    ports: ["127.0.0.1:3307:3306"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./scripts/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+volumes:
+  mysql-data:
