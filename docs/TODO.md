@@ -357,7 +357,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
-| [ ] BS-02 | CRUD soal PG [UI] [DB] | G | BS-01, UJ-01 | P0 | – |
+| [ ] BS-02 | CRUD soal PG [UI] [DB] | G | BS-01, UJ-01 | P0 | BS-02a [tiket](tiket/BS-02a.md) (domain 3 tipe + kunci G-010, G-043); BS-02b UI menunggu GV-02 |
 | [ ] BS-03 | Soal menjodohkan [UI] | G | BS-02 | P0 | – |
 | [ ] BS-04 | Gambar soal: upload aman | C | BS-02 | P1 | – |
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | G | BS-02 | P1 | – |

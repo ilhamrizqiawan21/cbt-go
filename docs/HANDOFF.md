@@ -3694,3 +3694,9 @@ Temuan: tidak ada BLOCKER/MAJOR/MINOR wajib. Catatan: `verifikasi.sh` di laporan
 Bukti Claude: `gofmt -l` kosong; `go vet ./internal/master ./internal/audit` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -run TestSiswa ./internal/master` 8/8 PASS tanpa SKIP; `mapel.go`/`kelas.go` tidak berubah.
 Keputusan terkait: G-028, G-030, G-039, G-043
 Lanjutan: Gemini berikutnya: tiket MS-03a (impor siswa domain) atau menunggu GV-02.
+
+### HO-074 | 2026-12-08 | Claude | tiket BS-02a
+Status: selesai
+Dikerjakan: `docs/tiket/BS-02a.md` (Gemini): `bank.LayananSoal` Buat/Ubah/Hapus/AturUrutan/Daftar untuk tiga tipe, validasi lewat `bank.Validasi` dibungkus `ErrInputSoal` (galat 400), soal terkunci saat ada sesi sedang_ujian/keluar_paksa (G-010, bagian kunci BS-07). Hitung ulang + uji balapan tetap BS-07 (Codex). `go list` memastikan bank→akses tidak membuat siklus (akses_test paket eksternal).
+Keputusan terkait: G-010, G-027, G-039, G-043
+Lanjutan: Gemini BS-02a; Codex SE-02 (berjalan).
