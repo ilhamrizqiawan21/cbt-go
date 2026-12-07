@@ -25,6 +25,7 @@ const (
 	AksiSesiBukaKunci Aksi = "sesi.buka_kunci"
 	AksiSiswaResetPIN Aksi = "siswa.reset_pin"
 	AksiPenggunaMasuk Aksi = "pengguna.masuk"
+	AksiAdminDibuat   Aksi = "admin.dibuat"
 )
 
 // Entri berisi data satu baris log_aktivitas yang akan dicatat.

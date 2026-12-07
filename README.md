@@ -12,6 +12,13 @@ make run            # buka http://localhost:8080/healthz
 make check
 ```
 
+## Membuat admin pertama
+Migrasi tidak menyertakan akun bawaan. Buat admin pertama secara interaktif di terminal (kata sandi minimal 12 karakter, tidak di-echo):
+```bash
+DATABASE_DSN='cbt:<password>@tcp(127.0.0.1:3307)/cbt_sekolah_go?parseTime=true&loc=Asia%2FJakarta&time_zone=%27%2B07%3A00%27' \
+  go run ./cmd/server admin buat --username admin
+```
+
 ## Tes Database
 Tes `[DB]` memakai paket `internal/testdb` yang membuat database sementara `cbt_test_<rand8>` di MySQL nyata dan menghapusnya di `t.Cleanup`.
 ```bash
