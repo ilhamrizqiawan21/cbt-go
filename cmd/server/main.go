@@ -14,10 +14,12 @@ import (
 	"cbt-go/internal/config"
 	"cbt-go/internal/db"
 	"cbt-go/internal/httpx"
+	"cbt-go/internal/tampilan"
+	"cbt-go/web"
 )
 
 func main() {
-	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	if err := run(log); err != nil {
 		log.Error("server berhenti", "err", err)
 		os.Exit(1)
@@ -29,6 +31,7 @@ func run(log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	log = slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: cfg.LogLevel}))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -45,9 +48,19 @@ func run(log *slog.Logger) error {
 		}
 	}
 
+	tmplFS := web.Templates()
+	devMode := cfg.AppEnv == "dev"
+	if devMode {
+		tmplFS = os.DirFS("web/templates")
+	}
+	rend, err := tampilan.Baru(tmplFS, devMode, tampilan.VersiAset())
+	if err != nil {
+		return err
+	}
+
 	srv := &http.Server{
 		Addr:              cfg.Addr,
-		Handler:           httpx.NewRouter(httpx.Deps{DB: conn, Log: log, Cfg: cfg}),
+		Handler:           httpx.NewRouter(httpx.Deps{DB: conn, Log: log, Cfg: cfg, Renderer: rend}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

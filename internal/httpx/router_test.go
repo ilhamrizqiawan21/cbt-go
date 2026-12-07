@@ -35,3 +35,13 @@ func TestCrossOriginDitolak(t *testing.T) {
 		t.Fatalf("POST lintas origin harus 403, dapat %d", rec.Code)
 	}
 }
+
+func TestHeader_CSP(t *testing.T) {
+	rec := httptest.NewRecorder()
+	NewRouter(Deps{}).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+
+	want := "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	if got := rec.Header().Get("Content-Security-Policy"); got != want {
+		t.Fatalf("CSP tidak persis:\nmau:  %s\ndapat: %s", want, got)
+	}
+}

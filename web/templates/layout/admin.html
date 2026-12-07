@@ -1,0 +1,24 @@
+{{define "layout_admin"}}<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Judul}}{{.Judul}} - CBT Sekolah{{else}}Panel Admin - CBT Sekolah{{end}}</title>
+<link rel="stylesheet" href="{{aset "css/app.css"}}">
+<script src="{{aset "js/tema-awal.js"}}"></script>
+<script src="{{aset "js/dasar.js"}}" defer></script>
+</head>
+<body>
+<div class="tata-admin">
+  {{template "sidebar" .}}
+  <div class="area-utama">
+    {{template "header" .}}
+    <main class="isi-utama">
+      {{template "konten" .}}
+    </main>
+  </div>
+</div>
+{{template "toast" .}}
+</body>
+</html>
+{{end}}

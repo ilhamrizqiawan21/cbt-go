@@ -1,0 +1,21 @@
+{{define "layout_siswa"}}<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{if .Judul}}{{.Judul}} - CBT Sekolah{{else}}Ujian - CBT Sekolah{{end}}</title>
+<link rel="stylesheet" href="{{aset "css/app.css"}}">
+<script src="{{aset "js/tema-awal.js"}}"></script>
+<script src="{{aset "js/dasar.js"}}" defer></script>
+</head>
+<body>
+<div class="tata-siswa">
+  {{template "header" .}}
+  <main class="isi-siswa">
+    {{template "konten" .}}
+  </main>
+</div>
+{{template "toast" .}}
+</body>
+</html>
+{{end}}
