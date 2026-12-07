@@ -75,7 +75,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 13 | SE-02 | C | Selesai [x] (HO-079, HO-084, review HO-086). Membuka SE-04, SE-08, SE-09 |
 | 14 | AU-07 | G | Selesai [x] (HO-083, review HO-085) |
 | 16 | SE-04 + SE-08 | C | Tiket siap (G-047), satu prompt |
-| 17 | AU-08a | G | Tiket siap (G-048), paralel dengan Codex |
+| 17 | AU-08a | G | Selesai [x] (HO-088, review HO-090). AU-08b menunggu AU-04/AU-12 |
 | 15 | AU-05, AU-06, SE-03, NL-01, NL-02, UJ-01a, UJ-02a, MS-01a, MS-02a | G/C | Selesai [x] (HO-055..HO-073) |
 
 ---
@@ -223,7 +223,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08a | P0 | [AU-05](tiket/AU-05.md) |
 | [x] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | [AU-06](tiket/AU-06.md) (domain; rute HTTP di AU-12; konflik HO-052 diselesaikan HO-053) |
 | [x] AU-07 | `device_type` dari User-Agent (A7) | G | AU-06 | P0 | [AU-07](tiket/AU-07.md) |
-| [ ] AU-08 | Rate limit login sadar NAT ⚡ | G | AU-06 | P0 | AU-08a [tiket](tiket/AU-08a.md) (domain, G-048); AU-08b handler bersama AU-04/AU-12 |
+| [~] AU-08 | Rate limit login sadar NAT ⚡ | G | AU-06 | P0 | AU-08a [x] ([tiket](tiket/AU-08a.md), HO-088, review HO-090, G-048); AU-08b handler bersama AU-04/AU-12 |
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
 | [ ] AU-10 | Ganti password sendiri, reset oleh admin [UI] | G | AU-05 | P1 | – |
 | [x] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
@@ -275,9 +275,9 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - Tes: tabel minimal 8 UA. Catatan di kode: UA bisa dipalsukan, ini penghalang ringan
 
 #### AU-08 Rate limit
-- [ ] Per akun: 5 gagal / 5 menit lalu tunda 5 menit; per IP: ambang tinggi (≥ 600/menit) karena NAT
-- [ ] In-memory dengan pembersihan berkala, aman paralel
-- [ ] Respons 429 + pesan Indonesia; login sukses mereset hitungan akun
+- [x] Per akun: 5 gagal / 5 menit lalu tunda 5 menit; per IP: ambang tinggi (≥ 600/menit) karena NAT
+- [x] In-memory dengan pembersihan berkala, aman paralel
+- [ ] Respons 429 + pesan Indonesia; login sukses mereset hitungan akun (reset & `GalatTunggu` selesai di AU-08a; respons HTTP 429 & `Retry-After` di AU-08b)
 - Tes ⚡: `TestRateLimit_450SiswaSatuIP`, `_BruteForceSatuAkun`, `_Paralel`
 
 #### AU-09 CLI admin [x]

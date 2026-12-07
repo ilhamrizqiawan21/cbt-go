@@ -4806,3 +4806,89 @@ Temuan: tidak ada BLOCKER/MAJOR/MINOR baru.
 Bukti Claude: `bash docs/eksekusi/scripts/verifikasi.sh` dengan AU-07 + SE-02 di working tree -> check/race/test-db/build/vuln LULUS, tanpa SKIP, VERIFIKASI LULUS. `CBT_WAJIB_DB=1 go test -race -count=3 -run 'TestMulai_Paralel|TestMulai_BelumMulai' ./internal/sesi` ok.
 Keputusan terkait: G-026, G-036, G-038, G-045
 Lanjutan: tiket SE-04 (Selesai, Codex), SE-08 (Detak), SE-09 (Muat soal) dibuka; Gemini berikutnya MS-03a/AU-08 setelah tiket ditulis.
+
+### HO-087 | 2026-12-08 | Codex | investigasi segfault Ubuntu (permintaan owner, tanpa tiket implementasi)
+Status: sebagian
+Dikerjakan: Pemeriksaan read-only OS, jurnal kernel, metadata crash, dan integritas paket; tidak mengubah sistem atau kode aplikasi. Ubuntu 26.04.1, kernel 7.0.0-44-generic. Jurnal yang tersedia dalam rentang 7 hari mencatat 3036 segfault python3, mayoritas IP 0x613004; beberapa utilitas Python juga crash pada IP sama. Ada error ACPI BIOS tetapi kaitan dengan segfault belum terbukti.
+File: docs/HANDOFF.md (catatan investigasi).
+Bukti: `journalctl --since '7 days ago' --no-pager -k --grep='segfault|general protection|hardware error|Machine check|mce:|EDAC'` + agregasi awk menghasilkan python3 count=3036. `dpkg -V python3.14-minimal libpython3.14-stdlib` menghasilkan `??5??????   /usr/bin/python3.14` (checksum berbeda dari metadata paket). `dpkg -V libpython3.14-minimal` tanpa keluaran. Metadata /var/crash mencatat curl SIGSEGV di match_prefix(), gnome-shell signal 11, php8.5 signal 6. Tidak ada bukti yang cukup untuk menetapkan RAM rusak. Tidak membaca .env atau isi dump memori.
+Belum diverifikasi: penyebab perubahan binary Python, backtrace Python, integritas seluruh OS, uji RAM/storage, dan reproduksi lintas OS. make check/test-race tidak dijalankan karena tidak ada perubahan kode. Definition of Done A.2 tiket implementasi tidak diterapkan pada diagnosis OS; tidak ada checkbox TODO yang diubah.
+Keputusan terkait: tidak ada.
+Lanjutan: owner menjelaskan program/perintah yang biasanya crash dan riwayat patch Python; bandingkan binary dengan paket resmi sebelum tindakan perbaikan sistem. Investigasi belum menetapkan akar masalah final.
+
+
+### HO-088 | 2026-12-08 | Gemini | AU-08a
+Status: menunggu review (`[r]`)
+Dikerjakan:
+- Memastikan kontrak di `internal/auth/kontrak.go` (`MaksGagalAkun`, `JedaGagalAkun`, `MaksPercobaanIP`, `JendelaIP`, `ErrTerlaluBanyakPercobaan`) dan `internal/batas/batas.go` (`Pembatas`) cocok dengan tiket `docs/tiket/AU-08a.md`.
+- Membuat `internal/batas/laju.go`: `Laju` (penghitung jendela tetap aman paralel dengan `sync.Mutex`, sapuan O(n) maksimal sekali per jendela tanpa goroutine, `BaruLaju`, `Ambil`).
+- Membuat `internal/batas/laju_test.go`: `TestLaju_MaksLaluTolak`, `TestLaju_JendelaBerganti`, `TestLaju_TidakMemperpanjang`, `TestLaju_Sapuan`, `TestLaju_Paralel` (1000 goroutine), `TestBaruLaju_Panik` (jam disuntikkan, tanpa `time.Sleep`).
+- Membuat `internal/auth/terbatas.go`: `GalatTunggu` (Unwrap ke `ErrTerlaluBanyakPercobaan`, Error memuat sisa detik ceil min 1), `PembatasMasuk`, `BaruPembatasMasuk`, `MasukSiswaTerbatas` (IP dulu via `Laju.Ambil`, lalu `akun.Sisa`, lalu `MasukSiswa`, gagal kredensial/nonaktif -> `akun.Gagal`, sukses -> `akun.Lupakan`).
+- Membuat `internal/auth/terbatas_test.go`: `TestRateLimit_450SiswaSatuIP` (450 siswa paralel), `TestRateLimit_BruteForceSatuAkun`, `TestRateLimit_SuksesMereset`, `TestRateLimit_IPMelebihi` (ke-601 tanpa query DB), `TestRateLimit_Paralel` (50 goroutine), `TestGalatTunggu_Pesan`.
+- Catatan MINOR (pola HO-081): cek `b.akun.Sisa` lalu `b.akun.Gagal` di `MasukSiswaTerbatas` tidak atomik, sehingga lebih dari `MaksGagalAkun` percobaan paralel pada akun yang sama dapat mencapai DB sebelum penguncian aktif.
+
+File:
+- `internal/batas/laju.go` (baru)
+- `internal/batas/laju_test.go` (baru)
+- `internal/auth/terbatas.go` (baru)
+- `internal/auth/terbatas_test.go` (baru)
+- `docs/TODO.md`
+- `docs/HANDOFF.md`
+
+Bukti:
+1. Tes gagal dulu (`go test ./internal/batas ./internal/auth`):
+```
+internal/batas/laju_test.go:13:7: undefined: BaruLaju
+...
+FAIL	cbt-go/internal/batas [build failed]
+internal/auth/terbatas_test.go:62:7: undefined: BaruPembatasMasuk
+...
+FAIL	cbt-go/internal/auth [build failed]
+```
+2. `gofmt -l internal/batas internal/auth`: kosong (exit 0).
+3. `go vet ./...`: bersih (exit 0).
+4. `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/batas ./internal/auth`:
+```
+ok  	cbt-go/internal/batas	1.084s
+ok  	cbt-go/internal/auth	84.855s
+```
+5. `make check`: semua paket lulus (`go vet ./...` dan `go test -count=1 ./...` termasuk `cmd/server`, `internal/auth` 76.169s, `internal/batas` 0.024s, `internal/sesi` 22.538s, dll).
+
+Belum diverifikasi:
+- Integrasi HTTP handler (`AU-08b`: header `Retry-After`, respons 429 HTTP, login staf `AU-04`).
+- `make test-race` penuh seluruh repo (hanya `-race` pada `./internal/batas ./internal/auth` yang dijalankan).
+- `bash docs/eksekusi/scripts/verifikasi.sh`.
+
+Definition of Done (A.2):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau pada paket terkait (`./internal/batas ./internal/auth`; seluruh repo belum dijalankan)
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan (tidak ada query SQL baru di AU-08a; test seed memakai `?`)
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (N/A untuk AU-08a)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis (pengecualian sadar G-044/G-048: pembatas laju memori memakai jam tersuntik/proses)
+- [x] Otorisasi dicek di lapisan domain, bukan hanya di router (N/A untuk AU-08a)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (N/A untuk AU-08a)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Keputusan terkait: G-044, G-048.
+Lanjutan: Review Claude untuk AU-08a; AU-08b menyusul bersama AU-04 dan AU-12 setelah GV-02.
+
+### HO-089 | 2026-12-08 | Codex | tindak lanjut RAM dan GRUB (owner)
+Status: sebagian
+Dikerjakan: Owner melaporkan Memtest pernah menghasilkan >1000 error. Membaca konfigurasi GRUB dan command line aktif; `quiet splash memtest=17` sudah aktif, CONFIG_MEMTEST=y. Jurnal boot membuktikan 17 tes dijalankan dan dua rentang gagal direservasi: 0x417a5f2b8-0x417a5f2c0 dan 0x417a5b638-0x417a5b640. Ini bukti langsung kegagalan uji memori pada boot ini; belum mengisolasi DIMM/slot/controller/pengaturan. Tidak mengubah GRUB atau OS.
+File: docs/HANDOFF.md.
+Bukti: `cat /etc/default/grub`, `cat /proc/cmdline`, `journalctl -b -k --no-pager --grep='memtest|bad mem|bad RAM|early_memtest'`, `rg '^CONFIG_MEMTEST=' /boot/config-7.0.0-44-generic`. /boot/grub/grub.cfg tidak terbaca karena permission denied; tidak mencoba bypass. Dokumentasi kernel mengonfirmasi memtest=N menguji dan mereservasi area gagal; GRUB_BADRAM/memmap merupakan alternatif pengecualian alamat berdasarkan hasil tes.
+Belum diverifikasi: peta lengkap error dan kestabilan area lain; belum ada dasar memilih batas mem= atau rentang memmap yang aman. Tes aplikasi tidak dijalankan karena hanya diagnosis OS.
+Keputusan terkait: tidak ada.
+Lanjutan: minta hasil Memtest lengkap untuk memetakan rentang; pengecualian memori hanya mitigasi, bukan perbaikan hardware.
+
+### HO-090 | 2026-12-08 | Claude | review AU-08a (HO-088)
+Status: LULUS, AU-08a [x] (AU-08 induk [~], AU-08b menunggu AU-04/AU-12)
+Bagus: `batas.Laju` (`internal/batas/laju.go:45-72`) jendela tetap, percobaan yang ditolak tidak dihitung dan tidak memperpanjang, sapuan malas sekali per jendela; `MasukSiswaTerbatas` (`internal/auth/terbatas.go:47-65`) memeriksa IP lalu akun sebelum DB, hanya ErrKredensialSalah/ErrAkunNonaktif yang dihitung, sukses melupakan akun; `GalatTunggu` unwrap ke 429; file kontrak dan batas.go tidak diubah.
+Temuan: tidak ada BLOCKER/MAJOR. MINOR (diterima, sama dengan HO-081): Sisa lalu Gagal tidak atomik untuk percobaan paralel akun yang sama; dibatasi juga oleh laju IP. Catatan: `MasukSiswa` mencari NIS tanpa lowercase sedangkan kunci pembatas lowercase; aman karena collation MySQL tidak peka huruf.
+Administrasi: dua entri HO-088 (Gemini AU-08a dan Codex RAM/GRUB); entri Codex dinomori ulang menjadi HO-089.
+Bukti Claude: `gofmt -l` kosong; `go vet` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -v -run 'Laju|RateLimit|GalatTunggu' ./internal/batas ./internal/auth` 12/12 PASS; `git diff --quiet HEAD` pada kontrak.go, batas.go, siswa.go, sesi.go.
+Keputusan terkait: G-044, G-048
+Lanjutan: Codex SE-04 + SE-08 (prompt sudah diberikan; belum ada file di working tree saat review ini).

@@ -1,0 +1,65 @@
+package auth
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"cbt-go/internal/batas"
+)
+
+// GalatTunggu menandai permintaan login ditolak sementara oleh pembatas laju.
+type GalatTunggu struct {
+	Sisa time.Duration
+}
+
+func (g *GalatTunggu) Error() string {
+	detik := int64((g.Sisa + time.Second - 1) / time.Second)
+	if detik < 1 {
+		detik = 1
+	}
+	return fmt.Sprintf("terlalu banyak percobaan login, coba lagi dalam %d detik", detik)
+}
+
+func (g *GalatTunggu) Unwrap() error {
+	return ErrTerlaluBanyakPercobaan
+}
+
+// PembatasMasuk menggabungkan pembatasan gagal per akun dan laju percobaan per IP (G-048).
+type PembatasMasuk struct {
+	akun *batas.Pembatas
+	ip   *batas.Laju
+}
+
+// BaruPembatasMasuk membuat PembatasMasuk sesuai konstanta kontrak auth.
+func BaruPembatasMasuk(jam func() time.Time) *PembatasMasuk {
+	return &PembatasMasuk{
+		akun: batas.Baru(MaksGagalAkun, JedaGagalAkun, jam),
+		ip:   batas.BaruLaju(MaksPercobaanIP, JendelaIP, jam),
+	}
+}
+
+// MasukSiswaTerbatas membungkus MasukSiswa dengan pembatas per IP dan per akun.
+// Catatan: IP diambil handler dari RemoteAddr/proxy tepercaya, bukan header klien sembarang.
+func MasukSiswaTerbatas(ctx context.Context, conn *sql.DB, p Penyimpan, b *PembatasMasuk, in MasukSiswaInput) (SesiTerbit, error) {
+	if sisa := b.ip.Ambil(in.IP); sisa > 0 {
+		return SesiTerbit{}, &GalatTunggu{Sisa: sisa}
+	}
+	kunci := "siswa:" + strings.ToLower(strings.TrimSpace(in.NIS))
+	if sisa := b.akun.Sisa(kunci); sisa > 0 {
+		return SesiTerbit{}, &GalatTunggu{Sisa: sisa}
+	}
+
+	out, err := MasukSiswa(ctx, conn, p, in)
+	if err == nil {
+		b.akun.Lupakan(kunci)
+		return out, nil
+	}
+	if errors.Is(err, ErrKredensialSalah) || errors.Is(err, ErrAkunNonaktif) {
+		b.akun.Gagal(kunci)
+	}
+	return SesiTerbit{}, err
+}
