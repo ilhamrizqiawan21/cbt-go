@@ -1605,3 +1605,37 @@ Bukti Claude: `gofmt -l internal/bank` kosong; `go vet ./internal/bank` bersih; 
 MS-08a: `internal/master/mapel.go`, `mapel_test.go`, konstanta `AksiMapel*` di `internal/audit/audit.go` ada di working tree tanpa entri HANDOFF Gemini. Sesuai aturan, review ditolak sampai HO-047 ditulis; file dibiarkan tidak di-commit.
 Keputusan terkait: tidak ada
 Lanjutan: Gemini tulis HO-047 (MS-08a); Claude kontrak SE-01, tiket NL-01, AU-06.
+
+
+### HO-047 | 2026-12-07 | Gemini | MS-08a
+Status: menunggu review
+Dikerjakan:
+- Menambahkan 4 konstanta aksi audit di `internal/audit/audit.go`: `AksiMapelBuat` (`mapel.buat`), `AksiMapelUbah` (`mapel.ubah`), `AksiMapelHapus` (`mapel.hapus`), `AksiMapelAturGuru` (`mapel.atur_guru`).
+- Mengimplementasikan domain mapel dan penugasan guru↔mapel di `internal/master/mapel.go`:
+  - Sentinel error (`ErrMapelTidakAda`, `ErrKodeMapelDipakai`, `ErrMapelDipakai`, `ErrInputMapel`, `ErrBukanGuru`), struct `Mapel`, `Layanan`, `BaruLayanan`.
+  - `Buat` & `Ubah` (normalisasi `TrimSpace` + `ToUpper` kode `^[A-Z0-9-]{1,20}$`, nama `1..100` rune, duplikat MySQL 1062 -> `ErrKodeMapelDipakai`, audit dalam `db.DalamTx`).
+  - `Hapus` (`SELECT ... FOR UPDATE` mapel, cek `COUNT(*) FROM ujian` + tangkap MySQL 1451 -> `ErrMapelDipakai`, audit dalam `db.DalamTx`).
+  - `Daftar` (urut kode), `Ambil`, `AturGuru` (validasi semua ID adalah `peran='guru' AND aktif=TRUE`, deduplikasi input, `DELETE` + batch `INSERT` atomik dalam `db.DalamTx`, audit), `GuruMapel` (urut id), dan `MapelGuru` (satu query).
+- Menambahkan 10 tes `[DB]` di `internal/master/mapel_test.go`: `TestMapel_BuatDanDaftar`, `TestMapel_KodeDipakai`, `TestMapel_InputTidakSah`, `TestMapel_UbahTidakAda`, `TestMapel_HapusDipakaiUjian`, `TestMapel_HapusTanpaUjian`, `TestMapel_AturGuru`, `TestMapel_AturGuruBukanGuru`, `TestMapel_MapelGuru`, dan `TestMapel_AuditDitulis`.
+File: `internal/audit/audit.go`, `internal/master/mapel.go`, `internal/master/mapel_test.go`, `docs/TODO.md`, `docs/HANDOFF.md`
+Bukti:
+- Tes gagal sebelum implementasi (`go test ./internal/master`): `no non-test Go files in .../internal/master` (`FAIL cbt-go/internal/master [build failed]`).
+- Setelah implementasi (`go1.26.11`, `TEST_DATABASE_DSN` dari `.env.example` ke MySQL `127.0.0.1:3307`):
+  - `make check`: `gofmt`, `go vet ./...`, `go test -count=1 ./...` seluruh paket `ok` (exit 0).
+  - `make test-race`: `go test -race -count=1 ./...` seluruh paket `ok` (exit 0).
+  - `bash docs/eksekusi/scripts/verifikasi.sh`: `check`, `race`, `test-db`, `build`, `vuln` seluruhnya `LULUS`, `tidak ada baris SKIP`, akhir `VERIFIKASI LULUS` (exit 0).
+Belum diverifikasi:
+- Cabang fallback MySQL error `1451` pada `Hapus` (FK violation dari tabel lain atau race di luar `FOR UPDATE`) tidak dipicu langsung di tes karena pengecekan `SELECT COUNT(*) FROM ujian` sudah mengembalikan `ErrMapelDipakai` lebih dulu.
+- Handler HTTP dan halaman UI (di luar scope MS-08a; masuk MS-08b setelah GV-02).
+Keputusan terkait: G-031 (MS-08 dipecah menjadi MS-08a dan MS-08b).
+Lanjutan: Review Claude untuk MS-08a; setelah lulus membuka AU-05.
+### HO-050 | 2026-12-07 | Claude | review MS-08a (HO-047)
+Status: LULUS, MS-08a [x]. MS-08 induk tetap [~] sampai MS-08b (UI, setelah GV-02)
+Bagus: kontrak tiket diikuti persis. Semua mutasi di `db.DalamTx` dengan audit di transaksi yang sama (`internal/master/mapel.go:85-96`). `Hapus` mengunci baris mapel `FOR UPDATE` lalu menghitung ujian; insert ujian paralel tertahan kunci FK, ditambah fallback 1451 (`:155-177`). `AturGuru` memvalidasi semua ID dengan `FOR SHARE` sebelum DELETE+INSERT batch, set lama utuh bila gagal (`:215-256`). Query memakai `?`; placeholder dinamis hanya dari jumlah elemen. `MapelGuru` satu query.
+Temuan:
+- MINOR `mapel.go:215`: `AturGuru` tanpa batas jumlah ID (placeholder MySQL maks 65535). Handler MS-08b wajib membatasi (mis. 200 guru per mapel); dicatat untuk tiket MS-08b.
+- MINOR bukti test-first hanya build failure paket kosong. Dapat diterima untuk paket baru, tetapi mengingat insiden HO-048 (Claude sempat menimpa `mapel.go`), Claude membaca `mapel.go` utuh di review ini: kode konsisten, tidak ada sisa duplikasi.
+- MINOR pencatatan: Gemini menandai MS-08 induk [r] padahal UI (MS-08b) belum; dikoreksi Claude menjadi [~].
+Bukti Claude: `gofmt -l` kosong; `go vet ./internal/master ./internal/audit` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -v ./internal/master` 10/10 PASS (DB nyata, tanpa SKIP).
+Keputusan terkait: G-031
+Lanjutan: tiket AU-05 (Gemini).

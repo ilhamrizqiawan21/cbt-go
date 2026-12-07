@@ -71,7 +71,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 9 | AU-09 | G | Selesai [x] (HO-038) |
 | 10 | AU-11 | G | Selesai [x] (HO-043) |
 | 11 | BS-01 | C | Selesai [x] (HO-049). Membuka NL-01 |
-| 12 | MS-08a | G | Kode di working tree, laporan HO-047 belum ada (HO-049); review menunggu laporan |
+| 12 | MS-08a | G | Selesai [x] (HO-050). Membuka AU-05 |
 
 ---
 
@@ -309,7 +309,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [ ] MS-05 | Cetak kartu login siswa [UI] | G | MS-02 | P1 | – |
 | [ ] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | – |
 | [ ] MS-07 | Tahun ajaran dan kenaikan kelas (B4) | G | GV-01 | P2 | – |
-| [ ] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain, G-031); MS-08b UI menunggu GV-02 |
+| [~] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b UI menunggu GV-02 |
 | [ ] MS-09 | Pengaturan sekolah (nama, logo, kop) [UI] | G | AU-05 | P1 | – |
 
 #### MS-01 Kelas
@@ -342,10 +342,10 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 #### MS-06 Guru
 - [ ] Admin membuat/mengubah/menonaktifkan akun guru; password awal + wajib ganti saat login pertama (opsional, putuskan di tiket)
 
-#### MS-08 Mapel dan guru_mapel
-- [ ] CRUD mapel (kode unik, nama)
-- [ ] Penugasan guru ke mapel (banyak ke banyak); dipakai AU-05
-- Tes: hapus mapel yang punya ujian ditolak
+#### MS-08 Mapel dan guru_mapel (MS-08a [x] HO-050; MS-08b menunggu GV-02)
+- [x] CRUD mapel (kode unik, nama): domain MS-08a; halaman MS-08b belum
+- [x] Penugasan guru ke mapel (banyak ke banyak); dipakai AU-05
+- [x] Tes: hapus mapel yang punya ujian ditolak (`TestMapel_HapusDipakaiUjian`)
 
 #### MS-09 Pengaturan sekolah
 - [ ] Ubah `nama_sekolah`, `kop_laporan`, unggah `logo` (validasi seperti BS-04)
