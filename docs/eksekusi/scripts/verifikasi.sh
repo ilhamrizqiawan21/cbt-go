@@ -16,6 +16,7 @@ jalan build make build
 if command -v govulncheck >/dev/null; then jalan vuln govulncheck ./...
 else echo "== vuln"; echo "GAGAL: govulncheck belum terpasang (go install golang.org/x/vuln/cmd/govulncheck@latest)"; gagal=1; fi
 echo "== tes yang di-skip"
+export CBT_WAJIB_DB=1
 if ! go test -p 1 -count=1 -v ./... >/tmp/cbt-verif/verbose.log 2>&1; then echo "GAGAL: go test -v"; gagal=1; fi
 if grep -- '--- SKIP' /tmp/cbt-verif/verbose.log; then echo "GAGAL: ada tes SKIP"; gagal=1; else echo "tidak ada baris SKIP"; fi
 [ "$gagal" -eq 0 ] && echo "VERIFIKASI LULUS" || echo "VERIFIKASI GAGAL"

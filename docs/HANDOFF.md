@@ -184,3 +184,28 @@ Bukti: Claude menjalankan di container `golang:1.26 --network host`:
 Belum diverifikasi: `verifikasi.sh` penuh (butuh govulncheck, PL-10).
 Keputusan terkait: tidak ada
 Lanjutan: Gemini merevisi PL-09 (prompt dari Claude). Commit PL-04..PL-12 dibuat terpisah; perubahan PL-09 belum di-commit sampai lulus review.
+
+### HO-015 | 2026-12-07 | Gemini | revisi PL-09 (HO-014)
+Status: menunggu review
+Dikerjakan:
+- Memperbaiki `TestTestDB_DibersihkanSetelahTes` di `internal/testdb/testdb_test.go` agar ikut `t.Skip` saat `TEST_DATABASE_DSN` kosong (dan `t.Fatal` saat `CI` atau `CBT_WAJIB_DB=1` aktif) sebelum membuka koneksi terpisah.
+- Menyamakan password `TEST_DATABASE_DSN` di `.env.example` menjadi `cbt_dev_only` (sesuai `docker-compose.yml` dan `DATABASE_DSN`).
+- Menambahkan catatan di `README.md` bahwa `scripts/init-test-db.sql` hanya berjalan pada volume `mysql-data` baru serta perintah `GRANT` manual untuk volume lama.
+File: `internal/testdb/testdb_test.go`, `.env.example`, `README.md`, `docs/TODO.md`, `docs/HANDOFF.md`
+Bukti (container `golang:1.26 --network host`):
+- Reproduksi gagal sebelum perbaikan (tanpa `TEST_DATABASE_DSN`): `TestTestDB_DibersihkanSetelahTes` FAIL dengan `Error 1045 (28000): Access denied for user ''@'localhost' (using password: NO)`.
+- (a) Tanpa `TEST_DATABASE_DSN`: `make check` hijau seluruh paket; `go test -count=1 -v ./internal/testdb ./internal/db` menunjukkan 3 tes `[DB]` SKIP (`TestTestDB_ZonaWaktu`, `TestTestDB_DibersihkanSetelahTes`, `TestMigrasi_Integrasi`), 0 FAIL.
+- (b) `CI=1` tanpa DSN: ketiga tes `[DB]` FAIL dengan `TEST_DATABASE_DSN kosong padahal CI atau CBT_WAJIB_DB=1 aktif`.
+- (c) Dengan `TEST_DATABASE_DSN="cbt:***@tcp(127.0.0.1:3307)/cbt_sekolah_go_test?parseTime=true&loc=Asia%2FJakarta"`: `make test-db`, `make test-race`, dan `go test -count=1 ./internal/db -run Integrasi -v` lulus tanpa SKIP; `SHOW DATABASES LIKE 'cbt\_test\_%'` mengembalikan 0 baris.
+Belum diverifikasi: Eksekusi penuh `docs/eksekusi/scripts/verifikasi.sh` (butuh `govulncheck`, PL-10).
+Keputusan terkait: tidak ada
+Lanjutan: Review ulang Claude atas revisi PL-09.
+
+### HO-016 | 2026-12-07 | Claude | review ulang PL-09
+Status: selesai (PL-09 diterima, TODO -> [x])
+Dikerjakan: Review revisi HO-015 atas temuan HO-014. Ketiga temuan tertutup: `TestTestDB_DibersihkanSetelahTes` kini mengecek DSN sebelum membuka koneksi (`internal/testdb/testdb_test.go:24-30`), password `.env.example` cocok dengan docker-compose, README menjelaskan GRANT manual untuk volume lama. Diff `docs/TODO.md` hanya baris PL-09 (aturan edit di tempat dipatuhi).
+File: `docs/TODO.md`, `docs/HANDOFF.md`
+Bukti: Claude menjalankan ulang di container `golang:1.26 --network host`: tanpa DSN `make check` hijau dan 3 tes [DB] SKIP, 0 FAIL; dengan DSN `make test-db` + `make test-race` seluruh paket ok; setelahnya `SHOW DATABASES LIKE 'cbt\_test\_%'` = 0 baris. Skenario `CI=1` tanpa DSN sudah diverifikasi di HO-014 dan logika `Baru` tidak berubah.
+Belum diverifikasi: `verifikasi.sh` penuh (govulncheck, PL-10).
+Keputusan terkait: tidak ada
+Lanjutan: PL-08 (CI) siap, karena dependensi PL-09 sudah [x].

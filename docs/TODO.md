@@ -62,7 +62,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 |---|---|---|---|
 | 1 | GV-01..GV-04 | U | Owner, tanpa ini jalur P0 tertahan |
 | 2 | AU-01, SE-01, BS-01, JW-01, RT-01 | Cl | Kontrak + tiket. AU-01/SE-01 menunggu GV-05, BS-01 menunggu GV-04. PL-06 sudah ada tiket (HO-007) |
-| 3 | PL-09 | G | Revisi (HO-014): tes tanpa DSN harus SKIP. Dialihkan dari Codex ke Gemini (owner, 2026-12-07) |
+| 3 | PL-09 | G | Selesai [x] (HO-016) |
 | 4 | PL-06, PL-04, PL-05, PL-07, PL-12 | G | Selesai [x] (HO-012) |
 | 5 | PL-08 | C | CI |
 
@@ -105,7 +105,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] PL-06 | Helper respons JSON + error API seragam | Cl→G | PL-02 | P0 | [PL-06](tiket/PL-06.md) |
 | [x] PL-07 | Renderer `html/template` | G | PL-02 | P0 | [PL-07](tiket/PL-07.md) |
 | [ ] PL-08 | CI GitHub Actions | C | – | P1 | [PL-08](tiket/PL-08.md) |
-| [~] PL-09 (Gemini 2026-12-07) | Uji migrasi MySQL nyata + helper `testdb` [DB] | G | PL-03 | P0 | [PL-09](tiket/PL-09.md) |
+| [x] PL-09 | Uji migrasi MySQL nyata + helper `testdb` [DB] | G | PL-03 | P0 | [PL-09](tiket/PL-09.md) |
 | [ ] PL-10 | `govulncheck` + `verifikasi.sh` lulus | C | PL-08, PL-09 | P0 | – |
 | [ ] PL-11 | Helper transaksi `db.DalamTx` + pencatat `log_aktivitas` [DB] | Cl→C | PL-09 | P0 | – |
 | [x] PL-12 | Header CSP ketat + uji tanpa inline script | G | PL-02, PL-07 | P0 | [PL-12](tiket/PL-12.md) |
@@ -150,9 +150,9 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [ ] Jalan pada push ke `main` dan PR
 - Terima: workflow hijau di PR pertama, tautan run di HANDOFF
 
-#### PL-09 Uji migrasi MySQL dan helper `testdb` [~] Gemini 2026-12-07 (revisi HO-014)
+#### PL-09 Uji migrasi MySQL dan helper `testdb` [x]
 - [x] Paket `internal/testdb`: buka `cbt_sekolah_go_test` dari env `TEST_DATABASE_DSN`, buat skema bersih per paket (database sementara atau drop/migrate), tutup di `t.Cleanup`
-- [ ] Bila env kosong: tes [DB] **gagal** di CI dan di `verifikasi.sh` (bukan SKIP diam-diam). Lokal boleh SKIP dengan pesan jelas
+- [x] Bila env kosong: tes [DB] **gagal** di CI dan di `verifikasi.sh` (bukan SKIP diam-diam). Lokal boleh SKIP dengan pesan jelas
 - [x] `TestMigrasi_Integrasi`: 00001 jalan, 16 tabel ada, jalan ulang idempoten (tidak dobel di `schema_migrations`)
 - [x] Session `time_zone='+07:00'` dan `parseTime=true&loc=Asia%2FJakarta` di DSN
 - [x] Target `make test-db` dan dokumentasi di README
