@@ -3733,3 +3733,10 @@ Catatan terbuka: MS-04 harus memperhitungkan siswa pindah kelas pada cek UJ-02a 
 
 Keputusan terkait: G-036..G-043
 Lanjutan sesi baru: (1) baca HO-075; (2) tunggu/ambil laporan SE-02 dan BS-02a, review, commit; (3) tulis tiket sesuai urutan di atas; (4) tanyakan GV-02 ke owner.
+
+### HO-076 | 2026-12-08 | Claude | tiket UJ-06 + kontrak 429
+Status: selesai
+Dikerjakan: `docs/tiket/UJ-06.md` (Gemini). Kontrak: `galat.ErrTerlaluBanyak` (`internal/galat/galat.go`), `sesi.ErrTerlaluBanyakPercobaan`, `MaksSalahToken`, `JedaSalahToken` (`internal/sesi/layanan.go`). Pembatasan sebagai paket `internal/batas` + pembungkus `sesi.MulaiTerbatas` (file baru) agar tidak bertabrakan dengan SE-02 Codex; perbandingan token sudah di SE-02. `go build ./...` lulus.
+Catatan: laporan SE-02 (Codex) dan BS-02a (Gemini) belum masuk; BS-02a sedang dikerjakan (`internal/bank/soal.go` dan `internal/audit/audit.go` berubah di working tree, dicek saat review).
+Keputusan terkait: G-039, G-041, G-044
+Lanjutan: Gemini UJ-06 (boleh paralel; paket dilarang tertulis di tiket). Claude: review SE-02 dan BS-02a saat laporan masuk.

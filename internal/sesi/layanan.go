@@ -27,6 +27,19 @@ var (
 	ErrInputTidakSah   = fmt.Errorf("sesi: input tidak sah: %w", galat.ErrTidakValid)                    // 400
 )
 
+// Pembatasan token ujian salah (UJ-06, G-044). Dihitung per pasangan (siswa, ujian)
+// di memori proses: MaksSalahToken kegagalan dalam JedaSalahToken sejak kegagalan
+// pertama mengunci pasangan itu selama JedaSalahToken sejak kegagalan terakhir.
+// Selama terkunci Mulai ditolak ErrTerlaluBanyakPercobaan tanpa menyentuh DB.
+// Galat yang dikembalikan membawa sisa jeda (GalatTunggu di mulai_terbatas.go) agar
+// handler bisa mengisi header Retry-After.
+var ErrTerlaluBanyakPercobaan = fmt.Errorf("sesi: terlalu banyak token ujian salah: %w", galat.ErrTerlaluBanyak) // 429
+
+const (
+	MaksSalahToken = 5
+	JedaSalahToken = time.Minute
+)
+
 // Batas tambah waktu per panggilan (SE-10).
 const (
 	MinTambahMenit  = 1

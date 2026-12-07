@@ -360,7 +360,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
-| [ ] BS-02 | CRUD soal PG [UI] [DB] | G | BS-01, UJ-01 | P0 | BS-02a [tiket](tiket/BS-02a.md) (domain 3 tipe + kunci G-010, G-043); BS-02b UI menunggu GV-02 |
+| [~] BS-02 | CRUD soal PG [UI] [DB] | G | BS-01, UJ-01 | P0 | BS-02a [tiket](tiket/BS-02a.md) (domain 3 tipe + kunci G-010, G-043); BS-02b UI menunggu GV-02 |
 | [ ] BS-03 | Soal menjodohkan [UI] | G | BS-02 | P0 | – |
 | [ ] BS-04 | Gambar soal: upload aman | C | BS-02 | P1 | – |
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | G | BS-02 | P1 | – |
@@ -420,7 +420,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [ ] UJ-03 | Pratinjau ujian sebagai siswa [UI] | G | UJ-01, BS-02, UI-03 | P1 | – |
 | [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
 | [ ] UJ-05 | Susulan per siswa (B6) | C | SE-02, GV-01 | P2 | – |
-| [ ] UJ-06 | Verifikasi token ujian saat mulai | G | UJ-04, UJ-01 | P0 | – |
+| [ ] UJ-06 | Verifikasi token ujian saat mulai | G | UJ-04, UJ-01 | P0 | [UJ-06](tiket/UJ-06.md) (pembatasan 5 salah/menit, G-044; perbandingan sudah di SE-02) |
 
 #### UJ-01 Ujian [~] (UJ-01a [x] Gemini HO-061, review HO-063; UJ-01b menunggu GV-02)
 - [x] Field: judul, mapel, jadwal mulai/selesai, durasi menit, batas pelanggaran (bawaan sesuai O-2), acak soal, acak opsi, token opsional

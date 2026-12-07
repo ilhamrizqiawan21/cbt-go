@@ -10,4 +10,5 @@ var (
 	ErrKonflik        = errors.New("konflik")
 	ErrSesiTidakAktif = errors.New("sesi tidak aktif")
 	ErrTokenLama      = errors.New("token perangkat lama")
+	ErrTerlaluBanyak  = errors.New("terlalu banyak percobaan") // 429 (UJ-06, G-044)
 )
