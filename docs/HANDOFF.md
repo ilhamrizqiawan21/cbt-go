@@ -1655,6 +1655,111 @@ Menunggu owner: GV-02 (tinjauan visual mockup `docs/mockups/`).
 Keputusan terkait: G-036, G-037, G-038, G-039, G-040
 Lanjutan: Codex NL-01 → SE-03 → AU-06 (urutan bebas, tidak saling bergantung); Gemini AU-05.
 
+### HO-054 | 2026-12-07 | Gemini | AU-05 (semula ditulis HO-052, nomor dobel; dinomori ulang Claude)
+Status: `[r]` menunggu review Claude
+File diubah:
+- `internal/httpx/respon.go` (menambah konstanta `KodeBelumMasuk = "belum_masuk"`)
+- `internal/auth/peran.go` (implementasi `WajibPeran`)
+- `internal/auth/peran_test.go` (`TestWajibPeran`)
+- `internal/akses/akses.go` (implementasi `Pemeriksa`, `Baru`, `BolehKelolaMapel`, `BolehKelolaUjian`)
+- `internal/akses/akses_test.go` (cek kompilasi `sesi.PemeriksaAkses`, `TestBolehKelolaMapel`, `TestBolehKelolaUjian_IDOR`)
+- `docs/TODO.md` (status AU-05 -> `[r]`, subtugas dicentang)
+
+Bukti tes ditulis lebih dulu (gagal sebelum implementasi):
+```
+# cbt-go/internal/akses_test [cbt-go/internal/akses.test]
+internal/akses/akses_test.go:18:37: undefined: akses.Pemeriksa
+internal/akses/akses_test.go:71:21: undefined: akses.Baru
+internal/akses/akses_test.go:136:21: undefined: akses.Baru
+# cbt-go/internal/auth [cbt-go/internal/auth.test]
+internal/auth/peran_test.go:53:21: undefined: httpx.KodeBelumMasuk
+internal/auth/peran_test.go:60:21: undefined: httpx.KodeBelumMasuk
+internal/auth/peran_test.go:119:9: undefined: WajibPeran
+internal/auth/peran_test.go:162:7: undefined: WajibPeran
+FAIL	cbt-go/internal/auth [build failed]
+FAIL	cbt-go/internal/akses [build failed]
+FAIL
+```
+
+Bukti verifikasi (keluaran asli setelah edit terakhir):
+- `make check`:
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.609s
+ok  	cbt-go/internal/akses	3.574s
+ok  	cbt-go/internal/audit	5.947s
+ok  	cbt-go/internal/auth	15.665s
+ok  	cbt-go/internal/bank	0.009s
+ok  	cbt-go/internal/config	0.003s
+ok  	cbt-go/internal/db	10.666s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.008s
+ok  	cbt-go/internal/master	11.537s
+?   	cbt-go/internal/penilaian	[no test files]
+ok  	cbt-go/internal/sesi	0.003s
+ok  	cbt-go/internal/tampilan	0.005s
+ok  	cbt-go/internal/testdb	3.567s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+- `make test-race`:
+```
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.290s
+ok  	cbt-go/internal/akses	3.980s
+ok  	cbt-go/internal/audit	6.685s
+ok  	cbt-go/internal/auth	17.200s
+ok  	cbt-go/internal/bank	1.035s
+ok  	cbt-go/internal/config	1.015s
+ok  	cbt-go/internal/db	11.100s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.038s
+ok  	cbt-go/internal/master	12.130s
+?   	cbt-go/internal/penilaian	[no test files]
+ok  	cbt-go/internal/sesi	1.013s
+ok  	cbt-go/internal/tampilan	1.015s
+ok  	cbt-go/internal/testdb	4.058s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+- `bash docs/eksekusi/scripts/verifikasi.sh`:
+```
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI LULUS
+```
+
+Risiko / belum diverifikasi:
+- Cabang error DB (`err != nil && !errors.Is(err, sql.ErrNoRows)`) pada `akses.Pemeriksa` yang membungkus error dengan `fmt.Errorf("akses: ...: %w", err)` belum disimulasikan di unit test (hanya diverifikasi melalui inspeksi kode).
+- Pemasangan `WajibPeran` di router dan pemakaian `akses.Pemeriksa` di handler BS/UJ/NL belum diuji terintegrasi karena di luar scope tiket AU-05.
+
+Definition of Done (bagian A.2):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (N/A untuk AU-05: hanya baca `guru_mapel`/`ujian` & middleware HTTP)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis (N/A untuk AU-05: tidak memakai waktu)
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token (N/A untuk AU-05: tidak ada mutasi data)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Keputusan terkait: G-039
+Lanjutan: Review Claude untuk AU-05.
+
 ### HO-052 | 2026-12-07 | Codex | AU-06 pemeriksaan kontrak
 Status: terblokir sebelum implementasi; SE-03 dan NL-01 belum dimulai karena urutan owner mensyaratkan AU-06 [r] dahulu.
 Dikerjakan: membaca AGENTS.md, DECISION.md (termasuk G-026, G-028, G-036..G-040), ketiga tiket, TODO A.2 dan E AU-06, WORKFLOW_TIM_AI.md; membandingkan tiket dengan auth/kontrak.go, auth/sesi.go dan sesi/layanan.go. Tidak mengubah kode atau kontrak.
@@ -1690,3 +1795,14 @@ Dicatat: Codex berhenti dengan benar sesuai instruksi nomor 1 dan tidak mengubah
 Bukti: `gofmt -l internal/sesi` kosong; `go build ./...` ok.
 Keputusan terkait: G-038, G-040 (tidak ada keputusan baru)
 Lanjutan: Codex AU-06 → SE-03 → NL-01.
+
+### HO-055 | 2026-12-07 | Claude | review AU-05 (HO-054)
+Status: LULUS, AU-05 [x]
+Bagus: `WajibPeran` (`internal/auth/peran.go:13-46`) panic saat dirakit bila daftar kosong, peta izin dibuat sekali, API 401 `belum_masuk` vs HTML 303 sesuai tiket, peran salah lewat `galat.ErrTerlarang`. `akses.Pemeriksa` (`internal/akses/akses.go`) satu query per cek, admin tanpa query, peran selain guru langsung ditolak, `sql.ErrNoRows` -> ErrTidakBerwenang, error DB lain dibungkus (tidak jadi 403 palsu). Hak dari `guru_mapel` saja; tes membuktikan guru yang dilepas kehilangan akses ke ujian lama (`akses_test.go:154-160`).
+Temuan:
+- MINOR pencatatan: entri HANDOFF memakai nomor HO-052 yang sudah dipakai Codex; dinomori ulang menjadi HO-054. Ambil nomor dari entri TERAKHIR di file, bukan dari posisi sisip.
+- MINOR: cabang error DB tidak dites (diakui jujur di laporan); dapat diterima untuk pembungkus satu baris.
+- MINOR subtugas "Dipakai oleh BS, UJ, NL" dicentang padahal pemakaian ada di tiket fitur nanti; teks diperjelas.
+Bukti Claude: `gofmt -l` kosong; `go vet` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -run 'WajibPeran|BolehKelola' ./internal/auth ./internal/akses` PASS tanpa SKIP.
+Keputusan terkait: G-039
+Lanjutan: AU-05 membuka MS-01, MS-06, MS-09, UJ-01 (semua [UI], menunggu GV-02), AU-10 [UI].

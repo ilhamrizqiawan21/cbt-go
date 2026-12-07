@@ -13,6 +13,7 @@ import (
 
 const (
 	KodeTidakDitemukan = "tidak_ditemukan"  // 404
+	KodeBelumMasuk     = "belum_masuk"      // 401
 	KodeTerlarang      = "terlarang"        // 403
 	KodeTidakValid     = "tidak_valid"      // 400
 	KodeKonflik        = "konflik"          // 409
