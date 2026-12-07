@@ -1,5 +1,5 @@
 # TODO eksekusi
-Aturan: docs/RULES_AI.md tetap berlaku. Tulis tes gagal dulu. Tiap item selesai bila `make check` hijau; yang menyentuh goroutine/sesi juga `make test-race`. Tempel keluaran di laporan.
+Aturan: AGENTS.md tetap berlaku. Daftar kerja yang berlaku adalah docs/TODO.md (pemetaan E-ID ada di bagian F); file ini hanya arsip persyaratan. Tulis tes gagal dulu. Tiap item selesai bila `make check` hijau; yang menyentuh goroutine/sesi juga `make test-race`. Tempel keluaran di laporan.
 
 ## G0 - Baseline (wajib pertama)
 - [ ] E0.1 (User) Pastikan mesin pengembangan dan server lulus memtest86+ penuh tanpa error.

@@ -16,7 +16,7 @@ Pembagian default: lihat kolom **Eks** di `docs/TODO.md`. Bila ragu, tugas yang 
 ## Pencatatan wajib (G-014)
 - **Pekerjaan** → tambahkan entri ke `docs/HANDOFF.md` setiap selesai atau berhenti (template ada di file itu). Pekerjaan tanpa entri HANDOFF dianggap belum dikerjakan.
 - **Keputusan** → tambahkan baris ke `docs/DECISION.md`. Eksekutor hanya boleh mengusulkan; Claude atau owner yang menetapkan.
-- **Status tugas** → perbarui checkbox di `docs/TODO.md` (`[~]` saat mulai, `[r]` menunggu review, `[x]` setelah review Claude LULUS).
+- **Status tugas** → perbarui checkbox di `docs/TODO.md` (`[~]` saat mulai, `[r]` menunggu review, `[x]` setelah review Claude LULUS), dan centang setiap subtugas item di bagian E. Definition of Done (bagian A.2) wajib disalin ke laporan.
 
 ## Alur kerja satu tiket
 1. Claude menulis tiket (`docs/tiket/<ID>.md`, format di `docs/WORKFLOW_TIM_AI.md`) berisi kontrak & kriteria terima.
@@ -58,7 +58,11 @@ internal/httpx/      router, middleware, CrossOriginProtection
 internal/sesi/       aturan sesi ujian & pelanggaran (KONTRAK: zona Codex)
 internal/realtime/   (F4) WebSocket hub: zona Codex
 internal/auth/       (F1) login admin/guru/siswa
-internal/bank/       (F2) ujian & soal
+internal/master/     data kelas, siswa, guru, mapel, pengaturan
+internal/bank/       soal + validator bentuk JSON
+internal/ujian/      jadwal, penugasan kelas, token
+internal/penilaian/  skor murni + hitung ulang
+internal/laporan/    rekap, ekspor
 migrations/          SQL bernomor, ter-embed ke binary
 web/static, web/templates   antarmuka
 docs/                keputusan, roadmap, desain, paket eksekusi

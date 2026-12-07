@@ -1,6 +1,6 @@
 # ROADMAP (ringkasan)
 
-Rincian per komponen, dependensi, dan kriteria terima ada di `docs/TODO.md` (sumber kebenaran, G-013).
+Rincian per komponen, dependensi, dan kriteria terima ada di `docs/TODO.md` (sumber kebenaran, G-013). Kode F di bawah hanya ringkasan fase; jangan dipakai sebagai ID kerja. Pemetaan F/E ke ID TODO ada di `docs/TODO.md` bagian F.
 
 Aturan: satu item sekali, berurutan. Item selesai = `make check` hijau + review Claude lulus.
 Eksekutor: **G** = Gemini (utama), **C** = Codex/ChatGPT (sulit), **U** = User, **Cl** = Claude.

@@ -1,0 +1,234 @@
+// Package tampilan merender template HTML server-side secara aman.
+package tampilan
+
+import (
+	"bytes"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"net/http"
+	"path"
+	"runtime/debug"
+	"strconv"
+	"strings"
+	"time"
+)
+
+var (
+	zonaWIB  = muatZonaWIB()
+	namaHari = [...]string{
+		"Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu",
+	}
+	namaBulan = [...]string{
+		"", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+		"Juli", "Agustus", "September", "Oktober", "November", "Desember",
+	}
+)
+
+func muatZonaWIB() *time.Location {
+	loc, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		return time.FixedZone("WIB", 7*3600)
+	}
+	return loc
+}
+
+// VersiAset mengembalikan hash revisi git 8 karakter atau timestamp start sebagai fallback.
+func VersiAset() string {
+	if info, ok := debug.ReadBuildInfo(); ok {
+		for _, s := range info.Settings {
+			if s.Key == "vcs.revision" && len(s.Value) >= 8 {
+				return s.Value[:8]
+			}
+		}
+	}
+	return strconv.FormatInt(time.Now().Unix(), 10)
+}
+
+// Renderer mengelola parsing dan eksekusi template html/template.
+type Renderer struct {
+	fsys      fs.FS
+	dev       bool
+	versiAset string
+	funcMap   template.FuncMap
+	halaman   map[string]*template.Template
+	galat     *template.Template
+}
+
+// Baru mem-parsing seluruh layout, partial, galat, dan halaman saat startup.
+func Baru(fsys fs.FS, dev bool, versiAset string) (*Renderer, error) {
+	if versiAset == "" {
+		versiAset = VersiAset()
+	}
+	r := &Renderer{
+		fsys:      fsys,
+		dev:       dev,
+		versiAset: versiAset,
+		funcMap:   buatFuncMap(versiAset),
+	}
+	halaman, galat, err := r.parseSemua()
+	if err != nil {
+		return nil, err
+	}
+	r.halaman = halaman
+	r.galat = galat
+	return r, nil
+}
+
+func (r *Renderer) parseSemua() (map[string]*template.Template, *template.Template, error) {
+	dasar := template.New("dasar").Funcs(r.funcMap)
+
+	for _, pola := range []string{"layout/*.html", "partial/*.html"} {
+		berkas, err := fs.Glob(r.fsys, pola)
+		if err != nil {
+			return nil, nil, fmt.Errorf("cari template %s: %w", pola, err)
+		}
+		if len(berkas) > 0 {
+			if _, err := dasar.ParseFS(r.fsys, berkas...); err != nil {
+				return nil, nil, fmt.Errorf("parse %s: %w", pola, err)
+			}
+		}
+	}
+
+	galatKlona, err := dasar.Clone()
+	if err != nil {
+		return nil, nil, fmt.Errorf("klona dasar untuk galat: %w", err)
+	}
+	if _, err := galatKlona.ParseFS(r.fsys, "galat.html"); err != nil {
+		return nil, nil, fmt.Errorf("parse galat.html: %w", err)
+	}
+
+	daftarHalaman, err := fs.Glob(r.fsys, "halaman/*.html")
+	if err != nil {
+		return nil, nil, fmt.Errorf("cari halaman: %w", err)
+	}
+	hasil := make(map[string]*template.Template, len(daftarHalaman))
+	for _, berkas := range daftarHalaman {
+		klona, err := dasar.Clone()
+		if err != nil {
+			return nil, nil, fmt.Errorf("klona dasar untuk %s: %w", berkas, err)
+		}
+		if _, err := klona.ParseFS(r.fsys, berkas); err != nil {
+			return nil, nil, fmt.Errorf("parse %s: %w", berkas, err)
+		}
+		nama := strings.TrimSuffix(path.Base(berkas), ".html")
+		hasil[nama] = klona
+	}
+
+	return hasil, galatKlona, nil
+}
+
+// Render merender halaman ke buffer terlebih dahulu, lalu menulis respons HTML.
+func (r *Renderer) Render(w http.ResponseWriter, status int, halaman string, data any) error {
+	setHalaman := r.halaman
+	if r.dev {
+		var err error
+		setHalaman, _, err = r.parseSemua()
+		if err != nil {
+			r.Galat(w, http.StatusInternalServerError)
+			return err
+		}
+	}
+
+	tmpl, ok := setHalaman[halaman]
+	if !ok {
+		r.Galat(w, http.StatusInternalServerError)
+		return fmt.Errorf("template halaman %q tidak ditemukan", halaman)
+	}
+
+	var buf bytes.Buffer
+	if err := eksekusiDenganLayout(tmpl, &buf, data); err != nil {
+		r.Galat(w, http.StatusInternalServerError)
+		return err
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = buf.WriteTo(w)
+	return nil
+}
+
+// Galat merender halaman galat 404 atau 500 memakai layout dasar.
+func (r *Renderer) Galat(w http.ResponseWriter, status int) {
+	tmpl := r.galat
+	if r.dev {
+		if _, g, err := r.parseSemua(); err == nil {
+			tmpl = g
+		}
+	}
+
+	pesan := "Terjadi kesalahan pada server"
+	judul := "Kesalahan Server"
+	if status == http.StatusNotFound {
+		judul = "Halaman Tidak Ditemukan"
+		pesan = "Halaman yang Anda cari tidak tersedia."
+	}
+
+	data := map[string]any{
+		"Status": status,
+		"Judul":  judul,
+		"Pesan":  pesan,
+	}
+
+	var buf bytes.Buffer
+	if tmpl == nil || eksekusiDenganLayout(tmpl, &buf, data) != nil {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(pesan))
+		return
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	_, _ = buf.WriteTo(w)
+}
+
+func eksekusiDenganLayout(tmpl *template.Template, buf *bytes.Buffer, data any) error {
+	namaLayout := "dasar"
+	if t := tmpl.Lookup("layout"); t != nil {
+		var lb bytes.Buffer
+		if err := t.Execute(&lb, data); err != nil {
+			return fmt.Errorf("eksekusi nama layout: %w", err)
+		}
+		if s := strings.TrimSpace(lb.String()); s != "" {
+			namaLayout = s
+		}
+	}
+	target := "layout_" + namaLayout
+	if err := tmpl.ExecuteTemplate(buf, target, data); err != nil {
+		return fmt.Errorf("eksekusi template %s: %w", target, err)
+	}
+	return nil
+}
+
+func buatFuncMap(versiAset string) template.FuncMap {
+	return template.FuncMap{
+		"tanggal": formatTanggal,
+		"jam":     formatJam,
+		"aset": func(p string) string {
+			bersih := strings.TrimPrefix(p, "/")
+			return "/static/" + bersih + "?v=" + versiAset
+		},
+		"dir": func(kode string) string {
+			if strings.EqualFold(kode, "ar") {
+				return "rtl"
+			}
+			return "ltr"
+		},
+	}
+}
+
+func formatTanggal(t time.Time) string {
+	wib := t.In(zonaWIB)
+	return fmt.Sprintf("%s, %d %s %d",
+		namaHari[wib.Weekday()],
+		wib.Day(),
+		namaBulan[wib.Month()],
+		wib.Year(),
+	)
+}
+
+func formatJam(t time.Time) string {
+	wib := t.In(zonaWIB)
+	return fmt.Sprintf("%02d.%02d", wib.Hour(), wib.Minute())
+}
