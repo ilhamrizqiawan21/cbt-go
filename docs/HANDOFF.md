@@ -1041,3 +1041,377 @@ Temuan:
 Bukti Claude (Go 1.26.11 lokal, MySQL 3307): `bash docs/eksekusi/scripts/verifikasi.sh` -> check/race/test-db/build/vuln LULUS, tidak ada SKIP, "VERIFIKASI LULUS". 10 tes wajib tiket ada + `TestSesi_Middleware`, semua PASS.
 Keputusan terkait: G-026
 Lanjutan: Gemini AU-11 (HO-040). Codex menunggu kontrak SE-01 dari Claude untuk AU-06.
+
+### HO-041 | 2026-12-07 | Claude | kontrak BS-01, implementasi ke Codex
+Status: kontrak selesai; validator diserahkan ke Codex (owner: Codex jangan menganggur)
+Dikerjakan: `internal/bank/tipe.go` (Tipe, batas, OpsiPG, OpsiJodoh, KunciJodoh, Soal dengan `BobotSeratus` bulat, SoalSiswa tanpa kunci/bobot, sentinel error); tiket `docs/tiket/BS-01.md` (aturan Validasi, ValidasiJawaban, TanpaKunci, fuzz).
+Keputusan desain di tiket (bukan DECISION karena turunan SCHEMA + G-027): id PG tepat A..D berurutan; menjodohkan tidak wajib satu-satu; jawaban menjodohkan boleh sebagian; bobot disimpan x100 sebagai int.
+Bukti: `gofmt -l`, `go vet ./internal/bank/` bersih.
+Keputusan terkait: G-018, G-027
+Lanjutan: Codex BS-01 (HO-042). Claude: kontrak SE-01 lalu tiket AU-06/SE-02 untuk Codex.
+
+
+### HO-040 | 2026-12-07 | Gemini | AU-11
+Status: menunggu review
+Dikerjakan:
+- Langkah 0:
+  - Mengubah signature `Sesi(p Penyimpan, aman bool, log *slog.Logger)` di `internal/auth/middleware.go` (fallback `slog.Default()` bila `log == nil`), mengganti `r.TLS != nil` pada `HapusCookie(w, aman)` dengan `aman`, dan mengganti `slog.Default()` dengan `log`. Memperbarui pemanggil di `internal/auth/middleware_test.go` dan `internal/auth/sesi_test.go` (diperlukan agar paket kompilasi) serta menambahkan `TestSesi_HapusCookieIkutConfig`.
+  - Mengekstrak `siapkanDB(ctx, cfg)` di `cmd/server/main.go` (`db.Open` -> `db.CekZonaWaktu` -> `db.Migrate`, menutup `conn` bila gagal setelah `Open`) dan memakainya di `run()` serta `runAdmin()` (`cmd/server/admin.go`).
+- AU-11:
+  - Menambahkan `JedaBersihSesi` (`time.Hour`), `BatasHapusSesi` (`1000`), `BersihkanSesi(ctx, conn)` (batch `DELETE FROM sesi_login WHERE kedaluwarsa < NOW() LIMIT ?` sampai `RowsAffected < BatasHapusSesi`), dan `JalankanPembersihSesi(ctx, conn, jeda, log)` (jalan sekali saat mulai, lalu setiap `jeda` via `time.Ticker`, berhenti saat `ctx.Done()`) di `internal/auth/bersih.go`.
+  - Menjalankan `go auth.JalankanPembersihSesi(ctx, conn, auth.JedaBersihSesi, log)` di `run()` (`cmd/server/main.go`) tepat setelah `siapkanDB` (tidak dijalankan di `runAdmin`).
+  - Menambahkan 3 tes `[DB]` di `internal/auth/bersih_test.go`: `TestBersihkanSesi_HanyaKedaluwarsa`, `TestBersihkanSesi_Batch`, dan `TestJalankanPembersihSesi_BerhentiSaatCtxSelesai`.
+File: `internal/auth/middleware.go`, `internal/auth/middleware_test.go`, `internal/auth/sesi_test.go` (pembaruan pemanggil `Sesi`), `internal/auth/bersih.go`, `internal/auth/bersih_test.go`, `cmd/server/main.go`, `cmd/server/admin.go`, `docs/TODO.md`, `docs/HANDOFF.md`
+Bukti:
+- Tes gagal sebelum implementasi (`go test ./internal/auth`): `too many arguments in call to Sesi` (`FAIL cbt-go/internal/auth [build failed]`).
+- Setelah implementasi (`go1.26.11`, `TEST_DATABASE_DSN` dari `.env.example` ke MySQL `127.0.0.1:3307`):
+  - `make check`: `gofmt`, `go vet ./...`, `go test -count=1 ./...` seluruh paket `ok` (exit 0).
+  - `make test-race`: `go test -race -count=1 ./...` seluruh paket `ok` (exit 0).
+  - `bash docs/eksekusi/scripts/verifikasi.sh`: `check`, `race`, `test-db`, `build`, `vuln` seluruhnya `LULUS`, `tidak ada baris SKIP`, akhir `VERIFIKASI LULUS` (exit 0).
+  - Smoke test server tanpa argumen (`timeout -s INT 2s ./bin/cbt-go`, `ADDR=127.0.0.1:18080`): log `"server jalan"`, exit 124.
+  - Smoke test CLI `go run ./cmd/server admin buat --username adminuji_au11` via PTY: exit 0, stdout `Admin adminuji_au11 dibuat (id 2).`.
+Belum diverifikasi:
+- Jalur tick berkala `JalankanPembersihSesi` dengan jeda produksi `1 jam` serta perilaku log `warn` saat `BersihkanSesi` gagal ketika `ctx` masih aktif (diuji jeda `10ms` dan penghentian bersih saat `ctx` dibatalkan di `TestJalankanPembersihSesi_BerhentiSaatCtxSelesai`).
+- Pemanggilan `siapkanDB` gagal setelah `db.Open` (penutupan `conn` saat `CekZonaWaktu` atau `Migrate` error hanya diverifikasi lewat inspeksi kode).
+Keputusan terkait: tidak ada
+Lanjutan: Review Claude untuk AU-11 (+ Langkah 0).
+
+### HO-043 | 2026-12-07 | Claude | review AU-11 (HO-040)
+Status: LULUS tanpa temuan, AU-11 [x]
+Review: Langkah 0 menutup MINOR HO-038/HO-039 (`Sesi(p, aman, log)`, `HapusCookie(w, aman)`, helper `siapkanDB` menutup conn saat gagal setelah Open). `BersihkanSesi` batch `DELETE ... LIMIT ?` dengan `NOW()` DB; `JalankanPembersihSesi` Ticker + `ctx.Done()`, galat saat ctx batal tidak di-log. Perubahan `sesi_test.go` di luar daftar file diterima (wajib karena signature berubah).
+Catatan (bukan temuan): goroutine pembersih tidak ditunggu saat shutdown; aman karena query memakai ctx yang sama dan dibatalkan sebelum `conn.Close()`.
+Bukti Claude (worktree = HEAD + file AU-11, karena BS-01 Codex di working tree): `gofmt`/`go vet` bersih; `go test -race ./cmd/server/ ./internal/auth/` ok; `TestSesi_HapusCookieIkutConfig`, `TestBersihkanSesi_HanyaKedaluwarsa`, `TestBersihkanSesi_Batch` PASS. Binary `admin buat` dengan DSN `time_zone='+00:00'` -> galat zona, exit 1 (cabang `siapkanDB` gagal setelah Open, menutup "belum diverifikasi" HO-040).
+Keputusan terkait: tidak ada
+Lanjutan: review BS-01 Codex (HO-042). Gemini: belum ada tiket G siap tanpa GV-02 (UI); Claude menulis kontrak SE-01.
+
+### HO-042 | 2026-12-07 | Codex | BS-01
+Status: menunggu review ([r]); implementasi dan gerbang lulus
+Dikerjakan:
+- Mencocokkan AGENTS.md, G-018/G-027, SCHEMA soal/jawaban, kontrak tipe.go, tiket dan TODO/DoD. Kontrak mencukupi; tipe.go tidak diubah. Skor dan pengacakan tetap di luar scope.
+- Validasi PG: tepat A/B/C/D berurutan, batas teks dihitung rune sesudah TrimSpace, kunci A..D. Menjodohkan: batas jumlah dan teks, ID ASCII alfanumerik kecil 1..8 byte, unik gabungan kiri/kanan, kunci lengkap dan kanan yang ada; banyak kiri boleh menunjuk kanan sama. Essay kertas hanya opsi/kunci null.
+- Decoder DisallowUnknownFields, penolakan token trailing, dan pemeriksaan nama properti berulang secara rekursif sebelum decoding bertipe (termasuk nama dengan escape JSON). Seluruh error publik membungkus sentinel field; error decoder tetap dibungkus %w.
+- ValidasiJawaban menerima null untuk tipe sah, PG A..D, pemetaan menjodohkan sebagian atau kosong; tipe tak dikenal/non-null essay ditolak. TanpaKunci hanya menyalin field SoalSiswa dan buffer opsi, tanpa kunci/bobot/UjianID; gambar kosong mengikuti omitempty.
+File: internal/bank/validasi.go, internal/bank/validasi_test.go; docs/TODO.md dan docs/HANDOFF.md untuk pencatatan wajib. Tidak mengubah internal/bank/tipe.go, internal/auth, cmd/server, migrasi, dependensi, atau file AU-11.
+Tes: tabel per aturan (PG, menjodohkan, essay, tipe asing, trailing JSON, jawaban), batas rune termasuk Arab, duplikat JSON, TanpaKunci tanpa field rahasia dan buffer independen, preservasi byte opsi, FuzzValidasi dengan tiga seed sah. Tes mula-mula gagal build karena fungsi belum ada. Tes preservasi byte tambahan gagal sebelum koreksi lokal, kemudian lulus.
+Lingkungan: setiap shell diawali export PATH=$HOME/.local/go/bin:$PATH GOPATH=/tmp/cbt-gopath GOCACHE=/tmp/cbt-gocache GOTOOLCHAIN=local; TEST_DATABASE_DSN dari .env.example, CBT_WAJIB_DB=1 untuk gate. Tidak membaca .env, tidak memakai data siswa asli, tidak commit/push. Gate menguji working tree bersama, termasuk perubahan paralel AU-11 yang tidak disentuh Codex.
+Keputusan & asumsi:
+- Nil/kosong/whitespace/null diterima sebagai null. Tipe tak dikenal tetap error pada jawaban, termasuk isi null, sesuai aturan "selain itu ErrJawabanTidakSah".
+- Nama properti berulang ditolak di semua objek agar kunci tidak diam-diam ditimpa decoder. Urutan properti objek tidak dibatasi.
+- TanpaKunci menyalin opsi nonkosong apa adanya, termasuk whitespace sekeliling null; buffer kosong/whitespace-only dijadikan nil agar marshal menghasilkan null. Tidak mengubah opsi asli, tidak mengacak urutan.
+- ValidasiJawaban boleh memeriksa ulang opsi menjodohkan secara defensif; asumsi kontrak tetap opsi telah lolos Validasi.
+Risiko / Belum diverifikasi: integrasi CRUD/sinkron jawaban/skor/pengacakan belum diuji dan bukan scope BS-01. Fuzzing terbatas 30 detik, bukan bukti semua input mungkin. Ukuran request HTTP perlu dibatasi pemanggil; validator ini menerima RawMessage yang sudah dialokasikan dan membaca JSON dua kali untuk menolak nama berulang lalu memeriksa field bertipe. Tidak ada data siswa asli.
+Konsep Go: json.RawMessage/Decoder/Token, DisallowUnknownFields, io.EOF untuk memastikan satu nilai JSON, rekursi dan map set, struct bertag JSON, switch tipe domain, slice copy untuk menghindari alias buffer, utf8.RuneCountInString dan TrimSpace, sentinel errors.Is dengan wrapping %w, table-driven tests dan fuzz testing bawaan Go.
+Design Gate: N/A (backend murni, tidak ada UI baru). Antislop-code PASS: komentar hanya menerangkan kontrak fungsi dan alasan penolakan properti berulang; tanpa dekorasi/narasi kode. Gate visual/screenshot N/A karena UI tidak berubah.
+Keputusan terkait: G-018 dan G-027; tidak ada keputusan/dependensi baru.
+Lanjutan: Claude review diff dan bukti HO-042; hanya Claude boleh mengubah [r] menjadi [x].
+
+go test ./internal/bank (build gagal sebelum implementasi), keluaran asli:
+```text
+# cbt-go/internal/bank [cbt-go/internal/bank.test]
+internal/bank/validasi_test.go:50:14: undefined: Validasi
+internal/bank/validasi_test.go:54:13: undefined: Validasi
+internal/bank/validasi_test.go:57:13: undefined: Validasi
+internal/bank/validasi_test.go:101:14: undefined: Validasi
+internal/bank/validasi_test.go:105:13: undefined: Validasi
+internal/bank/validasi_test.go:110:13: undefined: Validasi
+internal/bank/validasi_test.go:112:12: undefined: Validasi
+internal/bank/validasi_test.go:113:12: undefined: Validasi
+internal/bank/validasi_test.go:116:12: undefined: Validasi
+internal/bank/validasi_test.go:119:12: undefined: Validasi
+internal/bank/validasi_test.go:119:12: too many errors
+FAIL	cbt-go/internal/bank [build failed]
+FAIL
+```
+
+go test -run ^TestTanpaKunci_OpsiApaAdanya$ ./internal/bank (gagal sebelum koreksi preservasi opsi), keluaran asli:
+```text
+--- FAIL: TestTanpaKunci_OpsiApaAdanya (0.00s)
+    validasi_test.go:173: byte opsi berubah
+FAIL
+FAIL	cbt-go/internal/bank	0.011s
+FAIL
+```
+
+go test -count=1 -v ./internal/bank (exit 0), keluaran asli:
+```text
+=== RUN   TestValidasi_PG
+=== RUN   TestValidasi_PG/sah
+=== RUN   TestValidasi_PG/tiga
+=== RUN   TestValidasi_PG/lima
+=== RUN   TestValidasi_PG/urutan
+=== RUN   TestValidasi_PG/duplikat
+=== RUN   TestValidasi_PG/kosong
+=== RUN   TestValidasi_PG/spasi
+=== RUN   TestValidasi_PG/terlalu_panjang
+=== RUN   TestValidasi_PG/batas_rune
+=== RUN   TestValidasi_PG/kunci_E
+=== RUN   TestValidasi_PG/angka
+=== RUN   TestValidasi_PG/null
+--- PASS: TestValidasi_PG (0.00s)
+    --- PASS: TestValidasi_PG/sah (0.00s)
+    --- PASS: TestValidasi_PG/tiga (0.00s)
+    --- PASS: TestValidasi_PG/lima (0.00s)
+    --- PASS: TestValidasi_PG/urutan (0.00s)
+    --- PASS: TestValidasi_PG/duplikat (0.00s)
+    --- PASS: TestValidasi_PG/kosong (0.00s)
+    --- PASS: TestValidasi_PG/spasi (0.00s)
+    --- PASS: TestValidasi_PG/terlalu_panjang (0.00s)
+    --- PASS: TestValidasi_PG/batas_rune (0.00s)
+    --- PASS: TestValidasi_PG/kunci_E (0.00s)
+    --- PASS: TestValidasi_PG/angka (0.00s)
+    --- PASS: TestValidasi_PG/null (0.00s)
+=== RUN   TestValidasi_Menjodohkan
+=== RUN   TestValidasi_Menjodohkan/sah
+=== RUN   TestValidasi_Menjodohkan/kiri_kosong
+=== RUN   TestValidasi_Menjodohkan/kanan_kosong
+=== RUN   TestValidasi_Menjodohkan/kanan_51
+=== RUN   TestValidasi_Menjodohkan/kiri_51
+=== RUN   TestValidasi_Menjodohkan/id_ilegal
+=== RUN   TestValidasi_Menjodohkan/id_panjang
+=== RUN   TestValidasi_Menjodohkan/id_kosong
+=== RUN   TestValidasi_Menjodohkan/duplikat_lintas
+=== RUN   TestValidasi_Menjodohkan/duplikat_sisi
+=== RUN   TestValidasi_Menjodohkan/teks_kosong
+=== RUN   TestValidasi_Menjodohkan/Arab_lebih_500
+=== RUN   TestValidasi_Menjodohkan/Arab_batas
+=== RUN   TestValidasi_Menjodohkan/kunci_kurang
+=== RUN   TestValidasi_Menjodohkan/kunci_asing
+=== RUN   TestValidasi_Menjodohkan/kanan_asing
+=== RUN   TestValidasi_Menjodohkan/kanan_sama
+=== RUN   TestValidasi_Menjodohkan/kunci_berulang
+=== RUN   TestValidasi_Menjodohkan/kunci_null
+=== RUN   TestValidasi_Menjodohkan/nilai_null
+--- PASS: TestValidasi_Menjodohkan (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/sah (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/kiri_kosong (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/kanan_kosong (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/kanan_51 (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/kiri_51 (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/id_ilegal (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/id_panjang (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/id_kosong (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/duplikat_lintas (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/duplikat_sisi (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/teks_kosong (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/Arab_lebih_500 (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/Arab_batas (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/kunci_kurang (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/kunci_asing (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/kanan_asing (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/kanan_sama (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/kunci_berulang (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/kunci_null (0.00s)
+    --- PASS: TestValidasi_Menjodohkan/nilai_null (0.00s)
+=== RUN   TestValidasi_EssayKertas
+--- PASS: TestValidasi_EssayKertas (0.00s)
+=== RUN   TestValidasi_TipeTidakDikenal
+--- PASS: TestValidasi_TipeTidakDikenal (0.00s)
+=== RUN   TestValidasi_JSONTrailing
+--- PASS: TestValidasi_JSONTrailing (0.00s)
+=== RUN   TestValidasiJawaban
+=== RUN   TestValidasiJawaban/pg"A"
+=== RUN   TestValidasiJawaban/pg"D"
+=== RUN   TestValidasiJawaban/pgnull
+=== RUN   TestValidasiJawaban/pg
+=== RUN   TestValidasiJawaban/pg{}
+=== RUN   TestValidasiJawaban/pg1
+=== RUN   TestValidasiJawaban/pg"E"
+=== RUN   TestValidasiJawaban/pg"A"_{}
+=== RUN   TestValidasiJawaban/menjodohkannull
+=== RUN   TestValidasiJawaban/menjodohkan{}
+=== RUN   TestValidasiJawaban/menjodohkan{"k1":"n1"}
+=== RUN   TestValidasiJawaban/menjodohkan{"k1":"n1","k2":"n1"}
+=== RUN   TestValidasiJawaban/menjodohkan{"x":"n1"}
+=== RUN   TestValidasiJawaban/menjodohkan{"k1":"x"}
+=== RUN   TestValidasiJawaban/menjodohkan[]
+=== RUN   TestValidasiJawaban/menjodohkan{"k1":null}
+=== RUN   TestValidasiJawaban/menjodohkan{"k1":"n1","k1":"n2"}
+=== RUN   TestValidasiJawaban/essay_kertasnull
+=== RUN   TestValidasiJawaban/essay_kertas{}
+=== RUN   TestValidasiJawaban/essay_kertas"teks"
+=== RUN   TestValidasiJawaban/asingnull
+--- PASS: TestValidasiJawaban (0.00s)
+    --- PASS: TestValidasiJawaban/pg"A" (0.00s)
+    --- PASS: TestValidasiJawaban/pg"D" (0.00s)
+    --- PASS: TestValidasiJawaban/pgnull (0.00s)
+    --- PASS: TestValidasiJawaban/pg (0.00s)
+    --- PASS: TestValidasiJawaban/pg{} (0.00s)
+    --- PASS: TestValidasiJawaban/pg1 (0.00s)
+    --- PASS: TestValidasiJawaban/pg"E" (0.00s)
+    --- PASS: TestValidasiJawaban/pg"A"_{} (0.00s)
+    --- PASS: TestValidasiJawaban/menjodohkannull (0.00s)
+    --- PASS: TestValidasiJawaban/menjodohkan{} (0.00s)
+    --- PASS: TestValidasiJawaban/menjodohkan{"k1":"n1"} (0.00s)
+    --- PASS: TestValidasiJawaban/menjodohkan{"k1":"n1","k2":"n1"} (0.00s)
+    --- PASS: TestValidasiJawaban/menjodohkan{"x":"n1"} (0.00s)
+    --- PASS: TestValidasiJawaban/menjodohkan{"k1":"x"} (0.00s)
+    --- PASS: TestValidasiJawaban/menjodohkan[] (0.00s)
+    --- PASS: TestValidasiJawaban/menjodohkan{"k1":null} (0.00s)
+    --- PASS: TestValidasiJawaban/menjodohkan{"k1":"n1","k1":"n2"} (0.00s)
+    --- PASS: TestValidasiJawaban/essay_kertasnull (0.00s)
+    --- PASS: TestValidasiJawaban/essay_kertas{} (0.00s)
+    --- PASS: TestValidasiJawaban/essay_kertas"teks" (0.00s)
+    --- PASS: TestValidasiJawaban/asingnull (0.00s)
+=== RUN   TestTanpaKunci
+--- PASS: TestTanpaKunci (0.00s)
+=== RUN   TestTanpaKunci_OpsiApaAdanya
+--- PASS: TestTanpaKunci_OpsiApaAdanya (0.00s)
+=== RUN   FuzzValidasi
+=== RUN   FuzzValidasi/seed#0
+=== RUN   FuzzValidasi/seed#1
+=== RUN   FuzzValidasi/seed#2
+--- PASS: FuzzValidasi (0.00s)
+    --- PASS: FuzzValidasi/seed#0 (0.00s)
+    --- PASS: FuzzValidasi/seed#1 (0.00s)
+    --- PASS: FuzzValidasi/seed#2 (0.00s)
+PASS
+ok  	cbt-go/internal/bank	0.009s
+```
+
+make check (exit 0, setelah perubahan akhir), keluaran asli:
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	3.584s
+ok  	cbt-go/internal/audit	14.037s
+ok  	cbt-go/internal/auth	35.604s
+ok  	cbt-go/internal/bank	0.060s
+ok  	cbt-go/internal/config	0.026s
+ok  	cbt-go/internal/db	26.290s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.048s
+ok  	cbt-go/internal/sesi	0.014s
+ok  	cbt-go/internal/tampilan	0.022s
+ok  	cbt-go/internal/testdb	7.861s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make test-race (exit 0, setelah perubahan akhir), keluaran asli:
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	4.221s
+ok  	cbt-go/internal/audit	16.359s
+ok  	cbt-go/internal/auth	37.351s
+ok  	cbt-go/internal/bank	1.408s
+ok  	cbt-go/internal/config	1.080s
+ok  	cbt-go/internal/db	26.462s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.310s
+ok  	cbt-go/internal/sesi	1.038s
+ok  	cbt-go/internal/tampilan	1.127s
+ok  	cbt-go/internal/testdb	9.240s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+go test -fuzz=FuzzValidasi -fuzztime=30s ./internal/bank/ (exit 0, setelah perubahan akhir), keluaran asli:
+```text
+fuzz: elapsed: 0s, gathering baseline coverage: 0/399 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 399/399 completed, now fuzzing with 8 workers
+fuzz: elapsed: 3s, execs: 72766 (24251/sec), new interesting: 7 (total: 406)
+fuzz: elapsed: 6s, execs: 186173 (37795/sec), new interesting: 17 (total: 416)
+fuzz: elapsed: 9s, execs: 276314 (30057/sec), new interesting: 27 (total: 426)
+fuzz: elapsed: 12s, execs: 351163 (24925/sec), new interesting: 31 (total: 430)
+fuzz: elapsed: 15s, execs: 426757 (25223/sec), new interesting: 36 (total: 435)
+fuzz: elapsed: 18s, execs: 499257 (24162/sec), new interesting: 40 (total: 439)
+fuzz: elapsed: 21s, execs: 603705 (34819/sec), new interesting: 51 (total: 450)
+fuzz: elapsed: 24s, execs: 692027 (29443/sec), new interesting: 55 (total: 454)
+fuzz: elapsed: 27s, execs: 802512 (36826/sec), new interesting: 59 (total: 458)
+fuzz: elapsed: 30s, execs: 906314 (34605/sec), new interesting: 70 (total: 469)
+fuzz: elapsed: 31s, execs: 906314 (0/sec), new interesting: 70 (total: 469)
+PASS
+ok  	cbt-go/internal/bank	31.159s
+```
+
+bash docs/eksekusi/scripts/verifikasi.sh (exit 0), keluaran asli:
+```text
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI LULUS
+```
+
+Gerbang penuh: test-db (exit 0), keluaran asli:
+```text
+CBT_WAJIB_DB=1 go test -count=1 -p 4 ./...
+ok  	cbt-go/cmd/server	1.209s
+ok  	cbt-go/internal/audit	12.173s
+ok  	cbt-go/internal/auth	36.866s
+ok  	cbt-go/internal/bank	0.078s
+ok  	cbt-go/internal/config	0.008s
+ok  	cbt-go/internal/db	25.388s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.066s
+ok  	cbt-go/internal/sesi	0.039s
+ok  	cbt-go/internal/tampilan	0.011s
+ok  	cbt-go/internal/testdb	8.446s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Gerbang penuh: build (exit 0), keluaran asli:
+```text
+CGO_ENABLED=0 go build -trimpath -o bin/cbt-go ./cmd/server
+```
+
+Gerbang penuh: vuln (exit 0), keluaran asli:
+```text
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+=== Symbol Results ===
+
+No vulnerabilities found.
+
+Your code is affected by 0 vulnerabilities.
+This scan also found 1 vulnerability in packages you import and 0
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
+```
+
+Definition of Done A.2 (disalin):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Catatan DoD: query/transisi status/event/waktu bisnis/otorisasi/audit tidak berlaku pada fungsi validator murni ini. Semua error publik dibungkus sentinel; sumber error decoder dipertahankan melalui %w. Kontrak tipe.go hanya diperiksa, tidak diubah. Hanya dua file implementasi/tes yang diizinkan dan TODO/HANDOFF sesuai brief yang diedit. Tidak ada dependensi baru.
+Verifikasi tambahan: git diff --check lulus. Semua gerbang lulus; test-db wajib dan verbose gerbang tanpa SKIP. Gate penuh dimulai sebelum koreksi preservasi opsi, selesai sesudahnya; make check/test-race/fuzz diulang setelah koreksi akhir dan lulus, tes bank verbose juga dari hasil akhir. Tidak ada klaim integrasi di luar scope.
+
+### HO-044 | 2026-12-07 | Claude | review BS-01 (HO-042)
+Status: DITOLAK (1 MAJOR), BS-01 tetap [r] sampai perbaikan HO-045
+Bagus: decoder ketat (DisallowUnknownFields, nilai berlebih ditolak, nama properti berulang ditolak lewat `namaUnik`), aturan per tipe sesuai tiket, `tipe.go` tidak diubah, fuzz bersih.
+Temuan:
+- MAJOR `internal/bank/validasi.go:47-63` (`decode`): `encoding/json` mencocokkan nama field TANPA membedakan huruf besar/kecil, dan `namaUnik` membandingkan nama persis. Terbukti (tes probe Claude, tidak disimpan): `[{"ID":"A","TEKS":"a"},...]`, `[{"Id":"Z","id":"A",...},...]`, dan `{"KIRI":[...],"kanan":[...]}` semuanya lolos `Validasi` (err=nil). Validasi adalah satu-satunya gerbang sebelum JSON mentah disimpan (BS-02) lalu dibaca klien JS yang peka huruf (`o.id`), jadi soal "sah" bisa tampil rusak di siswa, dan dua kunci beda huruf dibaca berbeda oleh Go dan JS.
+  Perbaikan: di `namaUnik`, setiap nama properti objek wajib persis huruf kecil (`name == strings.ToLower(name)`), dan duplikat dibandingkan setelah lower-case. Semua nama sah di skema (id, teks, kiri, kanan, id menjodohkan `[a-z0-9]`) memang huruf kecil. Tambah kasus ke tabel tes: tiga contoh di atas untuk Validasi + satu untuk ValidasiJawaban menjodohkan (`{"K1":"n1"}`).
+Bukti Claude: `gofmt`/`go vet` bersih; `go test -race ./internal/bank/` ok; fuzz 10 detik PASS; `git diff internal/bank/tipe.go` kosong.
+Keputusan terkait: tidak ada
+Lanjutan: Codex perbaiki (HO-045). Claude: kontrak SE-01.
+
+### HO-046 | 2026-12-07 | Claude | persetujuan owner + tiket MS-08a + push
+Status: owner menyetujui semua usulan Claude yang terbuka dan meminta push
+Dikerjakan:
+- DECISION: G-007..G-011 (dari usulan G-031..G-035, GV-01), G-029 (usulan Claude G-002..G-005, G-015, G-022, G-028 disetujui; baris asli tidak diubah), G-030 (GV-03, jawaban PRD §9), G-031 (MS-08 dipecah). `eksekusi/02-KEPUTUSAN.md` dicentang; B2-B7 tetap tidak dicentang (G-011).
+- GV-02 (mockup) TIDAK dianggap disetujui: butuh tinjauan visual owner.
+- Tiket `docs/tiket/MS-08a.md` (Gemini): domain mapel + guru_mapel tanpa UI, membuka AU-05.
+- Push `platform/pl-11` ke PR #2.
+Belum diverifikasi: CI PR #2 untuk commit baru.
+Keputusan terkait: G-007..G-011, G-029, G-030, G-031
+Lanjutan: Gemini MS-08a (HO-047), Codex perbaikan BS-01 (HO-045), Claude kontrak SE-01 + tiket NL-01.

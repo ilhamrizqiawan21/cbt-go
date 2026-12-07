@@ -49,9 +49,9 @@ Tambahan untuk item UI (lapisan **[UI]**):
 ## B. Gerbang owner (memblokir pekerjaan)
 | ID | Keputusan yang ditunggu | Memblokir | Status |
 |---|---|---|---|
-| GV-01 | Centang G-031..G-035 di `eksekusi/02-KEPUTUSAN.md` (dicatat sebagai G-007..G-011) | AC-02 (G-033 rute baru), BS-07 (G-034), OP-02 (G-032), semua P2 (G-035) | [ ] |
+| GV-01 | Centang G-031..G-035 di `eksekusi/02-KEPUTUSAN.md` (dicatat sebagai G-007..G-011) | AC-02 (G-033 rute baru), BS-07 (G-034), OP-02 (G-032), semua P2 (G-035) | [x] G-007..G-011 |
 | GV-02 | Setujui lembar komponen UI-01 dan mockup UI-00 | UI-02, UI-03, semua item [UI] | [ ] |
-| GV-03 | Jawab pertanyaan terbuka PRD §9 (O-1, O-2, O-3, O-5) | AU-06 (O-3 PIN), UJ-01 (O-2), UI-04 (O-1), LP-03 (O-5) | [ ] |
+| GV-03 | Jawab pertanyaan terbuka PRD §9 (O-1, O-2, O-3, O-5) | AU-06 (O-3 PIN), UJ-01 (O-2), UI-04 (O-1), LP-03 (O-5) | [x] G-030 |
 | GV-04 | Konflik G-006 vs PRD: G-006 menyatakan essay belum didukung, PRD v1 + G-018 + skema memuat `essay_kertas`. Usulan Claude: entri baru "menggantikan G-006: `essay_kertas` didukung di v1, essay diketik (B2) tetap tidak" | BS-01, BS-10, NL-01, NL-04 | [x] G-027 |
 | GV-05 | Lokasi `device_token` sebelum `sesi_ujian` ada. `sesi_login` tidak punya kolom token perangkat, sedangkan `sesi_ujian` baru dibuat saat mulai. Claude memutuskan di kontrak AU-01/SE-01 (opsi: buat `sesi_ujian` saat login, atau migrasi 00002 menambah kolom ke `sesi_login`) lalu minta persetujuan | AU-06, SE-02, RT-02 | [x] G-026 |
 
@@ -60,7 +60,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 ## C. Antrean siap dikerjakan (perbarui setiap ada item `[x]`)
 | Urutan | ID | Eks | Catatan |
 |---|---|---|---|
-| 1 | GV-01..GV-03 | U | Owner, tanpa ini jalur P0 tertahan (GV-04, GV-05 selesai) |
+| 1 | GV-02 | U | Owner meninjau mockup UI-00/UI-01; membuka semua item [UI]. GV-01, GV-03..05 selesai |
 | 2 | AU-01 (sisa tiket AU-04..AU-08), SE-01, BS-01, JW-01, RT-01 | Cl | Kontrak + tiket. GV-04/GV-05 sudah diputuskan (G-026, G-027) |
 | 3 | PL-09 | G | Selesai [x] (HO-016) |
 | 4 | PL-06, PL-04, PL-05, PL-07, PL-12 | G | Selesai [x] (HO-012) |
@@ -69,7 +69,9 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 7 | DB-06 | G | Selesai [x] (HO-033) |
 | 8 | AU-03 | C | Selesai [x] (HO-039). Codex berikutnya AU-06 setelah kontrak SE-01 |
 | 9 | AU-09 | G | Selesai [x] (HO-038) |
-| 10 | AU-11 | G | Tiket siap (HO-039), termasuk Langkah 0 MINOR AU-03/AU-09 |
+| 10 | AU-11 | G | Selesai [x] (HO-043) |
+| 11 | BS-01 | C | [r] ditolak 1 MAJOR (HO-044), perbaikan Codex HO-045 |
+| 12 | MS-08a | G | Tiket siap (HO-046): domain mapel + guru_mapel tanpa UI |
 
 ---
 
@@ -219,7 +221,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [ ] AU-08 | Rate limit login sadar NAT ⚡ | C | AU-04 | P0 | – |
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
 | [ ] AU-10 | Ganti password sendiri, reset oleh admin [UI] | G | AU-05 | P1 | – |
-| [ ] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
+| [x] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
 | [ ] AU-12 | Halaman login siswa + beranda siswa [UI] | G | AU-06, UJ-06, UI-02 | P0 | – |
 
 #### AU-01 Kontrak auth (Claude) [~]
@@ -283,9 +285,9 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [ ] Admin mereset sandi guru/admin lain; tercatat `log_aktivitas`
 - [ ] Panjang minimal 8
 
-#### AU-11 Bersih sesi login
-- [ ] Ticker 1 jam: `DELETE FROM sesi_login WHERE kedaluwarsa < NOW() LIMIT 1000` berulang
-- [ ] Berhenti rapi saat shutdown (context)
+#### AU-11 Bersih sesi login [x]
+- [x] Ticker 1 jam: `DELETE FROM sesi_login WHERE kedaluwarsa < NOW() LIMIT 1000` berulang
+- [x] Berhenti rapi saat shutdown (context)
 
 #### AU-12 Login siswa + beranda siswa [UI]
 - [ ] Halaman login siswa (NIS, PIN) sesuai mockup HP dan laptop
@@ -307,7 +309,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [ ] MS-05 | Cetak kartu login siswa [UI] | G | MS-02 | P1 | – |
 | [ ] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | – |
 | [ ] MS-07 | Tahun ajaran dan kenaikan kelas (B4) | G | GV-01 | P2 | – |
-| [ ] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | – |
+| [ ] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain, G-031); MS-08b UI menunggu GV-02 |
 | [ ] MS-09 | Pengaturan sekolah (nama, logo, kop) [UI] | G | AU-05 | P1 | – |
 
 #### MS-01 Kelas
@@ -354,7 +356,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 ### 4. Bank soal (`internal/bank`)
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl | GV-04 | P0 | – |
+| [r] Codex 2026-12-07 BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
 | [ ] BS-02 | CRUD soal PG [UI] [DB] | G | BS-01, UJ-01 | P0 | – |
 | [ ] BS-03 | Soal menjodohkan [UI] | G | BS-02 | P0 | – |
 | [ ] BS-04 | Gambar soal: upload aman | C | BS-02 | P1 | – |
@@ -365,11 +367,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [ ] BS-09 | Essay diketik (B2) | C | GV-01 | P2 | – |
 | [ ] BS-10 | Soal `essay_kertas` [UI] | G | BS-02, GV-04 | P0 | – |
 
-#### BS-01 Kontrak (Claude)
-- [ ] `internal/bank/tipe.go`: tipe Go untuk `opsi`/`kunci` pg, menjodohkan, essay_kertas sesuai SCHEMA
-- [ ] `Validasi(tipe, opsi, kunci) error`: pg tepat A–D, kunci salah satu id; menjodohkan 1..50 pasangan, teks ≤ 500, kunci memetakan setiap kiri ke kanan yang ada; essay_kertas opsi dan kunci null
-- [ ] `ValidasiJawaban(tipe, opsi, isi)` untuk JW-03 (dipakai bersama, satu jalur)
-- [ ] `TanpaKunci(soal)` untuk respons ke siswa
+#### [r] BS-01 Kontrak (Claude), implementasi Codex (HO-042)
+- [x] `internal/bank/tipe.go`: tipe Go untuk `opsi`/`kunci` pg, menjodohkan, essay_kertas sesuai SCHEMA
+- [x] `Validasi(tipe, opsi, kunci) error`: pg tepat A–D, kunci salah satu id; menjodohkan 1..50 pasangan, teks ≤ 500, kunci memetakan setiap kiri ke kanan yang ada; essay_kertas opsi dan kunci null
+- [x] `ValidasiJawaban(tipe, opsi, isi)` untuk JW-03 (dipakai bersama, satu jalur)
+- [x] `TanpaKunci(soal)` untuk respons ke siswa
 - Tes tabel lengkap untuk setiap aturan
 
 #### BS-02 Soal PG
