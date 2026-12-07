@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-dan-build:
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"
+      TEST_DATABASE_DSN: cbt:cbt_dev_only@tcp(127.0.0.1:3307)/cbt_sekolah_go_test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Jalankan MySQL 8.4 (TZ Asia/Jakarta)
+        run: |
+          docker run -d --name cbt-mysql \
+            -e MYSQL_ROOT_PASSWORD=root_dev_only \
+            -e MYSQL_DATABASE=cbt_sekolah_go \
+            -e MYSQL_USER=cbt \
+            -e MYSQL_PASSWORD=cbt_dev_only \
+            -e TZ=Asia/Jakarta \
+            -p 127.0.0.1:3307:3306 \
+            mysql:8.4 --default-time-zone=+07:00
+
+          ready=0
+          for _ in $(seq 1 60); do
+            if docker exec cbt-mysql mysqladmin ping -h 127.0.0.1 -uroot -proot_dev_only --silent >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "MySQL tidak siap dalam batas waktu 120 detik"
+            docker logs cbt-mysql || true
+            exit 1
+          fi
+
+          docker exec -i cbt-mysql mysql -h 127.0.0.1 -uroot -proot_dev_only < scripts/init-test-db.sql
+
+      - name: Jalankan make check
+        run: make check
+
+      - name: Jalankan make test-race
+        run: make test-race
+
+      - name: Jalankan make test-db
+        run: make test-db
+
+      - name: Verifikasi tes [DB] tidak SKIP
+        run: |
+          set -o pipefail
+          out=$(go test -count=1 -v ./internal/testdb ./internal/db | tee /dev/stderr)
+          if echo "$out" | grep -q -- "--- SKIP"; then
+            echo "ERROR: Ditemukan tes yang di-SKIP pada paket [DB]"
+            exit 1
+          fi
+
+      - name: Jalankan make build
+        run: make build
+
+      - name: Jalankan govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

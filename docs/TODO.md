@@ -64,7 +64,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 2 | AU-01, SE-01, BS-01, JW-01, RT-01 | Cl | Kontrak + tiket. AU-01/SE-01 menunggu GV-05, BS-01 menunggu GV-04. PL-06 sudah ada tiket (HO-007) |
 | 3 | PL-09 | G | Selesai [x] (HO-016) |
 | 4 | PL-06, PL-04, PL-05, PL-07, PL-12 | G | Selesai [x] (HO-012) |
-| 5 | PL-08 | C | CI |
+| 5 | PL-08 | G | CI. Dialihkan dari Codex ke Gemini (owner, 2026-12-07) |
 
 ---
 
@@ -104,10 +104,10 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] PL-05 | Middleware recover panic | G | PL-02 | P0 | [PL-05](tiket/PL-05.md) |
 | [x] PL-06 | Helper respons JSON + error API seragam | Cl→G | PL-02 | P0 | [PL-06](tiket/PL-06.md) |
 | [x] PL-07 | Renderer `html/template` | G | PL-02 | P0 | [PL-07](tiket/PL-07.md) |
-| [ ] PL-08 | CI GitHub Actions | C | – | P1 | [PL-08](tiket/PL-08.md) |
+| [r] PL-08 | CI GitHub Actions | G | – | P1 | [PL-08](tiket/PL-08.md) |
 | [x] PL-09 | Uji migrasi MySQL nyata + helper `testdb` [DB] | G | PL-03 | P0 | [PL-09](tiket/PL-09.md) |
 | [ ] PL-10 | `govulncheck` + `verifikasi.sh` lulus | C | PL-08, PL-09 | P0 | – |
-| [ ] PL-11 | Helper transaksi `db.DalamTx` + pencatat `log_aktivitas` [DB] | Cl→C | PL-09 | P0 | – |
+| [ ] PL-11 | Helper transaksi `db.DalamTx` + pencatat `log_aktivitas` [DB] | Cl→G | PL-09 | P0 | [PL-11](tiket/PL-11.md) |
 | [x] PL-12 | Header CSP ketat + uji tanpa inline script | G | PL-02, PL-07 | P0 | [PL-12](tiket/PL-12.md) |
 
 #### PL-04 Logger dan request log [x]
@@ -145,8 +145,8 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - File: `internal/httpx/render.go` (atau `internal/tampilan/`), `web/templates/*`, `web/embed.go`
 
 #### PL-08 CI GitHub Actions
-- [ ] Workflow `.github/workflows/ci.yml`: Go 1.26, cache modul, `make check`, `make test-race`, `make build`, `govulncheck`
-- [ ] Service MySQL 8.4 dengan TZ Asia/Jakarta agar tes [DB] jalan, bukan SKIP
+- [x] Workflow `.github/workflows/ci.yml`: Go 1.26, cache modul, `make check`, `make test-race`, `make build`, `govulncheck`
+- [x] Service MySQL 8.4 dengan TZ Asia/Jakarta agar tes [DB] jalan, bukan SKIP
 - [ ] Jalan pada push ke `main` dan PR
 - Terima: workflow hijau di PR pertama, tautan run di HANDOFF
 
@@ -164,9 +164,9 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [ ] Perbaiki referensi `docs/RULES_AI.md` di `eksekusi/03-TODO.md`/`04-PROMPT.md` bila belum (lihat HO-006)
 
 #### PL-11 Transaksi dan log aktivitas
-- [ ] (Cl) Kontrak `db.DalamTx(ctx, db, func(tx *sql.Tx) error) error`: rollback saat error/panic, commit sekali
-- [ ] (Cl) Kontrak `audit.Catat(ctx, exec, PenggunaID, aksi, detail map)`: daftar konstanta aksi (`soal.ubah`, `sesi.buka_kunci`, `siswa.reset_pin`, ...)
-- [ ] (C) Implementasi; detail difilter dari kunci `password`, `pin`, `token`
+- [x] (Cl) Kontrak `db.DalamTx(ctx, db, func(tx *sql.Tx) error) error`: rollback saat error/panic, commit sekali
+- [x] (Cl) Kontrak `audit.Catat(ctx, exec, PenggunaID, aksi, detail map)`: daftar konstanta aksi (`soal.ubah`, `sesi.buka_kunci`, `siswa.reset_pin`, ...)
+- [ ] (G) Implementasi; detail difilter dari kunci `password`, `pin`, `token`
 - Tes [DB]: `TestDalamTx_RollbackSaatError`, `_RollbackSaatPanic`, `TestAudit_TanpaRahasia`
 
 #### PL-12 CSP [x]

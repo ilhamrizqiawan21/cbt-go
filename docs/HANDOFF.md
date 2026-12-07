@@ -209,3 +209,39 @@ Bukti: Claude menjalankan ulang di container `golang:1.26 --network host`: tanpa
 Belum diverifikasi: `verifikasi.sh` penuh (govulncheck, PL-10).
 Keputusan terkait: tidak ada
 Lanjutan: PL-08 (CI) siap, karena dependensi PL-09 sudah [x].
+
+### HO-017 | 2026-12-07 | Gemini | PL-08
+Status: menunggu review
+Dikerjakan:
+- Membuat `.github/workflows/ci.yml` sesuai kontrak `docs/tiket/PL-08.md`:
+  - Trigger `push` ke `main` dan `pull_request`, `permissions: contents: read`, `concurrency` per `github.ref` dengan `cancel-in-progress: true`.
+  - Menggunakan `actions/checkout@v7` dan `actions/setup-go@v7` (`go-version-file: go.mod`, `cache: true`).
+  - Env job: `CI: "true"`, `TEST_DATABASE_DSN: cbt:cbt_dev_only@tcp(127.0.0.1:3307)/cbt_sekolah_go_test`.
+  - Menjalankan MySQL 8.4 via `docker run -d` (bukan `services:`) dengan `--default-time-zone=+07:00`, `TZ=Asia/Jakarta`, kredensial `docker-compose.yml`, port `127.0.0.1:3307:3306`, loop `mysqladmin ping` berbatas waktu (maks 120 detik), lalu `scripts/init-test-db.sql` via `docker exec -i` sebagai root.
+  - Langkah berurutan: `make check`, `make test-race`, `make test-db`, verifikasi `go test -count=1 -v ./internal/testdb ./internal/db` gagal jika output memuat `--- SKIP`, `make build`, dan `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`.
+File: `.github/workflows/ci.yml`, `docs/TODO.md`, `docs/HANDOFF.md`
+Bukti:
+- Lint `docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:latest -no-color`: keluar 0 (0 temuan).
+- Simulasi MySQL 8.4 lokal (`cbt-mysql-sim-pl08` pada `127.0.0.1:3308`, lalu dihapus setelah selesai tanpa menyentuh `cbt-go-mysql-1`): `mysqladmin ping` siap dan `scripts/init-test-db.sql` berhasil.
+- Simulasi di container `golang:1.26 --network host` (`CI=true`, `TEST_DATABASE_DSN=cbt:cbt_dev_only@tcp(127.0.0.1:3308)/cbt_sekolah_go_test`):
+  - `make check`: seluruh paket ok (`internal/db 1.361s`, `internal/testdb 2.313s`).
+  - `make test-race`: seluruh paket ok (`internal/db 2.025s`, `internal/testdb 2.868s`).
+  - `make test-db`: seluruh paket ok (`internal/db 1.204s`, `internal/testdb 2.227s`).
+  - `go test -count=1 -v ./internal/testdb ./internal/db` (pengecekan tanpa `--- SKIP`): 3 tes `[DB]` jalan dan PASS (`TestTestDB_ZonaWaktu`, `TestTestDB_DibersihkanSetelahTes`, `TestMigrasi_Integrasi`), 0 SKIP.
+  - `make build` (dengan `safe.directory /src` di container root): lulus, menghasilkan `bin/cbt-go`.
+Belum diverifikasi:
+- Run hijau di PR pertama pada GitHub Actions (dilarang push; menunggu Claude membuka PR untuk verifikasi run nyata dan tautan run).
+- Eksekusi `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` pada simulasi lokal (akan terverifikasi saat CI jalan atau di PL-10).
+Keputusan terkait: tidak ada
+Lanjutan: Review Claude untuk PL-08 dan pembukaan PR pertama untuk memverifikasi run GitHub Actions.
+
+### HO-018 | 2026-12-07 | Claude | review PL-08, tiket PL-11
+Status: PL-08 diterima secara kode (tetap [r] sampai run CI hijau di PR); tiket PL-11 siap untuk Gemini
+Dikerjakan:
+- Review PL-08: `ci.yml` cocok dengan kontrak (docker run MySQL 8.4 +07:00, kredensial = docker-compose, ping berbatas 120 dtk, urutan make, govulncheck, permissions, concurrency). Tag `actions/checkout@v7` (v7.0.1) dan `actions/setup-go@v7` (v7.1.0) terkonfirmasi ada via `gh api`. Tidak ada BLOCKER/MAJOR.
+- MINOR (tidak wajib diperbaiki): langkah anti-SKIP menjalankan tes keempat kalinya dan tidak mencetak jumlah tes [DB] PASS yang diminta kriteria terima; dicatat manual di HANDOFF saat run CI pertama.
+- Tiket `docs/tiket/PL-11.md` ditulis (kontrak `db.DalamTx`, `audit.Catat`, `Entri`, konstanta aksi, penyaringan rahasia); TODO PL-11 ditautkan dan dialihkan ke Gemini.
+File: `docs/tiket/PL-11.md`, `docs/TODO.md`, `docs/HANDOFF.md`
+Belum diverifikasi: run GitHub Actions nyata (menunggu persetujuan owner untuk commit + push + PR).
+Keputusan terkait: tidak ada
+Lanjutan: owner setujui push/PR untuk PL-08; Gemini kerjakan PL-11.
