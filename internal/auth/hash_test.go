@@ -60,6 +60,22 @@ func TestHash_HashBerbedaTiapPanggil(t *testing.T) {
 func TestHash_FormatRusak(t *testing.T) {
 	valid := "$argon2id$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY"
 	cases := []string{"", "bukan hash", strings.Replace(valid, "argon2id", "argon2i", 1), strings.Replace(valid, "v=19", "v=18", 1), strings.Replace(valid, "19456", "abc", 1), strings.Replace(valid, "t=2", "t=0", 1), strings.Replace(valid, "p=1", "p=0", 1), strings.Replace(valid, "p=1", "p=256", 1), strings.Replace(valid, "m=19456", "m=0", 1), strings.Replace(valid, "m=19456", "m=4294967296", 1), strings.Replace(valid, "$MDEy", "$!DEy", 1), valid + "$extra", strings.Replace(valid, "t=2", "t=2x", 1), strings.Replace(valid, "p=1", "p=-1", 1), "$argon2id$v=19$m=19456,t=2,p=1$$"}
+	// Biaya kecil menjaga tes merah aman sebelum batas diterapkan.
+	cases = append(cases, strings.Replace(valid, "m=19456,t=2,p=1", "m=136,t=1,p=17", 1))
+	for _, n := range []int{7, 65} {
+		parts := strings.Split(valid, "$")
+		parts[3] = "m=8,t=1,p=1"
+		parts[4] = base64.RawStdEncoding.EncodeToString(make([]byte, n))
+		cases = append(cases, strings.Join(parts, "$"))
+	}
+	for _, n := range []int{15, 65} {
+		parts := strings.Split(valid, "$")
+		parts[3] = "m=8,t=1,p=1"
+		parts[5] = base64.RawStdEncoding.EncodeToString(make([]byte, n))
+		cases = append(cases, strings.Join(parts, "$"))
+	}
+	cases = append(cases, strings.Replace(valid, "m=19456,t=2,p=1", "m=8,t=11,p=1", 1))
+	cases = append(cases, strings.Replace(valid, "m=19456", "m=262145", 1), strings.Replace(valid, "m=19456", "m=4294967295", 1))
 	for _, h := range cases {
 		t.Run(h, func(t *testing.T) {
 			ok, err := Cocok(h, "731902")

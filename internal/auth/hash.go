@@ -22,11 +22,13 @@ const (
 	argonGaram   = 16
 )
 
+// ErrHashRusak menandai format atau biaya hash yang tidak sah.
 var ErrHashRusak = errors.New("auth: format hash tidak dikenal")
 
 // Hash dan Cocok berbagi batas agar alokasi Argon2 tidak mengikuti jumlah login.
 var slotHash = make(chan struct{}, runtime.NumCPU())
 
+// Hash menghasilkan PHC argon2id dengan salt acak; plain kosong ditolak.
 func Hash(plain string) (string, error) {
 	if plain == "" {
 		return "", errors.New("auth: password/PIN kosong")
@@ -41,6 +43,8 @@ func Hash(plain string) (string, error) {
 	return fmt.Sprintf("$argon2id$v=19$m=%d,t=%d,p=%d$%s$%s", argonMemori, argonWaktu, argonParalel, base64.RawStdEncoding.EncodeToString(salt), base64.RawStdEncoding.EncodeToString(key)), nil
 }
 
+// Cocok membaca parameter PHC dan membandingkan hasil dengan waktu konstan.
+// Format rusak menghasilkan ErrHashRusak; sandi salah menghasilkan false tanpa error.
 func Cocok(hash, plain string) (bool, error) {
 	parts := strings.Split(hash, "$")
 	if len(parts) != 6 || parts[0] != "" || parts[1] != "argon2id" || parts[2] != "v=19" {
@@ -69,15 +73,15 @@ func Cocok(hash, plain string) (bool, error) {
 		}
 		values[i] = n
 	}
-	if values[0] < 8*values[2] {
+	if values[0] < 8*values[2] || values[0] > 256*1024 || values[1] > 10 || values[2] > 16 {
 		return false, ErrHashRusak
 	}
 	salt, err := base64.RawStdEncoding.Strict().DecodeString(parts[4])
-	if err != nil || len(salt) == 0 || strings.ContainsAny(parts[4], "\r\n") {
+	if err != nil || len(salt) < 8 || len(salt) > 64 || strings.ContainsAny(parts[4], "\r\n") {
 		return false, ErrHashRusak
 	}
 	key, err := base64.RawStdEncoding.Strict().DecodeString(parts[5])
-	if err != nil || len(key) == 0 || uint64(len(key)) > uint64(^uint32(0)) || strings.ContainsAny(parts[5], "\r\n") {
+	if err != nil || len(key) < 16 || len(key) > 64 || strings.ContainsAny(parts[5], "\r\n") {
 		return false, ErrHashRusak
 	}
 	slotHash <- struct{}{}
