@@ -72,7 +72,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 10 | AU-11 | G | Selesai [x] (HO-043) |
 | 11 | BS-01 | C | Selesai [x] (HO-049). Membuka NL-01 |
 | 12 | MS-08a | G | Selesai [x] (HO-050). Membuka AU-05 |
-| 13 | SE-02 | C | Berjalan (blokir HO-070 dijawab HO-071); file `internal/sesi/{layanan_db,mulai,mulai_test}.go` belum di-commit |
+| 13 | SE-02 | C | Revisi 2 (HO-082, G-045): belum_mulai tanpa device_token; gerbang penuh sudah LULUS di review |
 | 14 | BS-02a | G | Tiket siap (HO-074), prompt di HO-075 |
 | 15 | AU-05, AU-06, SE-03, NL-01, NL-02, UJ-01a, UJ-02a, MS-01a, MS-02a | G/C | Selesai [x] (HO-055..HO-073) |
 
@@ -360,7 +360,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
-| [~] BS-02 | CRUD soal PG [UI] [DB] | G | BS-01, UJ-01 | P0 | BS-02a [tiket](tiket/BS-02a.md) (domain 3 tipe + kunci G-010, G-043); BS-02b UI menunggu GV-02 |
+| [~] BS-02 | CRUD soal PG [UI] [DB] | G | BS-01, UJ-01 | P0 | BS-02a [x] ([tiket](tiket/BS-02a.md), HO-077, review HO-080); BS-02b UI menunggu GV-02 |
 | [ ] BS-03 | Soal menjodohkan [UI] | G | BS-02 | P0 | – |
 | [ ] BS-04 | Gambar soal: upload aman | C | BS-02 | P1 | – |
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | G | BS-02 | P1 | – |
@@ -377,11 +377,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] `TanpaKunci(soal)` untuk respons ke siswa
 - [x] Tes tabel lengkap untuk setiap aturan
 
-#### BS-02 Soal PG
-- [ ] Form: pertanyaan, arah teks (ltr/rtl), opsi A–D, kunci, bobot (bawaan 2), urutan
-- [ ] Ubah urutan (naik/turun atau seret), pratinjau RTL dengan Amiri
-- [ ] Guru hanya pada ujian mapelnya (AU-05)
-- [ ] Sanitasi: teks disimpan polos; render selalu escape (tanpa HTML dari guru di v1)
+#### BS-02 Soal PG [~] (BS-02a [x] Gemini 2026-12-08, HO-077, review HO-080; BS-02b menunggu GV-02)
+- [x] Domain 3 tipe (`pg`, `menjodohkan`, `essay_kertas`), urutan, bobot desimal (BS-02a; form/pratinjau UI di BS-02b)
+- [x] Ubah urutan (`AturUrutan`, `Hapus` merapatkan urutan)
+- [x] Guru hanya pada ujian mapelnya (AU-05)
+- [x] Sanitasi: teks disimpan polos; render selalu escape (tanpa HTML dari guru di v1)
 
 #### BS-03 Menjodohkan
 - [ ] Editor kiri/kanan, kanan boleh lebih banyak dari kiri (pengecoh), kunci per baris kiri
@@ -400,8 +400,8 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [ ] Pilih soal dari ujian lain satu mapel, salin ke ujian tujuan; tunduk pada BS-07
 
 #### BS-07 Kunci soal
-- [ ] Dalam satu transaksi: `SELECT ... FROM ujian WHERE id=? FOR UPDATE`, cek ada `sesi_ujian` `sedang_ujian` → 409
-- [ ] Berlaku untuk tambah, ubah, hapus, impor, salin, ubah urutan, admin dan guru
+- [x] Dalam satu transaksi: `SELECT ... FROM ujian WHERE id=? FOR UPDATE`, cek ada `sesi_ujian` `sedang_ujian` → 409 (BS-02a)
+- [x] Berlaku untuk tambah, ubah, hapus, ubah urutan, admin dan guru (BS-02a; impor/salin saat BS-05/BS-06)
 - [ ] Mulai sesi (SE-02) mengambil kunci baris ujian yang sama agar tidak ada balapan
 - [ ] Setelah perubahan sah pada ujian yang sudah punya sesi `selesai`: hitung ulang nilai (NL-02)
 - Tes ⚡ [DB]: `TestSoal_DitolakSaatUjianBerjalan`, `_ParalelMulaiDanUbah`, `_HitungUlangSetelahUbah`
@@ -420,7 +420,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [ ] UJ-03 | Pratinjau ujian sebagai siswa [UI] | G | UJ-01, BS-02, UI-03 | P1 | – |
 | [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
 | [ ] UJ-05 | Susulan per siswa (B6) | C | SE-02, GV-01 | P2 | – |
-| [ ] UJ-06 | Verifikasi token ujian saat mulai | G | UJ-04, UJ-01 | P0 | [UJ-06](tiket/UJ-06.md) (pembatasan 5 salah/menit, G-044; perbandingan sudah di SE-02) |
+| [x] UJ-06 | Verifikasi token ujian saat mulai | G | UJ-04, UJ-01 | P0 | [UJ-06](tiket/UJ-06.md) (pembatasan 5 salah/menit, G-044, HO-078, review HO-081; perbandingan sudah di SE-02) |
 
 #### UJ-01 Ujian [~] (UJ-01a [x] Gemini HO-061, review HO-063; UJ-01b menunggu GV-02)
 - [x] Field: judul, mapel, jadwal mulai/selesai, durasi menit, batas pelanggaran (bawaan sesuai O-2), acak soal, acak opsi, token opsional
@@ -440,9 +440,9 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Putuskan: token per ujian tetap, 6 karakter tanpa karakter mirip (G-041)
 - [x] Catat di DECISION; pembuatan token di UJ-01a, tiket UJ-06 menyusul
 
-#### UJ-06 Verifikasi token
-- [ ] Token salah 5 kali per siswa = jeda 1 menit; perbandingan tidak peka huruf besar/kecil
-- [ ] Token hanya diminta sebelum mulai, tidak saat lanjut sesi
+#### UJ-06 Verifikasi token [x] (Gemini 2026-12-08, HO-078, review HO-081; handler HTTP/UI di AU-12)
+- [x] Token salah 5 kali per siswa = jeda 1 menit (`batas.Pembatas` + `sesi.MulaiTerbatas` + 429 `httpx`); perbandingan tidak peka huruf besar/kecil (sudah di SE-02)
+- [x] Token hanya diminta sebelum mulai, tidak saat lanjut sesi (sudah di SE-02)
 
 ---
 
@@ -466,12 +466,12 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Rumus `batas_waktu = LEAST(mulai_pada + durasi + tambahan, susulan_selesai/ujian.selesai?)`: putuskan apakah durasi dipotong jadwal selesai ujian, tulis di SCHEMA → G-036, SCHEMA diperbarui
 - [ ] Tiket SE-02..SE-10 (SE-02, SE-03 tertulis; SE-04..SE-10 menyusul)
 
-#### [~] SE-02 Mulai sesi (blokir HO-070 dijawab HO-071)
-- [ ] Cek: siswa di kelas yang ditugaskan, `NOW()` dalam jendela ujian, token ujian (UJ-06)
-- [ ] `INSERT ... ON DUPLICATE KEY` / `SELECT FOR UPDATE`: mulai kedua kali mengembalikan sesi yang sama, `batas_waktu` tidak berubah
-- [ ] Set `mulai_pada=NOW()`, `batas_waktu`, `seed_acak` (sekali), `device_token`, `device_type`
-- [ ] Respons: sisa detik dihitung DB (`TIMESTAMPDIFF`), bukan jam klien
-- Tes ⚡: `TestMulai_DuaKaliTidakResetTimer`, `_ParalelSatuSesi`, `_DiLuarJadwal`, `_KelasLain403`
+#### [~] SE-02 Mulai sesi (HO-079; revisi 2 HO-082: belum_mulai tanpa device_token, G-045)
+- [x] Cek: siswa di kelas yang ditugaskan, `NOW()` dalam jendela ujian, token ujian (UJ-06)
+- [x] `INSERT ... ON DUPLICATE KEY` / `SELECT FOR UPDATE`: mulai kedua kali mengembalikan sesi yang sama, `batas_waktu` tidak berubah
+- [x] Set `mulai_pada=NOW()`, `batas_waktu`, `seed_acak` (sekali), `device_token`, `device_type`
+- [x] Respons: sisa detik dihitung DB (`TIMESTAMPDIFF`), bukan jam klien
+- Tes ⚡: `TestMulai_DuaKaliTidakResetTimer`, `_ParalelSatuSesi`, `_DiLuarJadwal`, `_KelasLain (404)`
 
 #### [x] SE-03 Acak (Codex HO-056, review HO-059)
 - [x] Fungsi murni `UrutkanSoal(seed uint64, idSoal []uint64, acak bool) []uint64` dan `AcakOpsiPG`; PCG seed/salt sesuai tiket SE-03, input disalin

@@ -1,0 +1,440 @@
+package bank
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"unicode/utf8"
+
+	"cbt-go/internal/akses"
+	"cbt-go/internal/audit"
+	"cbt-go/internal/auth"
+	"cbt-go/internal/db"
+	"cbt-go/internal/galat"
+)
+
+var (
+	ErrSoalTidakAda = fmt.Errorf("bank: soal tidak ada: %w", galat.ErrTidakDitemukan)                // 404
+	ErrInputSoal    = fmt.Errorf("bank: input soal tidak sah: %w", galat.ErrTidakValid)              // 400
+	ErrSoalTerkunci = fmt.Errorf("bank: soal terkunci, ujian sedang berjalan: %w", galat.ErrKonflik) // 409 (G-010)
+)
+
+const (
+	MaksSoalPerUjian   = 200
+	MaksRunePertanyaan = 10000
+	BawaanBobotSeratus = 200   // 2 poin (PRD §5)
+	MaksBobotSeratus   = 10000 // 100 poin
+	objekSoal          = "soal"
+)
+
+// MasukanSoal adalah isian Buat dan Ubah soal.
+type MasukanSoal struct {
+	Tipe         Tipe
+	Pertanyaan   string          // TrimSpace, 1..MaksRunePertanyaan rune; disimpan polos
+	ArahTeks     string          // "ltr" | "rtl"; "" -> "ltr"
+	Opsi         json.RawMessage // diperiksa bank.Validasi
+	Kunci        json.RawMessage
+	BobotSeratus int // 0 -> BawaanBobotSeratus; selain itu 1..MaksBobotSeratus
+}
+
+// LayananSoal menjalankan aturan domain soal dan penguncian saat ujian berjalan.
+type LayananSoal struct {
+	conn  *sql.DB
+	akses *akses.Pemeriksa
+}
+
+// BaruLayananSoal membuat LayananSoal dengan koneksi pool conn dan pemeriksa akses a.
+func BaruLayananSoal(conn *sql.DB, a *akses.Pemeriksa) *LayananSoal {
+	return &LayananSoal{conn: conn, akses: a}
+}
+
+type masukanTervalidasi struct {
+	pertanyaan string
+	arahTeks   string
+	bobot      int
+	opsiDB     sql.NullString
+	kunciDB    sql.NullString
+	opsiBytes  json.RawMessage
+	kunciBytes json.RawMessage
+}
+
+func compactJSON(raw json.RawMessage) (sql.NullString, json.RawMessage, error) {
+	var buf bytes.Buffer
+	if err := json.Compact(&buf, raw); err != nil {
+		return sql.NullString{}, nil, err
+	}
+	s := buf.String()
+	return sql.NullString{String: s, Valid: true}, json.RawMessage(s), nil
+}
+
+func validasiMasukanSoal(m MasukanSoal) (masukanTervalidasi, error) {
+	pertanyaan := strings.TrimSpace(m.Pertanyaan)
+	if n := utf8.RuneCountInString(pertanyaan); n < 1 || n > MaksRunePertanyaan {
+		return masukanTervalidasi{}, fmt.Errorf("%w: pertanyaan harus 1..%d karakter", ErrInputSoal, MaksRunePertanyaan)
+	}
+	arah := m.ArahTeks
+	if arah == "" {
+		arah = "ltr"
+	} else if arah != "ltr" && arah != "rtl" {
+		return masukanTervalidasi{}, fmt.Errorf("%w: arah teks harus ltr atau rtl", ErrInputSoal)
+	}
+	bobot := m.BobotSeratus
+	if bobot == 0 {
+		bobot = BawaanBobotSeratus
+	} else if bobot < 1 || bobot > MaksBobotSeratus {
+		return masukanTervalidasi{}, fmt.Errorf("%w: bobot harus 1..%d", ErrInputSoal, MaksBobotSeratus)
+	}
+
+	if err := Validasi(m.Tipe, m.Opsi, m.Kunci); err != nil {
+		return masukanTervalidasi{}, fmt.Errorf("%w: %w", ErrInputSoal, err)
+	}
+
+	out := masukanTervalidasi{
+		pertanyaan: pertanyaan,
+		arahTeks:   arah,
+		bobot:      bobot,
+	}
+	if m.Tipe != TipeEssayKertas {
+		var err error
+		out.opsiDB, out.opsiBytes, err = compactJSON(m.Opsi)
+		if err != nil {
+			return masukanTervalidasi{}, fmt.Errorf("%w: %w", ErrInputSoal, err)
+		}
+		out.kunciDB, out.kunciBytes, err = compactJSON(m.Kunci)
+		if err != nil {
+			return masukanTervalidasi{}, fmt.Errorf("%w: %w", ErrInputSoal, err)
+		}
+	}
+	return out, nil
+}
+
+func formatBobot(bobot int) string {
+	return fmt.Sprintf("%d.%02d", bobot/100, bobot%100)
+}
+
+func kunciUjianDanCekBerjalan(ctx context.Context, tx *sql.Tx, ujianID uint64) error {
+	var ada uint64
+	err := tx.QueryRowContext(ctx, `SELECT id FROM ujian WHERE id = ? FOR UPDATE`, ujianID).Scan(&ada)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrSoalTidakAda
+	}
+	if err != nil {
+		return fmt.Errorf("bank: kunci ujian: %w", err)
+	}
+
+	var berjalan bool
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS(SELECT 1 FROM sesi_ujian WHERE ujian_id = ? AND status IN ('sedang_ujian', 'keluar_paksa'))`,
+		ujianID,
+	).Scan(&berjalan); err != nil {
+		return fmt.Errorf("bank: cek sesi berjalan: %w", err)
+	}
+	if berjalan {
+		return ErrSoalTerkunci
+	}
+	return nil
+}
+
+func catatSoal(ctx context.Context, tx *sql.Tx, pelakuID uint64, aksi audit.Aksi, objekID uint64, detail map[string]any) error {
+	if err := audit.Catat(ctx, tx, audit.Entri{
+		PenggunaID: int64(pelakuID),
+		Aksi:       aksi,
+		Objek:      objekSoal,
+		ObjekID:    int64(objekID),
+		Detail:     detail,
+	}); err != nil {
+		return fmt.Errorf("bank: catat audit %s: %w", aksi, err)
+	}
+	return nil
+}
+
+func (l *LayananSoal) ujianDariSoal(ctx context.Context, soalID uint64) (uint64, error) {
+	var ujianID uint64
+	err := l.conn.QueryRowContext(ctx, `SELECT ujian_id FROM soal WHERE id = ?`, soalID).Scan(&ujianID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, ErrSoalTidakAda
+	}
+	if err != nil {
+		return 0, fmt.Errorf("bank: cari ujian soal: %w", err)
+	}
+	return ujianID, nil
+}
+
+// Buat menambah soal di urutan terakhir ujian setelah memastikan ujian tidak sedang berjalan.
+func (l *LayananSoal) Buat(ctx context.Context, p auth.Pelaku, ujianID uint64, m MasukanSoal) (Soal, error) {
+	v, err := validasiMasukanSoal(m)
+	if err != nil {
+		return Soal{}, err
+	}
+	if err := l.akses.BolehKelolaUjian(ctx, p, ujianID); err != nil {
+		return Soal{}, err
+	}
+
+	var dibuat Soal
+	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		if err := kunciUjianDanCekBerjalan(ctx, tx, ujianID); err != nil {
+			return err
+		}
+
+		var jumlah, maksUrutan int
+		if err := tx.QueryRowContext(ctx,
+			`SELECT COUNT(*), COALESCE(MAX(urutan), 0) FROM soal WHERE ujian_id = ?`,
+			ujianID,
+		).Scan(&jumlah, &maksUrutan); err != nil {
+			return fmt.Errorf("bank: hitung soal ujian: %w", err)
+		}
+		if jumlah >= MaksSoalPerUjian {
+			return fmt.Errorf("%w: maksimal %d soal per ujian", ErrInputSoal, MaksSoalPerUjian)
+		}
+
+		urutan := maksUrutan + 1
+		res, err := tx.ExecContext(ctx,
+			`INSERT INTO soal (ujian_id, urutan, tipe, pertanyaan, arah_teks, opsi, kunci, bobot)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			ujianID, urutan, string(m.Tipe), v.pertanyaan, v.arahTeks, v.opsiDB, v.kunciDB, formatBobot(v.bobot),
+		)
+		if err != nil {
+			return fmt.Errorf("bank: simpan soal: %w", err)
+		}
+		id, err := res.LastInsertId()
+		if err != nil {
+			return fmt.Errorf("bank: id soal baru: %w", err)
+		}
+
+		dibuat = Soal{
+			ID:           uint64(id),
+			UjianID:      ujianID,
+			Urutan:       urutan,
+			Tipe:         m.Tipe,
+			Pertanyaan:   v.pertanyaan,
+			ArahTeks:     v.arahTeks,
+			Opsi:         v.opsiBytes,
+			Kunci:        v.kunciBytes,
+			BobotSeratus: v.bobot,
+		}
+		return catatSoal(ctx, tx, p.ID, audit.AksiSoalBuat, dibuat.ID, map[string]any{
+			"ujian_id": ujianID,
+			"tipe":     string(m.Tipe),
+			"urutan":   urutan,
+		})
+	})
+	if err != nil {
+		return Soal{}, err
+	}
+	return dibuat, nil
+}
+
+// Ubah mengganti isi soal (urutan tetap) bila ujian tidak sedang berjalan.
+func (l *LayananSoal) Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m MasukanSoal) (Soal, error) {
+	v, err := validasiMasukanSoal(m)
+	if err != nil {
+		return Soal{}, err
+	}
+	ujianID, err := l.ujianDariSoal(ctx, soalID)
+	if err != nil {
+		return Soal{}, err
+	}
+	if err := l.akses.BolehKelolaUjian(ctx, p, ujianID); err != nil {
+		return Soal{}, err
+	}
+
+	var hasil Soal
+	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		if err := kunciUjianDanCekBerjalan(ctx, tx, ujianID); err != nil {
+			return err
+		}
+
+		var urutan int
+		var gambar string
+		err := tx.QueryRowContext(ctx,
+			`SELECT urutan, COALESCE(gambar, '') FROM soal WHERE id = ? AND ujian_id = ? FOR UPDATE`,
+			soalID, ujianID,
+		).Scan(&urutan, &gambar)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrSoalTidakAda
+		}
+		if err != nil {
+			return fmt.Errorf("bank: kunci soal untuk ubah: %w", err)
+		}
+
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE soal SET tipe = ?, pertanyaan = ?, arah_teks = ?, opsi = ?, kunci = ?, bobot = ? WHERE id = ?`,
+			string(m.Tipe), v.pertanyaan, v.arahTeks, v.opsiDB, v.kunciDB, formatBobot(v.bobot), soalID,
+		); err != nil {
+			return fmt.Errorf("bank: ubah soal: %w", err)
+		}
+
+		hasil = Soal{
+			ID:           soalID,
+			UjianID:      ujianID,
+			Urutan:       urutan,
+			Tipe:         m.Tipe,
+			Pertanyaan:   v.pertanyaan,
+			ArahTeks:     v.arahTeks,
+			Gambar:       gambar,
+			Opsi:         v.opsiBytes,
+			Kunci:        v.kunciBytes,
+			BobotSeratus: v.bobot,
+		}
+		return catatSoal(ctx, tx, p.ID, audit.AksiSoalUbah, soalID, map[string]any{
+			"tipe": string(m.Tipe),
+		})
+	})
+	if err != nil {
+		return Soal{}, err
+	}
+	return hasil, nil
+}
+
+// Hapus menghapus soal dan merapatkan urutan soal sesudahnya dalam satu transaksi.
+func (l *LayananSoal) Hapus(ctx context.Context, p auth.Pelaku, soalID uint64) error {
+	ujianID, err := l.ujianDariSoal(ctx, soalID)
+	if err != nil {
+		return err
+	}
+	if err := l.akses.BolehKelolaUjian(ctx, p, ujianID); err != nil {
+		return err
+	}
+
+	return db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		if err := kunciUjianDanCekBerjalan(ctx, tx, ujianID); err != nil {
+			return err
+		}
+
+		var urutan int
+		var tipe string
+		err := tx.QueryRowContext(ctx,
+			`SELECT urutan, tipe FROM soal WHERE id = ? AND ujian_id = ? FOR UPDATE`,
+			soalID, ujianID,
+		).Scan(&urutan, &tipe)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrSoalTidakAda
+		}
+		if err != nil {
+			return fmt.Errorf("bank: kunci soal untuk hapus: %w", err)
+		}
+
+		if _, err := tx.ExecContext(ctx, `DELETE FROM soal WHERE id = ?`, soalID); err != nil {
+			return fmt.Errorf("bank: hapus soal: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE soal SET urutan = urutan - 1 WHERE ujian_id = ? AND urutan > ?`,
+			ujianID, urutan,
+		); err != nil {
+			return fmt.Errorf("bank: rapatkan urutan soal: %w", err)
+		}
+
+		return catatSoal(ctx, tx, p.ID, audit.AksiSoalHapus, soalID, map[string]any{
+			"ujian_id": ujianID,
+			"tipe":     tipe,
+		})
+	})
+}
+
+// AturUrutan menetapkan urutan baru untuk seluruh soal pada ujian; urutanID harus permutasi tepat.
+func (l *LayananSoal) AturUrutan(ctx context.Context, p auth.Pelaku, ujianID uint64, urutanID []uint64) error {
+	seenInput := make(map[uint64]bool, len(urutanID))
+	for _, id := range urutanID {
+		if seenInput[id] {
+			return fmt.Errorf("%w: id soal duplikat dalam urutan", ErrInputSoal)
+		}
+		seenInput[id] = true
+	}
+
+	if err := l.akses.BolehKelolaUjian(ctx, p, ujianID); err != nil {
+		return err
+	}
+
+	return db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		if err := kunciUjianDanCekBerjalan(ctx, tx, ujianID); err != nil {
+			return err
+		}
+
+		rows, err := tx.QueryContext(ctx, `SELECT id FROM soal WHERE ujian_id = ? FOR UPDATE`, ujianID)
+		if err != nil {
+			return fmt.Errorf("bank: baca id soal: %w", err)
+		}
+		ada := map[uint64]bool{}
+		for rows.Next() {
+			var id uint64
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return fmt.Errorf("bank: pindai id soal: %w", err)
+			}
+			ada[id] = true
+		}
+		if err := rows.Err(); err != nil {
+			rows.Close()
+			return fmt.Errorf("bank: iterasi id soal: %w", err)
+		}
+		rows.Close()
+
+		if len(urutanID) != len(ada) {
+			return fmt.Errorf("%w: jumlah soal tidak cocok dengan ujian", ErrInputSoal)
+		}
+		for _, id := range urutanID {
+			if !ada[id] {
+				return fmt.Errorf("%w: soal %d bukan milik ujian ini", ErrInputSoal, id)
+			}
+		}
+
+		for i, id := range urutanID {
+			if _, err := tx.ExecContext(ctx,
+				`UPDATE soal SET urutan = ? WHERE id = ? AND ujian_id = ?`,
+				i+1, id, ujianID,
+			); err != nil {
+				return fmt.Errorf("bank: ubah urutan soal: %w", err)
+			}
+		}
+
+		return catatSoal(ctx, tx, p.ID, audit.AksiSoalAturUrutan, ujianID, map[string]any{
+			"jumlah": len(urutanID),
+		})
+	})
+}
+
+// Daftar mengembalikan seluruh soal ujian (termasuk kunci dan bobot) untuk staf berwenang, urut urutan.
+func (l *LayananSoal) Daftar(ctx context.Context, p auth.Pelaku, ujianID uint64) ([]Soal, error) {
+	if err := l.akses.BolehKelolaUjian(ctx, p, ujianID); err != nil {
+		return nil, err
+	}
+
+	rows, err := l.conn.QueryContext(ctx,
+		`SELECT id, ujian_id, urutan, tipe, pertanyaan, arah_teks, COALESCE(gambar, ''), opsi, kunci, CAST(bobot*100 AS UNSIGNED)
+		 FROM soal
+		 WHERE ujian_id = ?
+		 ORDER BY urutan ASC, id ASC`,
+		ujianID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("bank: daftar soal: %w", err)
+	}
+	defer rows.Close()
+
+	var out []Soal
+	for rows.Next() {
+		var s Soal
+		var opsi, kunci sql.NullString
+		if err := rows.Scan(
+			&s.ID, &s.UjianID, &s.Urutan, &s.Tipe, &s.Pertanyaan,
+			&s.ArahTeks, &s.Gambar, &opsi, &kunci, &s.BobotSeratus,
+		); err != nil {
+			return nil, fmt.Errorf("bank: baca soal: %w", err)
+		}
+		if opsi.Valid {
+			s.Opsi = json.RawMessage(opsi.String)
+		}
+		if kunci.Valid {
+			s.Kunci = json.RawMessage(kunci.String)
+		}
+		out = append(out, s)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("bank: iterasi soal: %w", err)
+	}
+	return out, nil
+}

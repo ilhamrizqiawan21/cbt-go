@@ -20,8 +20,10 @@ type Eksekutor interface {
 type Aksi string
 
 const (
+	AksiSoalBuat       Aksi = "soal.buat"
 	AksiSoalUbah       Aksi = "soal.ubah"
 	AksiSoalHapus      Aksi = "soal.hapus"
+	AksiSoalAturUrutan Aksi = "soal.atur_urutan"
 	AksiSesiBukaKunci  Aksi = "sesi.buka_kunci"
 	AksiSiswaResetPIN  Aksi = "siswa.reset_pin"
 	AksiPenggunaMasuk  Aksi = "pengguna.masuk"

@@ -21,6 +21,7 @@ const (
 	KodeTokenLama      = "token_lama"       // 409
 	KodeTerlaluBesar   = "terlalu_besar"    // 413
 	KodeJenisKonten    = "jenis_konten"     // 415
+	KodeTerlaluBanyak  = "terlalu_banyak"   // 429
 	KodeInternal       = "internal"         // 500
 )
 
@@ -72,6 +73,7 @@ var petaGalatDomain = []struct {
 	{galat.ErrKonflik, http.StatusConflict, KodeKonflik, "Terjadi konflik data"},
 	{galat.ErrSesiTidakAktif, http.StatusForbidden, KodeSesiTidakAktif, "Sesi ujian tidak aktif"},
 	{galat.ErrTokenLama, http.StatusConflict, KodeTokenLama, "Sesi telah berpindah ke perangkat lain"},
+	{galat.ErrTerlaluBanyak, http.StatusTooManyRequests, KodeTerlaluBanyak, "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi"},
 }
 
 // TulisGalatDomain memetakan error domain ke status HTTP dan kode error yang seragam.

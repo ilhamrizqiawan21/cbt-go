@@ -87,6 +87,12 @@ func TestPetaGalat_Tabel(t *testing.T) {
 			wantKode:   KodeTokenLama,
 		},
 		{
+			nama:       "terlalu banyak percobaan",
+			err:        fmt.Errorf("x: %w", galat.ErrTerlaluBanyak),
+			wantStatus: http.StatusTooManyRequests,
+			wantKode:   KodeTerlaluBanyak,
+		},
+		{
 			nama:       "terbungkus",
 			err:        fmt.Errorf("soal 42: %w", galat.ErrTidakDitemukan),
 			wantStatus: http.StatusNotFound,
