@@ -185,7 +185,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] DB-03 | Tabel `sesi_login` | Cl | – | P0 | – |
 | [x] DB-04 | Tabel `pengaturan` | Cl | – | P1 | – |
 | [ ] DB-05 | Aturan repository per paket (pedoman, bukan kode) | Cl | DB-01 | P0 | – |
-| [ ] DB-06 | Uji zona waktu app vs DB [DB] | C | PL-09 | P0 | – |
+| [ ] DB-06 | Uji zona waktu app vs DB [DB] | G | PL-09 | P0 | [DB-06](tiket/DB-06.md) |
 | [ ] DB-07 | Bekukan 00001: tandai di SCHEMA setelah dipasang di server pertama | Cl | OP-02 | P0 | – |
 
 #### DB-05 Pedoman repository
