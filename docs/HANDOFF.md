@@ -288,3 +288,33 @@ Bukti: run kedua hijau https://github.com/ilhamrizqiawan21/cbt-go/actions/runs/4
 Belum diverifikasi: trigger push ke `main` (terbukti setelah PR #1 di-merge).
 Keputusan terkait: G-025
 Lanjutan: PL-08 [x]. Owner merge PR #1; PL-10 (verifikasi.sh) siap karena PL-08 dan PL-09 [x].
+
+### HO-022 | 2026-12-07 | Gemini | revisi PL-11 (HO-020)
+Status: menunggu review
+Dikerjakan:
+- Menambahkan `TestAudit_TanpaRahasia_TipeBersarang` di `internal/audit/audit_test.go` untuk menguji `map[string]string{"password":"x"}`, `[]map[string]any{{"token":"y"}}`, dan struct bertag json `{"pin":"1"}` sekaligus memastikan input pemanggil tidak dimutasi.
+- Mengubah penyaringan `detail` di `internal/audit/audit.go` melalui `marshalDetailAman`: `json.Marshal(detail)` -> `json.NewDecoder(bytes.NewReader(raw))` dengan `UseNumber()` decode ke `any` -> saring rekursif `map[string]any`/`[]any` memakai `adalahKunciRahasia` -> `json.Marshal` ulang.
+File: `internal/audit/audit.go`, `internal/audit/audit_test.go`, `docs/TODO.md`, `docs/HANDOFF.md`
+Bukti:
+- Reproduksi gagal sebelum perbaikan (`go test -count=1 -v ./internal/audit -run TestAudit_TanpaRahasia_TipeBersarang`): FAIL pada `map_str = map[aman:ok password:x], ingin password=[disaring], aman=ok`.
+- Setelah perbaikan di container `golang:1.26 --network host` (`TEST_DATABASE_DSN="cbt:***@tcp(127.0.0.1:3307)/cbt_sekolah_go_test"`):
+  - `make check`: seluruh paket ok (`internal/audit 6.322s`, `internal/db 6.302s`).
+  - `make test-race`: seluruh paket ok (`internal/audit 7.100s`, `internal/db 7.028s`).
+  - `make test-db`: seluruh paket ok (`internal/audit 5.996s`, `internal/db 5.978s`).
+  - `go test -count=1 -v ./internal/audit`: 4 tes PASS (`TestAudit_TanpaRahasia`, `TestAudit_DalamTxIkutRollback`, `TestAudit_NilaiNull`, `TestAudit_TanpaRahasia_TipeBersarang`), 0 SKIP.
+Belum diverifikasi:
+- Pengujian `PenggunaID > 0` yang valid terhadap foreign key `pengguna(id)` (menunggu fitur/helper pengguna).
+- Skenario kegagalan `BeginTx`/`Commit` pada koneksi terputus di tengah transaksi.
+Keputusan terkait: tidak ada
+Lanjutan: Review ulang Claude atas revisi PL-11.
+
+### HO-023 | 2026-12-07 | Claude | merge PR #1, review revisi PL-11
+Status: PL-08 dan PL-11 selesai [x]
+Dikerjakan:
+- PR #1 di-merge ke `main` (64f68a8) atas persetujuan owner. Run push ke `main` hijau: https://github.com/ilhamrizqiawan21/cbt-go/actions/runs/47819325995 (subtugas "push ke main" PL-08 terbukti).
+- Review revisi PL-11 (HO-022): `marshalDetailAman` (JSON roundtrip + UseNumber, lalu saring) menutup MAJOR HO-020; tes `TestAudit_TanpaRahasia_TipeBersarang` mencakup map[string]string, []map, dan struct. Diterima.
+- Entri Gemini yang bernomor ganda HO-021 dinomori ulang ke HO-022.
+Bukti (Claude, container golang:1.26 --network host, MySQL 3307, toolchain go1.26.11): `make check` exit 0; `go test -race ./internal/db ./internal/audit` ok; `go test -v` 10 tes PASS, 0 SKIP; govulncheck "No vulnerabilities found."
+Belum diverifikasi: PenggunaID > 0 terhadap FK pengguna (menunggu fixture pengguna); kegagalan BeginTx/Commit saat koneksi putus.
+Keputusan terkait: tidak ada
+Lanjutan: PL-10 (tiket belum ditulis), lalu AU-02/AU-03.

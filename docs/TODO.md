@@ -107,7 +107,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] PL-08 | CI GitHub Actions | G | – | P1 | [PL-08](tiket/PL-08.md) |
 | [x] PL-09 | Uji migrasi MySQL nyata + helper `testdb` [DB] | G | PL-03 | P0 | [PL-09](tiket/PL-09.md) |
 | [ ] PL-10 | `govulncheck` + `verifikasi.sh` lulus | C | PL-08, PL-09 | P0 | – |
-| [ ] PL-11 | Helper transaksi `db.DalamTx` + pencatat `log_aktivitas` [DB] | Cl→G | PL-09 | P0 | [PL-11](tiket/PL-11.md) |
+| [x] PL-11 | Helper transaksi `db.DalamTx` + pencatat `log_aktivitas` [DB] | Cl→G | PL-09 | P0 | [PL-11](tiket/PL-11.md) |
 | [x] PL-12 | Header CSP ketat + uji tanpa inline script | G | PL-02, PL-07 | P0 | [PL-12](tiket/PL-12.md) |
 
 #### PL-04 Logger dan request log [x]
@@ -163,10 +163,10 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [ ] `bash docs/eksekusi/scripts/verifikasi.sh` tercetak "VERIFIKASI LULUS"
 - [ ] Perbaiki referensi `docs/RULES_AI.md` di `eksekusi/03-TODO.md`/`04-PROMPT.md` bila belum (lihat HO-006)
 
-#### PL-11 Transaksi dan log aktivitas
+#### PL-11 Transaksi dan log aktivitas [x]
 - [x] (Cl) Kontrak `db.DalamTx(ctx, db, func(tx *sql.Tx) error) error`: rollback saat error/panic, commit sekali
 - [x] (Cl) Kontrak `audit.Catat(ctx, exec, PenggunaID, aksi, detail map)`: daftar konstanta aksi (`soal.ubah`, `sesi.buka_kunci`, `siswa.reset_pin`, ...)
-- [ ] (G) Implementasi; detail difilter dari kunci `password`, `pin`, `token`
+- [x] (G) Implementasi; detail difilter dari kunci `password`, `pin`, `token`
 - Tes [DB]: `TestDalamTx_RollbackSaatError`, `_RollbackSaatPanic`, `TestAudit_TanpaRahasia`
 
 #### PL-12 CSP [x]

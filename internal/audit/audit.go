@@ -1,0 +1,122 @@
+// Package audit mencatat jejak aktivitas pengguna ke tabel log_aktivitas.
+package audit
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// Eksekutor dipenuhi *sql.DB dan *sql.Tx, agar log ditulis di transaksi yang sama dengan perubahan datanya.
+type Eksekutor interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+// Aksi adalah nama kejadian terstandar pada log aktivitas.
+type Aksi string
+
+const (
+	AksiSoalUbah      Aksi = "soal.ubah"
+	AksiSoalHapus     Aksi = "soal.hapus"
+	AksiSesiBukaKunci Aksi = "sesi.buka_kunci"
+	AksiSiswaResetPIN Aksi = "siswa.reset_pin"
+	AksiPenggunaMasuk Aksi = "pengguna.masuk"
+)
+
+// Entri berisi data satu baris log_aktivitas yang akan dicatat.
+type Entri struct {
+	PenggunaID int64          // 0 -> NULL
+	Aksi       Aksi           // wajib, bukan string kosong
+	Objek      string         // "" -> NULL
+	ObjekID    int64          // 0 -> NULL
+	Detail     map[string]any // nil -> NULL; kunci rahasia disaring
+	IP         string
+}
+
+// ErrAksiKosong dikembalikan bila Entri.Aksi kosong.
+var ErrAksiKosong = errors.New("audit: aksi kosong")
+
+// Catat menulis satu baris log_aktivitas memakai placeholder ?.
+// Waktu berasal dari DEFAULT CURRENT_TIMESTAMP DB, bukan time.Now().
+func Catat(ctx context.Context, ex Eksekutor, e Entri) error {
+	if strings.TrimSpace(string(e.Aksi)) == "" {
+		return ErrAksiKosong
+	}
+
+	var detailJSON sql.NullString
+	if e.Detail != nil {
+		b, err := marshalDetailAman(e.Detail)
+		if err != nil {
+			return fmt.Errorf("audit: catat %s: %w", e.Aksi, err)
+		}
+		detailJSON = sql.NullString{String: string(b), Valid: true}
+	}
+
+	penggunaID := sql.NullInt64{Int64: e.PenggunaID, Valid: e.PenggunaID != 0}
+	objek := sql.NullString{String: e.Objek, Valid: e.Objek != ""}
+	objekID := sql.NullInt64{Int64: e.ObjekID, Valid: e.ObjekID != 0}
+
+	_, err := ex.ExecContext(ctx,
+		`INSERT INTO log_aktivitas (pengguna_id, aksi, objek, objek_id, detail, ip) VALUES (?, ?, ?, ?, ?, ?)`,
+		penggunaID, string(e.Aksi), objek, objekID, detailJSON, e.IP,
+	)
+	if err != nil {
+		return fmt.Errorf("audit: catat %s: %w", e.Aksi, err)
+	}
+	return nil
+}
+
+func marshalDetailAman(detail map[string]any) ([]byte, error) {
+	raw, err := json.Marshal(detail)
+	if err != nil {
+		return nil, err
+	}
+
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+
+	var decoded any
+	if err := dec.Decode(&decoded); err != nil {
+		return nil, err
+	}
+
+	return json.Marshal(saringNilai(decoded))
+}
+
+func saringMap(m map[string]any) map[string]any {
+	salinan := make(map[string]any, len(m))
+	for k, v := range m {
+		if adalahKunciRahasia(k) {
+			salinan[k] = "[disaring]"
+			continue
+		}
+		salinan[k] = saringNilai(v)
+	}
+	return salinan
+}
+
+func saringNilai(v any) any {
+	switch val := v.(type) {
+	case map[string]any:
+		return saringMap(val)
+	case []any:
+		salinan := make([]any, len(val))
+		for i, item := range val {
+			salinan[i] = saringNilai(item)
+		}
+		return salinan
+	default:
+		return v
+	}
+}
+
+func adalahKunciRahasia(kunci string) bool {
+	k := strings.ToLower(kunci)
+	return strings.Contains(k, "password") ||
+		strings.Contains(k, "pin") ||
+		strings.Contains(k, "token")
+}
