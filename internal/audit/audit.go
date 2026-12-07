@@ -38,6 +38,9 @@ const (
 	AksiKelasBuat      Aksi = "kelas.buat"
 	AksiKelasUbah      Aksi = "kelas.ubah"
 	AksiKelasHapus     Aksi = "kelas.hapus"
+	AksiSiswaBuat      Aksi = "siswa.buat"
+	AksiSiswaUbah      Aksi = "siswa.ubah"
+	AksiSiswaHapus     Aksi = "siswa.hapus"
 )
 
 // Entri berisi data satu baris log_aktivitas yang akan dicatat.

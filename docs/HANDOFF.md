@@ -3583,3 +3583,114 @@ Diubah: komentar `Mulai` di `internal/sesi/layanan.go` (tanpa perubahan tipe/sig
 Bukti: `gofmt -l internal/sesi` kosong; `go build ./...` ok.
 Keputusan terkait: G-038
 Lanjutan: Codex SE-02.
+
+### HO-072 | 2026-12-08 | Gemini | MS-02a
+Status: MS-02a `[r]` menunggu review Claude (MS-02 induk tetap `[~]` sampai MS-02b selesai)
+File diubah:
+- `internal/audit/audit.go` (menambah `AksiSiswaBuat`, `AksiSiswaUbah`, `AksiSiswaHapus`)
+- `internal/master/siswa.go` (implementasi `BuatSiswa`, `UbahSiswa`, `ResetPIN`, `HapusSiswa`, `AmbilSiswa`, `DaftarSiswa`, serta konstanta, tipe, dan error kontrak)
+- `internal/master/siswa_test.go` (`TestSiswa_BuatPINDibangkitkan`, `TestSiswa_BuatPINDiset`, `TestSiswa_InputTidakSah`, `TestSiswa_NISDipakai`, `TestSiswa_ResetPIN`, `TestSiswa_HapusPunyaSesiDanTanpaSesi`, `TestSiswa_Daftar`, `TestSiswa_AuditTanpaPIN`)
+- `docs/TODO.md` (status MS-02a -> `[r]`, subtugas domain MS-02 dicentang)
+
+Bukti tes ditulis lebih dulu (gagal sebelum implementasi):
+```
+# cbt-go/internal/master_test [cbt-go/internal/master.test]
+internal/master/siswa_test.go:54:25: layanan.BuatSiswa undefined (type *master.Layanan has no field or method BuatSiswa)
+internal/master/siswa_test.go:54:56: undefined: master.MasukanSiswa
+...
+internal/master/siswa_test.go:143:28: too many errors
+FAIL	cbt-go/internal/master [build failed]
+FAIL
+```
+
+Bukti verifikasi (keluaran asli setelah edit terakhir):
+- `make check`:
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.849s
+ok  	cbt-go/internal/akses	4.077s
+ok  	cbt-go/internal/audit	9.411s
+ok  	cbt-go/internal/auth	42.851s
+ok  	cbt-go/internal/bank	0.016s
+ok  	cbt-go/internal/config	0.004s
+ok  	cbt-go/internal/db	16.666s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.016s
+ok  	cbt-go/internal/master	42.711s
+ok  	cbt-go/internal/penilaian	9.320s
+ok  	cbt-go/internal/sesi	0.006s
+ok  	cbt-go/internal/tampilan	0.007s
+ok  	cbt-go/internal/testdb	4.256s
+ok  	cbt-go/internal/ujian	29.360s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+- `make test-race`:
+```
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.047s
+ok  	cbt-go/internal/akses	4.396s
+ok  	cbt-go/internal/audit	8.063s
+ok  	cbt-go/internal/auth	42.086s
+ok  	cbt-go/internal/bank	1.074s
+ok  	cbt-go/internal/config	1.029s
+ok  	cbt-go/internal/db	15.708s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.081s
+ok  	cbt-go/internal/master	40.403s
+ok  	cbt-go/internal/penilaian	10.220s
+ok  	cbt-go/internal/sesi	1.034s
+ok  	cbt-go/internal/tampilan	1.036s
+ok  	cbt-go/internal/testdb	4.879s
+ok  	cbt-go/internal/ujian	25.452s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+- `bash docs/eksekusi/scripts/verifikasi.sh`:
+```
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+GAGAL: go test -v
+tidak ada baris SKIP
+VERIFIKASI GAGAL
+```
+(Catatan jujur: tahap `== check`, `== race`, `== test-db`, `== build`, dan `== vuln` semua LULUS; tahap terakhir `== tes yang di-skip` gagal pada `internal/sesi/mulai_test.go` (`undefined: sesi.LayananDB`) milik Codex yang sedang mengerjakan SE-02 secara paralel. Seluruh tes `internal/master` lulus tanpa baris `SKIP`.)
+
+Risiko / belum diverifikasi:
+- Fallback `nomorMySQL(err) == kodeFKTidakAda` (1452) dan `kodeFKDirujuk` (1451) diverifikasi lewat inspeksi kode karena cek eksplisit (`SELECT nama FROM kelas ... FOR SHARE` dan `EXISTS sesi_ujian`) menangkap kondisi normal lebih dulu.
+- Tahap `go test -v ./...` pada `verifikasi.sh` belum dapat hijau penuh selama `internal/sesi` masih dalam fase test-first Codex.
+- Impor (MS-03), aksi massal (MS-04), kartu login (MS-05), dan halaman UI (MS-02b) di luar scope tiket ini.
+
+Definition of Done (bagian A.2):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (N/A untuk MS-02a: tidak ada transisi status sesi / realtime)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis (N/A untuk MS-02a: tidak memakai waktu bisnis)
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router (N/A untuk MS-02a: kontrak master siswa untuk admin)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Keputusan terkait: G-028, G-030, G-039, G-043
+Lanjutan: Review Claude untuk MS-02a.
+
+### HO-073 | 2026-12-08 | Claude | review MS-02a (HO-072)
+Status: LULUS, MS-02a [x]
+Bagus: hash PIN di luar transaksi (`internal/master/siswa.go:139`, `:257`); PIN dibangkitkan `rand.Int` tanpa bias; ResetPIN menghapus sesi_login siswa di tx yang sama (login baru wajib, takeover AU-06 mengganti device_token sesi aktif); audit tidak pernah memuat PIN/hash (diuji `TestSiswa_AuditTanpaPIN`); LIKE di-escape `% _ \` dengan `ESCAPE '\\'`, nilai lewat `?`; DaftarSiswa dua query. Urutan kunci (siswa X lalu kelas S; BuatSiswa kelas S lalu INSERT) tidak bersilang dengan Mulai SE-02 maupun HapusKelas.
+Temuan: tidak ada BLOCKER/MAJOR/MINOR wajib. Catatan: `verifikasi.sh` di laporan GAGAL hanya pada tahap `go test -v` karena `internal/sesi/mulai_test.go` Codex (SE-02) masih test-first; bukan akibat MS-02a. Gerbang penuh dikonfirmasi ulang saat SE-02 di-commit.
+Bukti Claude: `gofmt -l` kosong; `go vet ./internal/master ./internal/audit` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -run TestSiswa ./internal/master` 8/8 PASS tanpa SKIP; `mapel.go`/`kelas.go` tidak berubah.
+Keputusan terkait: G-028, G-030, G-039, G-043
+Lanjutan: Gemini berikutnya: tiket MS-03a (impor siswa domain) atau menunggu GV-02.

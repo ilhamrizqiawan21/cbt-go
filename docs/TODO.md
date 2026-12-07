@@ -303,7 +303,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [~] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b UI menunggu GV-02 |
-| [~] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [tiket](tiket/MS-02a.md) (domain, G-043); MS-02b UI menunggu GV-02 |
+| [~] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b UI menunggu GV-02 |
 | [ ] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | – |
 | [ ] MS-04 | Aksi massal siswa (B7) [UI] | G | MS-02 | P1 | – |
 | [ ] MS-05 | Cetak kartu login siswa [UI] | G | MS-02 | P1 | – |
@@ -317,11 +317,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Hapus ditolak (409, pesan jelas) bila kelas punya siswa atau ditugaskan ke ujian
 - Tes: CRUD, nama duplikat 409, hapus kelas berisi 409
 
-#### MS-02 Siswa
-- [ ] Field: NIS (unik), nama, kelas, PIN (diset admin atau dibangkitkan 6 digit), aktif
-- [ ] Daftar: filter kelas, cari nama/NIS, paginasi 50, satu query (tanpa N+1)
-- [ ] Siswa yang punya `sesi_ujian` tidak bisa dihapus, hanya dinonaktifkan
-- [ ] PIN tidak pernah ditampilkan ulang setelah disimpan (kecuali di cetak kartu saat dibangkitkan)
+#### MS-02 Siswa [~] (MS-02a [x] Gemini HO-072, review HO-073; MS-02b menunggu GV-02)
+- [x] Field: NIS (unik), nama, kelas, PIN (diset admin atau dibangkitkan 6 digit), aktif
+- [x] Daftar: filter kelas, cari nama/NIS, paginasi 50, satu query (tanpa N+1)
+- [x] Siswa yang punya `sesi_ujian` tidak bisa dihapus, hanya dinonaktifkan
+- [x] PIN tidak pernah ditampilkan ulang setelah disimpan (kecuali di cetak kartu saat dibangkitkan)
 - Tes: CRUD, NIS duplikat, hapus siswa bersesi 409, cari
 
 #### MS-03 Impor siswa
@@ -447,7 +447,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] SE-01 | Kontrak siklus status (+ GV-05) | Cl | – | P0 | `internal/sesi/layanan.go` (HO-051) |
-| [ ] SE-02 | Mulai sesi idempoten ⚡ [DB] | C | SE-01, AU-06, UJ-02 | P0 | [SE-02](tiket/SE-02.md) |
+| [~] Codex 2026-12-08 SE-02 | Mulai sesi idempoten ⚡ [DB] | C | SE-01, AU-06, UJ-02 | P0 | [SE-02](tiket/SE-02.md) |
 | [x] SE-03 | Acak soal/opsi deterministik + TransisiSah | C | SE-01 | P0 | [SE-03](tiket/SE-03.md) |
 | [ ] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | – |
 | [ ] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | – |
@@ -463,7 +463,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Rumus `batas_waktu = LEAST(mulai_pada + durasi + tambahan, susulan_selesai/ujian.selesai?)`: putuskan apakah durasi dipotong jadwal selesai ujian, tulis di SCHEMA → G-036, SCHEMA diperbarui
 - [ ] Tiket SE-02..SE-10 (SE-02, SE-03 tertulis; SE-04..SE-10 menyusul)
 
-#### SE-02 Mulai sesi (blokir HO-070 dijawab HO-071)
+#### [~] SE-02 Mulai sesi (blokir HO-070 dijawab HO-071)
 - [ ] Cek: siswa di kelas yang ditugaskan, `NOW()` dalam jendela ujian, token ujian (UJ-06)
 - [ ] `INSERT ... ON DUPLICATE KEY` / `SELECT FOR UPDATE`: mulai kedua kali mengembalikan sesi yang sama, `batas_waktu` tidak berubah
 - [ ] Set `mulai_pada=NOW()`, `batas_waktu`, `seed_acak` (sekali), `device_token`, `device_type`
