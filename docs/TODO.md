@@ -302,7 +302,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [tiket](tiket/MS-01a.md) (domain, G-043); MS-01b UI menunggu GV-02 |
+| [~] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b UI menunggu GV-02 |
 | [ ] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | – |
 | [ ] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | – |
 | [ ] MS-04 | Aksi massal siswa (B7) [UI] | G | MS-02 | P1 | – |
@@ -312,9 +312,9 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [~] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b UI menunggu GV-02 |
 | [ ] MS-09 | Pengaturan sekolah (nama, logo, kop) [UI] | G | AU-05 | P1 | – |
 
-#### MS-01 Kelas
-- [ ] Field: nama (unik), tingkat 7/8/9
-- [ ] Hapus ditolak (409, pesan jelas) bila kelas punya siswa atau ditugaskan ke ujian
+#### MS-01 Kelas [~] (MS-01a [x] Gemini HO-065, review HO-068; MS-01b menunggu GV-02)
+- [x] Field: nama (unik), tingkat 7/8/9
+- [x] Hapus ditolak (409, pesan jelas) bila kelas punya siswa atau ditugaskan ke ujian
 - Tes: CRUD, nama duplikat 409, hapus kelas berisi 409
 
 #### MS-02 Siswa
@@ -413,7 +413,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [~] UJ-01 | CRUD ujian [UI] [DB] | G | AU-05, MS-08 | P0 | UJ-01a [x] ([tiket](tiket/UJ-01a.md), HO-061, review HO-063); UJ-01b UI menunggu GV-02 |
-| [ ] UJ-02 | Penugasan kelas ke ujian [UI] | G | UJ-01, MS-01 | P0 | UJ-02a [tiket](tiket/UJ-02a.md) (domain, G-043); UJ-02b UI menunggu GV-02 |
+| [~] UJ-02 | Penugasan kelas ke ujian [UI] | G | UJ-01, MS-01 | P0 | UJ-02a [x] ([tiket](tiket/UJ-02a.md), HO-066, review HO-068); UJ-02b UI menunggu GV-02 |
 | [ ] UJ-03 | Pratinjau ujian sebagai siswa [UI] | G | UJ-01, BS-02, UI-03 | P1 | – |
 | [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
 | [ ] UJ-05 | Susulan per siswa (B6) | C | SE-02, GV-01 | P2 | – |
@@ -426,9 +426,9 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Hapus hanya bila belum ada sesi
 - Tes: validasi tabel, IDOR guru lain
 
-#### UJ-02 Penugasan kelas
-- [ ] Pilih banyak kelas; siswa kelas itu melihat ujian di beranda (AU-12)
-- [ ] Mencabut kelas yang siswanya sudah punya sesi ditolak
+#### UJ-02 Penugasan kelas [~] (UJ-02a [x] Gemini HO-066, review HO-068; UJ-02b menunggu GV-02)
+- [x] Pilih banyak kelas (domain `AturKelas`/`KelasUjian` selesai; beranda siswa di AU-12)
+- [x] Mencabut kelas yang siswanya sudah punya sesi ditolak
 
 #### UJ-03 Pratinjau
 - [ ] Guru/admin melihat layar ujian siswa tanpa membuat sesi, tanpa kunci terlihat di HTML
@@ -550,7 +550,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] NL-01 | Fungsi murni skor PG + menjodohkan (G-018) | C | BS-01 | P0 | [NL-01](tiket/NL-01.md) |
-| [ ] NL-02 | Simpan nilai + hitung ulang massal ⚡ [DB] | C | NL-01, SE-01 | P0 | [NL-02](tiket/NL-02.md) |
+| [x] NL-02 | Simpan nilai + hitung ulang massal ⚡ [DB] | C | NL-01, SE-01 | P0 | [NL-02](tiket/NL-02.md) |
 | [ ] NL-03 | Analisis butir soal | G | NL-02 | P2 | – |
 | [ ] NL-04 | Input nilai essay (form + impor) [UI] [DB] | G | NL-02, BS-10 | P0 | – |
 
@@ -559,9 +559,9 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] `NilaiAkhir(total, maks) = round(total/maks*100)`; maks 0 → 0; pembulatan setengah ke atas (tulis di tes)
 - Tes tabel: semua kasus PRD §5 termasuk menjodohkan satu salah = 0
 
-#### NL-02 Simpan dan hitung ulang
-- [ ] `HitungSesi(tx, sesiID)` mengisi `skor_otomatis`, `skor_essay`, `nilai_akhir`, `status_koreksi` (menunggu_essay bila ada essay belum dinilai)
-- [ ] `HitungUlangUjian(ujianID)` untuk semua sesi `selesai`: query jawaban sekali per ujian (tanpa N+1), batch update
+#### [x] NL-02 Simpan dan hitung ulang (Codex HO-067, review HO-068)
+- [x] `HitungSesi(tx, sesiID)` mengisi `skor_otomatis`, `skor_essay`, `nilai_akhir`, `status_koreksi` (menunggu_essay bila ada essay belum dinilai)
+- [x] `HitungUlangUjian(ujianID)` untuk semua sesi `selesai`: query jawaban sekali per ujian (tanpa N+1), batch update
 - Tes ⚡: 450 sesi dihitung < 5 detik di [DB]
 
 #### NL-04 Nilai essay

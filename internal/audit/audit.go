@@ -34,6 +34,10 @@ const (
 	AksiUjianUbah      Aksi = "ujian.ubah"
 	AksiUjianHapus     Aksi = "ujian.hapus"
 	AksiUjianAturToken Aksi = "ujian.atur_token"
+	AksiUjianAturKelas Aksi = "ujian.atur_kelas"
+	AksiKelasBuat      Aksi = "kelas.buat"
+	AksiKelasUbah      Aksi = "kelas.ubah"
+	AksiKelasHapus     Aksi = "kelas.hapus"
 )
 
 // Entri berisi data satu baris log_aktivitas yang akan dicatat.

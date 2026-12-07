@@ -2923,3 +2923,616 @@ Catatan: SE-02 tidak menunggu halaman; data kelas/penugasan di tesnya di-seed le
 Bukti: `gofmt`/`go vet ./internal/penilaian` bersih.
 Keputusan terkait: G-039, G-043
 Lanjutan: Gemini MS-01a → UJ-02a; Codex NL-02; Claude tiket SE-02.
+
+### HO-065 | 2026-12-08 | Gemini | MS-01a
+Status: MS-01a `[r]` menunggu review Claude (MS-01 induk tetap `[~]` sampai MS-01b selesai)
+File diubah:
+- `internal/audit/audit.go` (menambah `AksiKelasBuat`, `AksiKelasUbah`, `AksiKelasHapus`)
+- `internal/master/kelas.go` (implementasi `BuatKelas`, `UbahKelas`, `HapusKelas`, `DaftarKelas`, `AmbilKelas`, error & konstanta kontrak)
+- `internal/master/kelas_test.go` (`TestKelas_BuatDanDaftar`, `TestKelas_NamaDipakai`, `TestKelas_InputTidakSah`, `TestKelas_UbahTidakAda`, `TestKelas_HapusBerisiSiswa`, `TestKelas_HapusDitugaskanUjian`, `TestKelas_HapusKosong`, `TestKelas_AuditDitulis`)
+- `docs/TODO.md` (status MS-01a -> `[r]`, subtugas domain MS-01 dicentang)
+
+Bukti tes ditulis lebih dulu (gagal sebelum implementasi):
+```
+# cbt-go/internal/master_test [cbt-go/internal/master.test]
+internal/master/kelas_test.go:60:22: layanan.BuatKelas undefined (type *master.Layanan has no field or method BuatKelas)
+internal/master/kelas_test.go:68:22: layanan.BuatKelas undefined (type *master.Layanan has no field or method BuatKelas)
+...
+internal/master/kelas_test.go:112:80: undefined: master.ErrNamaKelasDipakai
+...
+FAIL	cbt-go/internal/master [build failed]
+FAIL
+```
+
+Bukti verifikasi (keluaran asli setelah edit terakhir):
+- `make check`:
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.532s
+ok  	cbt-go/internal/akses	4.177s
+ok  	cbt-go/internal/audit	8.028s
+ok  	cbt-go/internal/auth	32.950s
+ok  	cbt-go/internal/bank	0.013s
+ok  	cbt-go/internal/config	0.005s
+ok  	cbt-go/internal/db	14.618s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.017s
+ok  	cbt-go/internal/master	23.545s
+ok  	cbt-go/internal/penilaian	0.007s
+ok  	cbt-go/internal/sesi	0.008s
+ok  	cbt-go/internal/tampilan	0.008s
+ok  	cbt-go/internal/testdb	4.186s
+ok  	cbt-go/internal/ujian	14.837s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+- `make test-race`:
+```
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.361s
+ok  	cbt-go/internal/akses	4.393s
+ok  	cbt-go/internal/audit	8.127s
+ok  	cbt-go/internal/auth	39.411s
+ok  	cbt-go/internal/bank	1.073s
+ok  	cbt-go/internal/config	1.035s
+ok  	cbt-go/internal/db	13.984s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.071s
+ok  	cbt-go/internal/master	26.810s
+ok  	cbt-go/internal/penilaian	1.025s
+ok  	cbt-go/internal/sesi	1.032s
+ok  	cbt-go/internal/tampilan	1.033s
+ok  	cbt-go/internal/testdb	5.100s
+ok  	cbt-go/internal/ujian	14.993s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+- `bash docs/eksekusi/scripts/verifikasi.sh`:
+```
+== check
+GAGAL (lihat /tmp/cbt-verif/check.log)
+vet: internal/penilaian/simpan_test.go:71:20: undefined: penilaian.HitungSesi
+== race
+GAGAL (lihat /tmp/cbt-verif/race.log)
+internal/penilaian/simpan_test.go:338:22: undefined: penilaian.HitungSesi
+(ok  	cbt-go/internal/master	24.264s)
+== test-db
+GAGAL (lihat /tmp/cbt-verif/test-db.log)
+internal/penilaian/simpan_test.go:248:25: undefined: penilaian.HitungUlangUjian
+(ok  	cbt-go/internal/master	25.675s)
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI GAGAL (hanya karena internal/penilaian/simpan_test.go yang sedang dikerjakan paralel oleh Codex)
+```
+
+Risiko / belum diverifikasi:
+- Fallback `nomorMySQL(err) == kodeFKDirujuk` (MySQL 1451) pada `HapusKelas` hanya diverifikasi lewat inspeksi kode karena cek `EXISTS` lebih dulu menangkap kondisi normal.
+- Halaman/handler HTTP (`MS-01b`) dan modul siswa (`MS-02`) di luar scope tiket ini.
+- `verifikasi.sh` gagal sementara pada `internal/penilaian/simpan_test.go` milik Codex yang sedang dalam fase test-first; seluruh paket `internal/master`, `build`, dan `vuln` lulus.
+
+Definition of Done (bagian A.2):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (N/A untuk MS-01a: CRUD master kelas tanpa transisi status sesi / realtime)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis (N/A untuk MS-01a: tidak memakai waktu bisnis)
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router (N/A untuk MS-01a: kontrak menyatakan pemanggil/handler memastikan peran admin)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Keputusan terkait: G-039, G-043
+Lanjutan: Review Claude untuk MS-01a; lanjut ke UJ-02a.
+
+### HO-066 | 2026-12-08 | Gemini | UJ-02a
+Status: UJ-02a `[r]` menunggu review Claude (UJ-02 induk tetap `[~]` sampai UJ-02b selesai)
+File diubah:
+- `internal/audit/audit.go` (menambah `AksiUjianAturKelas`)
+- `internal/ujian/kelas.go` (implementasi `MaksKelasPerUjian`, `AturKelas`, `KelasUjian`)
+- `internal/ujian/kelas_test.go` (`TestAturKelas_GantiSet`, `TestAturKelas_KelasTidakAda`, `TestAturKelas_CabutKelasBersesi`, `TestAturKelas_Lebih100`, `TestAturKelas_IDOR`, `TestAturKelas_AuditDitulis`)
+- `docs/TODO.md` (status UJ-02a -> `[r]`, subtugas domain UJ-02 dicentang)
+
+Bukti tes ditulis lebih dulu (gagal sebelum implementasi):
+```
+# cbt-go/internal/ujian_test [cbt-go/internal/ujian.test]
+internal/ujian/kelas_test.go:66:15: ul.AturKelas undefined (type *ujian.Layanan has no field or method AturKelas)
+internal/ujian/kelas_test.go:69:17: ul.KelasUjian undefined (type *ujian.Layanan has no field or method KelasUjian)
+...
+FAIL	cbt-go/internal/ujian [build failed]
+FAIL
+```
+
+Bukti verifikasi (keluaran asli setelah edit terakhir):
+- `make check`:
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.826s
+ok  	cbt-go/internal/akses	4.515s
+ok  	cbt-go/internal/audit	10.228s
+ok  	cbt-go/internal/auth	55.930s
+ok  	cbt-go/internal/bank	0.024s
+ok  	cbt-go/internal/config	0.015s
+ok  	cbt-go/internal/db	18.981s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.021s
+ok  	cbt-go/internal/master	40.101s
+ok  	cbt-go/internal/penilaian	9.177s
+ok  	cbt-go/internal/sesi	0.007s
+ok  	cbt-go/internal/tampilan	0.006s
+ok  	cbt-go/internal/testdb	4.838s
+ok  	cbt-go/internal/ujian	36.024s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+- `make test-race`:
+```
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.661s
+ok  	cbt-go/internal/akses	5.423s
+ok  	cbt-go/internal/audit	9.577s
+ok  	cbt-go/internal/auth	46.334s
+ok  	cbt-go/internal/bank	1.078s
+ok  	cbt-go/internal/config	1.039s
+ok  	cbt-go/internal/db	17.191s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.097s
+ok  	cbt-go/internal/master	29.578s
+ok  	cbt-go/internal/penilaian	11.043s
+ok  	cbt-go/internal/sesi	1.034s
+ok  	cbt-go/internal/tampilan	1.062s
+ok  	cbt-go/internal/testdb	5.795s
+ok  	cbt-go/internal/ujian	27.280s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+- `bash docs/eksekusi/scripts/verifikasi.sh`:
+```
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI LULUS
+```
+
+Risiko / belum diverifikasi:
+- Kasus `ujianID` tidak ada (`ErrUjianTidakAda`) saat dipanggil admin pada `AturKelas` diverifikasi lewat inspeksi kode.
+- Persaingan konkuren antara `AturKelas` (`FOR UPDATE` pada `ujian`) dan `Mulai` SE-02 (`FOR SHARE` pada `ujian`) belum dapat diuji integrasi karena SE-02 belum diimplementasikan.
+- Halaman/handler HTTP (`UJ-02b`) dan daftar ujian di beranda siswa (`AU-12`) di luar scope tiket ini.
+
+Definition of Done (bagian A.2):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (N/A untuk UJ-02a: tidak ada transisi status sesi / realtime)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis (N/A untuk UJ-02a: tidak memakai waktu bisnis)
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Keputusan terkait: G-039, G-043
+Lanjutan: Review Claude untuk MS-01a dan UJ-02a.
+
+### HO-067 | 2026-12-08 | Codex | NL-02
+Status: menunggu review ([r]); implementasi dan gerbang final lulus.
+Ringkasan:
+- HitungSesi memakai tx dan kunci sesi milik pemanggil; membaca ulang status, menolak selain selesai, tidak membuka/commit tx atau mengirim event.
+- HitungUlangUjian memakai db.DalamTx, mengunci sesi selesai ORDER BY id FOR UPDATE, memuat soal/jawaban/essay sekali, dan memakai satu prepared UPDATE untuk semua sesi. Jumlah dikembalikan hanya setelah commit berhasil.
+- Satu jalur tulisNilaiSesi memakai Hitung/NilaiAkhir NL-01, fixed point seratusan dan string desimal eksak; skor_essay NULL bila tanpa baris, nilai_akhir selalu diisi, finalitas essay berdasarkan keberadaan baris untuk setiap soal essay (skor nol tetap sudah dinilai).
+File: internal/penilaian/simpan.go (implementasi baru), internal/penilaian/simpan_test.go (8 tes DB baru), docs/TODO.md (subtugas dan [r]), docs/HANDOFF.md (entri ini). Tidak mengubah kontrak.go, skor.go, master, ujian, audit, migrasi, atau dependensi. Perubahan paralel Gemini dipertahankan. Tidak commit/push.
+Tes lebih dulu: go test -count=1 ./internal/penilaian gagal build karena HitungSesi/HitungUlangUjian belum tersedia; keluaran asli di bawah. Tes final mencakup desimal, SQL NULL kunci essay, penilaian essay parsial/nol/lengkap, status belum selesai, kunci rusak, rollback pemanggil, isolasi jawaban antarsesi, batch kosong, performa dan konkurensi.
+Jumlah query (dihitung dari kode): batch nonkosong = 4 SELECT (kunci ID, soal, semua jawaban, semua essay) + 1 prepare UPDATE + N ExecContext UPDATE. Tidak ada SELECT dalam loop sesi atau helper tulisNilaiSesi. Untuk 450 sesi: 4 SELECT + 450 UPDATE; BEGIN/COMMIT dan protokol prepare terpisah. HitungSesi = 4 SELECT + 1 UPDATE. Batch kosong hanya SELECT ID sesi.
+Durasi terarah final 450 sesi x 40 soal: 349.076358ms, seluruh 450 hasil diverifikasi. Pengukuran time.Since hanya mencakup HitungUlangUjian (termasuk transaksi), tidak seed/cleanup. Durasi tes lengkap beserta seed tercantum dalam keluaran asli. Batas 5 detik diterapkan pada operasi hitung ulang.
+Verifikasi: make check dan make test-race langsung lulus. Gerbang penuh pertama gagal hanya pada kompilasi tes UJ-02a saat Gemini masih menulis simbolnya; test-db/build/vuln/verbose sesudahnya lulus tanpa SKIP. Gerbang penuh diulang satu kali setelah implementasi paralel tersedia; final semua LULUS tanpa SKIP. Keluaran kedua putaran dipertahankan di bawah.
+Konsep Go: kepemilikan sql.Tx, prepared statement dalam transaksi, pengelompokan map per sesi/soal, penyalinan Butir agar jawaban tidak bocor antarsesi, nullable SQL/RawMessage, fixed point integer, error wrapping/errors.Is, goroutine/channel dan context timeout dalam tes konkurensi.
+Keputusan & asumsi: mengikuti G-018/G-043 dan tiket; HitungSesi mensyaratkan pemanggil telah mengunci sesi FOR UPDATE. UPDATE hanya nilai, tidak melakukan transisi status; penghitungan ulang idempoten boleh menghasilkan RowsAffected nol karena nilai identik. Pemanggil fitur bertanggung jawab atas otorisasi/audit sesuai tiketnya; fungsi internal ini tidak menerima pelaku.
+Risiko / belum diverifikasi: integrasi pemanggil Selesai/autofinalize dan input nilai essay masih di luar scope (SE-04/SE-05/NL-04). Kegagalan commit/driver pada tengah batch tidak diinjeksi; rollback pemanggil diuji langsung. Durasi ini untuk DB lokal pengujian, bukan klaim performa LAN produksi.
+
+go test -count=1 ./internal/penilaian sebelum implementasi (exit 1), keluaran asli:
+```text
+# cbt-go/internal/penilaian_test [cbt-go/internal/penilaian.test]
+internal/penilaian/simpan_test.go:71:20: undefined: penilaian.HitungSesi
+internal/penilaian/simpan_test.go:140:22: undefined: penilaian.HitungUlangUjian
+internal/penilaian/simpan_test.go:174:25: undefined: penilaian.HitungUlangUjian
+internal/penilaian/simpan_test.go:202:23: undefined: penilaian.HitungSesi
+internal/penilaian/simpan_test.go:236:22: undefined: penilaian.HitungUlangUjian
+internal/penilaian/simpan_test.go:248:25: undefined: penilaian.HitungUlangUjian
+internal/penilaian/simpan_test.go:294:22: undefined: penilaian.HitungUlangUjian
+internal/penilaian/simpan_test.go:331:23: undefined: penilaian.HitungUlangUjian
+internal/penilaian/simpan_test.go:338:22: undefined: penilaian.HitungSesi
+FAIL	cbt-go/internal/penilaian [build failed]
+FAIL
+```
+
+go test -count=1 -v ./internal/penilaian final (exit 0), keluaran asli:
+```text
+=== RUN   TestHitung_PG
+=== RUN   TestHitung_PG/benar
+=== RUN   TestHitung_PG/salah
+=== RUN   TestHitung_PG/nil
+=== RUN   TestHitung_PG/null
+=== RUN   TestHitung_PG/huruf_kecil
+=== RUN   TestHitung_PG/angka
+=== RUN   TestHitung_PG/objek
+=== RUN   TestHitung_PG/jawaban_rusak
+=== RUN   TestHitung_PG/jawaban_berlebih
+=== RUN   TestHitung_PG/kunci_angka
+=== RUN   TestHitung_PG/kunci_rusak
+=== RUN   TestHitung_PG/kunci_null
+=== RUN   TestHitung_PG/kunci_nil
+--- PASS: TestHitung_PG (0.00s)
+    --- PASS: TestHitung_PG/benar (0.00s)
+    --- PASS: TestHitung_PG/salah (0.00s)
+    --- PASS: TestHitung_PG/nil (0.00s)
+    --- PASS: TestHitung_PG/null (0.00s)
+    --- PASS: TestHitung_PG/huruf_kecil (0.00s)
+    --- PASS: TestHitung_PG/angka (0.00s)
+    --- PASS: TestHitung_PG/objek (0.00s)
+    --- PASS: TestHitung_PG/jawaban_rusak (0.00s)
+    --- PASS: TestHitung_PG/jawaban_berlebih (0.00s)
+    --- PASS: TestHitung_PG/kunci_angka (0.00s)
+    --- PASS: TestHitung_PG/kunci_rusak (0.00s)
+    --- PASS: TestHitung_PG/kunci_null (0.00s)
+    --- PASS: TestHitung_PG/kunci_nil (0.00s)
+=== RUN   TestHitung_Menjodohkan
+=== RUN   TestHitung_Menjodohkan/benar
+=== RUN   TestHitung_Menjodohkan/satu_salah
+=== RUN   TestHitung_Menjodohkan/sebagian
+=== RUN   TestHitung_Menjodohkan/kosong
+=== RUN   TestHitung_Menjodohkan/tambahan
+=== RUN   TestHitung_Menjodohkan/kanan_sama
+=== RUN   TestHitung_Menjodohkan/nil
+=== RUN   TestHitung_Menjodohkan/null
+=== RUN   TestHitung_Menjodohkan/array
+=== RUN   TestHitung_Menjodohkan/nilai_angka
+=== RUN   TestHitung_Menjodohkan/nilai_null
+=== RUN   TestHitung_Menjodohkan/rusak
+=== RUN   TestHitung_Menjodohkan/kunci_rusak
+=== RUN   TestHitung_Menjodohkan/kunci_angka
+=== RUN   TestHitung_Menjodohkan/kunci_nilai_angka
+=== RUN   TestHitung_Menjodohkan/kunci_nilai_null
+=== RUN   TestHitung_Menjodohkan/kunci_null
+--- PASS: TestHitung_Menjodohkan (0.00s)
+    --- PASS: TestHitung_Menjodohkan/benar (0.00s)
+    --- PASS: TestHitung_Menjodohkan/satu_salah (0.00s)
+    --- PASS: TestHitung_Menjodohkan/sebagian (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kosong (0.00s)
+    --- PASS: TestHitung_Menjodohkan/tambahan (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kanan_sama (0.00s)
+    --- PASS: TestHitung_Menjodohkan/nil (0.00s)
+    --- PASS: TestHitung_Menjodohkan/null (0.00s)
+    --- PASS: TestHitung_Menjodohkan/array (0.00s)
+    --- PASS: TestHitung_Menjodohkan/nilai_angka (0.00s)
+    --- PASS: TestHitung_Menjodohkan/nilai_null (0.00s)
+    --- PASS: TestHitung_Menjodohkan/rusak (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kunci_rusak (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kunci_angka (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kunci_nilai_angka (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kunci_nilai_null (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kunci_null (0.00s)
+=== RUN   TestHitung_Essay
+=== RUN   TestHitung_Essay/nil
+=== RUN   TestHitung_Essay/kosong
+=== RUN   TestHitung_Essay/spasi
+=== RUN   TestHitung_Essay/null
+=== RUN   TestHitung_Essay/null_dengan_spasi
+=== RUN   TestHitung_Essay/{}
+=== RUN   TestHitung_Essay/"null"
+=== RUN   TestHitung_Essay/0
+--- PASS: TestHitung_Essay (0.00s)
+    --- PASS: TestHitung_Essay/nil (0.00s)
+    --- PASS: TestHitung_Essay/kosong (0.00s)
+    --- PASS: TestHitung_Essay/spasi (0.00s)
+    --- PASS: TestHitung_Essay/null (0.00s)
+    --- PASS: TestHitung_Essay/null_dengan_spasi (0.00s)
+    --- PASS: TestHitung_Essay/{} (0.00s)
+    --- PASS: TestHitung_Essay/"null" (0.00s)
+    --- PASS: TestHitung_Essay/0 (0.00s)
+=== RUN   TestHitung_Campuran
+--- PASS: TestHitung_Campuran (0.00s)
+=== RUN   TestHitung_InputRusak
+--- PASS: TestHitung_InputRusak (0.00s)
+=== RUN   TestNilaiAkhir
+--- PASS: TestNilaiAkhir (0.00s)
+=== RUN   TestHitungSesi_PGDanJodoh
+=== PAUSE TestHitungSesi_PGDanJodoh
+=== RUN   TestHitungSesi_EssayMenunggu
+=== PAUSE TestHitungSesi_EssayMenunggu
+=== RUN   TestHitungSesi_BelumSelesai
+=== PAUSE TestHitungSesi_BelumSelesai
+=== RUN   TestHitungSesi_KunciRusak
+=== PAUSE TestHitungSesi_KunciRusak
+=== RUN   TestHitungSesi_TransaksiPemanggil
+=== PAUSE TestHitungSesi_TransaksiPemanggil
+=== RUN   TestHitungUlangUjian_HanyaSelesai
+=== PAUSE TestHitungUlangUjian_HanyaSelesai
+=== RUN   TestHitungUlangUjian_450Sesi
+    simpan_test.go:297: 450 sesi x 40 soal: 349.076358ms; sesi ditulis=450
+--- PASS: TestHitungUlangUjian_450Sesi (4.12s)
+=== RUN   TestHitungUlangUjian_ParalelDenganHitungSesi
+=== PAUSE TestHitungUlangUjian_ParalelDenganHitungSesi
+=== CONT  TestHitungSesi_PGDanJodoh
+=== CONT  TestHitungSesi_TransaksiPemanggil
+=== CONT  TestHitungSesi_BelumSelesai
+=== CONT  TestHitungSesi_KunciRusak
+=== CONT  TestHitungSesi_EssayMenunggu
+=== CONT  TestHitungUlangUjian_ParalelDenganHitungSesi
+=== CONT  TestHitungUlangUjian_HanyaSelesai
+--- PASS: TestHitungSesi_TransaksiPemanggil (2.73s)
+--- PASS: TestHitungSesi_KunciRusak (2.77s)
+--- PASS: TestHitungUlangUjian_HanyaSelesai (3.10s)
+--- PASS: TestHitungSesi_BelumSelesai (3.44s)
+--- PASS: TestHitungUlangUjian_ParalelDenganHitungSesi (3.44s)
+--- PASS: TestHitungSesi_EssayMenunggu (3.48s)
+--- PASS: TestHitungSesi_PGDanJodoh (3.49s)
+=== RUN   FuzzHitung
+=== RUN   FuzzHitung/seed#0
+=== RUN   FuzzHitung/seed#1
+=== RUN   FuzzHitung/seed#2
+--- PASS: FuzzHitung (0.00s)
+    --- PASS: FuzzHitung/seed#0 (0.00s)
+    --- PASS: FuzzHitung/seed#1 (0.00s)
+    --- PASS: FuzzHitung/seed#2 (0.00s)
+PASS
+ok  	cbt-go/internal/penilaian	7.612s
+```
+
+make check (exit 0), keluaran asli:
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.701s
+ok  	cbt-go/internal/akses	5.155s
+ok  	cbt-go/internal/audit	10.389s
+ok  	cbt-go/internal/auth	41.804s
+ok  	cbt-go/internal/bank	0.027s
+ok  	cbt-go/internal/config	0.010s
+ok  	cbt-go/internal/db	17.285s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.015s
+ok  	cbt-go/internal/master	27.883s
+ok  	cbt-go/internal/penilaian	9.446s
+ok  	cbt-go/internal/sesi	0.008s
+ok  	cbt-go/internal/tampilan	0.007s
+ok  	cbt-go/internal/testdb	4.970s
+ok  	cbt-go/internal/ujian	17.680s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make test-race (exit 0), keluaran asli:
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.563s
+ok  	cbt-go/internal/akses	5.083s
+ok  	cbt-go/internal/audit	9.265s
+ok  	cbt-go/internal/auth	46.611s
+ok  	cbt-go/internal/bank	1.084s
+ok  	cbt-go/internal/config	1.029s
+ok  	cbt-go/internal/db	17.433s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.073s
+ok  	cbt-go/internal/master	29.872s
+ok  	cbt-go/internal/penilaian	10.988s
+ok  	cbt-go/internal/sesi	1.053s
+ok  	cbt-go/internal/tampilan	1.027s
+ok  	cbt-go/internal/testdb	5.895s
+ok  	cbt-go/internal/ujian	18.408s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Gerbang penuh awal (exit 1, kompilasi UJ-02a paralel), keluaran asli:
+```text
+== check
+LULUS
+== race
+GAGAL (lihat /tmp/cbt-verif/race.log)
+internal/ujian/kelas_test.go:128:17: too many errors
+ok  	cbt-go/cmd/server	3.483s
+ok  	cbt-go/internal/akses	5.153s
+ok  	cbt-go/internal/audit	9.109s
+ok  	cbt-go/internal/auth	46.223s
+ok  	cbt-go/internal/bank	1.086s
+ok  	cbt-go/internal/config	1.027s
+ok  	cbt-go/internal/db	15.738s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.082s
+ok  	cbt-go/internal/master	26.526s
+ok  	cbt-go/internal/penilaian	10.351s
+ok  	cbt-go/internal/sesi	1.035s
+ok  	cbt-go/internal/tampilan	1.034s
+ok  	cbt-go/internal/testdb	4.827s
+FAIL	cbt-go/internal/ujian [build failed]
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+FAIL
+make: *** [Makefile:20: test-race] Error 1
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI GAGAL
+```
+
+make test-race pada gerbang awal (gagal kompilasi UJ-02a), keluaran asli:
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.576s
+ok  	cbt-go/internal/akses	5.473s
+ok  	cbt-go/internal/audit	10.371s
+ok  	cbt-go/internal/auth	50.207s
+ok  	cbt-go/internal/bank	1.085s
+ok  	cbt-go/internal/config	1.030s
+ok  	cbt-go/internal/db	18.760s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.077s
+ok  	cbt-go/internal/master	35.737s
+ok  	cbt-go/internal/penilaian	11.671s
+ok  	cbt-go/internal/sesi	1.045s
+ok  	cbt-go/internal/tampilan	1.043s
+ok  	cbt-go/internal/testdb	5.975s
+ok  	cbt-go/internal/ujian	33.062s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+bash docs/eksekusi/scripts/verifikasi.sh final (exit 0), keluaran asli:
+```text
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI LULUS
+```
+
+Gerbang penuh final: check (exit 0), keluaran asli:
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	3.292s
+ok  	cbt-go/internal/akses	6.646s
+ok  	cbt-go/internal/audit	12.949s
+ok  	cbt-go/internal/auth	46.549s
+ok  	cbt-go/internal/bank	0.016s
+ok  	cbt-go/internal/config	0.005s
+ok  	cbt-go/internal/db	23.093s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.020s
+ok  	cbt-go/internal/master	36.795s
+ok  	cbt-go/internal/penilaian	11.292s
+ok  	cbt-go/internal/sesi	0.008s
+ok  	cbt-go/internal/tampilan	0.010s
+ok  	cbt-go/internal/testdb	6.658s
+ok  	cbt-go/internal/ujian	32.597s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Gerbang penuh final: race (exit 0), keluaran asli:
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.605s
+ok  	cbt-go/internal/akses	5.853s
+ok  	cbt-go/internal/audit	12.195s
+ok  	cbt-go/internal/auth	49.813s
+ok  	cbt-go/internal/bank	1.078s
+ok  	cbt-go/internal/config	1.027s
+ok  	cbt-go/internal/db	21.325s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.062s
+ok  	cbt-go/internal/master	34.871s
+ok  	cbt-go/internal/penilaian	13.812s
+ok  	cbt-go/internal/sesi	1.038s
+ok  	cbt-go/internal/tampilan	1.044s
+ok  	cbt-go/internal/testdb	6.058s
+ok  	cbt-go/internal/ujian	31.923s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Gerbang penuh final: test-db (exit 0), keluaran asli:
+```text
+CBT_WAJIB_DB=1 go test -count=1 -p 4 ./...
+ok  	cbt-go/cmd/server	1.533s
+ok  	cbt-go/internal/akses	3.669s
+ok  	cbt-go/internal/audit	7.196s
+ok  	cbt-go/internal/auth	44.215s
+ok  	cbt-go/internal/bank	0.012s
+ok  	cbt-go/internal/config	0.003s
+ok  	cbt-go/internal/db	15.346s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.011s
+ok  	cbt-go/internal/master	28.866s
+ok  	cbt-go/internal/penilaian	8.380s
+ok  	cbt-go/internal/sesi	0.005s
+ok  	cbt-go/internal/tampilan	0.008s
+ok  	cbt-go/internal/testdb	3.550s
+ok  	cbt-go/internal/ujian	23.486s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Gerbang penuh final: build (exit 0), keluaran asli:
+```text
+CGO_ENABLED=0 go build -trimpath -o bin/cbt-go ./cmd/server
+```
+
+Gerbang penuh final: vuln (exit 0), keluaran asli:
+```text
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+=== Symbol Results ===
+
+No vulnerabilities found.
+
+Your code is affected by 0 vulnerabilities.
+This scan also found 1 vulnerability in packages you import and 0
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
+```
+
+Durasi dari gerbang final (keluaran asli verbose):
+```text
+    simpan_test.go:297: 450 sesi x 40 soal: 277.075424ms; sesi ditulis=450
+--- PASS: TestHitungUlangUjian_450Sesi (3.70s)
+```
+
+Definition of Done A.2 (disalin):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Catatan DoD: tidak ada transisi status/event, keputusan waktu bisnis, endpoint otorisasi, atau aksi staf/audit baru dalam tiket internal ini. Pengecualian daftar file hanya TODO dan HANDOFF sebagai pencatatan wajib. Perubahan paralel agen lain bukan pekerjaan Codex. Tidak ada UI; Design Gate UI tidak berlaku. git diff --check lulus, checksum kontrak.go dan skor.go tetap sama.
+Keputusan terkait: G-018, G-043; tidak ada keputusan baru.
+Lanjutan: review Claude; hanya Claude menandai [x] setelah LULUS.
+
+### HO-068 | 2026-12-08 | Claude | review MS-01a (HO-065), UJ-02a (HO-066), NL-02 (HO-067)
+Status: ketiganya LULUS [x]
+MS-01a: pola sama dengan mapel.go; HapusKelas mengunci kelas lalu cek siswa/ujian_kelas (insert siswa paralel tertahan kunci FK), fallback 1451; DaftarKelas satu query LEFT JOIN + COUNT; error membungkus galat (G-039).
+UJ-02a: kunci ujian FOR UPDATE, validasi kelas FOR SHARE, cek kelas dicabut satu query, DELETE/INSERT hanya selisih (`internal/ujian/kelas.go:51-151`).
+NL-02: satu jalur `tulisNilaiSesi` untuk HitungSesi dan HitungUlangUjian; soal/jawaban/essay masing-masing satu query, prepared UPDATE di loop; bobot/skor eksak lewat CAST*100; status dibaca ulang di tx; nilai sementara + status_koreksi sesuai G-043.
+Temuan (MINOR, tidak wajib sekarang):
+- `internal/ujian/kelas.go:109-117`: kelas bersesi diukur dari `siswa.kelas_id` SAAT INI; siswa yang dipindah kelas setelah ujian tidak terhitung. Relevan setelah MS-04 (pindah kelas); catat di tiket MS-04.
+- `internal/penilaian/simpan.go:199-202`: skor_essay menjumlah semua baris nilai_essay sesi, termasuk soal yang tipenya sudah bukan essay. Dicegah BS-07 (soal terkunci saat ada sesi); NL-04 wajib menolak input nilai untuk soal non-essay.
+Bukti Claude: `gofmt -l internal` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -v ./internal/penilaian ./internal/master ./internal/ujian` semua PASS tanpa SKIP; 450 sesi x 40 soal 832 ms (dengan -race); file kontrak/mapel.go/ujian.go tidak berubah.
+Keputusan terkait: G-039, G-043
+Lanjutan: Claude tiket SE-02 (Codex). Gemini menunggu GV-02 atau tiket domain berikutnya (MS-02a siswa).

@@ -1,0 +1,212 @@
+package master
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+	"unicode/utf8"
+
+	"cbt-go/internal/audit"
+	"cbt-go/internal/db"
+	"cbt-go/internal/galat"
+)
+
+var (
+	ErrKelasTidakAda    = fmt.Errorf("master: kelas tidak ada: %w", galat.ErrTidakDitemukan)             // 404
+	ErrNamaKelasDipakai = fmt.Errorf("master: nama kelas sudah dipakai: %w", galat.ErrKonflik)           // 409
+	ErrKelasDipakai     = fmt.Errorf("master: kelas masih punya siswa atau ujian: %w", galat.ErrKonflik) // 409
+	ErrInputKelas       = fmt.Errorf("master: input kelas tidak sah: %w", galat.ErrTidakValid)           // 400
+)
+
+const (
+	MaksRuneNamaKelas = 50
+	TingkatMin        = 7 // SMP: 7, 8, 9
+	TingkatMaks       = 9
+	objekKelas        = "kelas"
+)
+
+// Kelas adalah baris tabel kelas.
+type Kelas struct {
+	ID          uint64
+	Nama        string // TrimSpace, 1..50 rune; unik (collation tidak peka huruf)
+	Tingkat     int    // TingkatMin..TingkatMaks
+	JumlahSiswa int    // hanya diisi DaftarKelas
+}
+
+func normalisasiKelas(nama string, tingkat int) (string, error) {
+	nama = strings.TrimSpace(nama)
+	if n := utf8.RuneCountInString(nama); n < 1 || n > MaksRuneNamaKelas {
+		return "", fmt.Errorf("%w: nama kelas harus 1..%d karakter", ErrInputKelas, MaksRuneNamaKelas)
+	}
+	if tingkat < TingkatMin || tingkat > TingkatMaks {
+		return "", fmt.Errorf("%w: tingkat kelas harus %d..%d", ErrInputKelas, TingkatMin, TingkatMaks)
+	}
+	return nama, nil
+}
+
+func kunciKelas(ctx context.Context, tx *sql.Tx, id uint64) (Kelas, error) {
+	var k Kelas
+	err := tx.QueryRowContext(ctx, `SELECT id, nama, tingkat FROM kelas WHERE id = ? FOR UPDATE`, id).
+		Scan(&k.ID, &k.Nama, &k.Tingkat)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Kelas{}, ErrKelasTidakAda
+	}
+	if err != nil {
+		return Kelas{}, fmt.Errorf("master: kunci kelas: %w", err)
+	}
+	return k, nil
+}
+
+func catatKelas(ctx context.Context, tx *sql.Tx, pelakuID uint64, aksi audit.Aksi, kelasID uint64, detail map[string]any) error {
+	if err := audit.Catat(ctx, tx, audit.Entri{
+		PenggunaID: int64(pelakuID),
+		Aksi:       aksi,
+		Objek:      objekKelas,
+		ObjekID:    int64(kelasID),
+		Detail:     detail,
+	}); err != nil {
+		return fmt.Errorf("master: catat audit %s: %w", aksi, err)
+	}
+	return nil
+}
+
+// BuatKelas menambah kelas baru dan mencatat audit kelas.buat dalam satu transaksi.
+func (l *Layanan) BuatKelas(ctx context.Context, pelakuID uint64, nama string, tingkat int) (Kelas, error) {
+	nama, err := normalisasiKelas(nama, tingkat)
+	if err != nil {
+		return Kelas{}, err
+	}
+
+	var k Kelas
+	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `INSERT INTO kelas (nama, tingkat) VALUES (?, ?)`, nama, tingkat)
+		if nomorMySQL(err) == kodeDuplikat {
+			return ErrNamaKelasDipakai
+		}
+		if err != nil {
+			return fmt.Errorf("master: simpan kelas: %w", err)
+		}
+		id, err := res.LastInsertId()
+		if err != nil {
+			return fmt.Errorf("master: id kelas: %w", err)
+		}
+		k = Kelas{ID: uint64(id), Nama: nama, Tingkat: tingkat}
+		return catatKelas(ctx, tx, pelakuID, audit.AksiKelasBuat, k.ID, map[string]any{
+			"nama":    nama,
+			"tingkat": tingkat,
+		})
+	})
+	if err != nil {
+		return Kelas{}, err
+	}
+	return k, nil
+}
+
+// UbahKelas mengganti nama dan tingkat kelas; tidak ada -> ErrKelasTidakAda.
+func (l *Layanan) UbahKelas(ctx context.Context, pelakuID, id uint64, nama string, tingkat int) (Kelas, error) {
+	nama, err := normalisasiKelas(nama, tingkat)
+	if err != nil {
+		return Kelas{}, err
+	}
+
+	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		lama, err := kunciKelas(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE kelas SET nama = ?, tingkat = ? WHERE id = ?`, nama, tingkat, id)
+		if nomorMySQL(err) == kodeDuplikat {
+			return ErrNamaKelasDipakai
+		}
+		if err != nil {
+			return fmt.Errorf("master: ubah kelas: %w", err)
+		}
+		return catatKelas(ctx, tx, pelakuID, audit.AksiKelasUbah, id, map[string]any{
+			"nama_lama":    lama.Nama,
+			"tingkat_lama": lama.Tingkat,
+			"nama":         nama,
+			"tingkat":      tingkat,
+		})
+	})
+	if err != nil {
+		return Kelas{}, err
+	}
+	return Kelas{ID: id, Nama: nama, Tingkat: tingkat}, nil
+}
+
+// HapusKelas menghapus kelas bila belum memiliki siswa dan belum ditugaskan ke ujian.
+func (l *Layanan) HapusKelas(ctx context.Context, pelakuID, id uint64) error {
+	return db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		k, err := kunciKelas(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+
+		var dipakai bool
+		if err := tx.QueryRowContext(ctx,
+			`SELECT EXISTS(SELECT 1 FROM siswa WHERE kelas_id = ?) OR EXISTS(SELECT 1 FROM ujian_kelas WHERE kelas_id = ?)`,
+			id, id,
+		).Scan(&dipakai); err != nil {
+			return fmt.Errorf("master: cek pemakaian kelas: %w", err)
+		}
+		if dipakai {
+			return ErrKelasDipakai
+		}
+
+		_, err = tx.ExecContext(ctx, `DELETE FROM kelas WHERE id = ?`, id)
+		if nomorMySQL(err) == kodeFKDirujuk {
+			return ErrKelasDipakai
+		}
+		if err != nil {
+			return fmt.Errorf("master: hapus kelas: %w", err)
+		}
+		return catatKelas(ctx, tx, pelakuID, audit.AksiKelasHapus, id, map[string]any{
+			"nama":    k.Nama,
+			"tingkat": k.Tingkat,
+		})
+	})
+}
+
+// DaftarKelas mengembalikan semua kelas urut tingkat lalu nama, beserta jumlah siswa per kelas.
+func (l *Layanan) DaftarKelas(ctx context.Context) ([]Kelas, error) {
+	rows, err := l.conn.QueryContext(ctx,
+		`SELECT k.id, k.nama, k.tingkat, COUNT(s.id)
+		 FROM kelas k
+		 LEFT JOIN siswa s ON s.kelas_id = k.id
+		 GROUP BY k.id, k.nama, k.tingkat
+		 ORDER BY k.tingkat, k.nama`,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("master: daftar kelas: %w", err)
+	}
+	defer rows.Close()
+
+	var out []Kelas
+	for rows.Next() {
+		var k Kelas
+		if err := rows.Scan(&k.ID, &k.Nama, &k.Tingkat, &k.JumlahSiswa); err != nil {
+			return nil, fmt.Errorf("master: baca kelas: %w", err)
+		}
+		out = append(out, k)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("master: daftar kelas: %w", err)
+	}
+	return out, nil
+}
+
+// AmbilKelas mengembalikan satu kelas; tidak ada -> ErrKelasTidakAda.
+func (l *Layanan) AmbilKelas(ctx context.Context, id uint64) (Kelas, error) {
+	var k Kelas
+	err := l.conn.QueryRowContext(ctx, `SELECT id, nama, tingkat FROM kelas WHERE id = ?`, id).
+		Scan(&k.ID, &k.Nama, &k.Tingkat)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Kelas{}, ErrKelasTidakAda
+	}
+	if err != nil {
+		return Kelas{}, fmt.Errorf("master: ambil kelas: %w", err)
+	}
+	return k, nil
+}
