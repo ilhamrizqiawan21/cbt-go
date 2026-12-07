@@ -61,7 +61,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | Urutan | ID | Eks | Catatan |
 |---|---|---|---|
 | 1 | GV-02 | U | Owner meninjau mockup UI-00/UI-01; membuka semua item [UI]. GV-01, GV-03..05 selesai |
-| 2 | JW-01, RT-01, tiket AU-04, AU-07, AU-08, SE-02 (setelah AU-06 + UJ-02) | Cl | SE-01 [x] (HO-051); tiket NL-01, SE-03, AU-05, AU-06 siap |
+| 2 | Tiket SE-04, SE-08, SE-09, SE-06, SE-10, SE-05, BS-07, JW-01, RT-01, AU-07, AU-08, UJ-06, MS-03a | Cl | Urutan disarankan di HO-075 |
 | 3 | PL-09 | G | Selesai [x] (HO-016) |
 | 4 | PL-06, PL-04, PL-05, PL-07, PL-12 | G | Selesai [x] (HO-012) |
 | 5 | PL-08, PL-11 | G | Selesai [x] (HO-021, HO-023) |
@@ -72,6 +72,9 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 10 | AU-11 | G | Selesai [x] (HO-043) |
 | 11 | BS-01 | C | Selesai [x] (HO-049). Membuka NL-01 |
 | 12 | MS-08a | G | Selesai [x] (HO-050). Membuka AU-05 |
+| 13 | SE-02 | C | Berjalan (blokir HO-070 dijawab HO-071); file `internal/sesi/{layanan_db,mulai,mulai_test}.go` belum di-commit |
+| 14 | BS-02a | G | Tiket siap (HO-074), prompt di HO-075 |
+| 15 | AU-05, AU-06, SE-03, NL-01, NL-02, UJ-01a, UJ-02a, MS-01a, MS-02a | G/C | Selesai [x] (HO-055..HO-073) |
 
 ---
 

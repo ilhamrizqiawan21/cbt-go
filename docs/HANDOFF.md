@@ -3700,3 +3700,36 @@ Status: selesai
 Dikerjakan: `docs/tiket/BS-02a.md` (Gemini): `bank.LayananSoal` Buat/Ubah/Hapus/AturUrutan/Daftar untuk tiga tipe, validasi lewat `bank.Validasi` dibungkus `ErrInputSoal` (galat 400), soal terkunci saat ada sesi sedang_ujian/keluar_paksa (G-010, bagian kunci BS-07). Hitung ulang + uji balapan tetap BS-07 (Codex). `go list` memastikan bank→akses tidak membuat siklus (akses_test paket eksternal).
 Keputusan terkait: G-010, G-027, G-039, G-043
 Lanjutan: Gemini BS-02a; Codex SE-02 (berjalan).
+
+### HO-075 | 2026-12-08 | Claude | tutup sesi
+Status: sesi ditutup atas permintaan owner. BACA ENTRI INI DULU saat mulai lagi.
+
+**Cara kerja yang berlaku (owner, 2026-12-07/08):**
+- Claude = arsitek + reviewer. File kontrak hanya tipe/konstanta/error/interface/dokumentasi; isi fungsi dan tes SELALU lewat tiket eksekutor (G-040). Jangan menulis implementasi walau kecil.
+- Owner mendelegasikan keputusan teknis ke Claude: putuskan sendiri, catat di DECISION dengan status "Diputuskan Claude (delegasi owner)". Tetap tanya owner untuk keputusan produk, aksi destruktif, dan GV-02.
+- Setiap review diakhiri prompt siap tempel (template `docs/eksekusi/04-PROMPT.md`) untuk eksekutor berikutnya. Gemini = label G, Codex = label C; boleh paralel bila paket tidak bertabrakan (sebutkan di prompt paket mana yang dilarang disentuh).
+- Review: baca kode utuh, jalankan sendiri `gofmt -l`, `go vet`, `CBT_WAJIB_DB=1 go test -race -count=1 -v <paket>` dengan DSN dari `.env.example`; pastikan file kontrak tidak berubah (`git diff --quiet`). Commit HANYA file tiket yang lulus; pekerjaan eksekutor lain yang belum selesai dibiarkan di working tree.
+- Eksekutor sering memakai nomor HO yang sudah ada; cek `grep -n "^### HO-" docs/HANDOFF.md` dan nomori ulang bila dobel.
+- Pola "a/b": fitur [UI] dipecah menjadi domain+DB sekarang (a) dan halaman setelah GV-02 (b) (G-031, G-042, G-043).
+- Lingkungan: `export PATH=$HOME/.local/go/bin:$PATH GOPATH=/tmp/cbt-gopath GOCACHE=/tmp/cbt-gocache GOTOOLCHAIN=local`; MySQL dev `make db-up` (127.0.0.1:3307).
+
+**Selesai sesi ini (semua [x], ter-commit):** BS-01, MS-08a, AU-05, AU-06, SE-03, NL-01, NL-02, UJ-01a, UJ-02a, MS-01a, MS-02a. Kontrak SE-01 (`internal/sesi/status.go`, `layanan.go`), AU-05 (`internal/akses/kontrak.go`), NL-01/02 (`internal/penilaian/kontrak.go`), UJ-01a (`internal/ujian/kontrak.go`). Keputusan G-036..G-043.
+
+**Sedang berjalan (BELUM di-commit, jangan dibuang):**
+- Codex SE-02: `internal/sesi/layanan_db.go`, `mulai.go`, `mulai_test.go`. Blokir HO-070 sudah dijawab HO-071 (Mulai sesi baru wajib login terbaru). Saat laporan datang: review dengan fokus urutan kunci siswa FOR UPDATE → ujian FOR SHARE → sesi_ujian FOR UPDATE, langkah 1b, tes paralel dengan login (ulang `-count=5 -race`), lalu jalankan `bash docs/eksekusi/scripts/verifikasi.sh` penuh (MS-02a belum terkonfirmasi di gerbang penuh karena SE-02 test-first, HO-073).
+- Gemini BS-02a: tiket siap (HO-074); prompt sudah diberikan ke owner, mungkin sedang/belum dikerjakan.
+
+**Git:** branch `platform/pl-11` (PR #2), 11 commit di depan origin setelah entri ini; BELUM di-push. Push terakhir `9434eab` (CI hijau run 47835275484). Push hanya bila owner minta.
+
+**Menunggu owner:** GV-02, tinjauan visual mockup `docs/mockups/` (UI-00/UI-01). Membuka semua bagian halaman (MS-01b, MS-02b, MS-08b, UJ-01b, UJ-02b, BS-02b, AU-04, AU-12, dst).
+
+**Urutan tiket Claude berikutnya (disarankan):**
+1. Setelah SE-02 [x]: SE-04 Selesai (Codex; panggil `penilaian.HitungSesi` di tx yang sama), SE-08 Detak, SE-09 Muat soal (butuh BS-02a untuk data soal, pakai `UrutkanSoal`/`AcakOpsiPG`/`AcakKanan`).
+2. SE-06 BukaKunci, SE-10 TambahWaktu/PaksaSelesai (penutup: tambahkan `var _ Layanan = (*LayananDB)(nil)`), SE-05 Autofinalize (`FOR UPDATE SKIP LOCKED`).
+3. BS-07 (Codex): hitung ulang setelah ubah soal + uji balapan Mulai vs ubah soal.
+4. Kontrak JW-01 (sinkron jawaban) dan RT-01 (WebSocket hub), lalu AC-01 (Catat pelanggaran; kontrak sudah ada di `pelanggaran.go`).
+5. Gemini sambil menunggu GV-02: UJ-06 (verifikasi token + batas 5 salah/1 menit), MS-03a (impor siswa; butuh keputusan dependensi XLSX di DECISION).
+Catatan terbuka: MS-04 harus memperhitungkan siswa pindah kelas pada cek UJ-02a (HO-068); NL-04 wajib menolak nilai untuk soal non-essay (HO-068); UJ-01b memotong waktu ke menit (HO-063).
+
+Keputusan terkait: G-036..G-043
+Lanjutan sesi baru: (1) baca HO-075; (2) tunggu/ambil laporan SE-02 dan BS-02a, review, commit; (3) tulis tiket sesuai urutan di atas; (4) tanyakan GV-02 ke owner.
