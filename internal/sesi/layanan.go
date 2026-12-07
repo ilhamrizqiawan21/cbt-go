@@ -90,7 +90,11 @@ type PemeriksaAkses interface {
 	BolehKelolaUjian(ctx context.Context, p auth.Pelaku, ujianID uint64) error
 }
 
-// Layanan adalah satu-satunya jalur yang mengubah sesi_ujian (selain AC-01 Catat).
+// Layanan adalah satu-satunya jalur yang mengubah sesi_ujian, dengan dua pengecualian:
+//   - AC-01 PencatatPelanggaran.Catat: sedang_ujian -> keluar_paksa.
+//   - AU-06 auth.Penyimpan.Buat (login siswa, G-038): HANYA kolom device_token pada
+//     sesi sedang_ujian/keluar_paksa milik siswa itu, di transaksi login. Tidak
+//     mengubah status, waktu, atau kolom lain; sesi selesai/belum_mulai tidak disentuh.
 //
 // Aturan bersama semua method:
 //   - Waktu bisnis dari NOW() database, zona +07:00. Tidak ada time.Now() untuk keputusan.

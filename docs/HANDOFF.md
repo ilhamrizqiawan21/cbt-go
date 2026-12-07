@@ -1654,3 +1654,39 @@ Belum dikerjakan: tiket SE-02, SE-04..SE-10 (menunggu AU-06, UJ-02), JW-01, RT-0
 Menunggu owner: GV-02 (tinjauan visual mockup `docs/mockups/`).
 Keputusan terkait: G-036, G-037, G-038, G-039, G-040
 Lanjutan: Codex NL-01 → SE-03 → AU-06 (urutan bebas, tidak saling bergantung); Gemini AU-05.
+
+### HO-052 | 2026-12-07 | Codex | AU-06 pemeriksaan kontrak
+Status: terblokir sebelum implementasi; SE-03 dan NL-01 belum dimulai karena urutan owner mensyaratkan AU-06 [r] dahulu.
+Dikerjakan: membaca AGENTS.md, DECISION.md (termasuk G-026, G-028, G-036..G-040), ketiga tiket, TODO A.2 dan E AU-06, WORKFLOW_TIM_AI.md; membandingkan tiket dengan auth/kontrak.go, auth/sesi.go dan sesi/layanan.go. Tidak mengubah kode atau kontrak.
+Konflik yang memerlukan koreksi Claude:
+- Tiket AU-06 dan auth/kontrak.go mewajibkan Penyimpan.Buat mengubah sesi_ujian.device_token. sesi/layanan.go menyatakan Layanan satu-satunya jalur pengubah sesi_ujian selain AC-01 Catat, tanpa pengecualian AU-06. Usulan: Claude menambahkan pengecualian takeover AU-06 pada dokumentasi kontrak Layanan.
+- TODO E AU-06 masih mensyaratkan POST /siswa/login dan larangan masuk sesi selesai, sementara tiket mengecualikan handler (AU-12) dan Mulai (SE-02). Usulan: Claude menyelaraskan subtugas TODO dengan domain login dan memastikan sesi selesai tidak diubah saat takeover.
+File: docs/TODO.md (status [!], subtugas tetap belum dicentang), docs/HANDOFF.md (entri ini).
+Bukti: pembacaan berkas dengan cat/sed/rg; git status --short pada awal tugas menghasilkan keluaran kosong (working tree bersih). Tidak ada tes gagal, implementasi, make check, make test-race, atau verifikasi.sh dijalankan: instruksi owner nomor 1 mewajibkan berhenti bila kontrak tidak cocok. Tidak ada klaim lulus.
+Konsep Go: interface dan dokumentasi kontrak membatasi tanggung jawab implementasi; belum ada konsep yang diimplementasikan.
+Risiko / belum diverifikasi: seluruh perilaku AU-06, SE-03, NL-01 belum diverifikasi pada sesi ini. Tidak membaca .env, tidak commit/push, tidak memakai data siswa asli; tidak menambah dependensi.
+Keputusan terkait: G-026, G-038, G-040; tidak membuat keputusan baru.
+Lanjutan: Claude menyelaraskan kontrak dan subtugas; kemudian Codex mengerjakan AU-06 test-first sampai [r], disusul SE-03 lalu NL-01 sesuai urutan owner.
+
+Definition of Done A.2 (disalin; belum dipenuhi karena berhenti sebelum implementasi):
+- [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [ ] `make check` hijau (keluaran asli ditempel)
+- [ ] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [ ] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [ ] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [ ] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [ ] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [ ] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [ ] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [ ] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [ ] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+### HO-053 | 2026-12-07 | Claude | tanggapan blokir AU-06 (HO-052)
+Status: blokir dicabut; AU-06 kembali [ ], siap dikerjakan Codex
+Temuan Codex benar, keduanya celah kontrak Claude:
+- `internal/sesi/layanan.go`: dokumentasi `Layanan` kini mencantumkan pengecualian kedua, yaitu AU-06 `auth.Penyimpan.Buat` boleh mengubah HANYA `device_token` sesi sedang_ujian/keluar_paksa milik siswa di transaksi login (G-038). Tidak ada perubahan tipe atau signature.
+- `docs/TODO.md` AU-06: subtugas diselaraskan dengan tiket (domain saja; rute `POST /siswa/login` dipindah ke AU-12; larangan masuk sesi selesai adalah SE-02 `ErrSudahSelesai`, takeover cukup tidak menyentuh sesi selesai). Tiket AU-06 diberi catatan revisi.
+Dicatat: Codex berhenti dengan benar sesuai instruksi nomor 1 dan tidak mengubah kontrak.
+Bukti: `gofmt -l internal/sesi` kosong; `go build ./...` ok.
+Keputusan terkait: G-038, G-040 (tidak ada keputusan baru)
+Lanjutan: Codex AU-06 → SE-03 → NL-01.

@@ -215,14 +215,14 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] AU-02 | Hash password/PIN | C | AU-01 | P0 | [AU-02](tiket/AU-02.md) |
 | [x] AU-03 | Sesi login DB + cookie ⚡ [DB] | C | AU-02, PL-09 | P0 | [AU-03](tiket/AU-03.md) |
 | [ ] AU-04 | Login/logout admin & guru [UI] | G | AU-03, PL-07, UI-02 | P0 | – |
-| [ ] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08a | P0 | [AU-05](tiket/AU-05.md) |
-| [ ] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | [AU-06](tiket/AU-06.md) (domain; rute HTTP di AU-12) |
+| [~] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08a | P0 | [AU-05](tiket/AU-05.md) |
+| [ ] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | [AU-06](tiket/AU-06.md) (domain; rute HTTP di AU-12; konflik HO-052 diselesaikan HO-053) |
 | [ ] AU-07 | `device_type` dari User-Agent (A7) | C | AU-06 | P0 | – |
 | [ ] AU-08 | Rate limit login sadar NAT ⚡ | C | AU-04 | P0 | – |
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
 | [ ] AU-10 | Ganti password sendiri, reset oleh admin [UI] | G | AU-05 | P1 | – |
 | [x] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
-| [ ] AU-12 | Halaman login siswa + beranda siswa [UI] | G | AU-06, UJ-06, UI-02 | P0 | – |
+| [ ] AU-12 | Halaman login siswa + beranda siswa + rute `POST /siswa/login` [UI] | G | AU-06, UJ-06, UI-02 | P0 | – |
 
 #### AU-01 Kontrak auth (Claude) [~]
 - [x] `internal/auth/kontrak.go`: tipe `Peran` (`admin`, `guru`, `siswa`), `Pelaku{ID, Peran, Nama}`, interface `Penyimpan` (buat/cari/hapus sesi), error `ErrKredensialSalah`, `ErrAkunNonaktif`, `ErrSesiKedaluwarsa`, `ErrTerlaluBanyakPercobaan`
@@ -256,12 +256,12 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [ ] Dipakai oleh BS, UJ, NL; tes IDOR: guru A meminta ujian/soal/nilai milik mapel guru B = 403/404
 - Tes: tabel peran × rute
 
-#### AU-06 Login siswa + device token
-- [ ] `POST /siswa/login` NIS + PIN; siswa `aktif=false` ditolak
-- [ ] Terbitkan `device_token` acak, simpan hash sesuai keputusan GV-05; cookie terpisah atau dalam sesi
-- [ ] Login di perangkat baru: token lama tidak berlaku, event `diambil_alih` dikirim ke koneksi lama (setelah RT-02, sebelum itu cukup token ditolak)
-- [ ] Sesi `selesai` tidak bisa dimasuki lagi
-- Tes [DB] ⚡: `TestLoginSiswa_TokenLamaDitolak`, `_DuaLoginParalelSatuTokenMenang`, `_SiswaNonaktif`
+#### AU-06 Login siswa + device token (domain; kontrak diselaraskan HO-053)
+- [ ] `MasukSiswa` NIS + PIN 6 digit; siswa `aktif=false` ditolak (rute `POST /siswa/login` dipasang di AU-12)
+- [ ] Terbitkan `device_token` acak, hash di `sesi_login.device_token_hash` (G-026); tanpa cookie kedua, `Cari` mengisi `Pelaku.DeviceHash` (G-038)
+- [ ] Login di perangkat baru: `sesi_ujian.device_token` sesi aktif diganti di transaksi login, `SesiTerbit.DiambilAlih` terisi; event `diambil_alih` di RT-02
+- [ ] Takeover tidak menyentuh sesi `selesai`/`belum_mulai` (larangan masuk ulang sesi selesai = SE-02 `ErrSudahSelesai`)
+- Tes [DB] ⚡: daftar lengkap di tiket AU-06
 
 #### AU-07 Deteksi perangkat
 - [ ] Fungsi murni `JenisPerangkat(userAgent) (hp|laptop)`; klaim `hp` dari UA desktop menjadi `laptop`
