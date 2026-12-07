@@ -245,3 +245,45 @@ File: `docs/tiket/PL-11.md`, `docs/TODO.md`, `docs/HANDOFF.md`
 Belum diverifikasi: run GitHub Actions nyata (menunggu persetujuan owner untuk commit + push + PR).
 Keputusan terkait: tidak ada
 Lanjutan: owner setujui push/PR untuk PL-08; Gemini kerjakan PL-11.
+
+### HO-019 | 2026-12-07 | Gemini | PL-11
+Status: menunggu review
+Dikerjakan:
+- Mengimplementasikan `db.DalamTx(ctx, conn, fn)` di `internal/db/tx.go` dengan pola `defer` + `recover()` + re-panic dan rollback otomatis bila `fn` error, panic, atau `Commit` gagal.
+- Mengimplementasikan paket `internal/audit` (`internal/audit/audit.go`) berisi interface `Eksekutor` (`ExecContext`), tipe `Aksi` beserta 5 konstanta (`AksiSoalUbah`, `AksiSoalHapus`, `AksiSesiBukaKunci`, `AksiSiswaResetPIN`, `AksiPenggunaMasuk`), struct `Entri`, `ErrAksiKosong`, dan `Catat` yang menyaring kunci `password`, `pin`, `token` (case-insensitive, substring match, rekursif ke map/slice bersarang) menjadi `"[disaring]"` tanpa memutasi map input, serta mengubah nilai kosong (`0`, `""`, `nil`) menjadi `NULL`.
+- Menulis 6 tes `[DB]` wajib menggunakan `testdb.Baru`: `TestDalamTx_CommitSaatSukses`, `TestDalamTx_RollbackSaatError`, `TestDalamTx_RollbackSaatPanic` di `internal/db/tx_test.go`, serta `TestAudit_TanpaRahasia`, `TestAudit_DalamTxIkutRollback`, `TestAudit_NilaiNull` di `internal/audit/audit_test.go`.
+File: `internal/db/tx.go`, `internal/db/tx_test.go`, `internal/audit/audit.go`, `internal/audit/audit_test.go`, `docs/TODO.md`, `docs/HANDOFF.md`
+Bukti:
+- Tes ditulis lebih dulu dan gagal kompilasi (`undefined: db.DalamTx`, `no non-test Go files in /src/internal/audit`).
+- Dijalankan di container `golang:1.26 --network host` dengan `TEST_DATABASE_DSN="cbt:***@tcp(127.0.0.1:3307)/cbt_sekolah_go_test"` terhadap MySQL 8.4 lokal:
+  - `make check`: seluruh paket ok (`internal/audit 4.503s`, `internal/db 5.798s`).
+  - `make test-race`: seluruh paket ok (`internal/audit 5.160s`, `internal/db 6.338s`).
+  - `make test-db`: seluruh paket ok (`internal/audit 4.274s`, `internal/db 5.344s`).
+  - `go test -count=1 -v ./internal/db ./internal/audit`: 9 tes PASS (termasuk 6 tes `[DB]` PL-11 + `TestMigrasi_Integrasi`), 0 SKIP.
+Belum diverifikasi:
+- Pengujian `PenggunaID > 0` yang valid terhadap foreign key tabel `pengguna` (belum ada helper fixture pengguna; diuji pada fitur pengguna/AU).
+- Skenario kegagalan `BeginTx` atau `Commit` pada koneksi terputus di tengah transaksi.
+Keputusan terkait: tidak ada
+Lanjutan: Review Claude untuk PL-11.
+
+### HO-020 | 2026-12-07 | Claude | review PL-11
+Status: ditolak, perlu satu perbaikan (MAJOR)
+Dikerjakan:
+- Review `internal/db/tx.go`: sesuai kontrak (rollback saat error/panic, re-panic nilai sama, error fn tanpa bungkus, commit sekali). Tidak ada temuan.
+- Review `internal/audit/audit.go`: placeholder `?`, NULL untuk nilai kosong, waktu dari DB, error dibungkus, input tidak dimutasi: OK.
+- MAJOR `internal/audit/audit.go:121-133`: `saringNilai` hanya menelusuri `map[string]any` dan `[]any`. `map[string]string{"password":..}`, `[]map[string]any`, atau struct dengan field rahasia lolos tanpa disaring ke `log_aktivitas`.
+- MINOR `internal/audit/audit.go:139`: substring `pin` juga menyaring kunci seperti `pinjaman`/`ping`. Sesuai kontrak (aman-gagal); dibiarkan.
+File: `docs/tiket/PL-11.md` (bagian revisi), `docs/HANDOFF.md`
+Belum diverifikasi: tes dijalankan ulang oleh Claude (menunggu perbaikan).
+Keputusan terkait: tidak ada
+Lanjutan: Gemini perbaiki MAJOR sesuai "Revisi review" di tiket PL-11.
+
+### HO-021 | 2026-12-07 | Claude | PL-08 perbaikan govulncheck
+Status: menunggu run CI
+Dikerjakan:
+- Run CI pertama PR #1 (https://github.com/ilhamrizqiawan21/cbt-go/actions/runs/47817486981): semua langkah hijau, 6 tes [DB] PASS (0 SKIP), kecuali govulncheck gagal (31 kerentanan stdlib go1.26.0, perbaikan sampai go1.26.11).
+- Tambah `toolchain go1.26.11` di `go.mod` (G-025, disetujui owner).
+File: `go.mod`, `docs/DECISION.md`, `docs/HANDOFF.md`
+Belum diverifikasi: run CI kedua (diisi setelah selesai).
+Keputusan terkait: G-025
+Lanjutan: PL-08 [x] bila run hijau.
