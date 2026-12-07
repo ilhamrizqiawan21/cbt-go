@@ -143,7 +143,8 @@ Sumber kebenaran pekerjaan. Ringkasan urutan ada di `ROADMAP.md`. Rincian temuan
 | ID | Tugas | Eks | Dep | Pri | Kriteria terima |
 |---|---|---|---|---|---|
 | [r] UI-01 | DESIGN.md lengkap, token indigo-pulse, font/ikon lokal, komponen dasar, lembar komponen + layar ujian (HTML) | Cl | - | P0 | Delivery Gate antislop LULUS (HO-004); menunggu persetujuan owner |
-| [ ] UI-00 | Mockup FigCraft detail: lembar komponen per kategori (terang/gelap) + seluruh menu dan halaman per peran (admin, guru, siswa, publik), desktop dan ponsel | Cl | UI-01 | P0 | `docs/mockups/cbt-go.figcraft` + PNG, disetujui owner sebelum UI-02 |
+| [r] UI-00 | Mockup FigCraft: lembar komponen terang/gelap, admin (beranda, siswa, monitor, menu ponsel), guru (editor soal, penilaian essay), siswa HP (6 layar) dan laptop (2 layar), publik masuk | Cl | UI-01 | P0 | `docs/mockups/cbt-go.figcraft` + 17 PNG; menunggu persetujuan owner (HO-005) |
+| [ ] UI-00b | Mockup sisa: admin jadwal ujian, kelas, guru-mapel, rekap, pelanggaran, pengaturan, backup, dialog buka kunci; guru beranda, ujian saya, daftar soal, menjodohkan; versi gelap halaman | Cl | UI-00 | P1 | Daftar di `docs/mockups/README.md` |
 | [ ] UI-02 | Implementasi layout admin/guru dan navigasi | G | UI-00, PL-07 | P0 | Playwright + antislop |
 | [ ] UI-03 | Halaman ujian siswa: satu soal per layar, grid nomor, status simpan, timer | G | UI-01, JW-02 | P0 | Uji HP 360px |
 | [ ] UI-04 | Layar terkunci, peringatan, dan selesai dengan copy dari Claude | Cl→G | UI-03 | P0 | |

@@ -60,3 +60,11 @@ Delivery Gate antislop (mode DURING):
 Belum diverifikasi: Playwright CLI (pemeriksaan dilakukan di browser pane); emulasi viewport pane tidak berlaku sehingga 360 px diukur dengan iframe; uji perangkat HP nyata; template Go belum memakai CSS ini (PL-07).
 Keputusan terkait: G-016, G-017, G-020, G-021, G-022
 Lanjutan: Claude mengerjakan UI-00 (mockup FigCraft detail per komponen dan menu); owner menyetujui mockup; lalu UI-02 oleh Gemini.
+
+### HO-005 | 2026-12-07 | Claude | UI-00
+Status: menunggu persetujuan owner
+Dikerjakan: Mockup FigCraft `docs/mockups/cbt-go.figcraft` (5 halaman). Variabel `Tema` Terang/Gelap dari token indigo-pulse; 49 ikon Lucide sebagai komponen; komponen Tombol, Tombol ikon, Badge, Field, Menu sidebar, Opsi jawaban, Nomor soal, Kartu monitor, Sidebar admin, Topbar. Layar: lembar komponen terang + gelap; admin A1-A4; guru G1-G2; siswa HP S1-S6 dan laptop L1-L2 (dua skema ujian, G-024); publik P1. 17 PNG di `docs/mockups/png/`, indeks di `docs/mockups/README.md`.
+Bukti: setiap layar dicek lewat screenshot FigCraft; mode gelap diuji dengan mengganti mode variabel pada lembar komponen (ditemukan dan diperbaiki: latar field putih dan teks tombol Bahaya/Selesai kurang kontras di gelap, ditambah variabel `on-solid`). `design.audit` dokumen: 166 jarak off-grid diperbaiki dengan `design.fix`; sisa 2 `layout.clipped` disengaja (area gulir HP) dan ukuran huruf Arab.
+Belum diverifikasi: kontras per layar mode gelap selain lembar komponen; mockup belum dibandingkan dengan HTML `komponen.html` lewat `inspect.compare`. Layar yang belum dibuat tercatat di UI-00b.
+Keputusan terkait: G-021, G-023, G-024
+Lanjutan: owner meninjau PNG/FigCraft dan menyetujui atau memberi catatan; setelah disetujui, Claude menulis tiket UI-02/UI-03 untuk Gemini.
