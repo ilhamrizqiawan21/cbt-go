@@ -20,16 +20,20 @@ type Eksekutor interface {
 type Aksi string
 
 const (
-	AksiSoalUbah      Aksi = "soal.ubah"
-	AksiSoalHapus     Aksi = "soal.hapus"
-	AksiSesiBukaKunci Aksi = "sesi.buka_kunci"
-	AksiSiswaResetPIN Aksi = "siswa.reset_pin"
-	AksiPenggunaMasuk Aksi = "pengguna.masuk"
-	AksiAdminDibuat   Aksi = "admin.dibuat"
-	AksiMapelBuat     Aksi = "mapel.buat"
-	AksiMapelUbah     Aksi = "mapel.ubah"
-	AksiMapelHapus    Aksi = "mapel.hapus"
-	AksiMapelAturGuru Aksi = "mapel.atur_guru"
+	AksiSoalUbah       Aksi = "soal.ubah"
+	AksiSoalHapus      Aksi = "soal.hapus"
+	AksiSesiBukaKunci  Aksi = "sesi.buka_kunci"
+	AksiSiswaResetPIN  Aksi = "siswa.reset_pin"
+	AksiPenggunaMasuk  Aksi = "pengguna.masuk"
+	AksiAdminDibuat    Aksi = "admin.dibuat"
+	AksiMapelBuat      Aksi = "mapel.buat"
+	AksiMapelUbah      Aksi = "mapel.ubah"
+	AksiMapelHapus     Aksi = "mapel.hapus"
+	AksiMapelAturGuru  Aksi = "mapel.atur_guru"
+	AksiUjianBuat      Aksi = "ujian.buat"
+	AksiUjianUbah      Aksi = "ujian.ubah"
+	AksiUjianHapus     Aksi = "ujian.hapus"
+	AksiUjianAturToken Aksi = "ujian.atur_token"
 )
 
 // Entri berisi data satu baris log_aktivitas yang akan dicatat.
