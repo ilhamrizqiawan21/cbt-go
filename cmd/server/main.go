@@ -42,6 +42,10 @@ func run(log *slog.Logger) error {
 	}
 	defer conn.Close()
 
+	if err := db.CekZonaWaktu(ctx, conn); err != nil {
+		return err
+	}
+
 	if cfg.AutoMigrate {
 		if err := db.Migrate(ctx, conn); err != nil {
 			return err
