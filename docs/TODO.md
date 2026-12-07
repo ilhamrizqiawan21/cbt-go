@@ -106,7 +106,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] PL-07 | Renderer `html/template` | G | PL-02 | P0 | [PL-07](tiket/PL-07.md) |
 | [x] PL-08 | CI GitHub Actions | G | – | P1 | [PL-08](tiket/PL-08.md) |
 | [x] PL-09 | Uji migrasi MySQL nyata + helper `testdb` [DB] | G | PL-03 | P0 | [PL-09](tiket/PL-09.md) |
-| [ ] PL-10 | `govulncheck` + `verifikasi.sh` lulus | G | PL-08, PL-09 | P0 | [PL-10](tiket/PL-10.md) |
+| [r] PL-10 | `govulncheck` + `verifikasi.sh` lulus | G | PL-08, PL-09 | P0 | [PL-10](tiket/PL-10.md) |
 | [x] PL-11 | Helper transaksi `db.DalamTx` + pencatat `log_aktivitas` [DB] | Cl→G | PL-09 | P0 | [PL-11](tiket/PL-11.md) |
 | [x] PL-12 | Header CSP ketat + uji tanpa inline script | G | PL-02, PL-07 | P0 | [PL-12](tiket/PL-12.md) |
 
@@ -159,8 +159,8 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - Terima: `go test ./internal/db -run Integrasi -v` lulus, tidak ada baris SKIP
 
 #### PL-10 Gerbang verifikasi
-- [ ] `govulncheck` terpasang di dev dan CI
-- [ ] `bash docs/eksekusi/scripts/verifikasi.sh` tercetak "VERIFIKASI LULUS"
+- [x] `govulncheck` terpasang di dev dan CI
+- [x] `bash docs/eksekusi/scripts/verifikasi.sh` tercetak "VERIFIKASI LULUS"
 - [x] Perbaiki referensi `docs/RULES_AI.md` di `eksekusi/03-TODO.md`/`04-PROMPT.md` bila belum (lihat HO-006)
 
 #### PL-11 Transaksi dan log aktivitas [x]

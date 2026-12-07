@@ -1,7 +1,8 @@
 GO ?= go
 BIN := bin/cbt-go
+GOVULNCHECK_VERSI ?= v1.10.0
 
-.PHONY: check fmt vet test test-race test-db build run db-up db-down
+.PHONY: check fmt vet test test-race test-db build vuln run db-up db-down
 
 ## check: gerbang wajib sebelum laporan selesai
 check: fmt vet test
@@ -23,6 +24,9 @@ test-db:
 
 build:
 	CGO_ENABLED=0 $(GO) build -trimpath -o $(BIN) ./cmd/server
+
+vuln:
+	$(GO) run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSI) ./...
 
 run:
 	set -a; . ./.env; set +a; $(GO) run ./cmd/server

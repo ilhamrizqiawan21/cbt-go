@@ -79,4 +79,4 @@ jobs:
         run: make build
 
       - name: Jalankan govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+        run: make vuln

@@ -12,9 +12,9 @@ jalan() {
 }
 jalan check make check
 jalan race make test-race
+jalan test-db make test-db
 jalan build make build
-if command -v govulncheck >/dev/null; then jalan vuln govulncheck ./...
-else echo "== vuln"; echo "GAGAL: govulncheck belum terpasang (go install golang.org/x/vuln/cmd/govulncheck@latest)"; gagal=1; fi
+jalan vuln make vuln
 echo "== tes yang di-skip"
 export CBT_WAJIB_DB=1
 if ! go test -p 1 -count=1 -v ./... >/tmp/cbt-verif/verbose.log 2>&1; then echo "GAGAL: go test -v"; gagal=1; fi

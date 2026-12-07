@@ -318,3 +318,33 @@ Bukti (Claude, container golang:1.26 --network host, MySQL 3307, toolchain go1.2
 Belum diverifikasi: PenggunaID > 0 terhadap FK pengguna (menunggu fixture pengguna); kegagalan BeginTx/Commit saat koneksi putus.
 Keputusan terkait: tidak ada
 Lanjutan: PL-10 (tiket belum ditulis), lalu AU-02/AU-03.
+
+### HO-024 | 2026-12-07 | Gemini | PL-10
+Status: menunggu review
+Dikerjakan:
+- Menambahkan variabel `GOVULNCHECK_VERSI ?= v1.10.0` dan target `vuln` (`$(GO) run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSI) ./...`, terdaftar di `.PHONY`) pada `Makefile`.
+- Memperbarui `docs/eksekusi/scripts/verifikasi.sh`: menambahkan `jalan test-db make test-db` setelah `race`, dan mengganti cabang `command -v govulncheck` dengan `jalan vuln make vuln`.
+- Memperbarui `.github/workflows/ci.yml`: mengganti `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` dengan `make vuln`.
+File: `Makefile`, `docs/eksekusi/scripts/verifikasi.sh`, `.github/workflows/ci.yml`, `docs/TODO.md`, `docs/HANDOFF.md`
+Bukti:
+- Sebelum perubahan (`bash docs/eksekusi/scripts/verifikasi.sh` di container `golang:1.26 --network host`): `check`/`race`/`build` LULUS, namun `vuln` GAGAL (`govulncheck belum terpasang`), akhir `VERIFIKASI GAGAL` (exit 1).
+- Setelah perubahan (container `golang:1.26 --network host`, `TEST_DATABASE_DSN="cbt:***@tcp(127.0.0.1:3307)/cbt_sekolah_go_test"`):
+  - `bash docs/eksekusi/scripts/verifikasi.sh`: `check`, `race`, `test-db`, `build`, `vuln` seluruhnya `LULUS`, `tidak ada baris SKIP`, akhir `VERIFIKASI LULUS` (exit 0).
+  - `make vuln` (`govulncheck@v1.10.0`): `No vulnerabilities found.` (`Your code is affected by 0 vulnerabilities.`; catatan informasi: 1 vulnerability in imported packages yang tidak dipanggil kode).
+  - `docker run --rm -v "$PWD":/repo -w /repo rhysd/actionlint:latest -no-color`: exit 0 (0 temuan).
+  - `grep -rn RULES_AI docs/eksekusi`: 0 baris.
+Belum diverifikasi:
+- Run hijau `make vuln` di GitHub Actions pada PR (dilarang push; menunggu Claude saat PR).
+Keputusan terkait: tidak ada
+Lanjutan: Review Claude untuk PL-10 dan pembukaan PR.
+
+### HO-025 | 2026-12-07 | Claude | review PL-10
+Status: diterima secara kode; PL-10 tetap [r] sampai run CI hijau di PR
+Dikerjakan:
+- Review HO-024: Makefile (`GOVULNCHECK_VERSI ?= v1.10.0`, target `vuln`, `.PHONY`), `verifikasi.sh` (`make test-db`, `make vuln`), `ci.yml` (`make vuln`) persis sesuai tiket. Tidak ada temuan BLOCKER/MAJOR/MINOR.
+- Catatan: govulncheck melaporkan 1 kerentanan di paket impor yang tidak dipanggil kode; informasi saja, tidak menggagalkan gerbang.
+Bukti (Claude, container golang:1.26 --network host, uid lokal, MySQL 3307): `bash docs/eksekusi/scripts/verifikasi.sh` -> check/race/test-db/build/vuln LULUS, tidak ada baris SKIP, "VERIFIKASI LULUS".
+File: `docs/HANDOFF.md`
+Belum diverifikasi: run CI dengan `make vuln` (menunggu push + PR branch `platform/pl-11`).
+Keputusan terkait: tidak ada
+Lanjutan: PR `platform/pl-11` (PL-11 + PL-10); setelah hijau PL-10 [x].
