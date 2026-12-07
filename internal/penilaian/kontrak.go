@@ -21,7 +21,7 @@ var ErrKunciRusak = errors.New("penilaian: kunci soal rusak")
 type Butir struct {
 	SoalID       uint64
 	Tipe         bank.Tipe
-	Kunci        json.RawMessage // pg: "A"; menjodohkan: {"k1":"n1"}; essay_kertas: null
+	Kunci        json.RawMessage // pg: "A"; menjodohkan: {"k1":"n1"}; essay_kertas: nil, kosong/spasi, atau null (setara, seperti bank; kolom soal.kunci boleh SQL NULL)
 	BobotSeratus int
 	Jawaban      json.RawMessage // nil atau null bila tidak dijawab
 }

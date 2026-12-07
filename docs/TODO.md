@@ -216,7 +216,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] AU-03 | Sesi login DB + cookie ⚡ [DB] | C | AU-02, PL-09 | P0 | [AU-03](tiket/AU-03.md) |
 | [ ] AU-04 | Login/logout admin & guru [UI] | G | AU-03, PL-07, UI-02 | P0 | – |
 | [x] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08a | P0 | [AU-05](tiket/AU-05.md) |
-| [ ] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | [AU-06](tiket/AU-06.md) (domain; rute HTTP di AU-12; konflik HO-052 diselesaikan HO-053) |
+| [x] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | [AU-06](tiket/AU-06.md) (domain; rute HTTP di AU-12; konflik HO-052 diselesaikan HO-053) |
 | [ ] AU-07 | `device_type` dari User-Agent (A7) | C | AU-06 | P0 | – |
 | [ ] AU-08 | Rate limit login sadar NAT ⚡ | C | AU-04 | P0 | – |
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
@@ -256,11 +256,11 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [x] Siap dipakai BS, UJ, NL (dipasang di tiket fitur masing-masing); tes IDOR: guru A meminta ujian/soal/nilai milik mapel guru B = 403/404 (`BolehKelolaUjian` + `TestBolehKelolaUjian_IDOR` selesai; pemasangan di BS/UJ/NL pada tiket masing-masing)
 - Tes: tabel peran × rute
 
-#### AU-06 Login siswa + device token (domain; kontrak diselaraskan HO-053)
-- [ ] `MasukSiswa` NIS + PIN 6 digit; siswa `aktif=false` ditolak (rute `POST /siswa/login` dipasang di AU-12)
-- [ ] Terbitkan `device_token` acak, hash di `sesi_login.device_token_hash` (G-026); tanpa cookie kedua, `Cari` mengisi `Pelaku.DeviceHash` (G-038)
-- [ ] Login di perangkat baru: `sesi_ujian.device_token` sesi aktif diganti di transaksi login, `SesiTerbit.DiambilAlih` terisi; event `diambil_alih` di RT-02
-- [ ] Takeover tidak menyentuh sesi `selesai`/`belum_mulai` (larangan masuk ulang sesi selesai = SE-02 `ErrSudahSelesai`)
+#### [x] AU-06 Login siswa + device token (Codex HO-057, review HO-059)
+- [x] `MasukSiswa` NIS + PIN 6 digit; siswa `aktif=false` ditolak (rute `POST /siswa/login` dipasang di AU-12)
+- [x] Terbitkan `device_token` acak, hash di `sesi_login.device_token_hash` (G-026); tanpa cookie kedua, `Cari` mengisi `Pelaku.DeviceHash` (G-038)
+- [x] Login di perangkat baru: `sesi_ujian.device_token` sesi aktif diganti di transaksi login, `SesiTerbit.DiambilAlih` terisi; event `diambil_alih` di RT-02
+- [x] Takeover tidak menyentuh sesi `selesai`/`belum_mulai` (larangan masuk ulang sesi selesai = SE-02 `ErrSudahSelesai`)
 - Tes [DB] ⚡: daftar lengkap di tiket AU-06
 
 #### AU-07 Deteksi perangkat
@@ -448,7 +448,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 |---|---|---|---|---|---|
 | [x] SE-01 | Kontrak siklus status (+ GV-05) | Cl | – | P0 | `internal/sesi/layanan.go` (HO-051) |
 | [ ] SE-02 | Mulai sesi idempoten ⚡ [DB] | C | SE-01, AU-06, UJ-02 | P0 | – |
-| [~] Codex 2026-12-07 SE-03 | Acak soal/opsi deterministik + TransisiSah | C | SE-01 | P0 | [SE-03](tiket/SE-03.md) |
+| [x] SE-03 | Acak soal/opsi deterministik + TransisiSah | C | SE-01 | P0 | [SE-03](tiket/SE-03.md) |
 | [ ] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | – |
 | [ ] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | – |
 | [ ] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | – |
@@ -461,7 +461,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] `internal/sesi/status.go`: konstanta status, `cara_selesai`, tabel transisi (isi `TransisiSah` di SE-03, G-040)
 - [x] Interface `Layanan`: `Mulai`, `Muat`, `Selesai`, `BukaKunci`, `TambahWaktu`, `PaksaSelesai`, `Detak`; error `ErrDiLuarJadwal`, `ErrSudahSelesai`, `ErrTokenLama`, `ErrSesiTidakAktif`
 - [x] Rumus `batas_waktu = LEAST(mulai_pada + durasi + tambahan, susulan_selesai/ujian.selesai?)`: putuskan apakah durasi dipotong jadwal selesai ujian, tulis di SCHEMA → G-036, SCHEMA diperbarui
-- [ ] Tiket SE-02..SE-10 (SE-03 siap; sisanya menunggu AU-06, UJ-02)
+- [ ] Tiket SE-02..SE-10 (SE-03 [x]; AU-06 [x]; SE-02 menunggu UJ-02)
 
 #### SE-02 Mulai sesi
 - [ ] Cek: siswa di kelas yang ditugaskan, `NOW()` dalam jendela ujian, token ujian (UJ-06)
@@ -470,10 +470,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [ ] Respons: sisa detik dihitung DB (`TIMESTAMPDIFF`), bukan jam klien
 - Tes ⚡: `TestMulai_DuaKaliTidakResetTimer`, `_ParalelSatuSesi`, `_DiLuarJadwal`, `_KelasLain403`
 
-#### [~] SE-03 Acak
-- [ ] Fungsi murni `Urutkan(seed, idSoal []int64) []int64` dan per opsi (seed + soal_id); `math/rand/v2` PCG dengan seed
-- [ ] Menjodohkan: acak sisi kanan saja
-- Tes: urutan stabil, berbeda antarseed, tidak kehilangan elemen
+#### [x] SE-03 Acak (Codex HO-056, review HO-059)
+- [x] Fungsi murni `UrutkanSoal(seed uint64, idSoal []uint64, acak bool) []uint64` dan `AcakOpsiPG`; PCG seed/salt sesuai tiket SE-03, input disalin
+- [x] Menjodohkan: `AcakKanan` mengacak sisi kanan saja, kedua slice disalin
+- [x] `TransisiSah` dan `CaraSah` mengikuti seluruh tabel `status.go`, termasuk penolakan nilai asing
+- Tes: urutan stabil, berbeda antarseed/soalID, permutasi lengkap, input tidak dimutasi, acak=false, kosong/nil, golden seed 42
 
 #### SE-04 Selesai manual
 - [ ] Hanya dari `sedang_ujian`, token dicek; set `selesai`, `selesai_pada`, `cara_selesai='siswa'`, hitung nilai (NL-02) dalam transaksi yang sama
@@ -548,14 +549,14 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 ### 8. Penilaian (`internal/penilaian`)
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] NL-01 | Fungsi murni skor PG + menjodohkan (G-018) | C | BS-01 | P0 | [NL-01](tiket/NL-01.md) |
+| [!] NL-01 | Fungsi murni skor PG + menjodohkan (G-018) | C | BS-01 | P0 | [NL-01](tiket/NL-01.md) |
 | [ ] NL-02 | Simpan nilai + hitung ulang massal ⚡ [DB] | C | NL-01, SE-01 | P0 | – |
 | [ ] NL-03 | Analisis butir soal | G | NL-02 | P2 | – |
 | [ ] NL-04 | Input nilai essay (form + impor) [UI] [DB] | G | NL-02, BS-10 | P0 | – |
 
-#### NL-01 Skor
-- [ ] PG: benar = bobot, salah/kosong = 0; menjodohkan: bobot hanya bila semua pasangan benar
-- [ ] `NilaiAkhir(total, maks) = round(total/maks*100)`; maks 0 → 0; pembulatan setengah ke atas (tulis di tes)
+#### [!] NL-01 Skor (REVISI 1 MAJOR, HO-059)
+- [x] PG: benar = bobot, salah/kosong = 0; menjodohkan: bobot hanya bila semua pasangan benar
+- [x] `NilaiAkhir(total, maks) = round(total/maks*100)`; maks 0 → 0; pembulatan setengah ke atas (tulis di tes)
 - Tes tabel: semua kasus PRD §5 termasuk menjodohkan satu salah = 0
 
 #### NL-02 Simpan dan hitung ulang

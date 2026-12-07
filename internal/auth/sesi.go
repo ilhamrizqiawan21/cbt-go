@@ -36,6 +36,12 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 	}
 	var out SesiTerbit
 	err := db.DalamTx(ctx, p.conn, func(tx *sql.Tx) error {
+		if s.SiswaID != 0 {
+			var id uint64
+			if err := tx.QueryRowContext(ctx, "SELECT id FROM siswa WHERE id=? FOR UPDATE", s.SiswaID).Scan(&id); err != nil {
+				return fmt.Errorf("auth: kunci siswa: %w", err)
+			}
+		}
 		if s.TokenLama != "" {
 			if _, err := tx.ExecContext(ctx, "DELETE FROM sesi_login WHERE token_hash=?", hashToken(s.TokenLama)); err != nil {
 				return fmt.Errorf("auth: hapus sesi lama: %w", err)
@@ -73,6 +79,29 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 			return fmt.Errorf("auth: baca ID sesi: %w", err)
 		}
 		out.SesiID = uint64(id)
+		if s.SiswaID != 0 {
+			rows, err := tx.QueryContext(ctx, "SELECT id FROM sesi_ujian WHERE siswa_id=? AND status IN ('sedang_ujian','keluar_paksa') ORDER BY id FOR UPDATE", s.SiswaID)
+			if err != nil {
+				return fmt.Errorf("auth: kunci sesi ujian: %w", err)
+			}
+			defer rows.Close()
+			for rows.Next() {
+				var sesiID uint64
+				if err := rows.Scan(&sesiID); err != nil {
+					return fmt.Errorf("auth: baca sesi ujian: %w", err)
+				}
+				out.DiambilAlih = append(out.DiambilAlih, sesiID)
+			}
+			if err := rows.Err(); err != nil {
+				return fmt.Errorf("auth: iterasi sesi ujian: %w", err)
+			}
+			if err := rows.Close(); err != nil {
+				return fmt.Errorf("auth: tutup sesi ujian: %w", err)
+			}
+			if _, err := tx.ExecContext(ctx, "UPDATE sesi_ujian SET device_token=? WHERE siswa_id=? AND status IN ('sedang_ujian','keluar_paksa')", device, s.SiswaID); err != nil {
+				return fmt.Errorf("auth: ambil alih perangkat: %w", err)
+			}
+		}
 		if err := tx.QueryRowContext(ctx, "SELECT kedaluwarsa FROM sesi_login WHERE id=?", out.SesiID).Scan(&out.Kedaluwarsa); err != nil {
 			return fmt.Errorf("auth: baca kedaluwarsa sesi: %w", err)
 		}
@@ -85,20 +114,24 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 }
 func (p *penyimpanDB) Cari(ctx context.Context, token string) (Pelaku, error) {
 	var out Pelaku
+	var device sql.NullString
 	err := p.conn.QueryRowContext(ctx, `SELECT sl.id,COALESCE(u.id,s.id),
  CASE WHEN u.id IS NOT NULL THEN u.peran ELSE 'siswa' END,
- COALESCE(u.nama,s.nama)
+ COALESCE(u.nama,s.nama),sl.device_token_hash
  FROM sesi_login sl
  LEFT JOIN pengguna u ON u.id=sl.pengguna_id
  LEFT JOIN siswa s ON s.id=sl.siswa_id
  WHERE sl.token_hash=? AND sl.kedaluwarsa>NOW()
  AND ((sl.pengguna_id IS NOT NULL AND sl.siswa_id IS NULL AND u.aktif=TRUE)
- OR (sl.pengguna_id IS NULL AND sl.siswa_id IS NOT NULL AND s.aktif=TRUE))`, hashToken(token)).Scan(&out.SesiID, &out.ID, &out.Peran, &out.Nama)
+ OR (sl.pengguna_id IS NULL AND sl.siswa_id IS NOT NULL AND s.aktif=TRUE))`, hashToken(token)).Scan(&out.SesiID, &out.ID, &out.Peran, &out.Nama, &device)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Pelaku{}, ErrSesiKedaluwarsa
 	}
 	if err != nil {
 		return Pelaku{}, fmt.Errorf("auth: cari sesi: %w", err)
+	}
+	if out.Peran == PeranSiswa {
+		out.DeviceHash = device.String
 	}
 	return out, nil
 }

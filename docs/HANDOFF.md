@@ -1806,3 +1806,726 @@ Temuan:
 Bukti Claude: `gofmt -l` kosong; `go vet` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -run 'WajibPeran|BolehKelola' ./internal/auth ./internal/akses` PASS tanpa SKIP.
 Keputusan terkait: G-039
 Lanjutan: AU-05 membuka MS-01, MS-06, MS-09, UJ-01 (semua [UI], menunggu GV-02), AU-10 [UI].
+
+### HO-056 | 2026-12-07 | Codex | SE-03
+Status: menunggu review ([r]); implementasi dan gerbang lulus.
+Ringkasan: TransisiSah dan CaraSah mengikuti tabel status; pengacakan PCG lokal memakai seed/salt tiket, menyalin input termasuk kedua sisi menjodohkan; golden seed 42 terkunci. Tes awal gagal build karena fungsi belum ada; satu data seed tes PG dikoreksi karena permutasi empat opsi bertabrakan (42 dan 43); final memakai 42 dan 44.
+File: internal/sesi/transisi.go, transisi_test.go, acak.go, acak_test.go; docs/TODO.md dan docs/HANDOFF.md untuk pencatatan wajib.
+Konsep Go: fungsi murni, generics, slices.Clone untuk mencegah alias slice, PRNG lokal tanpa global rand
+Risiko / belum diverifikasi: Perubahan algoritme stdlib pada upgrade toolchain harus melalui golden test; endpoint muat soal dan DB sesi di luar scope. Ringkasan TODO masih menyebut Urutkan/int64; signature implementasi mengikuti tiket rinci UrutkanSoal/uint64.
+Keputusan & asumsi: mengikuti tiket; tidak mengubah kontrak, dependensi, migrasi, atau file AU-05 milik Gemini. Perubahan agen lain dipertahankan. Tidak commit/push.
+
+Tes sebelum implementasi (exit 1, fungsi belum tersedia), keluaran asli:
+```text
+# cbt-go/internal/sesi [cbt-go/internal/sesi.test]
+internal/sesi/acak_test.go:59:7: undefined: UrutkanSoal
+internal/sesi/acak_test.go:60:22: undefined: UrutkanSoal
+internal/sesi/acak_test.go:71:7: undefined: UrutkanSoal
+internal/sesi/acak_test.go:82:11: undefined: UrutkanSoal
+internal/sesi/acak_test.go:90:75: undefined: AcakOpsiPG
+internal/sesi/acak_test.go:93:11: undefined: AcakOpsiPG
+internal/sesi/acak_test.go:105:10: undefined: AcakKanan
+internal/sesi/acak_test.go:117:11: undefined: AcakKanan
+internal/sesi/acak_test.go:125:9: undefined: UrutkanSoal
+internal/sesi/transisi_test.go:17:15: undefined: TransisiSah
+internal/sesi/transisi_test.go:17:15: too many errors
+FAIL	cbt-go/internal/sesi [build failed]
+FAIL
+```
+
+Tes terarah final (exit 0), keluaran asli:
+```text
+=== RUN   TestUrutkanSoal
+--- PASS: TestUrutkanSoal (0.00s)
+=== RUN   TestAcakOpsiPG
+--- PASS: TestAcakOpsiPG (0.00s)
+=== RUN   TestAcakKanan
+--- PASS: TestAcakKanan (0.00s)
+=== RUN   TestAcak_Golden
+--- PASS: TestAcak_Golden (0.00s)
+=== RUN   TestJenisSah
+--- PASS: TestJenisSah (0.00s)
+=== RUN   TestTransisiSah
+=== RUN   TestTransisiSah/belum_mulai/belum_mulai
+=== RUN   TestTransisiSah/belum_mulai/sedang_ujian
+=== RUN   TestTransisiSah/belum_mulai/keluar_paksa
+=== RUN   TestTransisiSah/belum_mulai/selesai
+=== RUN   TestTransisiSah/belum_mulai/asing
+=== RUN   TestTransisiSah/sedang_ujian/belum_mulai
+=== RUN   TestTransisiSah/sedang_ujian/sedang_ujian
+=== RUN   TestTransisiSah/sedang_ujian/keluar_paksa
+=== RUN   TestTransisiSah/sedang_ujian/selesai
+=== RUN   TestTransisiSah/sedang_ujian/asing
+=== RUN   TestTransisiSah/keluar_paksa/belum_mulai
+=== RUN   TestTransisiSah/keluar_paksa/sedang_ujian
+=== RUN   TestTransisiSah/keluar_paksa/keluar_paksa
+=== RUN   TestTransisiSah/keluar_paksa/selesai
+=== RUN   TestTransisiSah/keluar_paksa/asing
+=== RUN   TestTransisiSah/selesai/belum_mulai
+=== RUN   TestTransisiSah/selesai/sedang_ujian
+=== RUN   TestTransisiSah/selesai/keluar_paksa
+=== RUN   TestTransisiSah/selesai/selesai
+=== RUN   TestTransisiSah/selesai/asing
+=== RUN   TestTransisiSah/asing/belum_mulai
+=== RUN   TestTransisiSah/asing/sedang_ujian
+=== RUN   TestTransisiSah/asing/keluar_paksa
+=== RUN   TestTransisiSah/asing/selesai
+=== RUN   TestTransisiSah/asing/asing
+--- PASS: TestTransisiSah (0.00s)
+    --- PASS: TestTransisiSah/belum_mulai/belum_mulai (0.00s)
+    --- PASS: TestTransisiSah/belum_mulai/sedang_ujian (0.00s)
+    --- PASS: TestTransisiSah/belum_mulai/keluar_paksa (0.00s)
+    --- PASS: TestTransisiSah/belum_mulai/selesai (0.00s)
+    --- PASS: TestTransisiSah/belum_mulai/asing (0.00s)
+    --- PASS: TestTransisiSah/sedang_ujian/belum_mulai (0.00s)
+    --- PASS: TestTransisiSah/sedang_ujian/sedang_ujian (0.00s)
+    --- PASS: TestTransisiSah/sedang_ujian/keluar_paksa (0.00s)
+    --- PASS: TestTransisiSah/sedang_ujian/selesai (0.00s)
+    --- PASS: TestTransisiSah/sedang_ujian/asing (0.00s)
+    --- PASS: TestTransisiSah/keluar_paksa/belum_mulai (0.00s)
+    --- PASS: TestTransisiSah/keluar_paksa/sedang_ujian (0.00s)
+    --- PASS: TestTransisiSah/keluar_paksa/keluar_paksa (0.00s)
+    --- PASS: TestTransisiSah/keluar_paksa/selesai (0.00s)
+    --- PASS: TestTransisiSah/keluar_paksa/asing (0.00s)
+    --- PASS: TestTransisiSah/selesai/belum_mulai (0.00s)
+    --- PASS: TestTransisiSah/selesai/sedang_ujian (0.00s)
+    --- PASS: TestTransisiSah/selesai/keluar_paksa (0.00s)
+    --- PASS: TestTransisiSah/selesai/selesai (0.00s)
+    --- PASS: TestTransisiSah/selesai/asing (0.00s)
+    --- PASS: TestTransisiSah/asing/belum_mulai (0.00s)
+    --- PASS: TestTransisiSah/asing/sedang_ujian (0.00s)
+    --- PASS: TestTransisiSah/asing/keluar_paksa (0.00s)
+    --- PASS: TestTransisiSah/asing/selesai (0.00s)
+    --- PASS: TestTransisiSah/asing/asing (0.00s)
+=== RUN   TestCaraSah
+=== RUN   TestCaraSah/belum_mulai/siswa
+=== RUN   TestCaraSah/belum_mulai/waktu_habis
+=== RUN   TestCaraSah/belum_mulai/paksa_pengawas
+=== RUN   TestCaraSah/belum_mulai/autofinalize_kunci
+=== RUN   TestCaraSah/belum_mulai/asing
+=== RUN   TestCaraSah/sedang_ujian/siswa
+=== RUN   TestCaraSah/sedang_ujian/waktu_habis
+=== RUN   TestCaraSah/sedang_ujian/paksa_pengawas
+=== RUN   TestCaraSah/sedang_ujian/autofinalize_kunci
+=== RUN   TestCaraSah/sedang_ujian/asing
+=== RUN   TestCaraSah/keluar_paksa/siswa
+=== RUN   TestCaraSah/keluar_paksa/waktu_habis
+=== RUN   TestCaraSah/keluar_paksa/paksa_pengawas
+=== RUN   TestCaraSah/keluar_paksa/autofinalize_kunci
+=== RUN   TestCaraSah/keluar_paksa/asing
+=== RUN   TestCaraSah/selesai/siswa
+=== RUN   TestCaraSah/selesai/waktu_habis
+=== RUN   TestCaraSah/selesai/paksa_pengawas
+=== RUN   TestCaraSah/selesai/autofinalize_kunci
+=== RUN   TestCaraSah/selesai/asing
+=== RUN   TestCaraSah/asing/siswa
+=== RUN   TestCaraSah/asing/waktu_habis
+=== RUN   TestCaraSah/asing/paksa_pengawas
+=== RUN   TestCaraSah/asing/autofinalize_kunci
+=== RUN   TestCaraSah/asing/asing
+--- PASS: TestCaraSah (0.00s)
+    --- PASS: TestCaraSah/belum_mulai/siswa (0.00s)
+    --- PASS: TestCaraSah/belum_mulai/waktu_habis (0.00s)
+    --- PASS: TestCaraSah/belum_mulai/paksa_pengawas (0.00s)
+    --- PASS: TestCaraSah/belum_mulai/autofinalize_kunci (0.00s)
+    --- PASS: TestCaraSah/belum_mulai/asing (0.00s)
+    --- PASS: TestCaraSah/sedang_ujian/siswa (0.00s)
+    --- PASS: TestCaraSah/sedang_ujian/waktu_habis (0.00s)
+    --- PASS: TestCaraSah/sedang_ujian/paksa_pengawas (0.00s)
+    --- PASS: TestCaraSah/sedang_ujian/autofinalize_kunci (0.00s)
+    --- PASS: TestCaraSah/sedang_ujian/asing (0.00s)
+    --- PASS: TestCaraSah/keluar_paksa/siswa (0.00s)
+    --- PASS: TestCaraSah/keluar_paksa/waktu_habis (0.00s)
+    --- PASS: TestCaraSah/keluar_paksa/paksa_pengawas (0.00s)
+    --- PASS: TestCaraSah/keluar_paksa/autofinalize_kunci (0.00s)
+    --- PASS: TestCaraSah/keluar_paksa/asing (0.00s)
+    --- PASS: TestCaraSah/selesai/siswa (0.00s)
+    --- PASS: TestCaraSah/selesai/waktu_habis (0.00s)
+    --- PASS: TestCaraSah/selesai/paksa_pengawas (0.00s)
+    --- PASS: TestCaraSah/selesai/autofinalize_kunci (0.00s)
+    --- PASS: TestCaraSah/selesai/asing (0.00s)
+    --- PASS: TestCaraSah/asing/siswa (0.00s)
+    --- PASS: TestCaraSah/asing/waktu_habis (0.00s)
+    --- PASS: TestCaraSah/asing/paksa_pengawas (0.00s)
+    --- PASS: TestCaraSah/asing/autofinalize_kunci (0.00s)
+    --- PASS: TestCaraSah/asing/asing (0.00s)
+PASS
+ok  	cbt-go/internal/sesi	0.003s
+```
+
+make check (exit 0), keluaran asli:
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.476s
+ok  	cbt-go/internal/akses	3.586s
+ok  	cbt-go/internal/audit	6.460s
+ok  	cbt-go/internal/auth	16.151s
+ok  	cbt-go/internal/bank	0.008s
+ok  	cbt-go/internal/config	0.003s
+ok  	cbt-go/internal/db	11.219s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.010s
+ok  	cbt-go/internal/master	12.182s
+?   	cbt-go/internal/penilaian	[no test files]
+ok  	cbt-go/internal/sesi	0.004s
+ok  	cbt-go/internal/tampilan	0.006s
+ok  	cbt-go/internal/testdb	3.527s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make test-race (exit 0), keluaran asli:
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.131s
+ok  	cbt-go/internal/akses	4.003s
+ok  	cbt-go/internal/audit	6.999s
+ok  	cbt-go/internal/auth	18.317s
+ok  	cbt-go/internal/bank	1.050s
+ok  	cbt-go/internal/config	1.017s
+ok  	cbt-go/internal/db	11.303s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.035s
+ok  	cbt-go/internal/master	12.586s
+?   	cbt-go/internal/penilaian	[no test files]
+ok  	cbt-go/internal/sesi	1.014s
+ok  	cbt-go/internal/tampilan	1.015s
+ok  	cbt-go/internal/testdb	3.986s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+bash docs/eksekusi/scripts/verifikasi.sh (exit 0), keluaran asli:
+```text
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI LULUS
+```
+
+Gerbang penuh test-db, keluaran asli:
+```text
+CBT_WAJIB_DB=1 go test -count=1 -p 4 ./...
+ok  	cbt-go/cmd/server	1.026s
+ok  	cbt-go/internal/akses	2.625s
+ok  	cbt-go/internal/audit	5.255s
+ok  	cbt-go/internal/auth	18.433s
+ok  	cbt-go/internal/bank	0.005s
+ok  	cbt-go/internal/config	0.002s
+ok  	cbt-go/internal/db	10.274s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.007s
+ok  	cbt-go/internal/master	12.040s
+?   	cbt-go/internal/penilaian	[no test files]
+ok  	cbt-go/internal/sesi	0.003s
+ok  	cbt-go/internal/tampilan	0.003s
+ok  	cbt-go/internal/testdb	2.696s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Gerbang penuh vuln, keluaran asli:
+```text
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+=== Symbol Results ===
+
+No vulnerabilities found.
+
+Your code is affected by 0 vulnerabilities.
+This scan also found 1 vulnerability in packages you import and 0
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
+```
+
+Definition of Done A.2 (disalin):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Catatan DoD: aturan DB/otorisasi/audit/event/waktu yang tidak disentuh tiket tidak berlaku; tidak ada fitur UI sehingga Design Gate UI tidak berlaku. Pengecualian daftar file hanya TODO dan HANDOFF untuk pencatatan wajib. Tidak ada klaim pengujian UI.
+Lanjutan: review Claude; status [x] hanya setelah review LULUS.
+
+### HO-057 | 2026-12-07 | Codex | AU-06
+Status: menunggu review ([r]); implementasi dan gerbang lulus.
+Ringkasan: Login NIS + PIN ASCII enam digit; hash tiruan sync.OnceValues untuk NIS tidak ada; PIN salah/nonaktif/hash rusak/DB ditangani sesuai tiket. Buat mengunci siswa sebelum rotasi/INSERT, mengambil alih perangkat sesi aktif dalam transaksi, mengembalikan ID terurut setelah commit. Cari mengisi DeviceHash siswa; cookie lama tanpa rotasi tetap sah. Tes wajib dan tes rollback lulus. Tes rollback awal memakai trigger dan gagal privilege MySQL 1419; final memakai CHECK constraint hanya di DB sementara tes, tanpa konfigurasi server baru.
+File: internal/auth/siswa.go, siswa_test.go, sesi.go; docs/TODO.md dan docs/HANDOFF.md untuk pencatatan wajib.
+Konsep Go: sync.OnceValues, context cancellation, error wrapping/errors.Is, sql.NullString, transaksi SQL dan FOR UPDATE, goroutine dengan barrier/channel untuk tes konkurensi
+Risiko / belum diverifikasi: Handler AU-12, deteksi perangkat AU-07, rate limit AU-08, event RT-02, serta penolakan aksi ujian lama melalui layanan sesi di luar scope. Tes membuktikan hash login lama berbeda dari hash sesi ujian; tidak mengklaim endpoint 409 sudah ada. Tidak ada benchmark timing atau beban 450 login; cabang kegagalan crypto/rand, rows.Scan/Close, dan commit tidak diinjeksi.
+Keputusan & asumsi: mengikuti tiket; tidak mengubah kontrak, dependensi, migrasi, atau file AU-05 milik Gemini. Perubahan agen lain dipertahankan. Tidak commit/push.
+
+Tes sebelum implementasi (exit 1, fungsi belum tersedia), keluaran asli:
+```text
+# cbt-go/internal/auth [cbt-go/internal/auth.test]
+internal/auth/siswa_test.go:15:12: undefined: MasukSiswa
+internal/auth/siswa_test.go:15:51: undefined: MasukSiswaInput
+internal/auth/siswa_test.go:83:14: undefined: MasukSiswa
+internal/auth/siswa_test.go:83:53: undefined: MasukSiswaInput
+internal/auth/siswa_test.go:96:16: undefined: MasukSiswa
+internal/auth/siswa_test.go:96:59: undefined: MasukSiswaInput
+internal/auth/siswa_test.go:108:13: undefined: MasukSiswa
+internal/auth/siswa_test.go:108:52: undefined: MasukSiswaInput
+internal/auth/siswa_test.go:117:12: undefined: MasukSiswa
+internal/auth/siswa_test.go:117:51: undefined: MasukSiswaInput
+internal/auth/siswa_test.go:117:51: too many errors
+FAIL	cbt-go/internal/auth [build failed]
+FAIL
+```
+
+Tes terarah final (exit 0), keluaran asli:
+```text
+=== RUN   TestMasukSiswa_Sukses
+--- PASS: TestMasukSiswa_Sukses (1.47s)
+=== RUN   TestMasukSiswa_Gagal
+=== RUN   TestMasukSiswa_Gagal/NIS_tak_ada
+=== RUN   TestMasukSiswa_Gagal/PIN_salah
+=== RUN   TestMasukSiswa_Gagal/PIN_5_digit
+=== RUN   TestMasukSiswa_Gagal/PIN_huruf
+=== RUN   TestMasukSiswa_Gagal/digit_Unicode
+=== RUN   TestMasukSiswa_Gagal/spasi
+--- PASS: TestMasukSiswa_Gagal (0.98s)
+    --- PASS: TestMasukSiswa_Gagal/NIS_tak_ada (0.06s)
+    --- PASS: TestMasukSiswa_Gagal/PIN_salah (0.03s)
+    --- PASS: TestMasukSiswa_Gagal/PIN_5_digit (0.00s)
+    --- PASS: TestMasukSiswa_Gagal/PIN_huruf (0.00s)
+    --- PASS: TestMasukSiswa_Gagal/digit_Unicode (0.00s)
+    --- PASS: TestMasukSiswa_Gagal/spasi (0.00s)
+=== RUN   TestMasukSiswa_PINInvalidTanpaQuery
+--- PASS: TestMasukSiswa_PINInvalidTanpaQuery (0.00s)
+=== RUN   TestMasukSiswa_SiswaNonaktif
+--- PASS: TestMasukSiswa_SiswaNonaktif (0.98s)
+=== RUN   TestMasukSiswa_HashRusakDanDB
+--- PASS: TestMasukSiswa_HashRusakDanDB (0.92s)
+=== RUN   TestLoginSiswa_TokenLamaDitolak
+--- PASS: TestLoginSiswa_TokenLamaDitolak (0.98s)
+=== RUN   TestLoginSiswa_DuaLoginParalelSatuTokenMenang
+--- PASS: TestLoginSiswa_DuaLoginParalelSatuTokenMenang (0.98s)
+=== RUN   TestLoginSiswa_SesiSelesaiTidakDisentuh
+--- PASS: TestLoginSiswa_SesiSelesaiTidakDisentuh (1.02s)
+=== RUN   TestCari_StafTanpaDeviceHash
+--- PASS: TestCari_StafTanpaDeviceHash (0.89s)
+=== RUN   TestLoginSiswa_TakeoverGagalRollback
+--- PASS: TestLoginSiswa_TakeoverGagalRollback (1.12s)
+PASS
+ok  	cbt-go/internal/auth	9.358s
+```
+
+make check awal gagal (exit 2): trigger memerlukan privilege; diganti CHECK constraint pada DB tes sementara, keluaran asli:
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.781s
+ok  	cbt-go/internal/akses	3.623s
+ok  	cbt-go/internal/audit	6.449s
+2026/12/07 20:58:31 ERROR galat internal err="rahasia database" path=/
+--- FAIL: TestLoginSiswa_TakeoverGagalRollback (0.97s)
+    siswa_test.go:233: Error 1419 (HY000): You do not have the SUPER privilege and binary logging is enabled (you *might* want to use the less safe log_bin_trust_function_creators variable)
+FAIL
+FAIL	cbt-go/internal/auth	26.191s
+ok  	cbt-go/internal/bank	0.007s
+ok  	cbt-go/internal/config	0.002s
+ok  	cbt-go/internal/db	11.515s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.007s
+ok  	cbt-go/internal/master	13.347s
+?   	cbt-go/internal/penilaian	[no test files]
+ok  	cbt-go/internal/sesi	0.004s
+ok  	cbt-go/internal/tampilan	0.004s
+ok  	cbt-go/internal/testdb	3.385s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+FAIL
+make: *** [Makefile:17: test] Error 1
+```
+
+make check (exit 0), keluaran asli:
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.619s
+ok  	cbt-go/internal/akses	3.500s
+ok  	cbt-go/internal/audit	5.857s
+ok  	cbt-go/internal/auth	21.958s
+ok  	cbt-go/internal/bank	0.009s
+ok  	cbt-go/internal/config	0.007s
+ok  	cbt-go/internal/db	11.016s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.007s
+ok  	cbt-go/internal/master	11.935s
+?   	cbt-go/internal/penilaian	[no test files]
+ok  	cbt-go/internal/sesi	0.004s
+ok  	cbt-go/internal/tampilan	0.004s
+ok  	cbt-go/internal/testdb	3.493s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make test-race (exit 0), keluaran asli:
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.080s
+ok  	cbt-go/internal/akses	3.999s
+ok  	cbt-go/internal/audit	6.636s
+ok  	cbt-go/internal/auth	25.992s
+ok  	cbt-go/internal/bank	1.037s
+ok  	cbt-go/internal/config	1.018s
+ok  	cbt-go/internal/db	11.480s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.039s
+ok  	cbt-go/internal/master	13.403s
+?   	cbt-go/internal/penilaian	[no test files]
+ok  	cbt-go/internal/sesi	1.019s
+ok  	cbt-go/internal/tampilan	1.019s
+ok  	cbt-go/internal/testdb	4.096s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+bash docs/eksekusi/scripts/verifikasi.sh (exit 0), keluaran asli:
+```text
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI LULUS
+```
+
+Gerbang penuh test-db, keluaran asli:
+```text
+CBT_WAJIB_DB=1 go test -count=1 -p 4 ./...
+ok  	cbt-go/cmd/server	1.224s
+ok  	cbt-go/internal/akses	2.623s
+ok  	cbt-go/internal/audit	5.264s
+ok  	cbt-go/internal/auth	22.229s
+ok  	cbt-go/internal/bank	0.005s
+ok  	cbt-go/internal/config	0.002s
+ok  	cbt-go/internal/db	10.038s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.006s
+ok  	cbt-go/internal/master	10.472s
+?   	cbt-go/internal/penilaian	[no test files]
+ok  	cbt-go/internal/sesi	0.003s
+ok  	cbt-go/internal/tampilan	0.003s
+ok  	cbt-go/internal/testdb	2.634s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Gerbang penuh vuln, keluaran asli:
+```text
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+=== Symbol Results ===
+
+No vulnerabilities found.
+
+Your code is affected by 0 vulnerabilities.
+This scan also found 1 vulnerability in packages you import and 0
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
+```
+
+Definition of Done A.2 (disalin):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Catatan DoD: aturan DB/otorisasi/audit/event/waktu yang tidak disentuh tiket tidak berlaku; tidak ada fitur UI sehingga Design Gate UI tidak berlaku. Pengecualian daftar file hanya TODO dan HANDOFF untuk pencatatan wajib. Tidak ada klaim pengujian UI.
+Lanjutan: review Claude; status [x] hanya setelah review LULUS.
+
+### HO-058 | 2026-12-07 | Codex | NL-01
+Status: menunggu review ([r]); implementasi dan gerbang lulus.
+Ringkasan: Hitung menilai PG dan menjodohkan semua-atau-nol; essay menambah maksimal dan AdaEssay. Jawaban rusak diberi nol, kunci rusak/tipe asing/bobot negatif membungkus ErrKunciRusak beserta SoalID. NilaiAkhir memakai hasil bagi dan sisa produk integer 128 bit, ekuivalen rumus tiket tanpa overflow. Fuzz 30 detik lulus 2.197.021 eksekusi tanpa panic. Ringkasan TODO SE-03 diselaraskan dengan signature tiket setelah HO-056; catatan nama lama pada HO-056 kini sudah ditangani, tanpa perubahan kontrak.
+File: internal/penilaian/skor.go, skor_test.go; docs/TODO.md dan docs/HANDOFF.md untuk pencatatan wajib.
+Konsep Go: fungsi murni, json.RawMessage, decoding nullable untuk menolak null pada string, error sentinel/errors.Is, math/bits Mul64/Div64 untuk pembulatan eksak, fuzzing
+Risiko / belum diverifikasi: Integrasi DB NL-02, input nilai essay NL-04, dan hitung ulang massal di luar scope. Kunci hanya diperiksa bentuk JSON sesuai tiket, bukan terhadap opsi; duplikat properti JSON mengikuti decoding stdlib. Akumulasi bobot melebihi kapasitas int ditolak sebagai ErrKunciRusak; diuji. Tidak ada UI yang diubah.
+Keputusan & asumsi: mengikuti tiket; tidak mengubah kontrak, dependensi, migrasi, atau file AU-05 milik Gemini. Perubahan agen lain dipertahankan. Tidak commit/push.
+
+Tes sebelum implementasi (exit 1, fungsi belum tersedia), keluaran asli:
+```text
+# cbt-go/internal/penilaian [cbt-go/internal/penilaian.test]
+internal/penilaian/skor_test.go:17:14: undefined: Hitung
+internal/penilaian/skor_test.go:55:14: undefined: Hitung
+internal/penilaian/skor_test.go:75:14: undefined: Hitung
+internal/penilaian/skor_test.go:80:15: undefined: Hitung
+internal/penilaian/skor_test.go:88:13: undefined: Hitung
+internal/penilaian/skor_test.go:94:12: undefined: Hitung
+internal/penilaian/skor_test.go:102:13: undefined: NilaiAkhir
+internal/penilaian/skor_test.go:114:13: undefined: Hitung
+internal/penilaian/skor_test.go:115:18: undefined: Hitung
+internal/penilaian/skor_test.go:128:11: undefined: NilaiAkhir
+internal/penilaian/skor_test.go:128:11: too many errors
+FAIL	cbt-go/internal/penilaian [build failed]
+FAIL
+```
+
+Tes terarah final (exit 0), keluaran asli:
+```text
+=== RUN   TestHitung_PG
+=== RUN   TestHitung_PG/benar
+=== RUN   TestHitung_PG/salah
+=== RUN   TestHitung_PG/nil
+=== RUN   TestHitung_PG/null
+=== RUN   TestHitung_PG/huruf_kecil
+=== RUN   TestHitung_PG/angka
+=== RUN   TestHitung_PG/objek
+=== RUN   TestHitung_PG/jawaban_rusak
+=== RUN   TestHitung_PG/jawaban_berlebih
+=== RUN   TestHitung_PG/kunci_angka
+=== RUN   TestHitung_PG/kunci_rusak
+=== RUN   TestHitung_PG/kunci_null
+=== RUN   TestHitung_PG/kunci_nil
+--- PASS: TestHitung_PG (0.00s)
+    --- PASS: TestHitung_PG/benar (0.00s)
+    --- PASS: TestHitung_PG/salah (0.00s)
+    --- PASS: TestHitung_PG/nil (0.00s)
+    --- PASS: TestHitung_PG/null (0.00s)
+    --- PASS: TestHitung_PG/huruf_kecil (0.00s)
+    --- PASS: TestHitung_PG/angka (0.00s)
+    --- PASS: TestHitung_PG/objek (0.00s)
+    --- PASS: TestHitung_PG/jawaban_rusak (0.00s)
+    --- PASS: TestHitung_PG/jawaban_berlebih (0.00s)
+    --- PASS: TestHitung_PG/kunci_angka (0.00s)
+    --- PASS: TestHitung_PG/kunci_rusak (0.00s)
+    --- PASS: TestHitung_PG/kunci_null (0.00s)
+    --- PASS: TestHitung_PG/kunci_nil (0.00s)
+=== RUN   TestHitung_Menjodohkan
+=== RUN   TestHitung_Menjodohkan/benar
+=== RUN   TestHitung_Menjodohkan/satu_salah
+=== RUN   TestHitung_Menjodohkan/sebagian
+=== RUN   TestHitung_Menjodohkan/kosong
+=== RUN   TestHitung_Menjodohkan/tambahan
+=== RUN   TestHitung_Menjodohkan/kanan_sama
+=== RUN   TestHitung_Menjodohkan/nil
+=== RUN   TestHitung_Menjodohkan/null
+=== RUN   TestHitung_Menjodohkan/array
+=== RUN   TestHitung_Menjodohkan/nilai_angka
+=== RUN   TestHitung_Menjodohkan/nilai_null
+=== RUN   TestHitung_Menjodohkan/rusak
+=== RUN   TestHitung_Menjodohkan/kunci_rusak
+=== RUN   TestHitung_Menjodohkan/kunci_angka
+=== RUN   TestHitung_Menjodohkan/kunci_nilai_angka
+=== RUN   TestHitung_Menjodohkan/kunci_nilai_null
+=== RUN   TestHitung_Menjodohkan/kunci_null
+--- PASS: TestHitung_Menjodohkan (0.00s)
+    --- PASS: TestHitung_Menjodohkan/benar (0.00s)
+    --- PASS: TestHitung_Menjodohkan/satu_salah (0.00s)
+    --- PASS: TestHitung_Menjodohkan/sebagian (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kosong (0.00s)
+    --- PASS: TestHitung_Menjodohkan/tambahan (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kanan_sama (0.00s)
+    --- PASS: TestHitung_Menjodohkan/nil (0.00s)
+    --- PASS: TestHitung_Menjodohkan/null (0.00s)
+    --- PASS: TestHitung_Menjodohkan/array (0.00s)
+    --- PASS: TestHitung_Menjodohkan/nilai_angka (0.00s)
+    --- PASS: TestHitung_Menjodohkan/nilai_null (0.00s)
+    --- PASS: TestHitung_Menjodohkan/rusak (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kunci_rusak (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kunci_angka (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kunci_nilai_angka (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kunci_nilai_null (0.00s)
+    --- PASS: TestHitung_Menjodohkan/kunci_null (0.00s)
+=== RUN   TestHitung_Essay
+=== RUN   TestHitung_Essay/#00
+=== RUN   TestHitung_Essay/{}
+=== RUN   TestHitung_Essay/"null"
+=== RUN   TestHitung_Essay/0
+--- PASS: TestHitung_Essay (0.00s)
+    --- PASS: TestHitung_Essay/#00 (0.00s)
+    --- PASS: TestHitung_Essay/{} (0.00s)
+    --- PASS: TestHitung_Essay/"null" (0.00s)
+    --- PASS: TestHitung_Essay/0 (0.00s)
+=== RUN   TestHitung_Campuran
+--- PASS: TestHitung_Campuran (0.00s)
+=== RUN   TestHitung_InputRusak
+--- PASS: TestHitung_InputRusak (0.00s)
+=== RUN   TestNilaiAkhir
+--- PASS: TestNilaiAkhir (0.00s)
+=== RUN   FuzzHitung
+=== RUN   FuzzHitung/seed#0
+=== RUN   FuzzHitung/seed#1
+=== RUN   FuzzHitung/seed#2
+--- PASS: FuzzHitung (0.00s)
+    --- PASS: FuzzHitung/seed#0 (0.00s)
+    --- PASS: FuzzHitung/seed#1 (0.00s)
+    --- PASS: FuzzHitung/seed#2 (0.00s)
+PASS
+ok  	cbt-go/internal/penilaian	0.003s
+```
+
+make check (exit 0), keluaran asli:
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.774s
+ok  	cbt-go/internal/akses	4.381s
+ok  	cbt-go/internal/audit	7.441s
+ok  	cbt-go/internal/auth	31.166s
+ok  	cbt-go/internal/bank	0.012s
+ok  	cbt-go/internal/config	0.002s
+ok  	cbt-go/internal/db	13.206s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.011s
+ok  	cbt-go/internal/master	14.420s
+ok  	cbt-go/internal/penilaian	0.015s
+ok  	cbt-go/internal/sesi	0.012s
+ok  	cbt-go/internal/tampilan	0.012s
+ok  	cbt-go/internal/testdb	4.100s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make test-race (exit 0), keluaran asli:
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.224s
+ok  	cbt-go/internal/akses	4.113s
+ok  	cbt-go/internal/audit	6.844s
+ok  	cbt-go/internal/auth	26.445s
+ok  	cbt-go/internal/bank	1.060s
+ok  	cbt-go/internal/config	1.021s
+ok  	cbt-go/internal/db	12.247s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.058s
+ok  	cbt-go/internal/master	13.960s
+ok  	cbt-go/internal/penilaian	1.023s
+ok  	cbt-go/internal/sesi	1.017s
+ok  	cbt-go/internal/tampilan	1.016s
+ok  	cbt-go/internal/testdb	3.883s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+bash docs/eksekusi/scripts/verifikasi.sh (exit 0), keluaran asli:
+```text
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI LULUS
+```
+
+Fuzz 30 detik (exit 0), keluaran asli:
+```text
+fuzz: elapsed: 0s, gathering baseline coverage: 0/3 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 3/3 completed, now fuzzing with 8 workers
+fuzz: elapsed: 3s, execs: 234889 (78272/sec), new interesting: 197 (total: 200)
+fuzz: elapsed: 6s, execs: 492992 (86055/sec), new interesting: 236 (total: 239)
+fuzz: elapsed: 9s, execs: 748303 (85096/sec), new interesting: 251 (total: 254)
+fuzz: elapsed: 12s, execs: 1000751 (84161/sec), new interesting: 273 (total: 276)
+fuzz: elapsed: 15s, execs: 1240358 (79867/sec), new interesting: 294 (total: 297)
+fuzz: elapsed: 18s, execs: 1483832 (81149/sec), new interesting: 314 (total: 317)
+fuzz: elapsed: 21s, execs: 1676186 (64047/sec), new interesting: 320 (total: 323)
+fuzz: elapsed: 24s, execs: 1849288 (57773/sec), new interesting: 322 (total: 325)
+fuzz: elapsed: 27s, execs: 2025690 (58794/sec), new interesting: 325 (total: 328)
+fuzz: elapsed: 30s, execs: 2197021 (57118/sec), new interesting: 326 (total: 329)
+fuzz: elapsed: 30s, execs: 2197021 (0/sec), new interesting: 326 (total: 329)
+PASS
+ok  	cbt-go/internal/penilaian	30.128s
+```
+
+Gerbang penuh test-db, keluaran asli:
+```text
+CBT_WAJIB_DB=1 go test -count=1 -p 4 ./...
+ok  	cbt-go/cmd/server	1.058s
+ok  	cbt-go/internal/akses	2.812s
+ok  	cbt-go/internal/audit	5.142s
+ok  	cbt-go/internal/auth	22.386s
+ok  	cbt-go/internal/bank	0.005s
+ok  	cbt-go/internal/config	0.002s
+ok  	cbt-go/internal/db	10.268s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.006s
+ok  	cbt-go/internal/master	10.576s
+ok  	cbt-go/internal/penilaian	0.002s
+ok  	cbt-go/internal/sesi	0.003s
+ok  	cbt-go/internal/tampilan	0.003s
+ok  	cbt-go/internal/testdb	2.716s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Gerbang penuh vuln, keluaran asli:
+```text
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+=== Symbol Results ===
+
+No vulnerabilities found.
+
+Your code is affected by 0 vulnerabilities.
+This scan also found 1 vulnerability in packages you import and 0
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
+```
+
+Definition of Done A.2 (disalin):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Catatan DoD: aturan DB/otorisasi/audit/event/waktu yang tidak disentuh tiket tidak berlaku; tidak ada fitur UI sehingga Design Gate UI tidak berlaku. Pengecualian daftar file hanya TODO dan HANDOFF untuk pencatatan wajib. Tidak ada klaim pengujian UI.
+Lanjutan: review Claude; status [x] hanya setelah review LULUS.
+
+### HO-059 | 2026-12-08 | Claude | review SE-03 (HO-056), AU-06 (HO-057), NL-01 (HO-058)
+Status: SE-03 LULUS [x]; AU-06 LULUS [x]; NL-01 DITOLAK 1 MAJOR, [!]
+SE-03: `transisi.go` sesuai tabel `status.go`; `acak.go` satu helper generik `salinAcak` (salinan, PCG lokal per seed/salt), Kiri menjodohkan disalin utuh. `TestAcak_Golden` ada (`acak_test.go:124`).
+AU-06: `MasukSiswa` (`internal/auth/siswa.go`) cek format PIN tanpa query, hash tiruan `sync.OnceValues` untuk NIS tak dikenal, PIN dicek sebelum status aktif. `Buat` (`sesi.go`) mengunci siswa `FOR UPDATE` di awal transaksi, mengunci lalu mengganti `device_token` hanya sesi sedang_ujian/keluar_paksa, `DiambilAlih` urut id. `Cari` mengisi `DeviceHash` hanya untuk siswa. Tes paralel sah: kunci siswa menyerialkan login sehingga SesiID terbesar = commit terakhir. Claude mengulang `-run Paralel -count=5 -race`: lulus.
+Catatan untuk tiket SE-02 (bukan temuan AU-06): urutan kunci login = siswa lalu sesi_ujian. Mulai yang INSERT sesi_ujian memeriksa FK siswa (kunci S) sesudah menyisipkan baris; login bersamaan bisa deadlock. SE-02 wajib mengunci `siswa` lebih dulu (`SELECT ... FOR SHARE`) agar urutan kunci sama.
+NL-01 temuan:
+- MAJOR `internal/penilaian/skor.go:59-62`: essay_kertas hanya menerima literal `null`; Kunci nil/kosong -> ErrKunciRusak, dan `skor_test.go:59` menegaskan `""` sebagai error. Kolom `soal.kunci` adalah `JSON NULL` (migrasi 00001:110), sehingga NL-02 yang men-scan baris essay mendapat RawMessage nil dan SEMUA ujian berisi essay gagal dinilai. Celah ini sebagian dari tiket Claude (menulis "null" tanpa menyebut nil/kosong); komentar `kontrak.go` sudah diperjelas.
+  Perbaikan: perlakukan nil, kosong/spasi, dan `null` setara (seperti `bank.nullJSON`). Ubah kasus `""` di `TestHitung_Essay` menjadi sah dan tambah kasus `Kunci: nil`. Kasus `{}`, `"null"`, `0` tetap ErrKunciRusak.
+- MINOR (tidak wajib): fungsi ekspor di `transisi.go`, `acak.go`, `siswa.go`, `skor.go` tanpa komentar dokumen; isi kontrak ada di tiket.
+Bukti Claude: `gofmt -l internal` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/sesi ./internal/auth ./internal/penilaian` ok; file kontrak tidak berubah (`git diff --quiet`).
+Keputusan terkait: G-036, G-038, G-040
+Lanjutan: Codex perbaiki NL-01 (HO berikutnya). Claude: tiket SE-02 setelah UJ-02; usulan UJ-01a menunggu owner.
