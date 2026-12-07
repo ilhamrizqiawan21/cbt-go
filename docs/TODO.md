@@ -72,8 +72,8 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 10 | AU-11 | G | Selesai [x] (HO-043) |
 | 11 | BS-01 | C | Selesai [x] (HO-049). Membuka NL-01 |
 | 12 | MS-08a | G | Selesai [x] (HO-050). Membuka AU-05 |
-| 13 | SE-02 | C | Revisi 2 (HO-082, G-045): belum_mulai tanpa device_token; gerbang penuh sudah LULUS di review |
-| 14 | BS-02a | G | Tiket siap (HO-074), prompt di HO-075 |
+| 13 | SE-02 | C | Selesai [x] (HO-079, HO-084, review HO-086). Membuka SE-04, SE-08, SE-09 |
+| 14 | AU-07 | G | Selesai [x] (HO-083, review HO-085) |
 | 15 | AU-05, AU-06, SE-03, NL-01, NL-02, UJ-01a, UJ-02a, MS-01a, MS-02a | G/C | Selesai [x] (HO-055..HO-073) |
 
 ---
@@ -220,7 +220,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [ ] AU-04 | Login/logout admin & guru [UI] | G | AU-03, PL-07, UI-02 | P0 | – |
 | [x] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08a | P0 | [AU-05](tiket/AU-05.md) |
 | [x] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | [AU-06](tiket/AU-06.md) (domain; rute HTTP di AU-12; konflik HO-052 diselesaikan HO-053) |
-| [ ] AU-07 | `device_type` dari User-Agent (A7) | C | AU-06 | P0 | – |
+| [x] AU-07 | `device_type` dari User-Agent (A7) | G | AU-06 | P0 | [AU-07](tiket/AU-07.md) |
 | [ ] AU-08 | Rate limit login sadar NAT ⚡ | C | AU-04 | P0 | – |
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
 | [ ] AU-10 | Ganti password sendiri, reset oleh admin [UI] | G | AU-05 | P1 | – |
@@ -266,10 +266,10 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [x] Takeover tidak menyentuh sesi `selesai`/`belum_mulai` (larangan masuk ulang sesi selesai = SE-02 `ErrSudahSelesai`)
 - Tes [DB] ⚡: daftar lengkap di tiket AU-06
 
-#### AU-07 Deteksi perangkat
-- [ ] Fungsi murni `JenisPerangkat(userAgent) (hp|laptop)`; klaim `hp` dari UA desktop menjadi `laptop`
-- [ ] Tabel UA nyata: Exambro Android, Chrome Android, SEB Windows, SEB macOS, Chrome Windows, iPad
-- [ ] Disimpan di `sesi_ujian.device_type` saat mulai/takeover
+#### AU-07 Deteksi perangkat [x]
+- [x] Fungsi murni `JenisPerangkat(userAgent) (hp|laptop)`; klaim `hp` dari UA desktop menjadi `laptop` (diimplementasikan sebagai `perangkat.Jenis` sesuai kontrak)
+- [x] Tabel UA nyata: Exambro Android, Chrome Android, SEB Windows, SEB macOS, Chrome Windows, iPad
+- [x] Disimpan di `sesi_ujian.device_type` saat mulai/takeover
 - Tes: tabel minimal 8 UA. Catatan di kode: UA bisa dipalsukan, ini penghalang ringan
 
 #### AU-08 Rate limit
@@ -450,7 +450,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] SE-01 | Kontrak siklus status (+ GV-05) | Cl | – | P0 | `internal/sesi/layanan.go` (HO-051) |
-| [~] Codex 2026-12-08 SE-02 | Mulai sesi idempoten ⚡ [DB] | C | SE-01, AU-06, UJ-02 | P0 | [SE-02](tiket/SE-02.md) |
+| [x] SE-02 | Mulai sesi idempoten ⚡ [DB] | C | SE-01, AU-06, UJ-02 | P0 | [SE-02](tiket/SE-02.md) |
 | [x] SE-03 | Acak soal/opsi deterministik + TransisiSah | C | SE-01 | P0 | [SE-03](tiket/SE-03.md) |
 | [ ] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | – |
 | [ ] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | – |
@@ -466,11 +466,13 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Rumus `batas_waktu = LEAST(mulai_pada + durasi + tambahan, susulan_selesai/ujian.selesai?)`: putuskan apakah durasi dipotong jadwal selesai ujian, tulis di SCHEMA → G-036, SCHEMA diperbarui
 - [ ] Tiket SE-02..SE-10 (SE-02, SE-03 tertulis; SE-04..SE-10 menyusul)
 
-#### [~] SE-02 Mulai sesi (HO-079; revisi 2 HO-082: belum_mulai tanpa device_token, G-045)
+#### SE-02 Mulai sesi [x] (HO-079, revisi 2 HO-084, review HO-086)
 - [x] Cek: siswa di kelas yang ditugaskan, `NOW()` dalam jendela ujian, token ujian (UJ-06)
 - [x] `INSERT ... ON DUPLICATE KEY` / `SELECT FOR UPDATE`: mulai kedua kali mengembalikan sesi yang sama, `batas_waktu` tidak berubah
 - [x] Set `mulai_pada=NOW()`, `batas_waktu`, `seed_acak` (sekali), `device_token`, `device_type`
 - [x] Respons: sisa detik dihitung DB (`TIMESTAMPDIFF`), bukan jam klien
+- [x] Revisi HO-082/G-045: `belum_mulai` menerima token baris NULL/lama hanya dengan login terbaru, lalu UPDATE mengikat `device_token=p.DeviceHash`; cek token baris tetap untuk sesi aktif
+- [x] Tes regresi: susulan dengan NULL, token baris lama diganti, login lama ditolak tanpa mengubah sesi pending; bukti gagal sebelum perbaikan dan race `TestMulai` lima kali
 - Tes ⚡: `TestMulai_DuaKaliTidakResetTimer`, `_ParalelSatuSesi`, `_DiLuarJadwal`, `_KelasLain (404)`
 
 #### [x] SE-03 Acak (Codex HO-056, review HO-059)

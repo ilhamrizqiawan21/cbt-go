@@ -43,6 +43,9 @@ type Pelaku struct {
 	// DeviceHash: sesi_login.device_token_hash, hanya siswa (G-026, AU-06). Dipakai
 	// sesi.Perangkat untuk dibandingkan dengan sesi_ujian.device_token.
 	DeviceHash string
+	// Jenis: perangkat.Jenis(sesi_login.user_agent), hanya siswa (AU-07, G-046); kosong
+	// untuk staf. Diteruskan ke sesi.Perangkat.Jenis.
+	Jenis string
 }
 
 // SesiBaru adalah masukan Penyimpan.Buat. Tepat satu dari PenggunaID/SiswaID terisi;
@@ -74,12 +77,13 @@ type SesiTerbit struct {
 type Penyimpan interface {
 	// Buat menerbitkan sesi baru. Untuk siswa (AU-06, G-038), dalam transaksi yang sama:
 	// kunci baris siswa FOR UPDATE, simpan device_token_hash baru, lalu
-	// UPDATE sesi_ujian SET device_token=<hash baru> untuk sesi sedang_ujian/keluar_paksa
-	// siswa itu. Baris sesi_login lama TIDAK dihapus, sehingga perangkat lama tetap
-	// masuk tetapi setiap aksi ujian ditolak sesi.ErrTokenLama (409).
+	// UPDATE sesi_ujian SET device_token=<hash baru>, device_type=perangkat.Jenis(UserAgent
+	// yang sudah dipotong 255) untuk sesi sedang_ujian/keluar_paksa siswa itu (AU-07).
+	// Baris sesi_login lama TIDAK dihapus, sehingga perangkat lama tetap masuk tetapi setiap aksi ujian ditolak sesi.ErrTokenLama (409).
 	Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error)
 	// Cari memetakan token cookie ke Pelaku. Tidak ada, kedaluwarsa, atau akun
-	// nonaktif -> ErrSesiKedaluwarsa. Untuk siswa, Pelaku.DeviceHash diisi (AU-06).
+	// nonaktif -> ErrSesiKedaluwarsa. Untuk siswa, Pelaku.DeviceHash (AU-06) dan
+	// Pelaku.Jenis (AU-07) diisi.
 	Cari(ctx context.Context, token string) (Pelaku, error)
 	// Hapus menghapus baris sesi milik token. Token tak dikenal bukan error.
 	Hapus(ctx context.Context, token string) error

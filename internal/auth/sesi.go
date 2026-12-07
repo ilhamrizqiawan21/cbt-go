@@ -11,6 +11,7 @@ import (
 	"fmt"
 
 	"cbt-go/internal/db"
+	"cbt-go/internal/perangkat"
 )
 
 type penyimpanDB struct{ conn *sql.DB }
@@ -98,7 +99,7 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 			if err := rows.Close(); err != nil {
 				return fmt.Errorf("auth: tutup sesi ujian: %w", err)
 			}
-			if _, err := tx.ExecContext(ctx, "UPDATE sesi_ujian SET device_token=? WHERE siswa_id=? AND status IN ('sedang_ujian','keluar_paksa')", device, s.SiswaID); err != nil {
+			if _, err := tx.ExecContext(ctx, "UPDATE sesi_ujian SET device_token=?, device_type=? WHERE siswa_id=? AND status IN ('sedang_ujian','keluar_paksa')", device, perangkat.Jenis(string(ua)), s.SiswaID); err != nil {
 				return fmt.Errorf("auth: ambil alih perangkat: %w", err)
 			}
 		}
@@ -114,16 +115,16 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 }
 func (p *penyimpanDB) Cari(ctx context.Context, token string) (Pelaku, error) {
 	var out Pelaku
-	var device sql.NullString
+	var device, ua sql.NullString
 	err := p.conn.QueryRowContext(ctx, `SELECT sl.id,COALESCE(u.id,s.id),
  CASE WHEN u.id IS NOT NULL THEN u.peran ELSE 'siswa' END,
- COALESCE(u.nama,s.nama),sl.device_token_hash
+ COALESCE(u.nama,s.nama),sl.device_token_hash,sl.user_agent
  FROM sesi_login sl
  LEFT JOIN pengguna u ON u.id=sl.pengguna_id
  LEFT JOIN siswa s ON s.id=sl.siswa_id
  WHERE sl.token_hash=? AND sl.kedaluwarsa>NOW()
  AND ((sl.pengguna_id IS NOT NULL AND sl.siswa_id IS NULL AND u.aktif=TRUE)
- OR (sl.pengguna_id IS NULL AND sl.siswa_id IS NOT NULL AND s.aktif=TRUE))`, hashToken(token)).Scan(&out.SesiID, &out.ID, &out.Peran, &out.Nama, &device)
+ OR (sl.pengguna_id IS NULL AND sl.siswa_id IS NOT NULL AND s.aktif=TRUE))`, hashToken(token)).Scan(&out.SesiID, &out.ID, &out.Peran, &out.Nama, &device, &ua)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Pelaku{}, ErrSesiKedaluwarsa
 	}
@@ -132,6 +133,7 @@ func (p *penyimpanDB) Cari(ctx context.Context, token string) (Pelaku, error) {
 	}
 	if out.Peran == PeranSiswa {
 		out.DeviceHash = device.String
+		out.Jenis = perangkat.Jenis(ua.String)
 	}
 	return out, nil
 }

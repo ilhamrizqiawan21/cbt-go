@@ -4457,3 +4457,352 @@ Temuan:
 - MINOR `internal/sesi/mulai.go:28-33`: `durasi` di-Scan tapi tidak dipakai.
 Keputusan terkait: G-026, G-036, G-038, G-045
 Lanjutan: Codex SE-02 revisi 2. BS-02a dan UJ-06 di-commit; file SE-02 tetap di working tree.
+
+### HO-083 | 2026-12-08 | Gemini | AU-07
+Status: [r] menunggu review Claude.
+Ringkasan: Mengimplementasikan deteksi `device_type` dari User-Agent pada paket `internal/perangkat` (`Jenis(userAgent string) string`) serta mengintegrasikannya ke `internal/auth/sesi.go` (`Buat` menulis `device_type` saat ambil alih sesi aktif siswa, `Cari` membaca `sesi_login.user_agent` dalam query yang sama dan mengisi `Pelaku.Jenis` khusus siswa).
+File diubah:
+- `internal/perangkat/jenis.go` (baru)
+- `internal/perangkat/jenis_test.go` (baru)
+- `internal/auth/sesi.go`
+- `internal/auth/sesi_test.go`
+- `docs/TODO.md`
+- `docs/HANDOFF.md`
+
+Konsep Go dipakai: fungsi murni tanpa I/O, `strings.ToLower` + `strings.Contains`, `sql.NullString` untuk pemindaian kolom nullable/opsional tanpa query tambahan, subtest tabel (`t.Run`), dan transaksi DB dengan `FOR UPDATE`.
+
+Bukti tes gagal sebelum implementasi (TDD):
+```
+# cbt-go/internal/perangkat [cbt-go/internal/perangkat.test]
+internal/perangkat/jenis_test.go:91:11: undefined: Jenis
+FAIL	cbt-go/internal/perangkat [build failed]
+2026/12/08 05:16:44 ERROR galat internal err="rahasia database" path=/
+--- FAIL: TestBuat_AmbilAlihMenulisDeviceType (1.25s)
+    sesi_test.go:241: sesi aktif: device_type="laptop" device_token="e1d14de3e8d92e54242502824a43da64b206e07199be40b85079628d0343c836", ingin hp & "e1d14de3e8d92e54242502824a43da64b206e07199be40b85079628d0343c836"
+--- FAIL: TestCari_JenisSiswa (1.24s)
+    sesi_test.go:260: iPhone Jenis = "", ingin hp
+FAIL
+FAIL	cbt-go/internal/auth	50.461s
+FAIL
+```
+
+Bukti verifikasi setelah implementasi:
+```
+=== gofmt ===
+=== go vet ===
+=== test -race ===
+ok  	cbt-go/internal/perangkat	1.034s
+ok  	cbt-go/internal/auth	70.141s
+=== make check ===
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	2.152s
+ok  	cbt-go/internal/akses	8.756s
+ok  	cbt-go/internal/audit	21.476s
+ok  	cbt-go/internal/auth	66.034s
+ok  	cbt-go/internal/bank	32.631s
+ok  	cbt-go/internal/batas	0.019s
+ok  	cbt-go/internal/config	0.016s
+ok  	cbt-go/internal/db	32.885s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.032s
+ok  	cbt-go/internal/master	60.672s
+ok  	cbt-go/internal/penilaian	20.231s
+ok  	cbt-go/internal/perangkat	0.008s
+ok  	cbt-go/internal/sesi	27.937s
+ok  	cbt-go/internal/tampilan	0.019s
+ok  	cbt-go/internal/testdb	11.469s
+ok  	cbt-go/internal/ujian	31.251s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Definition of Done A.2 (disalin):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE` (`CBT_WAJIB_DB=1 go test -race -count=1 ./internal/perangkat ./internal/auth` hijau)
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (tidak ada transisi status/event realtime pada AU-07)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router (tidak relevan untuk AU-07)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token (AU-07 hanya sesi siswa/login)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Risiko / belum diverifikasi:
+- User-Agent HTTP dapat dipalsukan oleh klien (keterbatasan yang diterima sesuai G-046; penghalang ringan).
+- iPadOS mode desktop mengirim UA `Macintosh` sehingga terbaca `laptop` (diterima sesuai G-046).
+- Kolom `sesi_login.user_agent` pada skema saat ini `NOT NULL`, sehingga skenario DB `user_agent IS NULL` tidak diuji di MySQL nyata; kondisi kosong (`""`) diuji dan `Cari` tetap menggunakan `sql.NullString` untuk keamanan jika skema berubah.
+- Integrasi dengan handler HTTP/cookie (AU-12) dan `sesi.Perangkat.Jenis` belum diuji karena di luar scope AU-07.
+- `verifikasi.sh` lengkap tidak dijalankan (sesuai instruksi tiket: `gofmt`, `go vet`, `go test -race` paket terkait, dan `make check`).
+
+Keputusan terkait: G-024, G-046.
+Lanjutan: Review Claude untuk AU-07 (`[r]` -> `[x]`).
+
+### HO-084 | 2026-12-08 | Codex | SE-02 revisi 2 HO-082 (G-045)
+Status: menunggu review Claude; SE-02 [r].
+
+## Status: DONE
+## Ringkasan
+- Temuan HO-082 cocok: cek device_token sebelumnya menolak belum_mulai dengan NULL/token lama; UPDATE belum menyalin hash perangkat; durasi dibaca tetapi tidak digunakan.
+- Revisi G-045: belum_mulai hanya memeriksa login terbaru, lalu mengikat device_token pada UPDATE. Cek token baris tetap berlaku untuk sedang_ujian/keluar_paksa.
+- Tes lebih dulu: fixture susulan dan penolakan login lama memakai NULL; tes baru TestMulai_BelumMulaiTokenBarisLama; verifikasi hash tersimpan dan tidak ada perubahan saat login lama ditolak.
+- SELECT/Scan durasi yang tidak terpakai dihapus. Urutan kunci siswa -> ujian -> sesi_ujian tetap.
+
+## File
+- internal/sesi/mulai.go: perbaikan cek status/token, UPDATE device_token, hapus SELECT/Scan durasi.
+- internal/sesi/mulai_test.go: dua fixture NULL, satu tes regresi baru, assertion hash perangkat.
+- docs/TODO.md: status SE-02 [r] dan subtugas revisi dicentang.
+- docs/HANDOFF.md: entri laporan ini.
+- internal/sesi/layanan_db.go: diperiksa, tidak diubah dalam revisi ini; tetap bagian implementasi SE-02 yang sudah ada di working tree.
+
+## Verifikasi
+Bukti berikut adalah keluaran asli. Run diagnostik awal sebelum fixture berubah lulus dua tes lama; bukti red di bawah diambil sesudah fixture diubah dan tes baru ditambah, sebelum implementasi diperbaiki.
+
+CBT_WAJIB_DB=1 go test -count=1 -v -run TestMulai_BelumMulai ./internal/sesi (sebelum perbaikan, exit 1):
+=== RUN   TestMulai_BelumMulaiSusulan
+=== PAUSE TestMulai_BelumMulaiSusulan
+=== RUN   TestMulai_BelumMulaiTokenBarisLama
+=== PAUSE TestMulai_BelumMulaiTokenBarisLama
+=== RUN   TestMulai_BelumMulaiLoginLamaDitolak
+=== PAUSE TestMulai_BelumMulaiLoginLamaDitolak
+=== CONT  TestMulai_BelumMulaiSusulan
+=== CONT  TestMulai_BelumMulaiLoginLamaDitolak
+=== CONT  TestMulai_BelumMulaiTokenBarisLama
+    mulai_test.go:338: token perangkat lama
+=== NAME  TestMulai_BelumMulaiSusulan
+    mulai_test.go:321: token perangkat lama
+--- FAIL: TestMulai_BelumMulaiTokenBarisLama (2.78s)
+--- PASS: TestMulai_BelumMulaiLoginLamaDitolak (2.82s)
+--- FAIL: TestMulai_BelumMulaiSusulan (2.87s)
+FAIL
+FAIL	cbt-go/internal/sesi	2.880s
+FAIL
+
+Perintah yang sama sesudah perbaikan (exit 0):
+=== RUN   TestMulai_BelumMulaiSusulan
+=== PAUSE TestMulai_BelumMulaiSusulan
+=== RUN   TestMulai_BelumMulaiTokenBarisLama
+=== PAUSE TestMulai_BelumMulaiTokenBarisLama
+=== RUN   TestMulai_BelumMulaiLoginLamaDitolak
+=== PAUSE TestMulai_BelumMulaiLoginLamaDitolak
+=== CONT  TestMulai_BelumMulaiSusulan
+=== CONT  TestMulai_BelumMulaiLoginLamaDitolak
+=== CONT  TestMulai_BelumMulaiTokenBarisLama
+--- PASS: TestMulai_BelumMulaiTokenBarisLama (2.96s)
+--- PASS: TestMulai_BelumMulaiLoginLamaDitolak (3.08s)
+--- PASS: TestMulai_BelumMulaiSusulan (3.99s)
+PASS
+ok  	cbt-go/internal/sesi	4.000s
+
+## Keputusan & asumsi
+- Mengikuti G-045 dan Revisi 2 tiket; tidak membuat keputusan arsitektur/kontrak atau menambah dependensi.
+- Konsep Go: sql.NullString membedakan NULL dari hash; transaksi sql.Tx dengan callback db.DalamTx menjaga commit/rollback; errors.Is mempertahankan sentinel domain; placeholder SQL memisahkan parameter dari query; pengujian paralel memakai goroutine/channel barrier dan race detector.
+- antislop active: during (session override); skill antislop dan antislop-code dibaca. Delivery Gate UI tidak berlaku karena tidak ada perubahan UI; tidak ada komentar baru.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Belum diverifikasi: HTTP POST /api/sesi/mulai, alur browser susulan/reset, dan penggunaan pada ujian nyata; handler, UJ-05, dan SE-07 berada di luar scope.
+- G-045 disengaja mengabaikan token baris belum_mulai; keamanan tetap bergantung pada login terbaru sesudah kunci siswa, dibuktikan tes penolakan login lama.
+- Paket internal/auth dan internal/perangkat serta DECISION/tiket AU-07 berubah oleh pekerjaan paralel; tidak diedit oleh Codex. Tidak membaca .env, tidak memakai data siswa asli, tidak commit/push. CBT-Sekolah tidak diubah.
+- Catatan lingkungan: python3 sempat segmentation fault saat percobaan edit; tidak menulis file. Edit dilakukan dengan apply_patch.
+- Lanjutan: Claude review revisi G-045; status [x] hanya setelah review LULUS.
+
+Keluaran asli make check (run final, dijalankan oleh verifikasi.sh, exit 0):
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.713s
+ok  	cbt-go/internal/akses	8.116s
+ok  	cbt-go/internal/audit	19.095s
+ok  	cbt-go/internal/auth	62.460s
+ok  	cbt-go/internal/bank	27.183s
+ok  	cbt-go/internal/batas	0.009s
+ok  	cbt-go/internal/config	0.008s
+ok  	cbt-go/internal/db	26.790s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.019s
+ok  	cbt-go/internal/master	55.926s
+ok  	cbt-go/internal/penilaian	17.992s
+ok  	cbt-go/internal/perangkat	0.008s
+ok  	cbt-go/internal/sesi	19.823s
+ok  	cbt-go/internal/tampilan	0.017s
+ok  	cbt-go/internal/testdb	10.347s
+ok  	cbt-go/internal/ujian	27.549s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Keluaran asli make test-race (run final, dijalankan oleh verifikasi.sh, exit 0):
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	3.336s
+ok  	cbt-go/internal/akses	5.781s
+ok  	cbt-go/internal/audit	15.030s
+ok  	cbt-go/internal/auth	61.550s
+ok  	cbt-go/internal/bank	26.769s
+ok  	cbt-go/internal/batas	1.082s
+ok  	cbt-go/internal/config	1.059s
+ok  	cbt-go/internal/db	26.076s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.181s
+ok  	cbt-go/internal/master	54.179s
+ok  	cbt-go/internal/penilaian	17.425s
+ok  	cbt-go/internal/perangkat	1.049s
+ok  	cbt-go/internal/sesi	23.543s
+ok  	cbt-go/internal/tampilan	1.065s
+ok  	cbt-go/internal/testdb	11.103s
+ok  	cbt-go/internal/ujian	28.503s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+CBT_WAJIB_DB=1 go test -race -count=5 -run TestMulai ./internal/sesi (exit 0, 21 tes tingkat atas x 5, termasuk balapan 20 login per pengulangan):
+```text
+ok  	cbt-go/internal/sesi	116.280s
+```
+
+Kegagalan sementara saat AU-07 dikerjakan paralel (tidak diperbaiki oleh Codex): run awal verifikasi.sh gagal pada kompilasi Jenis yang belum tersedia, lalu TestCari_JenisSiswa mencoba NULL pada user_agent NOT NULL. Run make check terpisah dan race5 awal juga menangkap snapshot itu. Gemini kemudian memperbaiki fixture AU-07. Tidak mengulang perbaikan pada akar masalah yang sama; verifikasi final dilakukan setelah sumber eksternal berubah. Arsip keluaran awal:
+```text
+== check
+GAGAL (lihat /tmp/cbt-verif/check.log)
+go vet ./...
+# cbt-go/internal/perangkat
+# [cbt-go/internal/perangkat]
+vet: internal/perangkat/jenis_test.go:91:11: undefined: Jenis
+# cbt-go/internal/auth
+vet: internal/auth/sesi.go:14:2: could not import cbt-go/internal/perangkat (can't resolve import "")
+# cbt-go/internal/auth
+# [cbt-go/internal/auth]
+vet: internal/auth/sesi.go:14:2: could not import cbt-go/internal/perangkat (can't resolve import "")
+make: *** [Makefile:14: vet] Error 1
+== race
+GAGAL (lihat /tmp/cbt-verif/race.log)
+    sesi_test.go:274: Error 1048 (23000): Column 'user_agent' cannot be null
+FAIL
+FAIL	cbt-go/internal/auth	123.677s
+ok  	cbt-go/internal/bank	38.963s
+ok  	cbt-go/internal/batas	1.107s
+ok  	cbt-go/internal/config	1.123s
+ok  	cbt-go/internal/db	38.074s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.143s
+ok  	cbt-go/internal/master	107.824s
+ok  	cbt-go/internal/penilaian	21.469s
+ok  	cbt-go/internal/perangkat	1.034s
+ok  	cbt-go/internal/sesi	28.480s
+ok  	cbt-go/internal/tampilan	1.050s
+ok  	cbt-go/internal/testdb	16.402s
+ok  	cbt-go/internal/ujian	46.125s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+FAIL
+make: *** [Makefile:20: test-race] Error 1
+== test-db
+GAGAL (lihat /tmp/cbt-verif/test-db.log)
+    sesi_test.go:274: Error 1048 (23000): Column 'user_agent' cannot be null
+FAIL
+FAIL	cbt-go/internal/auth	69.603s
+ok  	cbt-go/internal/bank	18.882s
+ok  	cbt-go/internal/batas	0.008s
+ok  	cbt-go/internal/config	0.006s
+ok  	cbt-go/internal/db	17.969s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.016s
+ok  	cbt-go/internal/master	61.476s
+ok  	cbt-go/internal/penilaian	14.213s
+ok  	cbt-go/internal/perangkat	0.004s
+ok  	cbt-go/internal/sesi	18.895s
+ok  	cbt-go/internal/tampilan	0.010s
+ok  	cbt-go/internal/testdb	5.412s
+ok  	cbt-go/internal/ujian	28.831s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+FAIL
+make: *** [Makefile:23: test-db] Error 1
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI GAGAL
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	4.779s
+ok  	cbt-go/internal/akses	9.217s
+ok  	cbt-go/internal/audit	29.326s
+2026/12/08 05:20:26 ERROR galat internal err="rahasia database" path=/
+--- FAIL: TestCari_JenisSiswa (2.50s)
+    sesi_test.go:274: Error 1048 (23000): Column 'user_agent' cannot be null
+FAIL
+FAIL	cbt-go/internal/auth	100.738s
+ok  	cbt-go/internal/bank	40.733s
+ok  	cbt-go/internal/batas	0.043s
+ok  	cbt-go/internal/config	0.036s
+ok  	cbt-go/internal/db	41.239s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.046s
+ok  	cbt-go/internal/master	91.623s
+ok  	cbt-go/internal/penilaian	22.967s
+ok  	cbt-go/internal/perangkat	0.009s
+ok  	cbt-go/internal/sesi	32.632s
+ok  	cbt-go/internal/tampilan	0.012s
+ok  	cbt-go/internal/testdb	15.655s
+ok  	cbt-go/internal/ujian	41.820s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+FAIL
+make: *** [Makefile:17: test] Error 1
+# cbt-go/internal/auth
+internal/auth/sesi.go:14:2: could not import cbt-go/internal/perangkat (open : no such file or directory)
+FAIL	cbt-go/internal/sesi [build failed]
+FAIL
+```
+
+Definition of Done A.2 (disalin; UI tidak berlaku):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Penjelasan DoD: otorisasi siswa/peserta dan login terbaru berada di domain Mulai; aksi staf/log aktivitas dan event realtime tidak berlaku pada tiket ini (tidak diterbitkan). Batas file implementasi dipenuhi; TODO/HANDOFF merupakan pencatatan wajib yang diminta user. Tidak ada kontrak, skema, dependensi, atau keputusan baru. Format Go dan git diff --check bersih.
+
+Gerbang penuh final: bash docs/eksekusi/scripts/verifikasi.sh (exit 0). Tahap verbose mencatat 201 tes tingkat atas PASS dan tidak ada SKIP.
+```text
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI LULUS
+```
+
+### HO-085 | 2026-12-08 | Claude | review AU-07 (HO-083)
+Status: LULUS, AU-07 [x]
+Bagus: `perangkat.Jenis` fungsi murni sesuai kontrak (penanda android/iphone/ipad/ipod, selain itu laptop); `Cari` membaca `user_agent` di query yang sama (tanpa query kedua); ambil alih menulis `device_type` dari UA yang sudah dipotong 255; staf `Jenis` kosong; file kontrak tidak diubah eksekutor.
+Temuan: tidak ada BLOCKER/MAJOR. MINOR: `TestBuat_AmbilAlihMenulisDeviceType` memeriksa `device_token` sesi selesai/belum_mulai tidak berubah tetapi tidak memeriksa `device_type`-nya; tertutup oleh WHERE yang sama, dibiarkan. Claude merapikan satu baris komentar kontrak `internal/auth/kontrak.go` (artefak edit Claude sendiri).
+Bukti Claude: `gofmt -l` kosong; `go vet` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -run 'Jenis|TestBuat_AmbilAlih|TestCari_' ./internal/perangkat ./internal/auth` PASS; `verifikasi.sh` penuh LULUS (HO-086).
+Keputusan terkait: G-024, G-046
+
+### HO-086 | 2026-12-08 | Claude | review SE-02 revisi 2 (HO-084)
+Status: LULUS, SE-02 [x]
+Bagus: `internal/sesi/mulai.go:51-65` cek `device_token` baris hanya untuk sedang_ujian/keluar_paksa; belum_mulai lewat langkah 1b (`:67-76`) sebagai satu-satunya cek perangkat; UPDATE belum_mulai menulis `device_token` dan `device_type` (`:112-115`) dengan `WHERE status='belum_mulai'` + RowsAffected; `durasi` tidak lagi di-Scan; tes belum_mulai men-seed NULL dan hash lama sesuai G-045.
+Temuan: tidak ada BLOCKER/MAJOR/MINOR baru.
+Bukti Claude: `bash docs/eksekusi/scripts/verifikasi.sh` dengan AU-07 + SE-02 di working tree -> check/race/test-db/build/vuln LULUS, tanpa SKIP, VERIFIKASI LULUS. `CBT_WAJIB_DB=1 go test -race -count=3 -run 'TestMulai_Paralel|TestMulai_BelumMulai' ./internal/sesi` ok.
+Keputusan terkait: G-026, G-036, G-038, G-045
+Lanjutan: tiket SE-04 (Selesai, Codex), SE-08 (Detak), SE-09 (Muat soal) dibuka; Gemini berikutnya MS-03a/AU-08 setelah tiket ditulis.

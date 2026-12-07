@@ -223,3 +223,72 @@ func TestSesi_RestartServerTetapLogin(t *testing.T) {
 		t.Fatalf("status %d", w.Code)
 	}
 }
+
+func TestBuat_AmbilAlihMenulisDeviceType(t *testing.T) {
+	c, p, u, s := sesiFixture(t)
+	idAktif := sesiUjianSiswaTes(t, c, u, s, "sedang_ujian", "token-lama")
+	idSelesai := sesiUjianSiswaTes(t, c, u, s, "selesai", "token-selesai")
+	idBelum := sesiUjianSiswaTes(t, c, u, s, "belum_mulai", "token-belum")
+
+	uaAndroid := "Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.144 Mobile Safari/537.36"
+	v := buatSesi(t, p, SesiBaru{SiswaID: s, UserAgent: uaAndroid, IP: "127.0.0.1"})
+
+	var tok, jenis string
+	if err := c.QueryRow("SELECT device_token,device_type FROM sesi_ujian WHERE id=?", idAktif).Scan(&tok, &jenis); err != nil {
+		t.Fatal(err)
+	}
+	if jenis != "hp" || tok != hashTes(v.DeviceToken) {
+		t.Fatalf("sesi aktif: device_type=%q device_token=%q, ingin hp & %q", jenis, tok, hashTes(v.DeviceToken))
+	}
+	if deviceSesiTes(t, c, idSelesai) != "token-selesai" {
+		t.Fatal("sesi selesai berubah")
+	}
+	if deviceSesiTes(t, c, idBelum) != "token-belum" {
+		t.Fatal("sesi belum_mulai berubah")
+	}
+}
+
+func TestCari_JenisSiswa(t *testing.T) {
+	_, p, _, s := sesiFixture(t)
+	uaIPhone := "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1"
+	vHP := buatSesi(t, p, SesiBaru{SiswaID: s, UserAgent: uaIPhone, IP: "127.0.0.1"})
+	pelHP, err := p.Cari(context.Background(), vHP.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pelHP.Jenis != "hp" {
+		t.Fatalf("iPhone Jenis = %q, ingin hp", pelHP.Jenis)
+	}
+
+	uaWin := "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+	vLap := buatSesi(t, p, SesiBaru{SiswaID: s, UserAgent: uaWin, IP: "127.0.0.1"})
+	pelLap, err := p.Cari(context.Background(), vLap.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pelLap.Jenis != "laptop" {
+		t.Fatalf("Chrome Windows Jenis = %q, ingin laptop", pelLap.Jenis)
+	}
+
+	vKosong := buatSesi(t, p, SesiBaru{SiswaID: s, UserAgent: "", IP: "127.0.0.1"})
+	pelKosong, err := p.Cari(context.Background(), vKosong.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pelKosong.Jenis != "laptop" {
+		t.Fatalf("user_agent kosong Jenis = %q, ingin laptop", pelKosong.Jenis)
+	}
+}
+
+func TestCari_JenisStafKosong(t *testing.T) {
+	_, p, u, _ := sesiFixture(t)
+	uaAndroid := "Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.144 Mobile Safari/537.36"
+	v := buatSesi(t, p, SesiBaru{PenggunaID: u, UserAgent: uaAndroid, IP: "127.0.0.1"})
+	pel, err := p.Cari(context.Background(), v.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pel.Jenis != "" {
+		t.Fatalf("staf Jenis = %q, ingin kosong", pel.Jenis)
+	}
+}
