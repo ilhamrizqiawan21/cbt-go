@@ -374,3 +374,348 @@ Status: PL-10 [x]
 Bukti: CI PR #2 job `test-dan-build` pass (1m7s), https://github.com/ilhamrizqiawan21/cbt-go/actions/runs/47824559524/job/146647391428
 Keputusan terkait: tidak ada
 Lanjutan: lihat HO-027.
+
+
+### HO-030 | 2026-12-07 | Codex | AU-02
+Status: terblokir
+Dikerjakan: Membaca AGENTS.md, DECISION.md (G-028), kontrak auth, tiket AU-02, detail TODO bagian E dan DoD A.2, serta WORKFLOW_TIM_AI.md. Tiket cocok dengan kode: internal/auth hanya berisi kontrak; belum ada Hash/Cocok. Parameter G-028 sesuai tiket. Tidak ada perubahan implementasi atau dependensi. Context7 tidak menemukan paket Argon2 yang sesuai; dokumentasi paket belum dapat diperiksa karena Go tidak tersedia.
+File: docs/TODO.md (AU-02 [!]); docs/HANDOFF.md (entri ini). internal/db dan cmd/server tidak disentuh.
+Bukti: go get golang.org/x/crypto/argon2 dan go doc golang.org/x/crypto/argon2.IDKey gagal dengan `/bin/bash: line 1: go: command not found`. Pemeriksaan berikutnya: executable tidak ada di /usr/local/go/bin/go, /home/ilhamzp/go/bin/go, /opt/go/bin/go. Berhenti investigasi setelah dua percobaan pada akar masalah yang sama.
+
+Keluaran asli `make check` (exit 2):
+```text
+/bin/sh: 1: gofmt: not found
+go vet ./...
+make: go: No such file or directory
+make: *** [Makefile:14: vet] Error 127
+```
+Keluaran asli `make test-race` (exit 2):
+```text
+go test -race -count=1 ./...
+make: go: No such file or directory
+make: *** [Makefile:20: test-race] Error 127
+```
+Keluaran asli `make vuln` (exit 2):
+```text
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+make: go: No such file or directory
+make: *** [Makefile:29: vuln] Error 127
+```
+Keluaran asli `bash docs/eksekusi/scripts/verifikasi.sh` (exit 1):
+```text
+== check
+GAGAL (lihat /tmp/cbt-verif/check.log)
+/bin/sh: 1: gofmt: not found
+go vet ./...
+make: go: No such file or directory
+make: *** [Makefile:14: vet] Error 127
+== race
+GAGAL (lihat /tmp/cbt-verif/race.log)
+go test -race -count=1 ./...
+make: go: No such file or directory
+make: *** [Makefile:20: test-race] Error 127
+== test-db
+GAGAL (lihat /tmp/cbt-verif/test-db.log)
+CBT_WAJIB_DB=1 go test -count=1 -p 4 ./...
+/bin/sh: 1: go: not found
+make: *** [Makefile:23: test-db] Error 127
+== build
+GAGAL (lihat /tmp/cbt-verif/build.log)
+CGO_ENABLED=0 go build -trimpath -o bin/cbt-go ./cmd/server
+/bin/sh: 1: go: not found
+make: *** [Makefile:26: build] Error 127
+== vuln
+GAGAL (lihat /tmp/cbt-verif/vuln.log)
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+make: go: No such file or directory
+make: *** [Makefile:29: vuln] Error 127
+== tes yang di-skip
+GAGAL: go test -v
+tidak ada baris SKIP
+VERIFIKASI GAGAL
+```
+
+BenchmarkHash: tidak dijalankan karena Go tidak tersedia; ns/op, B/op, dan NumCPU belum diukur. Perhitungan yang diminta: 450 × ns/op ÷ NumCPU ÷ 1e9 detik. Tidak ada angka yang dapat dilaporkan jujur; batas 30 detik belum diverifikasi. Ini estimasi durasi sesuai tiket, bukan pengukuran total CPU aktual.
+
+Definition of Done (A.2, disalin; kotak kosong sengaja dipertahankan karena terblokir):
+- [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [ ] `make check` hijau (keluaran asli ditempel)
+- [ ] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan (tidak ada kode diubah)
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (tidak berlaku)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis (tidak berlaku)
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router (tidak berlaku)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token (tidak berlaku)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope (hanya pencatatan TODO/HANDOFF yang diwajibkan brief)
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION (tidak ada dependensi ditambahkan)
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Design Gate: tidak berlaku, backend saja dan belum ada implementasi. Antislop/code: tidak ada komentar kode atau UI baru untuk diperiksa.
+Keputusan & asumsi: tidak menurunkan parameter atau mengubah G-028; tidak menandai [r] atau mencentang subtugas yang belum terbukti.
+Konsep Go: belum ada kode ditulis; rencana kontrak menggunakan buffered channel sebagai semafor bersama Hash/Cocok, defer untuk pelepasan slot, crypto/rand, parsing PHC, dan subtle.ConstantTimeCompare.
+Risiko / Belum diverifikasi: seluruh perilaku Hash/Cocok, race, keamanan dependensi, benchmark, DB dan build belum diverifikasi. Pesan "tidak ada baris SKIP" bukan bukti tes berjalan karena executable Go tidak ditemukan. Tidak membaca .env, tidak memakai data siswa asli, tidak commit/push.
+Keputusan terkait: G-028 (diikuti, tidak diubah).
+Lanjutan: Claude/User sediakan toolchain Go sesuai go.mod pada lingkungan eksekusi lalu jalankan ulang AU-02 dari tes gagal; status [r] hanya setelah implementasi dan bukti tersedia.
+
+### HO-031 | 2026-12-07 | Claude | review blokir AU-02 (HO-030)
+Status: blokir diterima sebagai temuan lingkungan; AU-02 kembali [ ] untuk diulang Codex
+Temuan: Codex berhenti dengan benar (2 percobaan, keluaran asli ditempel). Akar masalah: Go tidak terpasang di host; sesi sebelumnya memakai container `golang:1.26` dan cara itu tidak tercatat.
+Dikerjakan: Go go1.26.11 (sesuai toolchain go.mod) dipasang di `~/.local/go` (sha256 diverifikasi terhadap go.dev). Lingkungan agen di sandbox:
+`export PATH=$HOME/.local/go/bin:$PATH GOPATH=/tmp/cbt-gopath GOCACHE=/tmp/cbt-gocache GOTOOLCHAIN=local`
+Bukti: `go version` -> go1.26.11 linux/amd64; `go build ./...` ok; `go test ./internal/config/` ok.
+Belum diverifikasi: tes [DB] dari dalam sandbox Codex (butuh MySQL 127.0.0.1:3307 + `TEST_DATABASE_DSN`).
+Keputusan terkait: tidak ada
+Lanjutan: Codex ulang AU-02 dengan lingkungan di atas, entri HO-032.
+
+
+### HO-029 | 2026-12-07 | Gemini | DB-06
+Status: menunggu review
+Dikerjakan:
+- Menambahkan `ErrZonaWaktu` dan `CekZonaWaktu(ctx, conn)` di `internal/db/zona.go` untuk memeriksa `SELECT @@session.time_zone` bernilai `+07:00`.
+- Memanggil `db.CekZonaWaktu(ctx, conn)` di `cmd/server/main.go` tepat setelah `db.Open` berhasil dan sebelum `db.Migrate`; bila gagal, error dikembalikan ke `main()` untuk dicatat lewat `log.Error("server berhenti", "err", err)` dan keluar `os.Exit(1)`.
+- Menambahkan 4 tes [DB] di `internal/db/zona_test.go`: `TestZona_NowDBSamaDenganApp`, `TestZona_DatetimeBacaUlangJakarta`, `TestCekZonaWaktu_Lulus`, dan `TestCekZonaWaktu_Tolak`.
+File: `internal/db/zona.go`, `internal/db/zona_test.go`, `cmd/server/main.go`, `docs/TODO.md`, `docs/HANDOFF.md`
+Bukti:
+- Tes gagal sebelum implementasi (`go test ./internal/db/...`): `undefined: db.CekZonaWaktu`, `undefined: db.ErrZonaWaktu`, `FAIL cbt-go/internal/db [build failed]`.
+- Setelah implementasi (container `golang:1.26 --network host`, `TEST_DATABASE_DSN` ke MySQL `127.0.0.1:3307`):
+  - `make check`: `gofmt`, `go vet ./...`, `go test -count=1 ./...` seluruh paket `ok` (exit 0).
+  - `make test-race`: `go test -race -count=1 ./...` seluruh paket `ok` (exit 0).
+  - `bash docs/eksekusi/scripts/verifikasi.sh`: `check`, `race`, `test-db`, `build`, `vuln` seluruhnya `LULUS`, `tidak ada baris SKIP`, akhir `VERIFIKASI LULUS` (exit 0).
+Belum diverifikasi:
+- Eksekusi binary `cmd/server` secara langsung dengan DSN produksi yang sengaja tidak memuat `time_zone=%27%2B07%3A00%27` dan server MySQL berzona selain `+07:00` (perilaku penolakan `CekZonaWaktu` diuji lewat `TestCekZonaWaktu_Tolak`, pemanggilan di `cmd/server/main.go` diverifikasi lewat inspeksi kode dan `make build`).
+Keputusan terkait: tidak ada
+Lanjutan: Review Claude untuk DB-06.
+
+### HO-032 | 2026-12-07 | Codex | AU-02
+Status: menunggu review (implementasi dan seluruh gerbang lulus)
+Dikerjakan: Tiket cocok dengan kontrak dan kode. Implementasi Hash/Cocok argon2id PHC mengikuti G-028: m=19456 KiB, t=2, p=1, salt acak 16 byte, hasil 32 byte. Cocok membaca m/t/p dan panjang hasil dari hash, memvalidasi struktur/versi/base64/angka, membandingkan dengan subtle.ConstantTimeCompare. Hash dan Cocok berbagi buffered channel berkapasitas runtime.NumCPU(), dengan defer untuk pelepasan slot. Plain kosong ditolak oleh Hash.
+File: internal/auth/hash.go, internal/auth/hash_test.go, go.mod, go.sum; docs/TODO.md dan docs/HANDOFF.md untuk pencatatan wajib. Tidak mengubah internal/db maupun cmd/server (diff paralel Gemini dibiarkan).
+Tes: 7 tes tingkat atas (Cocok PIN/password, salah termasuk kosong, Hash kosong, salt berbeda, tabel format rusak, parameter dari string termasuk t=1 dan m/p/panjang berbeda, pemanggilan serentak) dan BenchmarkHash.
+Lingkungan: PATH=$HOME/.local/go/bin:$PATH, GOPATH=/tmp/cbt-gopath, GOCACHE=/tmp/cbt-gocache, GOTOOLCHAIN=local. TEST_DATABASE_DSN diambil hanya dari .env.example; .env tidak dibaca.
+
+Bukti gagal sebelum implementasi (`go test ./internal/auth`, build gagal):
+```text
+# cbt-go/internal/auth [cbt-go/internal/auth.test]
+internal/auth/hash_test.go:17:13: undefined: Hash
+internal/auth/hash_test.go:24:14: undefined: Cocok
+internal/auth/hash_test.go:31:12: undefined: Hash
+internal/auth/hash_test.go:36:14: undefined: Cocok
+internal/auth/hash_test.go:43:15: undefined: Hash
+internal/auth/hash_test.go:48:12: undefined: Hash
+internal/auth/hash_test.go:52:12: undefined: Hash
+internal/auth/hash_test.go:65:15: undefined: Cocok
+internal/auth/hash_test.go:66:29: undefined: ErrHashRusak
+internal/auth/hash_test.go:81:14: undefined: Cocok
+internal/auth/hash_test.go:81:14: too many errors
+FAIL	cbt-go/internal/auth [build failed]
+FAIL
+```
+Bukti sesudah implementasi (`go test -v ./internal/auth`, exit 0):
+```text
+=== RUN   TestHash_Cocok
+--- PASS: TestHash_Cocok (0.13s)
+=== RUN   TestHash_Salah
+--- PASS: TestHash_Salah (0.09s)
+=== RUN   TestHash_Kosong
+--- PASS: TestHash_Kosong (0.00s)
+=== RUN   TestHash_HashBerbedaTiapPanggil
+--- PASS: TestHash_HashBerbedaTiapPanggil (0.06s)
+=== RUN   TestHash_FormatRusak
+=== RUN   TestHash_FormatRusak/#00
+=== RUN   TestHash_FormatRusak/bukan_hash
+=== RUN   TestHash_FormatRusak/$argon2i$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=18$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=abc,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=0,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=0$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=256$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=0,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=4294967296,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=1$!DEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY$extra
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2x,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=-1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY
+=== RUN   TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=1$$
+--- PASS: TestHash_FormatRusak (0.00s)
+    --- PASS: TestHash_FormatRusak/#00 (0.00s)
+    --- PASS: TestHash_FormatRusak/bukan_hash (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2i$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=18$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=abc,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=0,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=0$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=256$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=0,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=4294967296,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=1$!DEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY$extra (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2x,p=1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=-1$MDEyMzQ1Njc4OWFiY2RlZg$MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY (0.00s)
+    --- PASS: TestHash_FormatRusak/$argon2id$v=19$m=19456,t=2,p=1$$ (0.00s)
+=== RUN   TestHash_ParameterDariString
+--- PASS: TestHash_ParameterDariString (0.03s)
+=== RUN   TestHash_Serentak
+--- PASS: TestHash_Serentak (0.10s)
+PASS
+ok  	cbt-go/internal/auth	0.421s
+```
+Benchmark (`go test ./internal/auth -run '^$' -bench '^BenchmarkHash$' -benchmem`, exit 0):
+```text
+goos: linux
+goarch: amd64
+pkg: cbt-go/internal/auth
+cpu: Intel(R) Core(TM) i5-10210U CPU @ 1.60GHz
+BenchmarkHash-8   	      39	  29441706 ns/op	19926876 B/op	      31 allocs/op
+--- BENCH: BenchmarkHash-8
+    hash_test.go:112: runtime.NumCPU=8
+PASS
+ok  	cbt-go/internal/auth	1.154s
+```
+Perhitungan tiket: 450 × 29.441.706 ns/op ÷ 8 ÷ 1e9 = 1,6560959625 detik (<30 detik). 8 adalah logical CPU dari runtime.NumCPU; benchmark serial pada lingkungan ini. Rumus tersebut estimasi durasi dengan asumsi pembagian kerja ideal, bukan pengukuran total CPU atau bukti beban 450 login nyata. Total waktu hash serial estimasi 13,2487677 detik. Parameter tidak diturunkan.
+
+Keputusan & asumsi: G-028 dan izin tiket menjadi dasar dependensi x/crypto v0.60.0; x/sys v0.50.0 merupakan dependensi transitif Argon2. Tidak mengubah keputusan atau arsitektur. Parser tidak membatasi biaya hash valid ke parameter saat ini agar kompatibilitas hash lama mengikuti kontrak.
+Risiko / Belum diverifikasi: beban 450 login nyata dan batas memori proses belum diukur. Cocok mengasumsikan hash berasal dari penyimpanan server tepercaya: parameter valid yang sangat besar dapat menghabiskan CPU/memori; batas kebijakan biaya hash perlu keputusan kontrak Claude bila diperlukan. Perbandingan hasil memakai waktu konstan, keseluruhan parsing/fungsi tidak dijanjikan waktu konstan. Rate limit dan login handler di luar scope. Tidak memakai data siswa asli, tidak commit/push.
+Konsep Go: buffered channel sebagai semafor bersama, defer menjaga slot dilepas, uint32/uint8 dengan pemeriksaan overflow sebelum konversi, sentinel error untuk format rusak, pembungkusan error sumber dengan %w, crypto/rand, RawStdEncoding.Strict, ConstantTimeCompare; WaitGroup.Go pada tes konkuren.
+Design Gate: N/A (backend murni). Antislop-code PASS: dua komentar implementasi menjelaskan parameter keputusan dan batas alokasi; tidak ada komentar dekoratif/restatement, tidak ada UI/aset/copy antarmuka baru. Delivery Gate visual N/A, seluruh file UI tidak diubah.
+Keputusan terkait: G-028.
+Lanjutan: Claude wajib review diff dan bukti; status [x] hanya setelah review lulus.
+
+### HO-033 | 2026-12-07 | Claude | review DB-06 (HO-029)
+Status: LULUS, DB-06 [x]
+Review: `internal/db/zona.go` sesuai kontrak (pesan galat, wrapping `%w`); `cmd/server/main.go` memanggil `CekZonaWaktu` setelah `db.Open`, sebelum `Migrate`, galat lewat jalur `run` -> log error + exit 1 (pola sama dengan `db.Open`). Empat tes wajib ada dan sesuai tiket. Tidak ada temuan BLOCKER/MAJOR/MINOR.
+Bukti Claude (Go 1.26.11 lokal, MySQL 3307):
+- `go test -race -run 'Zona|CekZona' -v ./internal/db/` -> 4 PASS; `go test ./internal/db/ ./internal/testdb/` ok; `go vet` + `gofmt -l` bersih.
+- Binary nyata dengan DSN `time_zone='+00:00'` -> `"level":"ERROR","msg":"server berhenti","err":"db: zona waktu sesi bukan +07:00: didapat \"+00:00\" ..."`, exit 1 (menutup "belum diverifikasi" HO-029).
+- DSN tanpa `time_zone` -> server jalan, karena MySQL compose memakai `--default-time-zone=+07:00`; pengecekan membaca nilai sesi nyata, jadi perilaku ini benar.
+Keputusan terkait: tidak ada
+Lanjutan: review AU-02 (HO-032).
+
+### HO-032 (lanjutan bukti AU-02, Codex)
+
+Entri HO-033 ditulis paralel; keluaran dan DoD di bawah ini milik AU-02.
+
+make check (exit 0), keluaran asli:
+```text
+go vet ./...
+go test -count=1 ./...
+?   	cbt-go/cmd/server	[no test files]
+ok  	cbt-go/internal/audit	6.088s
+ok  	cbt-go/internal/auth	0.959s
+ok  	cbt-go/internal/config	0.014s
+ok  	cbt-go/internal/db	14.002s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.018s
+ok  	cbt-go/internal/sesi	0.008s
+ok  	cbt-go/internal/tampilan	0.017s
+ok  	cbt-go/internal/testdb	2.730s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make test-race (exit 0), keluaran asli:
+```text
+go test -race -count=1 ./...
+?   	cbt-go/cmd/server	[no test files]
+ok  	cbt-go/internal/audit	8.971s
+ok  	cbt-go/internal/auth	3.347s
+ok  	cbt-go/internal/config	1.043s
+ok  	cbt-go/internal/db	13.667s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.183s
+ok  	cbt-go/internal/sesi	1.058s
+ok  	cbt-go/internal/tampilan	1.069s
+ok  	cbt-go/internal/testdb	5.285s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make vuln (exit 0), keluaran asli:
+```text
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+go: downloading golang.org/x/vuln v1.10.0
+go: downloading golang.org/x/telemetry v0.0.0-20261116191925-e77a43154acb
+go: downloading golang.org/x/mod v0.43.0
+go: downloading golang.org/x/tools v0.53.0
+go: downloading golang.org/x/sync v0.25.0
+=== Symbol Results ===
+
+No vulnerabilities found.
+
+Your code is affected by 0 vulnerabilities.
+This scan also found 1 vulnerability in packages you import and 0
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
+```
+
+bash docs/eksekusi/scripts/verifikasi.sh (exit 0), keluaran asli:
+```text
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI LULUS
+```
+
+Gerbang penuh: test-db (keluaran perintah internal) (exit 0), keluaran asli:
+```text
+CBT_WAJIB_DB=1 go test -count=1 -p 4 ./...
+?   	cbt-go/cmd/server	[no test files]
+ok  	cbt-go/internal/audit	3.937s
+ok  	cbt-go/internal/auth	0.513s
+ok  	cbt-go/internal/config	0.002s
+ok  	cbt-go/internal/db	6.366s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.006s
+ok  	cbt-go/internal/sesi	0.002s
+ok  	cbt-go/internal/tampilan	0.003s
+ok  	cbt-go/internal/testdb	2.192s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Gerbang penuh: build (keluaran perintah internal) (exit 0), keluaran asli:
+```text
+CGO_ENABLED=0 go build -trimpath -o bin/cbt-go ./cmd/server
+```
+
+Definition of Done A.2 (disalin):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Catatan DoD: query, transisi status, waktu bisnis, otorisasi, log aktivitas tidak berlaku pada fungsi hash murni ini. Pengecualian daftar file hanya TODO/HANDOFF yang diwajibkan brief. Dependensi mengikuti G-028 dan izin eksplisit tiket (x/sys transitif). Semua gerbang lulus tanpa tes SKIP. git diff --check lulus. Angka tes auth: 7 tes tingkat atas, 15 subtes format rusak. Tes DB memakai database sementara helper testdb, tanpa data siswa asli. Belum diverifikasi tetap sebagaimana risiko di atas.
+
+### HO-034 | 2026-12-07 | Claude | tiket AU-09 untuk Gemini
+Status: tiket `docs/tiket/AU-09.md` siap; review AU-02 menunggu gerbang akhir Codex (HO-032 masih "menunggu")
+Dikerjakan: kontrak `auth.BuatAdmin`, `ErrUsernameDipakai`, `ErrInputAdmin`, CLI `jalankanAdmin` dengan `PembacaSandi` (IO terpisah), konstanta audit `admin.dibuat`. Dependensi baru diizinkan: `golang.org/x/term`.
+Keputusan terkait: tidak ada (aturan username/password ada di tiket; naikkan ke DECISION bila owner ingin aturan lain)
+Lanjutan: Gemini AU-09 (HO-035), Codex selesaikan HO-032, Claude review keduanya.
+
+### HO-036 | 2026-12-07 | Claude | review AU-02 (HO-032)
+Status: LULUS dengan 2 temuan MINOR, AU-02 [x]; MINOR masuk Langkah 0 tiket AU-03
+Review `internal/auth/hash.go`: format PHC, salt crypto/rand 16 byte, parameter dibaca dari string, `subtle.ConstantTimeCompare`, semafor `NumCPU` dipakai bersama Hash/Cocok, overflow uint32/uint8 dicegah `ParseUint` berbit.
+Temuan:
+- MINOR `internal/auth/hash.go:66-85`: tidak ada batas atas m/t/panjang salt/hash. Hash rusak dengan m=4294967295 KiB menyebabkan alokasi ~4 TiB (OOM). Sumber hash = DB milik aplikasi, jadi bukan input penyerang langsung; tetap ditutup.
+- MINOR `internal/auth/hash.go:25,30,44`: komentar dokumentasi kontrak AU-02 hilang pada simbol ekspor.
+- Catatan: `golang.org/x/term` muncul sebagai indirect di go.mod; `go mod why` -> tidak dibutuhkan sekarang, akan menjadi langsung di AU-09.
+Bukti Claude (Go 1.26.11 lokal): `gofmt -l`/`go vet` bersih; `go test -race ./internal/auth/` ok; `BenchmarkHash-8` 29.856.905 ns/op, 19.927.569 B/op -> 450 login = 13,4 detik CPU total, ~1,7 detik dinding di 8 core (syarat <= 30 detik terpenuhi); `make vuln` tidak ada kerentanan yang dipanggil.
+Keputusan terkait: G-028 (masih usulan; angka benchmark mendukung, menunggu persetujuan owner)
+Lanjutan: Codex AU-03 (HO-037), Gemini AU-09 (HO-035), Claude kontrak SE-01/BS-01.

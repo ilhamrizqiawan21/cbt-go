@@ -66,8 +66,9 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 4 | PL-06, PL-04, PL-05, PL-07, PL-12 | G | Selesai [x] (HO-012) |
 | 5 | PL-08, PL-11 | G | Selesai [x] (HO-021, HO-023) |
 | 6 | PL-10 | G | Selesai [x] (HO-028, CI PR #2 hijau) |
-| 7 | DB-06 | G | Tiket siap, prompt Gemini sudah diberikan |
-| 8 | AU-02 lalu AU-03 | C | Tiket siap (HO-027). AU-03 mulai setelah AU-02 diterima |
+| 7 | DB-06 | G | Selesai [x] (HO-033) |
+| 8 | AU-03 | C | AU-02 selesai [x] (HO-036). AU-03 siap, termasuk perbaikan MINOR AU-02 |
+| 9 | AU-09 | G | Tiket siap (HO-034) |
 
 ---
 
@@ -188,7 +189,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] DB-03 | Tabel `sesi_login` | Cl | – | P0 | – |
 | [x] DB-04 | Tabel `pengaturan` | Cl | – | P1 | – |
 | [ ] DB-05 | Aturan repository per paket (pedoman, bukan kode) | Cl | DB-01 | P0 | – |
-| [ ] DB-06 | Uji zona waktu app vs DB [DB] | G | PL-09 | P0 | [DB-06](tiket/DB-06.md) |
+| [x] DB-06 | Uji zona waktu app vs DB [DB] | G | PL-09 | P0 | [DB-06](tiket/DB-06.md) |
 | [ ] DB-07 | Bekukan 00001: tandai di SCHEMA setelah dipasang di server pertama | Cl | OP-02 | P0 | – |
 
 #### DB-05 Pedoman repository
@@ -197,10 +198,10 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [ ] Paginasi: `LIMIT ? OFFSET ?` dengan batas maksimum 200
 - Terima: setiap tiket domain merujuk pedoman ini
 
-#### DB-06 Zona waktu
-- [ ] Tes [DB] membandingkan `SELECT NOW()` dengan `time.Now().In(Asia/Jakarta)` (selisih < 2 detik)
-- [ ] Tes `DATETIME` dibaca kembali dengan lokasi Asia/Jakarta, bukan UTC
-- [ ] Server menolak start bila `@@session.time_zone` bukan +07:00 (log jelas)
+#### DB-06 Zona waktu [x]
+- [x] Tes [DB] membandingkan `SELECT NOW()` dengan `time.Now().In(Asia/Jakarta)` (selisih < 2 detik)
+- [x] Tes `DATETIME` dibaca kembali dengan lokasi Asia/Jakarta, bukan UTC
+- [x] Server menolak start bila `@@session.time_zone` bukan +07:00 (log jelas)
 
 ---
 
@@ -208,14 +209,14 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [~] Claude 2026-12-07 AU-01 | Kontrak auth (+ keputusan GV-05) | Cl | – | P0 | `internal/auth/kontrak.go` |
-| [ ] AU-02 | Hash password/PIN | C | AU-01 | P0 | [AU-02](tiket/AU-02.md) |
+| [x] AU-02 | Hash password/PIN | C | AU-01 | P0 | [AU-02](tiket/AU-02.md) |
 | [ ] AU-03 | Sesi login DB + cookie ⚡ [DB] | C | AU-02, PL-09 | P0 | [AU-03](tiket/AU-03.md) |
 | [ ] AU-04 | Login/logout admin & guru [UI] | G | AU-03, PL-07, UI-02 | P0 | – |
 | [ ] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08 | P0 | – |
 | [ ] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | – |
 | [ ] AU-07 | `device_type` dari User-Agent (A7) | C | AU-06 | P0 | – |
 | [ ] AU-08 | Rate limit login sadar NAT ⚡ | C | AU-04 | P0 | – |
-| [ ] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | – |
+| [ ] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
 | [ ] AU-10 | Ganti password sendiri, reset oleh admin [UI] | G | AU-05 | P1 | – |
 | [ ] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | – |
 | [ ] AU-12 | Halaman login siswa + beranda siswa [UI] | G | AU-06, UJ-06, UI-02 | P0 | – |
@@ -226,10 +227,10 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [x] Putuskan GV-05 dan tulis di tiket + usulan DECISION (G-026, migrasi 00002)
 - [ ] Tiket AU-02..AU-08 (AU-02, AU-03 selesai; AU-04..AU-08 menyusul)
 
-#### AU-02 Hash
-- [ ] argon2id (parameter tertulis di DECISION) atau bcrypt cost ≥ 12; pilih satu, catat alasan
-- [ ] `Hash(plain)`, `Cocok(hash, plain)` waktu konstan; PIN siswa memakai fungsi yang sama
-- [ ] Ukur waktu hash di laptop server: login 450 siswa serentak tidak boleh > 30 detik total CPU; catat angka
+#### [x] AU-02 Hash (Codex 2026-12-07, review HO-036)
+- [x] argon2id (parameter tertulis di DECISION) atau bcrypt cost ≥ 12; pilih satu, catat alasan
+- [x] `Hash(plain)`, `Cocok(hash, plain)` waktu konstan; PIN siswa memakai fungsi yang sama
+- [x] Ukur waktu hash di laptop server: login 450 siswa serentak tidak boleh > 30 detik total CPU; catat angka
 - Tes: `TestHash_Cocok`, `_Salah`, `_HashBerbedaTiapPanggil`, benchmark
 
 #### AU-03 Sesi login
