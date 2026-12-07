@@ -1415,3 +1415,193 @@ Dikerjakan:
 Belum diverifikasi: CI PR #2 untuk commit baru.
 Keputusan terkait: G-007..G-011, G-029, G-030, G-031
 Lanjutan: Gemini MS-08a (HO-047), Codex perbaikan BS-01 (HO-045), Claude kontrak SE-01 + tiket NL-01.
+
+### HO-045 | 2026-12-07 | Codex | BS-01 revisi HO-044
+Status: menunggu review; BS-01 tetap [r]
+Dikerjakan: Membaca HO-044 dan tiket BS-01, lalu memperbaiki HANYA temuan MAJOR nama properti JSON. namaUnik mewajibkan name == strings.ToLower(name), dan map duplikat memakai nama yang sudah di-lower-case. Nilai JSON (misalnya ID PG A..D dan teks) tidak diubah.
+File: internal/bank/validasi.go (namaUnik), internal/bank/validasi_test.go (empat kasus regresi), docs/HANDOFF.md (laporan wajib). internal/bank/tipe.go tidak diubah. docs/TODO.md tidak diubah karena status BS-01 sudah [r].
+Tes dulu: TestValidasi_NamaPropertiHurufKecil memakai errors.Is melalui cekErr. PG uppercase, PG Id/id, opsi menjodohkan KIRI gagal sebelum implementasi karena err=nil. Jawaban menjodohkan K1 SUDAH lulus sebelum implementasi karena pemeriksaan id kiri sebelumnya menolak id tersebut. Sesudah implementasi keempat kasus lulus dengan ErrOpsiTidakSah/ErrJawabanTidakSah sesuai konteks.
+Keputusan & asumsi: mengikuti instruksi eksplisit HO-044, tidak mengubah kontrak, dependensi atau aturan lain. TEST_DATABASE_DSN hanya dari .env.example; CBT_WAJIB_DB=1. Setiap shell diawali export PATH=$HOME/.local/go/bin:$PATH GOPATH=/tmp/cbt-gopath GOCACHE=/tmp/cbt-gocache GOTOOLCHAIN=local. Tidak membaca .env, tidak memakai data siswa asli, tidak commit/push.
+Risiko / Belum diverifikasi: integrasi CRUD/sinkron/skor tetap di luar scope. Fuzz 30 detik bukan pembuktian seluruh kemungkinan input. Perubahan sengaja menolak properti dengan huruf besar termasuk bentuk yang sebelumnya diterima decoder Go tetapi tidak cocok dengan pembacaan klien JS.
+Konsep Go: pemeriksaan key token json.Decoder, strings.ToLower, map sebagai set, table-driven regression test dan errors.Is terhadap sentinel.
+Design Gate: N/A, backend murni dan tidak mengubah UI. Antislop-code: tidak ada komentar baru atau perubahan visual; gate visual/screenshot N/A.
+Lanjutan: Claude review HO-045; status [x] hanya setelah review LULUS.
+
+go test -count=1 -run ^TestValidasi_NamaPropertiHurufKecil$ -v ./internal/bank/ (gagal sebelum implementasi), keluaran asli:
+```text
+=== RUN   TestValidasi_NamaPropertiHurufKecil
+=== RUN   TestValidasi_NamaPropertiHurufKecil/PG_uppercase
+    validasi_test.go:207: error=<nil>, ingin bank: opsi tidak sah
+=== RUN   TestValidasi_NamaPropertiHurufKecil/PG_campuran_duplikat
+    validasi_test.go:207: error=<nil>, ingin bank: opsi tidak sah
+=== RUN   TestValidasi_NamaPropertiHurufKecil/menjodohkan_KIRI
+    validasi_test.go:207: error=<nil>, ingin bank: opsi tidak sah
+=== RUN   TestValidasi_NamaPropertiHurufKecil/jawaban_K1
+--- FAIL: TestValidasi_NamaPropertiHurufKecil (0.00s)
+    --- FAIL: TestValidasi_NamaPropertiHurufKecil/PG_uppercase (0.00s)
+    --- FAIL: TestValidasi_NamaPropertiHurufKecil/PG_campuran_duplikat (0.00s)
+    --- FAIL: TestValidasi_NamaPropertiHurufKecil/menjodohkan_KIRI (0.00s)
+    --- PASS: TestValidasi_NamaPropertiHurufKecil/jawaban_K1 (0.00s)
+FAIL
+FAIL	cbt-go/internal/bank	0.002s
+FAIL
+```
+
+go test -count=1 -run ^TestValidasi_NamaPropertiHurufKecil$ -v ./internal/bank/ (exit 0), keluaran asli:
+```text
+=== RUN   TestValidasi_NamaPropertiHurufKecil
+=== RUN   TestValidasi_NamaPropertiHurufKecil/PG_uppercase
+=== RUN   TestValidasi_NamaPropertiHurufKecil/PG_campuran_duplikat
+=== RUN   TestValidasi_NamaPropertiHurufKecil/menjodohkan_KIRI
+=== RUN   TestValidasi_NamaPropertiHurufKecil/jawaban_K1
+--- PASS: TestValidasi_NamaPropertiHurufKecil (0.00s)
+    --- PASS: TestValidasi_NamaPropertiHurufKecil/PG_uppercase (0.00s)
+    --- PASS: TestValidasi_NamaPropertiHurufKecil/PG_campuran_duplikat (0.00s)
+    --- PASS: TestValidasi_NamaPropertiHurufKecil/menjodohkan_KIRI (0.00s)
+    --- PASS: TestValidasi_NamaPropertiHurufKecil/jawaban_K1 (0.00s)
+PASS
+ok  	cbt-go/internal/bank	0.002s
+```
+
+make check (exit 0), keluaran asli:
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	3.421s
+ok  	cbt-go/internal/audit	13.569s
+ok  	cbt-go/internal/auth	35.651s
+ok  	cbt-go/internal/bank	0.062s
+ok  	cbt-go/internal/config	0.014s
+ok  	cbt-go/internal/db	25.601s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.056s
+ok  	cbt-go/internal/sesi	0.032s
+ok  	cbt-go/internal/tampilan	0.054s
+ok  	cbt-go/internal/testdb	8.251s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make test-race (exit 0), keluaran asli:
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.581s
+ok  	cbt-go/internal/audit	13.382s
+ok  	cbt-go/internal/auth	37.563s
+ok  	cbt-go/internal/bank	1.203s
+ok  	cbt-go/internal/config	1.075s
+ok  	cbt-go/internal/db	25.011s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.211s
+ok  	cbt-go/internal/sesi	1.035s
+ok  	cbt-go/internal/tampilan	1.166s
+ok  	cbt-go/internal/testdb	8.720s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+go test -fuzz=FuzzValidasi -fuzztime=30s ./internal/bank/ (exit 0), keluaran asli:
+```text
+fuzz: elapsed: 0s, gathering baseline coverage: 0/492 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 492/492 completed, now fuzzing with 8 workers
+fuzz: elapsed: 3s, execs: 76651 (25549/sec), new interesting: 22 (total: 514)
+fuzz: elapsed: 6s, execs: 233412 (52236/sec), new interesting: 40 (total: 532)
+fuzz: elapsed: 9s, execs: 386249 (50951/sec), new interesting: 50 (total: 542)
+fuzz: elapsed: 12s, execs: 472522 (28757/sec), new interesting: 62 (total: 554)
+fuzz: elapsed: 15s, execs: 545917 (24465/sec), new interesting: 70 (total: 562)
+fuzz: elapsed: 18s, execs: 626810 (26956/sec), new interesting: 71 (total: 563)
+fuzz: elapsed: 21s, execs: 703091 (25436/sec), new interesting: 76 (total: 568)
+fuzz: elapsed: 24s, execs: 785985 (27607/sec), new interesting: 77 (total: 569)
+fuzz: elapsed: 27s, execs: 847065 (20381/sec), new interesting: 90 (total: 582)
+fuzz: elapsed: 30s, execs: 944496 (32471/sec), new interesting: 91 (total: 583)
+fuzz: elapsed: 31s, execs: 944496 (0/sec), new interesting: 91 (total: 583)
+PASS
+ok  	cbt-go/internal/bank	31.153s
+```
+
+bash docs/eksekusi/scripts/verifikasi.sh (exit 0), keluaran asli:
+```text
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI LULUS
+```
+
+Gerbang penuh: test-db (exit 0), keluaran asli:
+```text
+CBT_WAJIB_DB=1 go test -count=1 -p 4 ./...
+ok  	cbt-go/cmd/server	1.074s
+ok  	cbt-go/internal/audit	4.848s
+ok  	cbt-go/internal/auth	13.197s
+ok  	cbt-go/internal/bank	0.005s
+ok  	cbt-go/internal/config	0.002s
+ok  	cbt-go/internal/db	8.449s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.006s
+ok  	cbt-go/internal/sesi	0.002s
+ok  	cbt-go/internal/tampilan	0.004s
+ok  	cbt-go/internal/testdb	2.704s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Gerbang penuh: vuln (exit 0), keluaran asli:
+```text
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+=== Symbol Results ===
+
+No vulnerabilities found.
+
+Your code is affected by 0 vulnerabilities.
+This scan also found 1 vulnerability in packages you import and 0
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
+```
+
+Definition of Done A.2 (disalin):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Catatan DoD: query/transisi status/event/waktu bisnis/otorisasi/audit tidak berlaku pada revisi validator murni. Tidak ada dependensi baru, perubahan arsitektur atau perubahan tipe.go. Pengecualian daftar file hanya HANDOFF sebagai pencatatan wajib. Seluruh gerbang lulus tanpa SKIP, fuzz final 944.496 eksekusi tanpa panic. git diff --check lulus.
+
+### HO-048 | 2026-12-07 | Claude | tutup sesi
+Status: sesi ditutup atas permintaan owner
+Selesai sesi ini (semua di-push ke PR #2, CI hijau run 47831964644): PL-10, DB-06, AU-02, AU-03, AU-09, AU-11 [x]; kontrak AU-01 (`internal/auth/kontrak.go`), migrasi 00002 (G-026), kontrak BS-01 (`internal/bank/tipe.go`); keputusan G-007..G-011, G-026..G-031.
+Lingkungan: Go go1.26.11 di `~/.local/go` (HO-031). Agen: `export PATH=$HOME/.local/go/bin:$PATH GOPATH=/tmp/cbt-gopath GOCACHE=/tmp/cbt-gocache GOTOOLCHAIN=local`; TEST_DATABASE_DSN dari `.env.example`.
+Pekerjaan terbuka di working tree (BELUM di-commit, jangan dibuang):
+- BS-01 Codex: `internal/bank/validasi.go`, `validasi_test.go`. Ditolak 1 MAJOR (HO-044: nama properti JSON tidak peka huruf). Perbaikan Codex HO-045 belum dilaporkan.
+- MS-08a Gemini: `internal/master/mapel.go`, `mapel_test.go`, konstanta `AksiMapel*` di `internal/audit/audit.go`. Laporan HO-047 belum ada.
+  INSIDEN: Claude sempat ikut mengerjakan MS-08a karena prompt eksekutor ditempel ke sesi Claude. Tulisan Claude menimpa `mapel.go` Gemini (20:38:13, versi Gemini hilang, belum pernah di-commit), lalu Gemini mengeditnya lagi. Konstanta audit sempat ganda; sudah dirapikan Claude. Saat review HO-047: baca `mapel.go` utuh sebagai kode Gemini, cek ulang klaim test-first.
+Belum dikerjakan: kontrak SE-01 (membuka AU-06, SE-02..SE-10 untuk Codex), tiket NL-01 (Codex, setelah BS-01 [x]), tiket AU-04..AU-08.
+Menunggu owner: GV-02 (tinjau mockup UI-00/UI-01 di `docs/mockups/`); membuka semua item [UI] Gemini.
+Keputusan terkait: tidak ada baru
+Lanjutan sesi baru: (1) review HO-045 (BS-01) dan HO-047 (MS-08a), commit bila lulus; (2) Claude tulis kontrak SE-01 + tiket NL-01, AU-06; (3) setelah MS-08a [x], tiket AU-05 (Gemini); (4) GV-02 dari owner.
+
+### HO-049 | 2026-12-07 | Claude | review BS-01 (HO-045) + status MS-08a
+Status: BS-01 LULUS, [x]. MS-08a DITUNDA: laporan HO-047 belum ada
+Bagus: `namaUnik` (`internal/bank/validasi.go:34-39`) kini mewajibkan nama properti huruf kecil dan membandingkan duplikat setelah lower-case, persis sesuai HO-044. Token non-string ditangkap `!ok`. Empat kasus regresi `TestValidasi_NamaPropertiHurufKecil` (`validasi_test.go:187`) memakai `errors.Is` lewat `cekErr`. Bukti gagal-dulu ditempel; kasus `jawaban K1` jujur dilaporkan sudah lulus sebelumnya.
+Temuan: tidak ada BLOCKER/MAJOR. MINOR (tidak wajib): fungsi di `validasi.go` tidak dipisah baris kosong (gofmt tetap bersih).
+Bukti Claude: `gofmt -l internal/bank` kosong; `go vet ./internal/bank` bersih; `go test -race -count=1 ./internal/bank/` ok; fuzz 10 detik PASS; `git diff internal/bank/tipe.go` kosong.
+MS-08a: `internal/master/mapel.go`, `mapel_test.go`, konstanta `AksiMapel*` di `internal/audit/audit.go` ada di working tree tanpa entri HANDOFF Gemini. Sesuai aturan, review ditolak sampai HO-047 ditulis; file dibiarkan tidak di-commit.
+Keputusan terkait: tidak ada
+Lanjutan: Gemini tulis HO-047 (MS-08a); Claude kontrak SE-01, tiket NL-01, AU-06.

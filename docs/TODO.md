@@ -61,7 +61,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | Urutan | ID | Eks | Catatan |
 |---|---|---|---|
 | 1 | GV-02 | U | Owner meninjau mockup UI-00/UI-01; membuka semua item [UI]. GV-01, GV-03..05 selesai |
-| 2 | AU-01 (sisa tiket AU-04..AU-08), SE-01, BS-01, JW-01, RT-01 | Cl | Kontrak + tiket. GV-04/GV-05 sudah diputuskan (G-026, G-027) |
+| 2 | SE-01, JW-01, RT-01, tiket NL-01, AU-04..AU-08 | Cl | Kontrak + tiket (sesi baru mulai dari SE-01, HO-048) |
 | 3 | PL-09 | G | Selesai [x] (HO-016) |
 | 4 | PL-06, PL-04, PL-05, PL-07, PL-12 | G | Selesai [x] (HO-012) |
 | 5 | PL-08, PL-11 | G | Selesai [x] (HO-021, HO-023) |
@@ -70,8 +70,8 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 8 | AU-03 | C | Selesai [x] (HO-039). Codex berikutnya AU-06 setelah kontrak SE-01 |
 | 9 | AU-09 | G | Selesai [x] (HO-038) |
 | 10 | AU-11 | G | Selesai [x] (HO-043) |
-| 11 | BS-01 | C | [r] ditolak 1 MAJOR (HO-044), perbaikan Codex HO-045 |
-| 12 | MS-08a | G | Tiket siap (HO-046): domain mapel + guru_mapel tanpa UI |
+| 11 | BS-01 | C | Selesai [x] (HO-049). Membuka NL-01 |
+| 12 | MS-08a | G | Kode di working tree, laporan HO-047 belum ada (HO-049); review menunggu laporan |
 
 ---
 
@@ -356,7 +356,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 ### 4. Bank soal (`internal/bank`)
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [r] Codex 2026-12-07 BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
+| [x] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
 | [ ] BS-02 | CRUD soal PG [UI] [DB] | G | BS-01, UJ-01 | P0 | – |
 | [ ] BS-03 | Soal menjodohkan [UI] | G | BS-02 | P0 | – |
 | [ ] BS-04 | Gambar soal: upload aman | C | BS-02 | P1 | – |
@@ -367,12 +367,12 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [ ] BS-09 | Essay diketik (B2) | C | GV-01 | P2 | – |
 | [ ] BS-10 | Soal `essay_kertas` [UI] | G | BS-02, GV-04 | P0 | – |
 
-#### [r] BS-01 Kontrak (Claude), implementasi Codex (HO-042)
+#### [x] BS-01 Kontrak (Claude), implementasi Codex (HO-042, HO-045, review HO-049)
 - [x] `internal/bank/tipe.go`: tipe Go untuk `opsi`/`kunci` pg, menjodohkan, essay_kertas sesuai SCHEMA
 - [x] `Validasi(tipe, opsi, kunci) error`: pg tepat A–D, kunci salah satu id; menjodohkan 1..50 pasangan, teks ≤ 500, kunci memetakan setiap kiri ke kanan yang ada; essay_kertas opsi dan kunci null
 - [x] `ValidasiJawaban(tipe, opsi, isi)` untuk JW-03 (dipakai bersama, satu jalur)
 - [x] `TanpaKunci(soal)` untuk respons ke siswa
-- Tes tabel lengkap untuk setiap aturan
+- [x] Tes tabel lengkap untuk setiap aturan
 
 #### BS-02 Soal PG
 - [ ] Form: pertanyaan, arah teks (ltr/rtl), opsi A–D, kunci, bobot (bawaan 2), urutan
