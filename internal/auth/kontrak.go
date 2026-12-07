@@ -7,7 +7,10 @@ package auth
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
+
+	"cbt-go/internal/galat"
 )
 
 // Peran pelaku. Nilai sama dengan kolom pengguna.peran; siswa berasal dari tabel siswa.
@@ -28,10 +31,25 @@ const NamaCookie = "cbt_sesi"
 const UmurSesiStaf = 12 * time.Hour
 
 var (
-	ErrKredensialSalah        = errors.New("auth: kredensial salah")                // 401, pesan tunggal ke pengguna
-	ErrAkunNonaktif           = errors.New("auth: akun nonaktif")                   // 401, pesan SAMA dengan kredensial salah
-	ErrSesiKedaluwarsa        = errors.New("auth: sesi tidak ada atau kedaluwarsa") // 401
-	ErrTerlaluBanyakPercobaan = errors.New("auth: terlalu banyak percobaan")        // 429
+	ErrKredensialSalah        = errors.New("auth: kredensial salah")                                     // 401, pesan tunggal ke pengguna
+	ErrAkunNonaktif           = errors.New("auth: akun nonaktif")                                        // 401, pesan SAMA dengan kredensial salah
+	ErrSesiKedaluwarsa        = errors.New("auth: sesi tidak ada atau kedaluwarsa")                      // 401
+	ErrTerlaluBanyakPercobaan = fmt.Errorf("auth: terlalu banyak percobaan: %w", galat.ErrTerlaluBanyak) // 429 lewat httpx
+)
+
+// Pembatasan login (AU-08a, G-048), di memori proses lewat paket batas:
+//   - Per akun: MaksGagalAkun kegagalan dalam JedaGagalAkun sejak kegagalan pertama
+//     mengunci akun itu JedaGagalAkun. Login sukses menghapus hitungan akun.
+//   - Per IP: lebih dari MaksPercobaanIP percobaan (sukses maupun gagal) dalam satu
+//     JendelaIP ditolak sampai jendela berganti. Ambang tinggi karena ±450 siswa
+//     berbagi satu IP NAT sekolah.
+//
+// Keduanya ditolak dengan ErrTerlaluBanyakPercobaan (429) tanpa menyentuh DB.
+const (
+	MaksGagalAkun   = 5
+	JedaGagalAkun   = 5 * time.Minute
+	MaksPercobaanIP = 600
+	JendelaIP       = time.Minute
 )
 
 // Pelaku adalah identitas request yang sudah lolos middleware sesi.

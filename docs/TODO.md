@@ -74,6 +74,8 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 12 | MS-08a | G | Selesai [x] (HO-050). Membuka AU-05 |
 | 13 | SE-02 | C | Selesai [x] (HO-079, HO-084, review HO-086). Membuka SE-04, SE-08, SE-09 |
 | 14 | AU-07 | G | Selesai [x] (HO-083, review HO-085) |
+| 16 | SE-04 + SE-08 | C | Tiket siap (G-047), satu prompt |
+| 17 | AU-08a | G | Tiket siap (G-048), paralel dengan Codex |
 | 15 | AU-05, AU-06, SE-03, NL-01, NL-02, UJ-01a, UJ-02a, MS-01a, MS-02a | G/C | Selesai [x] (HO-055..HO-073) |
 
 ---
@@ -221,7 +223,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08a | P0 | [AU-05](tiket/AU-05.md) |
 | [x] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | [AU-06](tiket/AU-06.md) (domain; rute HTTP di AU-12; konflik HO-052 diselesaikan HO-053) |
 | [x] AU-07 | `device_type` dari User-Agent (A7) | G | AU-06 | P0 | [AU-07](tiket/AU-07.md) |
-| [ ] AU-08 | Rate limit login sadar NAT ⚡ | C | AU-04 | P0 | – |
+| [ ] AU-08 | Rate limit login sadar NAT ⚡ | G | AU-06 | P0 | AU-08a [tiket](tiket/AU-08a.md) (domain, G-048); AU-08b handler bersama AU-04/AU-12 |
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
 | [ ] AU-10 | Ganti password sendiri, reset oleh admin [UI] | G | AU-05 | P1 | – |
 | [x] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
@@ -452,11 +454,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] SE-01 | Kontrak siklus status (+ GV-05) | Cl | – | P0 | `internal/sesi/layanan.go` (HO-051) |
 | [x] SE-02 | Mulai sesi idempoten ⚡ [DB] | C | SE-01, AU-06, UJ-02 | P0 | [SE-02](tiket/SE-02.md) |
 | [x] SE-03 | Acak soal/opsi deterministik + TransisiSah | C | SE-01 | P0 | [SE-03](tiket/SE-03.md) |
-| [ ] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | – |
+| [ ] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | [SE-04](tiket/SE-04.md) |
 | [ ] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | – |
 | [ ] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | – |
 | [ ] SE-07 | Reset sesi siswa oleh admin [UI] | G | SE-02 | P1 | – |
-| [ ] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | – |
+| [ ] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | [SE-08](tiket/SE-08.md) |
 | [ ] SE-09 | API muat soal sesi (tanpa kunci, terurut seed) [DB] | C | SE-02, SE-03, BS-01 | P0 | – |
 | [ ] SE-10 | Tambah waktu + paksa selesai (domain) ⚡ [DB] | C | SE-04 | P0 | – |
 
