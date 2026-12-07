@@ -76,6 +76,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | 14 | AU-07 | G | Selesai [x] (HO-083, review HO-085) |
 | 16 | SE-04 + SE-08 | C | Tiket siap (G-047), satu prompt |
 | 17 | AU-08a | G | Selesai [x] (HO-088, review HO-090). AU-08b menunggu AU-04/AU-12 |
+| 18 | MS-03a | G | Tiket siap (G-049), paralel dengan Codex SE-04/SE-08 |
 | 15 | AU-05, AU-06, SE-03, NL-01, NL-02, UJ-01a, UJ-02a, MS-01a, MS-02a | G/C | Selesai [x] (HO-055..HO-073) |
 
 ---
@@ -309,7 +310,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 |---|---|---|---|---|---|
 | [~] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b UI menunggu GV-02 |
 | [~] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b UI menunggu GV-02 |
-| [ ] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | – |
+| [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [tiket](tiket/MS-03a.md) (domain, G-049); MS-03b UI menunggu GV-02 |
 | [ ] MS-04 | Aksi massal siswa (B7) [UI] | G | MS-02 | P1 | – |
 | [ ] MS-05 | Cetak kartu login siswa [UI] | G | MS-02 | P1 | – |
 | [ ] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | – |
@@ -454,11 +455,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] SE-01 | Kontrak siklus status (+ GV-05) | Cl | – | P0 | `internal/sesi/layanan.go` (HO-051) |
 | [x] SE-02 | Mulai sesi idempoten ⚡ [DB] | C | SE-01, AU-06, UJ-02 | P0 | [SE-02](tiket/SE-02.md) |
 | [x] SE-03 | Acak soal/opsi deterministik + TransisiSah | C | SE-01 | P0 | [SE-03](tiket/SE-03.md) |
-| [ ] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | [SE-04](tiket/SE-04.md) |
+| [~] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | [SE-04](tiket/SE-04.md) |
 | [ ] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | – |
 | [ ] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | – |
 | [ ] SE-07 | Reset sesi siswa oleh admin [UI] | G | SE-02 | P1 | – |
-| [ ] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | [SE-08](tiket/SE-08.md) |
+| [~] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | [SE-08](tiket/SE-08.md) |
 | [ ] SE-09 | API muat soal sesi (tanpa kunci, terurut seed) [DB] | C | SE-02, SE-03, BS-01 | P0 | – |
 | [ ] SE-10 | Tambah waktu + paksa selesai (domain) ⚡ [DB] | C | SE-04 | P0 | – |
 
@@ -483,9 +484,9 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] `TransisiSah` dan `CaraSah` mengikuti seluruh tabel `status.go`, termasuk penolakan nilai asing
 - Tes: urutan stabil, berbeda antarseed/soalID, permutasi lengkap, input tidak dimutasi, acak=false, kosong/nil, golden seed 42
 
-#### SE-04 Selesai manual
-- [ ] Hanya dari `sedang_ujian`, token dicek; set `selesai`, `selesai_pada`, `cara_selesai='siswa'`, hitung nilai (NL-02) dalam transaksi yang sama
-- [ ] Jawaban terakhir di batch yang sama diterima dulu sebelum selesai (urutan didefinisikan di tiket)
+#### [~] SE-04 Selesai manual (Codex 2026-12-08)
+- [x] Hanya dari `sedang_ujian`, pemilik dan token dicek; set `selesai`, `selesai_pada`, cara `siswa` atau `waktu_habis` sesuai G-047; hitung nilai (NL-02) dalam transaksi yang sama
+- [x] Kontrak urutan batch terakhir ditetapkan di tiket SE-04: JW-02/AU-12 menyinkronkan jawaban lalu memanggil Selesai; integrasi handler di luar scope, belum diverifikasi
 - Tes ⚡: dua kali selesai paralel = satu nilai, token lama 409
 
 #### SE-05 Autofinalize
@@ -503,9 +504,9 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [ ] Admin menghapus sesi siswa (jawaban ikut) dengan dialog konfirmasi ketik NIS; log aktivitas
 - [ ] Hanya untuk sesi yang bukan `sedang_ujian`, atau putuskan di tiket
 
-#### SE-08 Detak
-- [ ] Sinkron jawaban dan WS ping memperbarui `terakhir_aktif` maks sekali per 15 detik per sesi (hemat tulis)
-- [ ] Monitor: online bila `terakhir_aktif > NOW() - 30 detik`
+#### [~] SE-08 Detak (Codex 2026-12-08)
+- [x] Domain Detak memperbarui `terakhir_aktif` maks sekali per 15 detik per sesi (hemat tulis); integrasi sinkron jawaban/WS ping di JW-02/RT-02, di luar scope
+- [x] Kontrak monitor online bila `terakhir_aktif > NOW() - 2*JedaDetak` (30 detik) tersedia di layanan.go; implementasi monitor di PW-01, di luar scope
 
 #### SE-09 Muat soal
 - [ ] `GET /api/sesi/soal`: soal terurut seed, opsi teracak, **tanpa kunci**, jawaban tersimpan + versinya, sisa detik
