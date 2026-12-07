@@ -3536,3 +3536,10 @@ Temuan (MINOR, tidak wajib sekarang):
 Bukti Claude: `gofmt -l internal` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -v ./internal/penilaian ./internal/master ./internal/ujian` semua PASS tanpa SKIP; 450 sesi x 40 soal 832 ms (dengan -race); file kontrak/mapel.go/ujian.go tidak berubah.
 Keputusan terkait: G-039, G-043
 Lanjutan: Claude tiket SE-02 (Codex). Gemini menunggu GV-02 atau tiket domain berikutnya (MS-02a siswa).
+
+### HO-069 | 2026-12-08 | Claude | tiket SE-02, MS-02a
+Status: selesai
+Dikerjakan: `docs/tiket/SE-02.md` (Codex): `LayananDB` + `bacaInfo` + Mulai; urutan kunci wajib siswa FOR UPDATE → ujian FOR SHARE → sesi_ujian FOR UPDATE (sama dengan login AU-06, menutup risiko deadlock HO-059 dan gap-lock INSERT paralel); tes paralel dengan login. `docs/tiket/MS-02a.md` (Gemini): domain siswa + PIN (dibangkitkan crypto/rand, hash di luar tx, reset PIN menghapus sesi_login, log tanpa PIN), daftar dua query dengan LIKE ter-escape.
+Bukti: `go list -deps` memastikan tidak ada siklus impor (master→auth, sesi_test→auth).
+Keputusan terkait: G-026, G-036, G-038, G-041, G-043
+Lanjutan: Codex SE-02; Gemini MS-02a. Claude: tiket SE-04 setelah SE-02 [r].
