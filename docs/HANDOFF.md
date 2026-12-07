@@ -284,6 +284,7 @@ Dikerjakan:
 - Run CI pertama PR #1 (https://github.com/ilhamrizqiawan21/cbt-go/actions/runs/47817486981): semua langkah hijau, 6 tes [DB] PASS (0 SKIP), kecuali govulncheck gagal (31 kerentanan stdlib go1.26.0, perbaikan sampai go1.26.11).
 - Tambah `toolchain go1.26.11` di `go.mod` (G-025, disetujui owner).
 File: `go.mod`, `docs/DECISION.md`, `docs/HANDOFF.md`
-Belum diverifikasi: run CI kedua (diisi setelah selesai).
+Bukti: run kedua hijau https://github.com/ilhamrizqiawan21/cbt-go/actions/runs/47818747824 (commit 9f366a9): Setup Go = go1.26.11, govulncheck "No vulnerabilities found.", tes [DB] jalan: TestTestDB_ZonaWaktu, TestTestDB_DibersihkanSetelahTes (+1 subtes), TestMigrasi_Integrasi = 3 tes PASS, 0 SKIP.
+Belum diverifikasi: trigger push ke `main` (terbukti setelah PR #1 di-merge).
 Keputusan terkait: G-025
-Lanjutan: PL-08 [x] bila run hijau.
+Lanjutan: PL-08 [x]. Owner merge PR #1; PL-10 (verifikasi.sh) siap karena PL-08 dan PL-09 [x].

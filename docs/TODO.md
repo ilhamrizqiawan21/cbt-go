@@ -104,7 +104,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] PL-05 | Middleware recover panic | G | PL-02 | P0 | [PL-05](tiket/PL-05.md) |
 | [x] PL-06 | Helper respons JSON + error API seragam | Cl→G | PL-02 | P0 | [PL-06](tiket/PL-06.md) |
 | [x] PL-07 | Renderer `html/template` | G | PL-02 | P0 | [PL-07](tiket/PL-07.md) |
-| [r] PL-08 | CI GitHub Actions | G | – | P1 | [PL-08](tiket/PL-08.md) |
+| [x] PL-08 | CI GitHub Actions | G | – | P1 | [PL-08](tiket/PL-08.md) |
 | [x] PL-09 | Uji migrasi MySQL nyata + helper `testdb` [DB] | G | PL-03 | P0 | [PL-09](tiket/PL-09.md) |
 | [ ] PL-10 | `govulncheck` + `verifikasi.sh` lulus | C | PL-08, PL-09 | P0 | – |
 | [ ] PL-11 | Helper transaksi `db.DalamTx` + pencatat `log_aktivitas` [DB] | Cl→G | PL-09 | P0 | [PL-11](tiket/PL-11.md) |
@@ -144,10 +144,10 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - Tes: `TestRender_EscapeXSS` (`<script>` di data jadi teks), `TestRender_LayoutAdmin`, `TestRender_TemplateTidakAda500`
 - File: `internal/httpx/render.go` (atau `internal/tampilan/`), `web/templates/*`, `web/embed.go`
 
-#### PL-08 CI GitHub Actions
+#### PL-08 CI GitHub Actions [x]
 - [x] Workflow `.github/workflows/ci.yml`: Go 1.26, cache modul, `make check`, `make test-race`, `make build`, `govulncheck`
 - [x] Service MySQL 8.4 dengan TZ Asia/Jakarta agar tes [DB] jalan, bukan SKIP
-- [ ] Jalan pada push ke `main` dan PR
+- [x] Jalan pada push ke `main` dan PR
 - Terima: workflow hijau di PR pertama, tautan run di HANDOFF
 
 #### PL-09 Uji migrasi MySQL dan helper `testdb` [x]
