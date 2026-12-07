@@ -412,10 +412,10 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 ### 5. Manajemen ujian (`internal/ujian`)
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] UJ-01 | CRUD ujian [UI] [DB] | G | AU-05, MS-08 | P0 | – |
+| [~] UJ-01 | CRUD ujian [UI] [DB] | G | AU-05, MS-08 | P0 | UJ-01a [tiket](tiket/UJ-01a.md) (domain + token, G-042); UJ-01b UI menunggu GV-02 |
 | [ ] UJ-02 | Penugasan kelas ke ujian [UI] | G | UJ-01, MS-01 | P0 | – |
 | [ ] UJ-03 | Pratinjau ujian sebagai siswa [UI] | G | UJ-01, BS-02, UI-03 | P1 | – |
-| [ ] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | – |
+| [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
 | [ ] UJ-05 | Susulan per siswa (B6) | C | SE-02, GV-01 | P2 | – |
 | [ ] UJ-06 | Verifikasi token ujian saat mulai | G | UJ-04, UJ-01 | P0 | – |
 
@@ -434,8 +434,8 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [ ] Guru/admin melihat layar ujian siswa tanpa membuat sesi, tanpa kunci terlihat di HTML
 
 #### UJ-04 Token ujian (keputusan)
-- [ ] Putuskan: token per ujian tetap, atau token berganti per periode; huruf besar 6 karakter; ditampilkan di monitor
-- [ ] Catat di DECISION (setelah owner setuju) dan tulis tiket UJ-06
+- [x] Putuskan: token per ujian tetap, 6 karakter tanpa karakter mirip (G-041)
+- [x] Catat di DECISION; pembuatan token di UJ-01a, tiket UJ-06 menyusul
 
 #### UJ-06 Verifikasi token
 - [ ] Token salah 5 kali per siswa = jeda 1 menit; perbandingan tidak peka huruf besar/kecil

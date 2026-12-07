@@ -2529,3 +2529,15 @@ NL-01 temuan:
 Bukti Claude: `gofmt -l internal` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/sesi ./internal/auth ./internal/penilaian` ok; file kontrak tidak berubah (`git diff --quiet`).
 Keputusan terkait: G-036, G-038, G-040
 Lanjutan: Codex perbaiki NL-01 (HO berikutnya). Claude: tiket SE-02 setelah UJ-02; usulan UJ-01a menunggu owner.
+
+### HO-060 | 2026-12-08 | Claude | pemecahan UJ-01 + tiket UJ-01a + keputusan UJ-04
+Status: selesai; owner menyetujui pemecahan UJ-01 (G-042)
+Dikerjakan:
+- Kontrak `internal/ujian/kontrak.go`: konstanta batas validasi + alfabet token, error membungkus `galat` (G-039), tipe `Ujian` dan `Masukan`.
+- Tiket `docs/tiket/UJ-01a.md` (Gemini): `Layanan` Buat/Ubah/Hapus/Ambil/Daftar/AturToken dengan otorisasi `akses.Pemeriksa`, aturan ubah saat sesi berjalan (hanya judul), hapus ditolak bila ada sesi, tes IDOR.
+- UJ-04 diputuskan (G-041): token tetap per ujian, 6 karakter tanpa karakter mirip, crypto/rand, tidak masuk log.
+- DECISION G-041, G-042; TODO UJ-01 [~], UJ-04 [x].
+Bukti: `gofmt`/`go vet ./internal/ujian` bersih.
+Catatan SE-02: Mulai membaca ujian `FOR SHARE` (lawan `FOR UPDATE` di Ubah) dan mengunci siswa lebih dulu (HO-059).
+Keputusan terkait: G-039, G-041, G-042
+Lanjutan: Gemini UJ-01a. Berikutnya Claude: pecah UJ-02 (penugasan kelas butuh domain kelas MS-01a) agar SE-02 bisa ditiketkan.
