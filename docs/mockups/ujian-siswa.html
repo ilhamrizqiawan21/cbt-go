@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup layar ujian siswa cbt-go</title>
+<link rel="stylesheet" href="../../web/static/css/app.css">
+<script src="../../web/static/js/tema-awal.js"></script>
+<script src="../../web/static/js/dasar.js" defer></script>
+</head>
+<body>
+<div class="ujian">
+  <header class="ujian-atas">
+    <div><h1 class="nama">Bahasa Arab · PAS Ganjil</h1><p class="meta">Nabila Firmansyah · 3026 · data ilustrasi</p></div>
+    <div class="timer" role="timer" aria-label="Sisa waktu 42 menit 17 detik"><svg class="ikon ikon-20" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-timer"/></svg>42:17</div>
+  </header>
+  <div class="progres" role="progressbar" aria-label="Soal dijawab" aria-valuemin="0" aria-valuemax="40" aria-valuenow="12"><span style="width:30%"></span></div>
+  <main class="ujian-isi">
+    <div class="status-simpan"><span class="badge st-selesai"><svg class="ikon" aria-hidden="true" style="width:14px;height:14px;margin-right:4px"><use href="../../web/static/icons/ikon.svg#i-circle-check"/></svg>Tersimpan</span><span class="meta">Soal 13 dari 40</span></div>
+    <section class="kartu kartu-soal" aria-labelledby="no-soal">
+      <div class="kepala"><h2 class="nomor" id="no-soal">Soal 13</h2>
+        <button class="tombol" type="button" aria-pressed="false"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-flag"/></svg>Ragu-ragu</button></div>
+      <p>Arti kata di bawah ini adalah ...</p>
+      <p dir="rtl" lang="ar">مَدْرَسَةٌ</p>
+      <ul class="opsi">
+        <li><input type="radio" name="j" id="o-a"><label for="o-a"><span class="penanda">A</span>Rumah</label></li>
+        <li><input type="radio" name="j" id="o-b" checked><label for="o-b"><span class="penanda">B</span>Sekolah</label></li>
+        <li><input type="radio" name="j" id="o-c"><label for="o-c"><span class="penanda">C</span>Masjid</label></li>
+        <li><input type="radio" name="j" id="o-d"><label for="o-d"><span class="penanda">D</span>Pasar</label></li>
+      </ul>
+    </section>
+    <nav class="kartu" aria-labelledby="h-navsoal" style="display:grid;gap:12px">
+      <h2 class="label" id="h-navsoal">Navigasi soal</h2>
+      <div class="navigasi-soal">
+        <button type="button" data-st="dijawab" aria-label="Soal 1, dijawab">1</button><button type="button" data-st="dijawab" aria-label="Soal 2, dijawab">2</button><button type="button" data-st="ragu" aria-label="Soal 3, ragu-ragu">3</button><button type="button" aria-label="Soal 4, belum dijawab">4</button><button type="button" data-st="dijawab" aria-label="Soal 5, dijawab">5</button><button type="button" aria-label="Soal 6, belum dijawab">6</button><button type="button" aria-label="Soal 7, belum dijawab">7</button><button type="button" aria-current="true" data-st="dijawab" aria-label="Soal 13, dijawab, sedang dibuka">13</button>
+      </div>
+      <p class="meta">Dijawab 12 · Ragu 1 · Belum 27</p>
+    </nav>
+  </main>
+  <footer class="ujian-bawah">
+    <button class="tombol tombol-sentuh" type="button"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-chevron-left"/></svg>Sebelumnya</button>
+    <button class="tombol tombol-sentuh tombol-utama" type="button">Berikutnya<svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-chevron-right"/></svg></button>
+  </footer>
+</div>
+</body>
+</html>

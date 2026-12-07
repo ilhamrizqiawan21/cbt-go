@@ -1,27 +1,77 @@
-# DESIGN.md: arah UI
+# DESIGN.md: arah UI cbt-go
 
-**Status: kerangka.** Arah visual lengkap (Design Read, dial, motif identitas, alasan tiap keputusan) diisi pada tugas UI-01 setelah mode antislop dipilih owner.
+Status: **ditetapkan Claude (UI-01), menunggu persetujuan owner atas lembar komponen** (`docs/mockups/komponen.html`).
 
 ## Sumber aturan (urutan prioritas)
-1. Standar global: `~/Projects/standar-ui-project/admin-panel-standards/` (aturan 01–11). Jangan disalin ke sini, cukup dirujuk.
-2. Konfigurasi proyek: `~/Projects/standar-ui-project/projects/cbt-sekolah/` (theme, overrides, routes). cbt-go memakai konfigurasi yang sama karena sekolah dan identitasnya sama (G-016).
-3. Filter antislop (skill `antislop`, `antislop-ui`, `antislop-copywriting`, `antislop-human`, `antislop-layoutmobile`). Setiap UI wajib lulus Delivery Gate antislop sebelum review Claude.
-4. File ini hanya mencatat hal yang khusus cbt-go.
+1. Standar global `~/Projects/standar-ui-project/admin-panel-standards/` (aturan 01–11). Tidak disalin ke sini.
+2. Konfigurasi proyek `~/Projects/standar-ui-project/projects/cbt-sekolah/` (theme, overrides, routes). Sekolah dan identitasnya sama, jadi cbt-go memakai konfigurasi itu (G-016).
+3. Mockup acuan: `~/Projects/CBT-Sekolah/docs/mockups/` (m1 komponen, m2 admin/guru/siswa). cbt-go mengikuti mockup itu, tidak membuat arah baru.
+4. Filter antislop mode DURING (G-020). Setiap UI ditutup dengan laporan Delivery Gate di HANDOFF.
 
-## Yang sudah ditetapkan standar
-- Preset tema **indigo-pulse**, terang dan gelap.
-- Font Plus Jakarta Sans (self-hosted). Amiri hanya untuk teks Arab di soal.
-- Ikon Lucide, disajikan lokal, stroke 1.75. Alasan (antislop R-04): standar lintas proyek milik owner, bukan pilihan default AI.
-- Skala tipografi `text-xs` sampai `text-3xl`. Admin padat (tinggi kontrol 36 px), layar siswa lega (target sentuh ≥ 44 px).
-- Peta warna kategori: ujian `--chart-3`, soal `--chart-1`, siswa `--chart-6`, nilai `--chart-4`, pelanggaran `--chart-2`, essay `--chart-5`.
-- Area: `/admin`, `/guru` (sidebar + topbar), `/ujian` (kiosk siswa tanpa sidebar), `/` dan `/login` (publik).
+## Design Read
+> Reading this as: aplikasi ujian sekolah (panel admin/guru + layar kiosk siswa) untuk guru dan siswa MTs, dengan bahasa visual panel administrasi indigo yang tegas dan berwarna terukur, dial **ENERGY 1 / RHYTHM 1 / MOTION 1**.
 
-## Khusus cbt-go
-- Semua aset lokal (server LAN tanpa internet). Total JS halaman ujian < 50 KB.
-- Layar ujian memiliki satu titik fokus, yaitu soal. Timer dan status simpan selalu terlihat, tetapi tidak bersaing dengan soal.
-- Wajib ada empty, loading, error, offline ("Menunggu jaringan, jawaban aman di perangkat ini"), dan terkunci.
-- Copy bahasa Indonesia, tanpa em dash, dan tanpa kata `contoh`, `dummy`, atau `sample` di UI produksi.
-- Tidak membuat logo atau aset orang tanpa persetujuan owner. Logo sekolah dibaca dari `pengaturan.logo`, atau tampil sebagai nama sekolah bila kosong.
+Alasan dial:
+- **ENERGY 1:** ini alat kerja dan alat ujian. Siswa yang tegang harus melihat soal, bukan dekorasi. Hidupnya datang dari warna kategori dan status yang bermakna, bukan dari efek.
+- **RHYTHM 1:** keseragaman disengaja. Admin bekerja dengan pola yang sama di setiap modul (tabel, filter, dialog), dan siswa harus mengenali layar ujian dalam sekejap.
+- **MOTION 1:** hanya transisi state (hover 150 ms, dialog 200 ms, skeleton). Gerak di layar ujian adalah gangguan, dan HP murah berat menjalankannya.
 
-## Verifikasi UI
-Playwright (skill `playwright-cli`) di viewport 360 px dan 1280 px, tema terang dan gelap, navigasi keyboard, dan daftar klik per elemen (antislop R-35) dilampirkan di HANDOFF.
+## Fokus per layar
+| Layar | Satu titik fokus |
+|---|---|
+| Ujian siswa | Teks soal dan pilihannya |
+| Login | Field NIS/username |
+| Monitor pengawas | Siswa yang butuh tindakan (terkunci, offline lama) |
+| Daftar data admin | Tabel |
+| Beranda admin | Ujian yang sedang berlangsung |
+
+## Motif identitas
+**Penanda nomor soal berbentuk kotak bersudut 6 px** (A/B/C/D di pilihan, grid navigasi soal, nomor di monitor). Bentuk yang sama muncul di layar siswa, editor soal guru, dan monitor pengawas, sehingga tiga peran "membaca" ujian dengan bahasa yang sama. Warnanya mengikuti status jawaban: primary = dijawab, aksen amber = ragu-ragu, garis = belum.
+
+## Aksen
+Satu aksen, **amber** (`--accent`), hanya untuk hal yang menunggu tindakan manusia: soal ragu-ragu, tombol "Buka kunci", angka yang perlu ditindaklanjuti. Tidak dipakai sebagai warna status dan tidak dipakai sebagai dekorasi.
+
+## Keputusan dan alasannya (R-31)
+| Keputusan | Alasan |
+|---|---|
+| Preset indigo-pulse | Ditetapkan standar untuk CBT. Kontras tinggi di kedua mode sudah dihitung di preset |
+| Plus Jakarta Sans | Font UI tunggal milik standar owner. Bentuk angkanya jelas untuk timer dan nilai |
+| Amiri, hanya untuk `dir="rtl"` | Teks Arab harus terbaca (PRD T2). Font UI tidak punya glyph Arab yang layak |
+| Lucide 1.75, sprite lokal 37 ikon | Satu set ikon standar owner (bukan pilihan default AI). Sprite membuat satu request dan bisa jalan tanpa internet |
+| Admin padat (36 px), siswa lega (≥ 44 px) | Admin memproses ratusan baris. Siswa menekan dengan jempol di HP |
+| Radius 6 px untuk kontrol, 8 px untuk kartu | Aturan standar 01. Tidak ada elemen pill kecuali badge status |
+| Bayangan hanya untuk dialog, toast, dan dropdown | Bayangan adalah penanda elevasi. Kartu cukup memakai border |
+| Tanpa gradien di aplikasi | Tidak ada hierarki yang membutuhkannya. Standar mengizinkan satu gradien, dan kita memilih nol |
+| Tema terang dan gelap dengan toggle | Ruang ujian bisa terang atau redup, dan tidak ada alasan memaksa satu mode (R-21). Kedua mode wajib diuji (R-34) |
+| Kartu ringkasan dengan garis atas 3 px warna kategori | Aturan 11. Warna kategori bermakna tetap di seluruh aplikasi |
+
+## Token
+Nilai warna diambil persis dari `themes/presets/indigo-pulse.md` dan token bersama `themes/presets/README.md`, lalu ditulis di `web/static/css/token.css`. Jangan membuat nilai warna baru di CSS lain.
+
+Skala: tipografi `text-xs` sampai `text-3xl` (aturan 01), spasi kelipatan 4 px.
+
+## Area dan layout
+| Area | Prefix | Layout |
+|---|---|---|
+| Publik | `/`, `/login` | Form terpusat, tanpa landing marketing |
+| Admin | `/admin/...` | Sidebar gelap ber-tint primary (bisa diciutkan), topbar + breadcrumb, berubah menjadi sheet di ponsel |
+| Guru | `/guru/...` | Sama dengan admin, menu guru |
+| Siswa | `/ujian` | Kiosk: topbar (judul, nama, timer), status simpan, kartu soal, navigasi soal, tombol selesai |
+
+Navigasi hanya memuat halaman yang sudah ada (R-24). Modul yang belum dibangun tidak muncul di menu.
+
+## State wajib
+Setiap tampilan data memiliki state kosong, memuat (skeleton), dan galat. Layar siswa juga memiliki:
+- **Offline:** "Koneksi terputus. Jawaban aman di perangkat ini dan akan terkirim otomatis."
+- **Terkunci:** "Ujian dikunci karena pelanggaran. Angkat tangan dan panggil pengawas." Jawaban tetap tersimpan.
+- **Diambil alih:** "Akun ini dibuka di perangkat lain. Lanjutkan di perangkat tersebut."
+- **Waktu habis / selesai:** konfirmasi bahwa jawaban terkirim. Nilai tidak ditampilkan (O-1).
+
+## Copy
+Bahasa Indonesia baku sederhana, kalimat aktif, tanpa em dash, tanpa kata `contoh`/`dummy`/`sample` di UI produksi, dan tanpa buzzword. Tombol memakai kata kerja spesifik ("Hapus ujian", "Buka kunci", "Selesai dan kumpulkan").
+
+## Aset
+Logo sekolah dibaca dari `pengaturan.logo`. Bila kosong, tampilkan nama sekolah sebagai teks. Claude tidak membuat logo atau foto orang (R-23).
+
+## Verifikasi
+Playwright di 360 px dan 1280 px, terang dan gelap, navigasi keyboard, dan daftar klik per elemen. Hasil dan laporan Delivery Gate antislop dilampirkan di HANDOFF.

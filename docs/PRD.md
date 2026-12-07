@@ -47,7 +47,7 @@ Versi Node (CBT-Sekolah) menjawab sebagian, tetapi pembacaan kodenya menemukan c
 Essay diketik (B2), opsi E/gambar opsi/Benar-Salah (B3), tahun ajaran dan kenaikan kelas (B4), peran pengawas terpisah (B5), susulan dengan jam mulai (B6, kolom sudah disiapkan), aplikasi native, hosting internet, deteksi HP kedua.
 
 ## 5. Aturan penilaian
-Diambil dari CBT-Sekolah dan menunggu konfirmasi owner (O-4).
+Sama dengan CBT-Sekolah, disetujui owner (G-018).
 - PG: benar = `bobot` poin (bawaan **2**), salah atau kosong = 0.
 - Menjodohkan: `bobot` poin hanya bila **semua pasangan benar**, tanpa nilai parsial.
 - Essay kertas: guru menginput skor 0..`bobot` per soal (contoh 5 soal × 4).
@@ -107,5 +107,5 @@ Diambil dari CBT-Sekolah dan menunggu konfirmasi owner (O-4).
 | O-1 | Apakah siswa melihat nilai setelah selesai? | Tidak, hanya "jawaban terkirim" |
 | O-2 | Batas pelanggaran bawaan | 3, dapat diubah per ujian |
 | O-3 | Login siswa memakai PIN atau password? | PIN 6 digit, di-hash |
-| O-4 | Aturan penilaian §5 sama dengan versi Node? | Ya, tunggu konfirmasi |
+| O-4 | Aturan penilaian §5 sama dengan versi Node? | Ya (G-018) |
 | O-5 | Nama sekolah/kop untuk laporan | Diisi di tabel `pengaturan` |

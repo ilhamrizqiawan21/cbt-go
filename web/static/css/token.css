@@ -1,0 +1,141 @@
+/* Token desain cbt-go.
+   Sumber nilai: standar-ui-project/themes/presets/indigo-pulse.md dan token bersama
+   themes/presets/README.md. Jangan menambah nilai warna di file lain (DESIGN.md). */
+
+@font-face {
+  font-family: "Plus Jakarta Sans Variable";
+  src: url("../fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans Variable";
+  src: url("../fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2") format("woff2-variations");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Amiri";
+  src: url("../fonts/amiri-v30-arabic-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Amiri";
+  src: url("../fonts/amiri-v30-arabic-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  --background: oklch(0.975 0.008 275);
+  --card: oklch(1 0 0);
+  --foreground: oklch(0.23 0.04 275);
+  --muted-foreground: oklch(0.5 0.03 275);
+  --border: oklch(0.91 0.015 275);
+  --primary: oklch(0.5 0.2 275);
+  --primary-foreground: oklch(0.99 0.005 275);
+  --accent: oklch(0.8 0.15 75);
+  --accent-foreground: oklch(0.25 0.05 60);
+  --sidebar: oklch(0.25 0.08 275);
+  --sidebar-foreground: oklch(0.96 0.01 275);
+  --sidebar-muted: oklch(0.76 0.04 275);
+  --sidebar-active: oklch(0.38 0.14 275);
+  --sidebar-active-foreground: oklch(0.99 0.005 275);
+
+  --success: oklch(0.55 0.12 150);
+  --warning: oklch(0.68 0.14 70);
+  --destructive: oklch(0.55 0.19 27);
+  --info: oklch(0.55 0.13 245);
+
+  --chart-1: #0f8a73; /* soal */
+  --chart-2: #e8743b; /* pelanggaran */
+  --chart-3: #3b7dd8; /* ujian */
+  --chart-4: #b98100; /* nilai */
+  --chart-5: #c2558f; /* essay */
+  --chart-6: #7a5bd6; /* siswa */
+
+  --tint-mix: 12%;
+  --table-header: color-mix(in oklab, var(--primary) 8%, var(--card));
+  --table-header-foreground: var(--foreground);
+  --primary-soft: color-mix(in oklab, var(--primary) 10%, var(--card));
+  --overlay: oklch(0.2 0.03 275 / 0.5);
+
+  /* Teks status di atas latar tint: digelapkan agar lolos AA 4.5:1 */
+  --success-text: oklch(0.45 0.12 150);
+  --warning-text: oklch(0.47 0.11 70);
+  --destructive-text: oklch(0.48 0.19 27);
+  --info-text: oklch(0.45 0.13 245);
+
+  --font-ui: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-arab: "Amiri", "Traditional Arabic", serif;
+
+  --text-xs: 0.75rem;   --lh-xs: 1rem;
+  --text-sm: 0.875rem;  --lh-sm: 1.25rem;
+  --text-base: 1rem;    --lh-base: 1.5rem;
+  --text-lg: 1.125rem;  --lh-lg: 1.75rem;
+  --text-xl: 1.25rem;   --lh-xl: 1.75rem;
+  --text-2xl: 1.5rem;   --lh-2xl: 2rem;
+  --text-3xl: 1.875rem; --lh-3xl: 2.25rem;
+
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
+
+  --radius-control: 6px;
+  --radius-card: 8px;
+  --control-h: 36px;
+  --control-h-sm: 32px;
+  --touch: 44px;
+
+  --shadow-elevated: 0 12px 32px oklch(0.2 0.05 275 / 0.18), 0 2px 6px oklch(0.2 0.05 275 / 0.08);
+  --dur-fast: 150ms;
+  --dur-panel: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --z-sticky: 10; --z-sidebar: 20; --z-dialog: 50; --z-toast: 60;
+}
+
+:root[data-tema="gelap"] {
+  color-scheme: dark;
+
+  --background: oklch(0.18 0.025 275);
+  --card: oklch(0.22 0.03 275);
+  --foreground: oklch(0.95 0.01 275);
+  --muted-foreground: oklch(0.73 0.03 275);
+  --border: oklch(0.32 0.03 275);
+  --primary: oklch(0.72 0.15 275);
+  --primary-foreground: oklch(0.2 0.05 275);
+  --accent: oklch(0.82 0.14 80);
+  --accent-foreground: oklch(0.22 0.05 60);
+  --sidebar: oklch(0.15 0.035 275);
+  --sidebar-foreground: oklch(0.94 0.01 275);
+  --sidebar-muted: oklch(0.7 0.03 275);
+  --sidebar-active: oklch(0.32 0.1 275);
+  --sidebar-active-foreground: oklch(0.97 0.01 275);
+
+  --success: oklch(0.72 0.12 150);
+  --warning: oklch(0.78 0.13 70);
+  --destructive: oklch(0.68 0.17 27);
+  --info: oklch(0.74 0.11 245);
+
+  --chart-1: #00a888;
+  --chart-2: #e76624;
+  --chart-3: #338ced;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #9887ef;
+
+  --table-header: color-mix(in oklab, var(--primary) 16%, var(--card));
+  --primary-soft: color-mix(in oklab, var(--primary) 18%, var(--card));
+  --overlay: oklch(0.08 0.02 275 / 0.7);
+
+  --success-text: var(--success);
+  --warning-text: var(--warning);
+  --destructive-text: var(--destructive);
+  --info-text: var(--info);
+
+  --shadow-elevated: 0 12px 32px oklch(0 0 0 / 0.5);
+}

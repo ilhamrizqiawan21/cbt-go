@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lembar komponen cbt-go</title>
+<link rel="stylesheet" href="../../web/static/css/app.css">
+<script src="../../web/static/js/tema-awal.js"></script>
+<script src="../../web/static/js/dasar.js" defer></script>
+<style>
+  .lembar { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 24px; }
+  .baris { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .grid-2 { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
+  .grid-4 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .form-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .grid-2 > *, .grid-4 > * { min-width: 0; }
+  section.kartu { display: grid; gap: 16px; align-content: start; }
+  .kepala-lembar { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header class="lembar" style="padding-bottom:0">
+  <div class="kepala-lembar">
+    <div>
+      <h1 class="judul-halaman">Lembar komponen cbt-go</h1>
+      <p class="meta">Mockup UI-01 · indigo-pulse · data di halaman ini ilustrasi, bukan data nyata</p>
+    </div>
+    <button class="tombol" type="button" data-ganti-tema aria-pressed="false" aria-label="Pakai tema gelap">
+      <svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-moon"/></svg>Ganti tema
+    </button>
+  </div>
+</header>
+
+<main class="lembar">
+  <div class="grid-2">
+    <section class="kartu" aria-labelledby="h-tombol">
+      <h2 class="judul-kartu" id="h-tombol">Tombol</h2>
+      <div class="baris">
+        <button class="tombol tombol-utama" type="button">Simpan</button>
+        <button class="tombol" type="button">Batal</button>
+        <button class="tombol tombol-hantu" type="button">Tutup</button>
+        <button class="tombol tombol-bahaya" type="button"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-trash-2"/></svg>Hapus</button>
+        <button class="tombol tombol-aksen" type="button"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-lock-open"/></svg>Buka kunci</button>
+      </div>
+      <div class="baris">
+        <button class="tombol tombol-utama" type="button" disabled>Nonaktif</button>
+        <button class="tombol tombol-utama" type="button" aria-busy="true" disabled><svg class="ikon ikon-putar" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-loader-circle"/></svg>Menyimpan</button>
+        <button class="tombol tombol-ikon" type="button" aria-label="Ubah" title="Ubah"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-pencil"/></svg></button>
+        <button class="tombol tombol-ikon hapus" type="button" aria-label="Hapus" title="Hapus"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-trash-2"/></svg></button>
+        <button class="tombol tombol-ikon pdf" type="button" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-file-type-2"/></svg></button>
+        <button class="tombol tombol-ikon excel" type="button" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-file-spreadsheet"/></svg></button>
+      </div>
+    </section>
+
+    <section class="kartu" aria-labelledby="h-form">
+      <h2 class="judul-kartu" id="h-form">Form</h2>
+      <div class="form-2">
+        <div class="field"><label class="label wajib" for="f-nama">Nama ujian</label><input class="input" id="f-nama" value="Penilaian Akhir Semester"></div>
+        <div class="field"><label class="label wajib" for="f-kelas">Kelas</label><select class="select" id="f-kelas"><option>VIII-A</option><option>VIII-B</option></select></div>
+        <div class="field"><label class="label" for="f-sandi">Kata sandi</label>
+          <div class="input-grup"><input class="input" id="f-sandi" type="password" value="rahasia123">
+            <button class="tombol tombol-ikon" type="button" data-lihat-sandi="f-sandi" aria-pressed="false" aria-label="Tampilkan kata sandi"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-eye"/></svg></button></div></div>
+        <div class="field" data-galat><label class="label wajib" for="f-durasi">Durasi (menit)</label><input class="input" id="f-durasi" inputmode="numeric" value="0" aria-invalid="true" aria-describedby="g-durasi"><p class="galat" id="g-durasi">Durasi minimal 1 menit.</p></div>
+      </div>
+      <div class="baris" style="gap:24px">
+        <label class="cek"><input class="saklar" type="checkbox" role="switch" checked> Acak urutan soal</label>
+        <label class="cek"><input type="checkbox" checked> Acak urutan pilihan</label>
+      </div>
+    </section>
+  </div>
+
+  <section class="kartu" aria-labelledby="h-nav">
+    <h2 class="judul-kartu" id="h-nav">Navigasi kecil dan status</h2>
+    <nav aria-label="Remah roti"><ol class="remah"><li><a href="#h-nav">Beranda</a></li><li aria-hidden="true">/</li><li><a href="#h-nav">Hasil</a></li><li aria-hidden="true">/</li><li aria-current="page">Rekap nilai</li></ol></nav>
+    <div class="tab" role="tablist" aria-label="Tampilan hasil">
+      <button role="tab" aria-selected="true" type="button">Siswa</button>
+      <button role="tab" aria-selected="false" tabindex="-1" type="button">Analisis soal</button>
+      <button role="tab" aria-selected="false" tabindex="-1" type="button">Pelanggaran</button>
+    </div>
+    <div class="baris">
+      <span class="badge st-berlangsung">Berlangsung</span><span class="badge st-selesai">Selesai</span>
+      <span class="badge st-menunggu">Menunggu essay</span><span class="badge st-terkunci">Terkunci</span><span class="badge st-netral">Belum mulai</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-ringkas" style="display:grid;gap:12px">
+    <h2 class="judul-kartu" id="h-ringkas">Kartu ringkasan</h2>
+    <div class="grid-4">
+      <div class="kartu kartu-ringkas kat-ujian"><div class="kepala"><span class="lencana-ikon"><svg class="ikon ikon-20" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-clipboard-list"/></svg></span>Ujian berlangsung</div><p class="nilai">3</p><p class="meta">dari 30 ujian terjadwal</p></div>
+      <div class="kartu kartu-ringkas kat-essay"><div class="kepala"><span class="lencana-ikon"><svg class="ikon ikon-20" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-pen-line"/></svg></span>Essay menunggu nilai</div><p class="nilai">121</p><p class="meta">lembar jawaban</p></div>
+      <div class="kartu kartu-ringkas kat-pelanggaran"><div class="kepala"><span class="lencana-ikon"><svg class="ikon ikon-20" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-shield-alert"/></svg></span>Pelanggaran hari ini</div><p class="nilai">14</p><p class="meta">dari 6 siswa</p></div>
+      <div class="kartu kartu-ringkas kat-nilai"><div class="kepala"><span class="lencana-ikon"><svg class="ikon ikon-20" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-chart-column"/></svg></span>Rata-rata nilai</div><p class="nilai">74</p><p class="meta">KKM 75</p></div>
+    </div>
+  </section>
+
+  <section class="kartu" aria-labelledby="h-tabel">
+    <h2 class="judul-kartu" id="h-tabel">Tabel</h2>
+    <div>
+      <div class="bilah-alat">
+        <div class="input-grup" style="width:min(100%,260px)"><svg class="ikon ikon-cari" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-search"/></svg><label class="sr-only" for="cari">Cari nama atau NIS</label><input class="input input-cari" id="cari" placeholder="Cari nama atau NIS"></div>
+        <label class="sr-only" for="saring">Saring status</label><select class="select" id="saring" style="width:auto"><option>Semua status</option><option>Selesai</option></select>
+        <div class="dorong">
+          <button class="tombol tombol-ikon pdf" type="button" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-file-type-2"/></svg></button>
+          <button class="tombol tombol-ikon excel" type="button" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-file-spreadsheet"/></svg></button>
+          <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-form"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-plus"/></svg>Tambah siswa</button>
+        </div>
+      </div>
+      <div class="tabel-bungkus">
+        <table class="tabel">
+          <thead><tr><th scope="col">No</th><th scope="col">NIS</th><th scope="col">Nama siswa</th><th scope="col">Kelas</th><th scope="col">Selesai</th><th scope="col">Nilai</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>3026</td><td class="kiri">Nabila Firmansyah</td><td>VII-A</td><td>30 Nov 2026, 07.42</td><td>88</td><td><span class="badge st-selesai">Tuntas</span></td><td><span class="aksi">
+              <button class="tombol tombol-ikon tombol-kecil" type="button" aria-label="Lihat Nabila Firmansyah" title="Lihat"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-eye"/></svg></button>
+              <button class="tombol tombol-ikon tombol-kecil" type="button" aria-label="Ubah Nabila Firmansyah" title="Ubah"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-pencil"/></svg></button>
+              <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-hapus" aria-label="Hapus Nabila Firmansyah" title="Hapus"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-trash-2"/></svg></button></span></td></tr>
+            <tr><td>2</td><td>3027</td><td class="kiri">Rafi Ramadhan</td><td>VII-A</td><td>30 Nov 2026, 07.48</td><td>62</td><td><span class="badge st-terkunci">Remedial</span></td><td><span class="aksi">
+              <button class="tombol tombol-ikon tombol-kecil" type="button" aria-label="Lihat Rafi Ramadhan" title="Lihat"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-eye"/></svg></button>
+              <button class="tombol tombol-ikon tombol-kecil" type="button" aria-label="Ubah Rafi Ramadhan" title="Ubah"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-pencil"/></svg></button>
+              <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-hapus" aria-label="Hapus Rafi Ramadhan" title="Hapus"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-trash-2"/></svg></button></span></td></tr>
+            <tr><td>3</td><td>3028</td><td class="kiri">Salsa Maharani</td><td>VII-A</td><td>-</td><td>-</td><td><span class="badge st-netral">Belum mengerjakan</span></td><td><span class="aksi">
+              <button class="tombol tombol-ikon tombol-kecil" type="button" aria-label="Lihat Salsa Maharani" title="Lihat"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-eye"/></svg></button>
+              <button class="tombol tombol-ikon tombol-kecil" type="button" aria-label="Ubah Salsa Maharani" title="Ubah"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-pencil"/></svg></button>
+              <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-hapus" aria-label="Hapus Salsa Maharani" title="Hapus"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-trash-2"/></svg></button></span></td></tr>
+            <tr aria-hidden="true"><td colspan="8"><div class="kerangka"></div></td></tr>
+          </tbody>
+        </table>
+        <div class="paginasi"><p class="meta">Menampilkan 1-3 dari 32 siswa</p>
+          <nav aria-label="Halaman tabel"><button class="tombol tombol-ikon tombol-kecil" type="button" aria-label="Halaman sebelumnya" disabled><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-chevron-left"/></svg></button><button class="tombol tombol-kecil tombol-ikon" type="button" aria-current="page">1</button><button class="tombol tombol-kecil tombol-ikon" type="button">2</button><button class="tombol tombol-ikon tombol-kecil" type="button" aria-label="Halaman berikutnya"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-chevron-right"/></svg></button></nav></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section class="kartu" aria-labelledby="h-toast">
+      <h2 class="judul-kartu" id="h-toast">Toast</h2>
+      <div class="toast st-selesai" role="status"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-circle-check"/></svg><div><strong>Soal tersimpan</strong><span class="meta">Butir 12 ditambahkan ke Kuis Pecahan.</span></div><button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-x"/></svg></button></div>
+      <div class="toast st-terkunci" role="alert"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-circle-alert"/></svg><div><strong>Gagal mengimpor siswa</strong><span class="meta">Baris 4: NIS 3027 sudah terdaftar.</span></div><button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-x"/></svg></button></div>
+    </section>
+    <section class="kartu" aria-labelledby="h-kosong">
+      <h2 class="judul-kartu" id="h-kosong">State kosong dan galat</h2>
+      <div class="kosong kat-soal"><span class="lencana-ikon"><svg class="ikon ikon-24" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-file-text"/></svg></span><p>Ujian ini belum punya soal. Tulis soal pertama agar ujian bisa dijadwalkan.</p><button class="tombol tombol-utama" type="button"><svg class="ikon" aria-hidden="true"><use href="../../web/static/icons/ikon.svg#i-plus"/></svg>Tulis soal</button></div>
+      <div class="kosong st-terkunci" style="padding-top:0"><p class="galat" style="font-size:var(--text-sm)">Data siswa gagal dimuat karena server tidak menjawab.</p><button class="tombol" type="button">Muat ulang</button></div>
+    </section>
+  </div>
+</main>
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-hapus" aria-labelledby="dh-judul">
+  <div class="isi"><h2 class="judul-kartu" id="dh-judul">Hapus siswa ini?</h2><p>Data login dan riwayat ujian siswa ikut terhapus. Tindakan ini tidak dapat dibatalkan.</p></div>
+  <div class="kaki"><button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button><button class="tombol tombol-bahaya" type="button" data-tutup-dialog>Hapus siswa</button></div>
+</dialog>
+<dialog class="dialog" id="dlg-form" aria-labelledby="df-judul">
+  <div class="isi"><h2 class="judul-kartu" id="df-judul">Tambah siswa</h2>
+    <div class="field"><label class="label wajib" for="d-nis">NIS</label><input class="input" id="d-nis" inputmode="numeric"></div>
+    <div class="field"><label class="label wajib" for="d-nama">Nama lengkap</label><input class="input" id="d-nama"></div>
+  </div>
+  <div class="kaki"><button class="tombol" type="button" data-tutup-dialog>Batal</button><button class="tombol tombol-utama" type="button" data-tutup-dialog>Simpan siswa</button></div>
+</dialog>
+</body>
+</html>
