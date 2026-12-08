@@ -326,7 +326,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [~] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b UI menunggu GV-02 |
+| [~] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b [ ] [tiket](tiket/MS-01b.md), G-060 |
 | [~] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b UI menunggu GV-02 |
 | [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b UI menunggu GV-02 |
 | [ ] MS-04 | Aksi massal siswa (B7) [UI] | G | MS-02 | P1 | – |

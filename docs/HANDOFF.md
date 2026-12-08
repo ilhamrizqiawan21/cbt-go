@@ -7600,3 +7600,9 @@ NIT: tidak ada tes yang gagal bila pekerja autofinalize tidak dimulai (jeda kons
 Bukti Claude: `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=2 ./cmd/server ./internal/httpx ./internal/halaman ./internal/tampilan` ok (5.066s, 1.104s, 1.140s, 1.042s); `-run 'WajibPeran|Peran' ./internal/auth` ok. Browser (playwright-cli, 360 px, DB `cbt_test_review_ui` sintetis, sudah dihapus): guru -> `/admin` = "403 - Akses ditolak", tautan `/` -> `/guru`, scrollWidth 360, konsol 0 galat. `curl` aset statis dengan cookie 200, `/healthz` 200. SIGTERM: proses keluar < 1 detik, log tanpa error/warn/"database is closed".
 Keputusan terkait: G-058
 Lanjutan: Codex AC-01 + SE-06 (HO-135). Claude: kontrak RT-01.
+
+### HO-137 | 2026-12-08 | Claude | kontrak + tiket MS-01b (pola CRUD staf, G-060)
+Status: tiket MS-01b siap untuk Gemini. Kontrak di `internal/halaman/kontrak.go` (`PengelolaKelas`, `Deps.Kelas`, "Pola CRUD staf", "Rute MS-01b"); `go vet ./internal/halaman` bersih. Halaman kelas belum ada di mockup (UI-00b), jadi tiket mengikat ke A2 + komponen.html.
+Catatan: perubahan Codex yang belum di-commit (TODO SE-06 [~], `internal/sesi/**`) sengaja TIDAK ikut commit ini.
+Keputusan terkait: G-055, G-056, G-060
+Lanjutan: Gemini MS-01b (laporan = HO-138 atau berikutnya). Codex AC-01 + SE-06 (HO-135) berjalan. Claude: kontrak RT-01.

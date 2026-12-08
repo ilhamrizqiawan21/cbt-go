@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"cbt-go/internal/auth"
+	"cbt-go/internal/master"
 	"cbt-go/internal/tampilan"
 	"cbt-go/internal/ujian"
 )
@@ -18,6 +19,16 @@ import (
 // PendaftarUjian adalah bagian ujian.Layanan yang dipakai beranda (mudah dipalsukan di tes).
 type PendaftarUjian interface {
 	Daftar(ctx context.Context, p auth.Pelaku) ([]ujian.Ujian, error)
+}
+
+// PengelolaKelas adalah bagian master.Layanan untuk halaman kelas (MS-01b, G-060).
+// *master.Layanan memenuhinya; tes memakai tiruan.
+type PengelolaKelas interface {
+	DaftarKelas(ctx context.Context) ([]master.Kelas, error)
+	AmbilKelas(ctx context.Context, id uint64) (master.Kelas, error)
+	BuatKelas(ctx context.Context, pelakuID uint64, nama string, tingkat int) (master.Kelas, error)
+	UbahKelas(ctx context.Context, pelakuID, id uint64, nama string, tingkat int) (master.Kelas, error)
+	HapusKelas(ctx context.Context, pelakuID, id uint64) error
 }
 
 // Deps dirakit di cmd/server/main.go (composition root, G-056). httpx TIDAK
@@ -32,6 +43,7 @@ type Deps struct {
 	Jam        func() time.Time // hanya untuk TAMPILAN (beranda); keputusan bisnis tetap NOW() DB
 	// Masuk memanggil auth.MasukStafTerbatas; diinjeksi agar handler bisa diuji tanpa DB.
 	Masuk func(ctx context.Context, in auth.MasukStafInput) (auth.SesiTerbit, auth.Peran, error)
+	Kelas PengelolaKelas // MS-01b
 }
 
 // ItemMenu satu tautan sidebar. Ikon = id simbol di web/static/icons/ikon.svg.
@@ -87,3 +99,36 @@ type Layout struct {
 // mux dengannya di dalam CSRF, sehingga WajibPeran dan GET /login bisa membaca
 // auth.PelakuDari(ctx). httpx.NewRouter TIDAK lagi mendaftarkan GET /{$} (pola ganda
 // membuat ServeMux panik); GET /{$} milik halaman.
+//
+// Pola CRUD staf (G-060, MS-01b; dipakai ulang semua halaman master berikutnya):
+//   - Server-side penuh. Form = <form method="post"> di dalam <dialog> komponen.html;
+//     tanpa fetch/XHR. Sukses -> 303 (PRG) ke halaman daftar dengan ?pesan=<kode>.
+//   - Dialog dibuka lewat URL agar keadaan bisa diuji dari Go: ?tambah=1, ?ubah=<id>,
+//     ?hapus=<id>. Server merender dialog itu dengan atribut data-buka-otomatis;
+//     dasar.js memanggil showModal() untuk dialog itu saat DOMContentLoaded dan, saat
+//     ditutup (Batal/Escape), mengganti URL ke halaman daftar tanpa query
+//     (history.replaceState). Tombol Tambah/Ubah/Hapus adalah <a href> ke URL itu,
+//     jadi tetap berfungsi bila JS gagal (halaman dirender dengan dialog terbuka).
+//   - Galat validasi/konflik: render ULANG halaman daftar (bukan redirect) dengan
+//     dialog yang sama terbuka, nilai isian dipertahankan, galat inline di bawah field
+//     (aria-invalid + aria-describedby), fokus ke field galat pertama (autofocus).
+//     Status HTTP: 400 input, 409 konflik, 404 id tidak ada (halaman galat).
+//   - Pesan sukses: ?pesan hanya berisi kode dari peta tetap di Go; teks tidak pernah
+//     diambil dari URL dan tidak memuat data (nama kelas tidak ikut URL). Peta MS-01b:
+//     kelas-dibuat -> "Kelas ditambahkan", kelas-diubah -> "Kelas diperbarui",
+//     kelas-dihapus -> "Kelas dihapus". Kode tak dikenal diabaikan. Dirender sebagai
+//     toast di #wadah-toast (partial toast), role="status".
+//   - Pelaku = auth.PelakuDari(ctx) (dijamin WajibPeranHalaman); pelakuID = Pelaku.ID.
+//
+// Rute MS-01b (semua auth.WajibPeranHalaman(terlarang, PeranAdmin)):
+//   - GET  /admin/kelas                 -> daftar (DaftarKelas): No, Nama (kiri), Tingkat,
+//     Jumlah siswa, Aksi (ubah, hapus). Kosong -> state kosong komponen.html + tombol tambah.
+//   - POST /admin/kelas                 -> BuatKelas; sukses 303 /admin/kelas?pesan=kelas-dibuat.
+//   - POST /admin/kelas/{id}            -> UbahKelas; sukses 303 ...?pesan=kelas-diubah.
+//   - POST /admin/kelas/{id}/hapus      -> HapusKelas; sukses 303 ...?pesan=kelas-dihapus.
+//     master.ErrKelasDipakai -> 409, dialog hapus terbuka dengan pesan galat di dalamnya.
+//   - {id} bukan bilangan > 0, atau ?ubah/?hapus id tidak ada -> 404 halaman galat.
+//   - Validasi bentuk di handler memakai konstanta master (MaksRuneNamaKelas,
+//     TingkatMin/Maks) agar galat inline tahu field-nya; master tetap otoritas akhir
+//     (ErrInputKelas yang lolos -> galat umum di dialog, 400). ErrNamaKelasDipakai ->
+//     galat inline field nama, 409.
