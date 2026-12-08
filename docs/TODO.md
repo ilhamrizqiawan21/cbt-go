@@ -473,7 +473,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] SE-02 | Mulai sesi idempoten ⚡ [DB] | C | SE-01, AU-06, UJ-02 | P0 | [SE-02](tiket/SE-02.md) |
 | [x] SE-03 | Acak soal/opsi deterministik + TransisiSah | C | SE-01 | P0 | [SE-03](tiket/SE-03.md) |
 | [x] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | [SE-04](tiket/SE-04.md), HO-101, review HO-103 |
-| [ ] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | – |
+| [ ] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | [SE-05](tiket/SE-05.md) (G-057; pemasangan di main.go sesudah UI-02) |
 | [ ] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | – |
 | [ ] SE-07 | Reset sesi siswa oleh admin [UI] | G | SE-02 | P1 | – |
 | [x] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | [SE-08](tiket/SE-08.md), HO-101, review HO-103 |
@@ -507,8 +507,8 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - Tes ⚡: dua kali selesai paralel = satu nilai, token lama 409
 
 #### SE-05 Autofinalize
-- [ ] Ticker 30 detik: `sedang_ujian` dengan `batas_waktu < NOW()` → `waktu_habis`; `keluar_paksa` yang jendela habis → `autofinalize_kunci`
-- [ ] `FOR UPDATE SKIP LOCKED`, batch 100, nilai dihitung, event dikirim setelah commit
+- [ ] Ticker 30 detik: `sedang_ujian` dengan `batas_waktu < NOW() - 30 detik` (grace G-054) → `waktu_habis`; `keluar_paksa` dengan syarat waktu sama → `autofinalize_kunci`
+- [ ] `FOR UPDATE SKIP LOCKED` lewat PK urut id, batch 100, nilai dihitung (`penilaian.HitungBanyak`), Info dikembalikan untuk event setelah commit
 - [ ] Berhenti rapi saat shutdown
 - Tes ⚡: `TestAutofinalize_DuaWorkerTidakDobel`, `_SesiBaruTidakTersentuh`
 

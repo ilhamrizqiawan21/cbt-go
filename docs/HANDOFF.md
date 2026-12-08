@@ -6850,3 +6850,10 @@ Uji mutasi Claude: hapus cek `len(it.Isi) > MaksIsiJawaban` -> `TestSinkron_Bata
 Bukti Claude: `gofmt -l internal/` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=3 -run TestSinkron ./internal/sesi` ok 44.056s; `make check` dengan DSN `.env.example` + `CBT_WAJIB_DB=1`: 16 paket ok.
 Keputusan terkait: G-054
 Lanjutan: Codex SE-05 (autofinalize). Handler sinkron di AU-12.
+
+### HO-126 | 2026-12-08 | Claude | kontrak + tiket SE-05 (autofinalize)
+Dikerjakan: kontrak `internal/sesi/autofinalize_kontrak.go` (JedaAutofinalize, BatchAutofinalize, Autofinalize, JalankanAutofinalize, aturan 1-8) dan kontrak `penilaian.HitungBanyak` (`internal/penilaian/kontrak.go`, aturan 1-7). Tiket `docs/tiket/SE-05.md` untuk Codex: 13 tes wajib, 5 mutasi wajib (termasuk ulang-syarat di query kunci yang mungkin butuh hook tes). G-057 dicatat.
+Alasan utama: grace 30 detik konsisten dengan Sinkron; SKIP LOCKED + PK urut id mencegah autofinalize menunggu atau deadlock dengan Selesai/Sinkron/TambahWaktu; HitungBanyak menghindari 5 query per sesi saat ratusan sesi habis bersamaan di akhir ujian.
+Bukti: `gofmt -l internal/` kosong; `go build ./...` ok; `go vet ./internal/penilaian ./internal/sesi` bersih.
+Keputusan terkait: G-047, G-052, G-054, G-057
+Lanjutan: Codex SE-05 (HANDOFF HO-127). Gemini UI-02 berjalan (HO-124). File keduanya tidak bersinggungan; main.go hanya disentuh Gemini.
