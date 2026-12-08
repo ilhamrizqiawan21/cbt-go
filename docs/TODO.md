@@ -66,38 +66,37 @@ Aturan antrean:
 
 | No | Fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 1 | Alur admin | MS-08b halaman mapel + penugasan guru [UI] | G | tiket siap | [MS-08b](tiket/MS-08b.md) (G-072), laporan HO-186 |
-| 2 | Alur admin | UJ-01b halaman ujian [UI] | G | perlu tiket | Domain UJ-01a [x]; token ujian UJ-06 [x] |
-| 3 | Alur admin | UJ-02b pilih kelas ujian [UI] | G | perlu tiket | Domain UJ-02a [x]; boleh satu tiket dengan UJ-01b |
-| 4 | Alur admin | BS-02b halaman soal PG [UI] | G | perlu tiket | Domain BS-02a [x] |
-| 5 | Alur admin | BS-03 soal menjodohkan [UI] | G | perlu tiket | |
-| 6 | Alur admin | BS-10 soal `essay_kertas` [UI] | G | perlu tiket | |
-| 7 | Alur admin | BS-07 kunci soal saat sesi berjalan + hitung ulang [DB] | G | perlu tiket | Wajib sebelum ujian nyata |
-| 8 | Alur admin | MS-03b halaman impor siswa [UI] | G | perlu tiket | Domain MS-03a [x] |
-| 9 | Klien ujian | AC-03 klien lapor pelanggaran | G | perlu tiket | |
-| 10 | Klien ujian | AC-04, AC-05 deteksi pindah tab, klik kanan, salin | G | perlu tiket | Satu tiket |
-| 11 | Klien ujian | AC-06 layar penuh laptop | G | perlu tiket | |
-| 12 | Klien ujian | UI-06 anggaran aset halaman ujian | G | perlu tiket | |
-| 13 | Klien ujian | UI-08 ukuran teks soal | G | perlu tiket | |
-| 14 | Nilai | NL-04 input nilai essay [UI] [DB] | G | perlu tiket | Butuh BS-10 |
-| 15 | Nilai | LP-01 rekap nilai [UI] | G | perlu tiket | |
-| 16 | Nilai | LP-02 ekspor XLSX/CSV | G | perlu tiket | |
-| 17 | Pemasangan | DB-05 pedoman repository | Cl | belum | Dokumen; boleh paralel kapan saja |
-| 18 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Boleh paralel dengan fase Nilai |
-| 19 | Pemasangan | OP-07 rilis + systemd + `.env.example` final | G | perlu tiket | Butuh OP-02 |
-| 20 | Pemasangan | OP-03 backup + uji restore | G | perlu tiket | Butuh OP-02 |
-| 21 | Pemasangan | OP-06 panduan hari H | Cl | belum | Butuh PW-02 |
-| 22 | Pemasangan | OP-01 memtest, OP-05 jaringan per area | U | belum | Owner; boleh paralel kapan saja |
-| 23 | Uji | QA-01 alat uji beban | G | perlu tiket | |
-| 24 | Uji | QA-05 review keamanan menyeluruh | Cl+G | belum | |
-| 25 | Uji | QA-04 suite E2E Playwright | G | perlu tiket | |
-| 26 | Uji | QA-02 beban LAN, QA-03 gangguan | U+G | belum | Butuh OP-05 |
-| 27 | Uji | AC-07 uji perangkat nyata, QA-06 gladi | U | belum | Keputusan jalan/tidak |
-| 28 | Uji | DB-07 bekukan migrasi 00001 | Cl | belum | Sesudah dipasang di server pertama |
+| 1 | Alur admin | UJ-01b halaman ujian [UI] | G | perlu tiket | Domain UJ-01a [x]; token ujian UJ-06 [x] |
+| 2 | Alur admin | UJ-02b pilih kelas ujian [UI] | G | perlu tiket | Domain UJ-02a [x]; boleh satu tiket dengan UJ-01b |
+| 3 | Alur admin | BS-02b halaman soal PG [UI] | G | perlu tiket | Domain BS-02a [x] |
+| 4 | Alur admin | BS-03 soal menjodohkan [UI] | G | perlu tiket | |
+| 5 | Alur admin | BS-10 soal `essay_kertas` [UI] | G | perlu tiket | |
+| 6 | Alur admin | BS-07 kunci soal saat sesi berjalan + hitung ulang [DB] | G | perlu tiket | Wajib sebelum ujian nyata |
+| 7 | Alur admin | MS-03b halaman impor siswa [UI] | G | perlu tiket | Domain MS-03a [x] |
+| 8 | Klien ujian | AC-03 klien lapor pelanggaran | G | perlu tiket | |
+| 9 | Klien ujian | AC-04, AC-05 deteksi pindah tab, klik kanan, salin | G | perlu tiket | Satu tiket |
+| 10 | Klien ujian | AC-06 layar penuh laptop | G | perlu tiket | |
+| 11 | Klien ujian | UI-06 anggaran aset halaman ujian | G | perlu tiket | |
+| 12 | Klien ujian | UI-08 ukuran teks soal | G | perlu tiket | |
+| 13 | Nilai | NL-04 input nilai essay [UI] [DB] | G | perlu tiket | Butuh BS-10 |
+| 14 | Nilai | LP-01 rekap nilai [UI] | G | perlu tiket | |
+| 15 | Nilai | LP-02 ekspor XLSX/CSV | G | perlu tiket | |
+| 16 | Pemasangan | DB-05 pedoman repository | Cl | belum | Dokumen; boleh paralel kapan saja |
+| 17 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Boleh paralel dengan fase Nilai |
+| 18 | Pemasangan | OP-07 rilis + systemd + `.env.example` final | G | perlu tiket | Butuh OP-02 |
+| 19 | Pemasangan | OP-03 backup + uji restore | G | perlu tiket | Butuh OP-02 |
+| 20 | Pemasangan | OP-06 panduan hari H | Cl | belum | Butuh PW-02 |
+| 21 | Pemasangan | OP-01 memtest, OP-05 jaringan per area | U | belum | Owner; boleh paralel kapan saja |
+| 22 | Uji | QA-01 alat uji beban | G | perlu tiket | |
+| 23 | Uji | QA-05 review keamanan menyeluruh | Cl+G | belum | |
+| 24 | Uji | QA-04 suite E2E Playwright | G | perlu tiket | |
+| 25 | Uji | QA-02 beban LAN, QA-03 gangguan | U+G | belum | Butuh OP-05 |
+| 26 | Uji | AC-07 uji perangkat nyata, QA-06 gladi | U | belum | Keputusan jalan/tidak |
+| 27 | Uji | DB-07 bekukan migrasi 00001 | Cl | belum | Sesudah dipasang di server pertama |
 
 Sesudah P0 (urutan ditetapkan Claude saat antrean di atas habis, kecuali owner memajukan): P1 AU-10, SE-07, UI-09, UJ-03, MS-04, MS-05, MS-09, BS-04, BS-05, BS-06b, PW-04, LP-03, LP-04, UI-05, OP-04, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -365,7 +364,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [ ] MS-05 | Cetak kartu login siswa [UI] | G | MS-02 | P1 | – |
 | [x] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | [MS-06](tiket/MS-06.md) (G-071; HO-181, Revisi 1 HO-183; review HO-184) |
 | [ ] MS-07 | Tahun ajaran dan kenaikan kelas (B4) | G | GV-01 | P2 | Dibekukan G-011 (B4) sampai G3 |
-| [~] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b [tiket](tiket/MS-08b.md) (G-072; HO-186) |
+| [x] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b [tiket](tiket/MS-08b.md) (G-072; HO-186, Revisi 1 HO-188) |
 | [ ] MS-09 | Pengaturan sekolah (nama, logo, kop) [UI] | G | AU-05 | P1 | – |
 
 #### MS-01 Kelas [x] (MS-01a [x] Gemini HO-065, review HO-068; MS-01b [x] Gemini HO-138, review HO-139)
@@ -402,7 +401,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 
 #### MS-08 Mapel dan guru_mapel (MS-08a [x] HO-050; MS-08b UI belum)
 - [x] CRUD mapel (kode unik, nama): domain MS-08a
-- [ ] Halaman mapel + penugasan guru ke mapel (MS-08b): [tiket](tiket/MS-08b.md), G-072, laporan HO-186
+- [x] Halaman mapel + penugasan guru ke mapel (MS-08b): [tiket](tiket/MS-08b.md), G-072, laporan HO-186
 - [x] Penugasan guru ke mapel (banyak ke banyak); dipakai AU-05
 - [x] Tes: hapus mapel yang punya ujian ditolak (`TestMapel_HapusDipakaiUjian`)
 

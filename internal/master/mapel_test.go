@@ -381,3 +381,83 @@ func TestMapel_AuditDitulis(t *testing.T) {
 		t.Fatalf("aksi log = %v, harap %v", aksiGot, aksiHarap)
 	}
 }
+
+func TestMapel_PengampuSemua(t *testing.T) {
+	conn := testdb.Baru(t)
+	layanan := master.BaruLayanan(conn)
+	ctx := context.Background()
+
+	adminID := seedPengguna(t, conn, "admin_mp", "admin", true)
+	guruZ := seedPengguna(t, conn, "guru_z", "guru", true)
+	guruA := seedPengguna(t, conn, "guru_a", "guru", true)
+	guruOff := seedPengguna(t, conn, "guru_off", "guru", false)
+
+	// Buat nama berbeda supaya urutan nama jelas (guru_a="Ani", guru_z="Zainal", guru_off="Budi").
+	_, _ = conn.Exec(`UPDATE pengguna SET nama = 'Zainal' WHERE id = ?`, guruZ)
+	_, _ = conn.Exec(`UPDATE pengguna SET nama = 'Ani' WHERE id = ?`, guruA)
+	_, _ = conn.Exec(`UPDATE pengguna SET nama = 'Budi' WHERE id = ?`, guruOff)
+
+	m1, err := layanan.Buat(ctx, adminID, "MTK", "Matematika")
+	if err != nil {
+		t.Fatalf("Buat m1: %v", err)
+	}
+	m2, err := layanan.Buat(ctx, adminID, "FIS", "Fisika")
+	if err != nil {
+		t.Fatalf("Buat m2: %v", err)
+	}
+	m3, err := layanan.Buat(ctx, adminID, "BIO", "Biologi")
+	if err != nil {
+		t.Fatalf("Buat m3: %v", err)
+	}
+
+	// Sisipkan langsung ke guru_mapel termasuk guru nonaktif dan admin (admin tidak boleh muncul).
+	if _, err := conn.Exec(
+		`INSERT INTO guru_mapel (pengguna_id, mapel_id) VALUES (?, ?), (?, ?), (?, ?), (?, ?)`,
+		guruZ, m1.ID,
+		guruA, m1.ID,
+		guruOff, m2.ID,
+		adminID, m1.ID,
+	); err != nil {
+		t.Fatalf("seed guru_mapel: %v", err)
+	}
+
+	peta, err := layanan.PengampuSemua(ctx)
+	if err != nil {
+		t.Fatalf("PengampuSemua: %v", err)
+	}
+	if _, ada := peta[m3.ID]; ada {
+		t.Fatalf("mapel tanpa pengampu %d tidak boleh punya kunci di peta", m3.ID)
+	}
+	gotM1 := peta[m1.ID]
+	if len(gotM1) != 2 {
+		t.Fatalf("pengampu m1 = %+v, harap 2 (admin tidak boleh muncul)", gotM1)
+	}
+	if gotM1[0].ID != guruA || gotM1[0].Nama != "Ani" || !gotM1[0].Aktif ||
+		gotM1[1].ID != guruZ || gotM1[1].Nama != "Zainal" || !gotM1[1].Aktif {
+		t.Fatalf("urutan/isi pengampu m1 = %+v", gotM1)
+	}
+	gotM2 := peta[m2.ID]
+	if len(gotM2) != 1 || gotM2[0].ID != guruOff || gotM2[0].Aktif {
+		t.Fatalf("pengampu nonaktif m2 = %+v, harap Budi Aktif=false", gotM2)
+	}
+}
+
+func TestKodeMapelSah(t *testing.T) {
+	kasus := []struct {
+		kode string
+		sah  bool
+	}{
+		{" mtk ", true},
+		{"B-IND1", true},
+		{"", false},
+		{"   ", false},
+		{strings.Repeat("A", 21), false},
+		{"MT K", false},
+		{"MTK_1", false},
+	}
+	for _, tc := range kasus {
+		if got := master.KodeMapelSah(tc.kode); got != tc.sah {
+			t.Errorf("KodeMapelSah(%q) = %v, harap %v", tc.kode, got, tc.sah)
+		}
+	}
+}

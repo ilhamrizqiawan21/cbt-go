@@ -284,3 +284,38 @@ func (l *Layanan) daftarID(ctx context.Context, q string, arg uint64) ([]uint64,
 	}
 	return out, nil
 }
+
+// KodeMapelSah melaporkan apakah kode, sesudah ToUpper(TrimSpace), cocok polaKodeMapel.
+func KodeMapelSah(kode string) bool {
+	return polaKodeMapel.MatchString(strings.ToUpper(strings.TrimSpace(kode)))
+}
+
+// PengampuSemua mengembalikan daftar pengampu per mapel_id dalam satu query.
+func (l *Layanan) PengampuSemua(ctx context.Context) (map[uint64][]Pengampu, error) {
+	rows, err := l.conn.QueryContext(
+		ctx,
+		`SELECT gm.mapel_id, p.id, p.nama, p.aktif
+		 FROM guru_mapel gm
+		 JOIN pengguna p ON p.id = gm.pengguna_id
+		 WHERE p.peran = 'guru'
+		 ORDER BY p.nama ASC, p.id ASC`,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("master: pengampu semua: %w", err)
+	}
+	defer rows.Close()
+
+	hasil := make(map[uint64][]Pengampu)
+	for rows.Next() {
+		var mapelID uint64
+		var g Pengampu
+		if err := rows.Scan(&mapelID, &g.ID, &g.Nama, &g.Aktif); err != nil {
+			return nil, fmt.Errorf("master: scan pengampu semua: %w", err)
+		}
+		hasil[mapelID] = append(hasil[mapelID], g)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("master: iterasi pengampu semua: %w", err)
+	}
+	return hasil, nil
+}

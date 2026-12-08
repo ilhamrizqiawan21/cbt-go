@@ -1,0 +1,160 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Mapel</h1>
+  {{if .Total}}
+  <p class="meta"><span class="angka">{{.Total}}</span> mapel</p>
+  {{end}}
+</div>
+
+<div class="bilah-alat">
+  <div class="dorong">
+    <a class="tombol tombol-utama" href="{{.URLTambah}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+      <span>Tambah mapel</span>
+    </a>
+  </div>
+</div>
+
+{{if .Daftar}}
+<div class="tabel-bungkus">
+  <table class="tabel">
+    <thead>
+      <tr>
+        <th scope="col">No</th>
+        <th scope="col">Kode</th>
+        <th scope="col" class="kiri">Nama mapel</th>
+        <th scope="col">Guru pengampu</th>
+        <th scope="col">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Daftar}}
+      <tr>
+        <td>{{.Nomor}}</td>
+        <td>{{.Kode}}</td>
+        <td class="kiri">{{.Nama}}</td>
+        <td>{{.PengampuTeks}}</td>
+        <td>
+          <span class="aksi">
+            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLUbah}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
+            </a>
+            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLGuru}}" aria-label="Atur guru {{.Nama}}" title="Atur guru {{.Nama}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
+            </a>
+            <a class="tombol tombol-ikon tombol-kecil hapus" href="{{.URLHapus}}" aria-label="Hapus {{.Nama}}" title="Hapus {{.Nama}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
+            </a>
+          </span>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}
+<div class="kartu kosong kat-siswa">
+  <div class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
+  </div>
+  <p>Belum ada mapel</p>
+  <a class="tombol tombol-utama" href="{{.URLTambah}}">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+    <span>Tambah mapel</span>
+  </a>
+</div>
+{{end}}
+
+{{if .PesanSukses}}
+<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
+  <div class="toast st-selesai" role="status">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
+    <div><strong>{{.PesanSukses}}</strong></div>
+    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
+    </button>
+  </div>
+</div>
+{{end}}
+
+<dialog class="dialog" id="dlg-mapel-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="dfm-judul">
+  <form method="post" action="{{.FormAction}}">
+    <div class="isi">
+      <h2 class="judul-kartu" id="dfm-judul">{{if .FormModeTambah}}Tambah mapel{{else}}Ubah mapel{{end}}</h2>
+      {{if .GalatUmum}}
+      <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
+      {{end}}
+      <div class="field"{{if .GalatKode}} data-galat{{end}}>
+        <label class="label wajib" for="fm-kode">Kode</label>
+        <input class="input" id="fm-kode" name="kode" maxlength="20" autocomplete="off" required value="{{.FormKode}}"{{if .GalatKode}} aria-invalid="true" aria-describedby="g-kode-mapel" autofocus{{else}} aria-describedby="b-kode-mapel"{{if not .GalatNama}} autofocus{{end}}{{end}}>
+        <p class="meta" id="b-kode-mapel">Huruf besar, angka, atau tanda hubung. Contoh: MTK, B-IND</p>
+        {{if .GalatKode}}<p class="galat" id="g-kode-mapel">{{.GalatKode}}</p>{{end}}
+      </div>
+      <div class="field"{{if .GalatNama}} data-galat{{end}}>
+        <label class="label wajib" for="fm-nama">Nama mapel</label>
+        <input class="input" id="fm-nama" name="nama" maxlength="100" autocomplete="off" required value="{{.FormNama}}"{{if .GalatNama}} aria-invalid="true" aria-describedby="g-nama-mapel" autofocus{{end}}>
+        {{if .GalatNama}}<p class="galat" id="g-nama-mapel">{{.GalatNama}}</p>{{end}}
+      </div>
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan mapel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="dlg-mapel-guru"{{if .DialogGuruBuka}} open data-buka-otomatis{{end}} aria-labelledby="dmg-judul">
+  <form method="post" action="/admin/mapel/{{.GuruMapelID}}/guru">
+    <div class="isi">
+      <h2 class="judul-kartu" id="dmg-judul">Atur guru {{.GuruMapelNama}}</h2>
+      {{if .GalatGuru}}
+      <div class="peringatan-galat" role="alert">{{.GalatGuru}}</div>
+      {{end}}
+      {{if .NonaktifTeks}}
+      <p class="meta">Guru nonaktif berikut akan dilepas saat disimpan: {{.NonaktifTeks}}</p>
+      {{end}}
+      {{if .DaftarGuruAktif}}
+      <fieldset class="field">
+        <legend class="label">Guru pengampu</legend>
+        <div class="daftar-cek">
+          {{range .DaftarGuruAktif}}
+          <label class="cek">
+            <input type="checkbox" name="guru_id" value="{{.ID}}"{{if .Tercentang}} checked{{end}}>
+            <span>{{.Nama}} ({{.Username}})</span>
+          </label>
+          {{end}}
+        </div>
+      </fieldset>
+      {{else}}
+      <p class="meta">Belum ada guru aktif.</p>
+      <div>
+        <a class="tombol tombol-utama" href="/admin/guru?tambah=1">Tambah guru</a>
+      </div>
+      {{end}}
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog{{if not .DaftarGuruAktif}} autofocus{{end}}>Batal</button>
+      {{if .DaftarGuruAktif}}
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan pengampu</button>
+      {{end}}
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-mapel-hapus"{{if .DialogHapusBuka}} open data-buka-otomatis{{end}} aria-labelledby="dhm-judul">
+  <div class="isi">
+    <h2 class="judul-kartu" id="dhm-judul">Hapus mapel {{.HapusNama}}?</h2>
+    <p>Penugasan guru ke mapel ini ikut terhapus.</p>
+    {{if .GalatHapus}}
+    <div class="peringatan-galat" role="alert">{{.GalatHapus}}</div>
+    {{end}}
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
+    <form method="post" action="/admin/mapel/{{.HapusID}}/hapus">
+      <button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus mapel</button>
+    </form>
+  </div>
+</dialog>
+{{end}}

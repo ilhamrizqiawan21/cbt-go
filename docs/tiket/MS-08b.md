@@ -45,3 +45,22 @@ Tes gagal dulu (tempel), `gofmt -l cmd internal` kosong (cek keluaran), `go vet 
 
 ## Di luar scope
 Mengatur mapel dari halaman guru, impor mapel, mapel per tingkat/kelas, guru melihat daftar mapel sendiri.
+
+## Revisi 1 (review Claude HO-187; laporan Gemini HO-188)
+DITERIMA tanpa perubahan:
+- domain `KodeMapelSah` dan `PengampuSemua` (satu query, `peran='guru'`);
+- lima rute, 404 untuk id tidak ada, dan validasi `guru_id` sebelum `AturGuru`;
+- 409 `ErrBukanGuru` dengan data terbaru, menu, dan mutasi a/b.
+Diverifikasi ulang: `gofmt -l` kosong, `go vet` ok, tes `Mapel|Menu|PasangRute` dengan DSN uji lulus.
+
+Yang harus diperbaiki:
+1. **MAJOR (tampilan): fieldset memakai gaya bawaan browser.** `<fieldset class="field">` tidak punya reset: reset yang ada hanya `.kartu-soal fieldset`, `app.css:270`. Akibatnya, screenshot 360 px terang dan 1280 px gelap menunjukkan garis tepi abu-abu/putih bawaan UA yang memotong legend, plus padding bawaan. Garis putih terang di mode gelap jelas bukan token.
+   Perbaikan, hanya token yang ada:
+   - `fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }`;
+   - tepi area gulir pindah ke `.daftar-cek`: `padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control);`;
+   - legend tetap `.label`.
+   Bukti: getComputedStyle `borderTopWidth` fieldset = `0px`, dan border `.daftar-cek` = warna `--border`, di terang dan gelap. Sertakan screenshot.
+2. **MINOR: gulir belum terbukti.** Tiket 12 meminta daftar bergulir di dalam dialog, tetapi dengan 12 guru tinggi daftar masih di bawah 50vh, jadi gulir tidak pernah terjadi (diakui di laporan). Uji dengan 30 guru pada 360x740 dan 1280x800. Tempel `scrollHeight > clientHeight` milik `.daftar-cek`, `simpanVisibleInViewport: true`, dan bukti bahwa dialog sendiri tidak melebihi viewport (`getBoundingClientRect().bottom <= innerHeight`). Sertakan screenshot.
+3. **MINOR: bukti tes 9 belum ada.** Bukti guru yang ditugaskan benar-benar terhubung ke mapel belum ditempel. Tempel hasil `SELECT pengguna_id FROM guru_mapel WHERE mapel_id=<B-IND>` sesudah simpan, atau tunjukkan beranda guru.
+
+Ulangi `make check` (DSN uji, `CBT_WAJIB_DB=1`) SESUDAH edit terakhir.

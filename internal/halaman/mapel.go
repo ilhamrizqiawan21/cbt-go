@@ -1,0 +1,535 @@
+package halaman
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"cbt-go/internal/auth"
+	"cbt-go/internal/master"
+)
+
+const maksGuruPerMapel = 500
+
+var pesanMapelMap = map[string]string{
+	"mapel-dibuat":      "Mapel ditambahkan",
+	"mapel-diubah":      "Mapel diperbarui",
+	"mapel-dihapus":     "Mapel dihapus",
+	"mapel-guru-diatur": "Guru pengampu disimpan",
+}
+
+type barisMapel struct {
+	Nomor        int
+	PengampuTeks string
+	URLUbah      string
+	URLGuru      string
+	URLHapus     string
+	master.Mapel
+}
+
+type opsiGuruMapel struct {
+	ID         uint64
+	Nama       string
+	Username   string
+	Tercentang bool
+}
+
+type dataMapel struct {
+	Layout
+	Daftar          []barisMapel
+	Total           int
+	PesanSukses     string
+	URLTambah       string
+	DialogFormBuka  bool
+	FormModeTambah  bool
+	FormAction      string
+	FormKode        string
+	FormNama        string
+	GalatUmum       string
+	GalatKode       string
+	GalatNama       string
+	DialogGuruBuka  bool
+	GuruMapelID     uint64
+	GuruMapelNama   string
+	DaftarGuruAktif []opsiGuruMapel
+	NonaktifTeks    string
+	GalatGuru       string
+	DialogHapusBuka bool
+	HapusID         uint64
+	HapusNama       string
+	GalatHapus      string
+}
+
+func tanganiMapelDaftar(d Deps) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		if d.Mapel == nil || d.Guru == nil {
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+
+		data := dataMapel{
+			PesanSukses: pesanMapelMap[r.URL.Query().Get("pesan")],
+			URLTambah:   "/admin/mapel?tambah=1",
+		}
+
+		q := r.URL.Query()
+		switch {
+		case q.Get("tambah") == "1":
+			data.DialogFormBuka = true
+			data.FormModeTambah = true
+			data.FormAction = "/admin/mapel"
+		case q.Get("ubah") != "":
+			id, ok := parseIDKelas(q.Get("ubah"))
+			if !ok {
+				d.Renderer.Galat(w, http.StatusNotFound)
+				return
+			}
+			m, err := d.Mapel.Ambil(r.Context(), id)
+			if errors.Is(err, master.ErrMapelTidakAda) {
+				d.Renderer.Galat(w, http.StatusNotFound)
+				return
+			}
+			if err != nil {
+				if d.Log != nil {
+					d.Log.Error("ambil mapel ubah", "id", id, "err", err)
+				}
+				d.Renderer.Galat(w, http.StatusInternalServerError)
+				return
+			}
+			data.DialogFormBuka = true
+			data.FormModeTambah = false
+			data.FormAction = fmt.Sprintf("/admin/mapel/%d", m.ID)
+			data.FormKode = m.Kode
+			data.FormNama = m.Nama
+		case q.Get("guru") != "":
+			id, ok := parseIDKelas(q.Get("guru"))
+			if !ok {
+				d.Renderer.Galat(w, http.StatusNotFound)
+				return
+			}
+			status, okMuat := muatDialogGuruMapel(r, d, id, &data)
+			if !okMuat {
+				d.Renderer.Galat(w, status)
+				return
+			}
+		case q.Get("hapus") != "":
+			id, ok := parseIDKelas(q.Get("hapus"))
+			if !ok {
+				d.Renderer.Galat(w, http.StatusNotFound)
+				return
+			}
+			m, err := d.Mapel.Ambil(r.Context(), id)
+			if errors.Is(err, master.ErrMapelTidakAda) {
+				d.Renderer.Galat(w, http.StatusNotFound)
+				return
+			}
+			if err != nil {
+				if d.Log != nil {
+					d.Log.Error("ambil mapel hapus", "id", id, "err", err)
+				}
+				d.Renderer.Galat(w, http.StatusInternalServerError)
+				return
+			}
+			data.DialogHapusBuka = true
+			data.HapusID = m.ID
+			data.HapusNama = m.Nama
+		}
+
+		if !muatDaftarMapel(r, d, &data) {
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+		renderHalamanMapel(w, d, pelaku, http.StatusOK, &data)
+	}
+}
+
+func tanganiMapelBuat(d Deps) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		if d.Mapel == nil {
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+		if err := r.ParseForm(); err != nil {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+
+		kodeRaw := r.FormValue("kode")
+		namaRaw := r.FormValue("nama")
+		data := dataMapel{
+			URLTambah:      "/admin/mapel?tambah=1",
+			DialogFormBuka: true,
+			FormModeTambah: true,
+			FormAction:     "/admin/mapel",
+			FormKode:       kodeRaw,
+			FormNama:       namaRaw,
+		}
+
+		validasiFieldMapel(kodeRaw, namaRaw, &data)
+		if data.GalatKode != "" || data.GalatNama != "" {
+			if !muatDaftarMapel(r, d, &data) {
+				d.Renderer.Galat(w, http.StatusInternalServerError)
+				return
+			}
+			renderHalamanMapel(w, d, pelaku, http.StatusUnprocessableEntity, &data)
+			return
+		}
+
+		_, err := d.Mapel.Buat(r.Context(), pelaku.ID, kodeRaw, namaRaw)
+		if err != nil {
+			status := http.StatusInternalServerError
+			switch {
+			case errors.Is(err, master.ErrKodeMapelDipakai):
+				status = http.StatusConflict
+				data.GalatKode = "Kode sudah dipakai mapel lain."
+			case errors.Is(err, master.ErrInputMapel):
+				status = http.StatusUnprocessableEntity
+				data.GalatUmum = "Periksa kembali isian mapel."
+			default:
+				if d.Log != nil {
+					d.Log.Error("buat mapel", "err", err)
+				}
+				d.Renderer.Galat(w, http.StatusInternalServerError)
+				return
+			}
+			if !muatDaftarMapel(r, d, &data) {
+				d.Renderer.Galat(w, http.StatusInternalServerError)
+				return
+			}
+			renderHalamanMapel(w, d, pelaku, status, &data)
+			return
+		}
+
+		http.Redirect(w, r, "/admin/mapel?pesan=mapel-dibuat", http.StatusSeeOther)
+	}
+}
+
+func tanganiMapelUbah(d Deps) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		if d.Mapel == nil {
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+		id, ok := parseIDKelas(r.PathValue("id"))
+		if !ok {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		if err := r.ParseForm(); err != nil {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+
+		kodeRaw := r.FormValue("kode")
+		namaRaw := r.FormValue("nama")
+		data := dataMapel{
+			URLTambah:      "/admin/mapel?tambah=1",
+			DialogFormBuka: true,
+			FormModeTambah: false,
+			FormAction:     fmt.Sprintf("/admin/mapel/%d", id),
+			FormKode:       kodeRaw,
+			FormNama:       namaRaw,
+		}
+
+		validasiFieldMapel(kodeRaw, namaRaw, &data)
+		if data.GalatKode != "" || data.GalatNama != "" {
+			if !muatDaftarMapel(r, d, &data) {
+				d.Renderer.Galat(w, http.StatusInternalServerError)
+				return
+			}
+			renderHalamanMapel(w, d, pelaku, http.StatusUnprocessableEntity, &data)
+			return
+		}
+
+		_, err := d.Mapel.Ubah(r.Context(), pelaku.ID, id, kodeRaw, namaRaw)
+		if err != nil {
+			status := http.StatusInternalServerError
+			switch {
+			case errors.Is(err, master.ErrMapelTidakAda):
+				d.Renderer.Galat(w, http.StatusNotFound)
+				return
+			case errors.Is(err, master.ErrKodeMapelDipakai):
+				status = http.StatusConflict
+				data.GalatKode = "Kode sudah dipakai mapel lain."
+			case errors.Is(err, master.ErrInputMapel):
+				status = http.StatusUnprocessableEntity
+				data.GalatUmum = "Periksa kembali isian mapel."
+			default:
+				if d.Log != nil {
+					d.Log.Error("ubah mapel", "id", id, "err", err)
+				}
+				d.Renderer.Galat(w, http.StatusInternalServerError)
+				return
+			}
+			if !muatDaftarMapel(r, d, &data) {
+				d.Renderer.Galat(w, http.StatusInternalServerError)
+				return
+			}
+			renderHalamanMapel(w, d, pelaku, status, &data)
+			return
+		}
+
+		http.Redirect(w, r, "/admin/mapel?pesan=mapel-diubah", http.StatusSeeOther)
+	}
+}
+
+func tanganiMapelGuru(d Deps) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		if d.Mapel == nil || d.Guru == nil {
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+		id, ok := parseIDKelas(r.PathValue("id"))
+		if !ok {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		if err := r.ParseForm(); err != nil {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+
+		mentah := r.Form["guru_id"]
+		if len(mentah) > maksGuruPerMapel {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+		guruIDs := make([]uint64, 0, len(mentah))
+		for _, raw := range mentah {
+			gid, err := strconv.ParseUint(strings.TrimSpace(raw), 10, 64)
+			if err != nil || gid == 0 {
+				d.Renderer.Galat(w, http.StatusBadRequest)
+				return
+			}
+			guruIDs = append(guruIDs, gid)
+		}
+
+		err := d.Mapel.AturGuru(r.Context(), pelaku.ID, id, guruIDs)
+		if err == nil {
+			http.Redirect(w, r, "/admin/mapel?pesan=mapel-guru-diatur", http.StatusSeeOther)
+			return
+		}
+		if errors.Is(err, master.ErrMapelTidakAda) {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		if !errors.Is(err, master.ErrBukanGuru) {
+			if d.Log != nil {
+				d.Log.Error("atur guru mapel", "id", id, "err", err)
+			}
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+
+		data := dataMapel{
+			URLTambah: "/admin/mapel?tambah=1",
+			GalatGuru: "Daftar guru berubah. Periksa lagi lalu simpan.",
+		}
+		status, okMuat := muatDialogGuruMapel(r, d, id, &data)
+		if !okMuat {
+			d.Renderer.Galat(w, status)
+			return
+		}
+		if !muatDaftarMapel(r, d, &data) {
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+		renderHalamanMapel(w, d, pelaku, http.StatusConflict, &data)
+	}
+}
+
+func tanganiMapelHapus(d Deps) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		if d.Mapel == nil {
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+		id, ok := parseIDKelas(r.PathValue("id"))
+		if !ok {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+
+		err := d.Mapel.Hapus(r.Context(), pelaku.ID, id)
+		if err == nil {
+			http.Redirect(w, r, "/admin/mapel?pesan=mapel-dihapus", http.StatusSeeOther)
+			return
+		}
+		if errors.Is(err, master.ErrMapelTidakAda) {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		if !errors.Is(err, master.ErrMapelDipakai) {
+			if d.Log != nil {
+				d.Log.Error("hapus mapel", "id", id, "err", err)
+			}
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+
+		data := dataMapel{
+			URLTambah:       "/admin/mapel?tambah=1",
+			DialogHapusBuka: true,
+			HapusID:         id,
+			GalatHapus:      "Mapel ini sudah dipakai ujian, jadi tidak bisa dihapus.",
+		}
+		if m, errAmbil := d.Mapel.Ambil(r.Context(), id); errAmbil == nil {
+			data.HapusNama = m.Nama
+		}
+		if !muatDaftarMapel(r, d, &data) {
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+		renderHalamanMapel(w, d, pelaku, http.StatusConflict, &data)
+	}
+}
+
+func validasiFieldMapel(kodeRaw, namaRaw string, data *dataMapel) {
+	if !master.KodeMapelSah(kodeRaw) {
+		data.GalatKode = "Kode 1-20 karakter: huruf besar, angka, atau tanda hubung."
+	}
+	nama := strings.TrimSpace(namaRaw)
+	if nama == "" || utf8.RuneCountInString(nama) > master.MaksRuneNamaMapel {
+		data.GalatNama = "Nama wajib diisi, maksimal 100 karakter."
+	}
+}
+
+func muatDialogGuruMapel(r *http.Request, d Deps, mapelID uint64, data *dataMapel) (int, bool) {
+	m, err := d.Mapel.Ambil(r.Context(), mapelID)
+	if errors.Is(err, master.ErrMapelTidakAda) {
+		return http.StatusNotFound, false
+	}
+	if err != nil {
+		if d.Log != nil {
+			d.Log.Error("ambil mapel dialog guru", "id", mapelID, "err", err)
+		}
+		return http.StatusInternalServerError, false
+	}
+
+	semuaGuru, err := d.Guru.DaftarGuru(r.Context())
+	if err != nil {
+		if d.Log != nil {
+			d.Log.Error("daftar guru dialog mapel", "err", err)
+		}
+		return http.StatusInternalServerError, false
+	}
+	pengampuIDs, err := d.Mapel.GuruMapel(r.Context(), mapelID)
+	if err != nil {
+		if d.Log != nil {
+			d.Log.Error("guru mapel saat ini", "id", mapelID, "err", err)
+		}
+		return http.StatusInternalServerError, false
+	}
+	terpilih := make(map[uint64]bool, len(pengampuIDs))
+	for _, gid := range pengampuIDs {
+		terpilih[gid] = true
+	}
+
+	var aktif []opsiGuruMapel
+	var nonaktif []string
+	for _, g := range semuaGuru {
+		if g.Aktif {
+			aktif = append(aktif, opsiGuruMapel{
+				ID:         g.ID,
+				Nama:       g.Nama,
+				Username:   g.Username,
+				Tercentang: terpilih[g.ID],
+			})
+		} else if terpilih[g.ID] {
+			nonaktif = append(nonaktif, g.Nama)
+		}
+	}
+
+	data.DialogGuruBuka = true
+	data.GuruMapelID = m.ID
+	data.GuruMapelNama = m.Nama
+	data.DaftarGuruAktif = aktif
+	data.NonaktifTeks = strings.Join(nonaktif, ", ")
+	return http.StatusOK, true
+}
+
+func muatDaftarMapel(r *http.Request, d Deps, data *dataMapel) bool {
+	daftar, err := d.Mapel.Daftar(r.Context())
+	if err != nil {
+		if d.Log != nil {
+			d.Log.Error("muat daftar mapel", "err", err)
+		}
+		return false
+	}
+	pengampuMap, err := d.Mapel.PengampuSemua(r.Context())
+	if err != nil {
+		if d.Log != nil {
+			d.Log.Error("muat pengampu semua", "err", err)
+		}
+		return false
+	}
+
+	data.Total = len(daftar)
+	data.Daftar = make([]barisMapel, len(daftar))
+	for i, m := range daftar {
+		pengampuTeks := "Belum ada"
+		if daftarP := pengampuMap[m.ID]; len(daftarP) > 0 {
+			bagian := make([]string, len(daftarP))
+			for j, p := range daftarP {
+				if p.Aktif {
+					bagian[j] = p.Nama
+				} else {
+					bagian[j] = p.Nama + " (nonaktif)"
+				}
+			}
+			pengampuTeks = strings.Join(bagian, ", ")
+		}
+		data.Daftar[i] = barisMapel{
+			Nomor:        i + 1,
+			PengampuTeks: pengampuTeks,
+			URLUbah:      fmt.Sprintf("/admin/mapel?ubah=%d", m.ID),
+			URLGuru:      fmt.Sprintf("/admin/mapel?guru=%d", m.ID),
+			URLHapus:     fmt.Sprintf("/admin/mapel?hapus=%d", m.ID),
+			Mapel:        m,
+		}
+	}
+	return true
+}
+
+func renderHalamanMapel(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, status int, data *dataMapel) {
+	data.Layout = Layout{
+		Judul:  "Mapel",
+		Pelaku: pelaku,
+		Menu:   MenuUntuk(pelaku.Peran, "/admin/mapel"),
+		Remah: []Remah{
+			{Label: "Data master", Grup: true},
+			{Label: "Mapel"},
+		},
+	}
+	if err := d.Renderer.Render(w, status, "mapel", data); err != nil && d.Log != nil {
+		d.Log.Error("render mapel", "err", err)
+	}
+}

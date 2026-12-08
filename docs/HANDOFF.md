@@ -10350,3 +10350,113 @@ Kontrak:
 Bukti: `gofmt -l internal` kosong, `go build ./...` ok. Yang disebut tiket sudah dicek ada di kode: ikon `i-file-text`, `.cek`, `kodeDuplikat`/`kodeFKDirujuk`, `AksiMapel*` (audit sudah ditulis MS-08a), FK `guru_mapel` ON DELETE CASCADE, FK `ujian.mapel_id` RESTRICT.
 Keputusan terkait: G-031, G-060, G-071, G-072
 Lanjutan: Gemini MS-08b (HO-186) -> review Claude.
+
+### HO-186 | 2026-12-09 | Gemini | MS-08b: halaman mapel + penugasan guru
+Status: menunggu review (`[r]`). Tiket: `docs/tiket/MS-08b.md`, keputusan: G-031, G-060, G-071, G-072.
+
+#### Ringkasan Perubahan
+- `internal/master/mapel.go`: menambah `KodeMapelSah` (`polaKodeMapel` setelah `ToUpper(TrimSpace)`) dan `PengampuSemua` (satu query `guru_mapel JOIN pengguna` dengan `p.peran = 'guru'` urut `p.nama ASC, p.id ASC`, tanpa kunci untuk mapel tanpa pengampu).
+- `internal/halaman/mapel.go` (baru) & `web/templates/halaman/mapel.html` (baru): 5 rute admin `/admin/mapel*`, `?ubah/?hapus/?guru` id tidak ada -> 404, validasi inline kode/nama dengan nilai dipertahankan, `ErrKodeMapelDipakai` 409 inline, `ErrMapelDipakai` 409 dialog hapus, dialog atur guru (`<fieldset>` + `<legend>`, `.daftar-cek`, hanya guru aktif jadi checkbox, peringatan pengampu nonaktif akan dilepas, tanpa guru aktif -> tautan `/admin/guru?tambah=1` tanpa tombol simpan, validasi `r.Form["guru_id"]` maks 500 & > 0 sebelum `AturGuru`, `ErrBukanGuru` -> 409 + dialog data terbaru).
+- `web/static/css/app.css`: menambah `.daftar-cek { display: grid; gap: var(--s-2); max-height: 50vh; overflow-y: auto; }` (hanya token yang ada).
+- `internal/halaman/pasang.go`, `internal/halaman/menu.go`, `cmd/server/main.go`: memasang 5 rute `/admin/mapel*`, item menu `"Mapel"` sesudah `"Guru"` (`i-file-text`), dan `Mapel: masterLayanan` di `halamanDeps`.
+- Tes baru: `internal/master/mapel_test.go` (`TestMapel_PengampuSemua`, `TestKodeMapelSah`), `internal/halaman/mapel_test.go` (tes 3-7), `internal/halaman/halaman_test.go` (`TestMenuUntuk`), `cmd/server/main_test.go` (`GET /admin/mapel`).
+
+#### Bukti Tes Gagal Sebelum Implementasi
+- `internal/master`: gagal kompilasi (`layanan.PengampuSemua undefined`, `master.KodeMapelSah undefined`).
+- `internal/halaman`: `TestMenuUntuk` (`len(MenuUntuk) = 4, harap 5`), `TestMapel_*` (`status=404`/`405`).
+- `cmd/server`: `GET /admin/mapel tanpa login -> 303 /login` gagal (`status = 404`).
+
+#### Bukti Verifikasi Terbaru (Sesudah Edit Terakhir)
+- `gofmt -l cmd internal`: keluaran kosong.
+- `go vet ./...`: exit `0`.
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make check`: exit `0`, semua paket ber-test `ok` (`cmd/server` 3.984s, `internal/akses` 4.069s, `internal/apisiswa` 12.974s, `internal/apistaf` 0.016s, `internal/audit` 8.324s, `internal/auth` 106.242s, `internal/bank` 46.860s, `internal/batas` 0.010s, `internal/config` 0.005s, `internal/db` 19.214s, `internal/halaman` 0.630s, `internal/httpx` 0.020s, `internal/master` 111.372s, `internal/penilaian` 13.035s, `internal/perangkat` 0.004s, `internal/sesi` 113.028s, `internal/tampilan` 0.008s, `internal/testdb` 12.880s, `internal/ujian` 28.843s).
+- Playwright (`playwright-cli`, DB sintetis `cbt_test_ms08b` dengan 12 guru, sudah di-DROP sesudahnya):
+  - Tes 9: Admin tambah `B-IND` (`Bahasa Indonesia`) -> atur `Guru 01` & `Guru 02` -> baris menampilkan `"Guru 01, Guru 02"`.
+  - Tes 10: Nonaktifkan `Guru 02` -> daftar menampilkan `"Guru 01, Guru 02 (nonaktif)"` -> dialog atur guru menampilkan `"Guru nonaktif berikut akan dilepas saat disimpan: Guru 02"` -> simpan -> `Guru 02` hilang dari pengampu.
+  - Tes 11: Kode duplikat `MTK` -> `"Kode sudah dipakai mapel lain."`; hapus `Matematika` (punya ujian) -> 409 `"Mapel ini sudah dipakai ujian, jadi tidak bisa dihapus."`; hapus `Bahasa Indonesia` -> toast `"Mapel dihapus"`, baris hilang.
+  - Tes 12 (dialog `#dlg-mapel-guru` 12 guru):
+    - 1280 px terang: `jumlahCheckbox=12`, `dlgScrollWidth=560`, `dlgClientWidth=560` (`dlgFitsWidth: true`), `simpanVisibleInViewport: true`; keyboard `Space` mencentang checkbox 1 & `Tab` + `Space` checkbox 2 (`cb1Checked: true, cb2Checked: true`), `Escape` menutup (`closedOnEsc: true`).
+    - 1280 px gelap: `dlgScrollWidth=560`, `dlgClientWidth=560`, `simpanVisibleInViewport: true`.
+    - 360 px gelap & terang: `dlgScrollWidth=326`, `dlgClientWidth=326` (`dlgFitsWidth: true`), `simpanVisibleInViewport: true`.
+
+#### Bukti Mutasi (Gagal, lalu Dikembalikan)
+- Mutasi a (`PengampuSemua` tanpa `WHERE p.peran = 'guru'`): `TestMapel_PengampuSemua` FAIL (`pengampu m1 = [{ID:1 Nama:admin_mp ...} ...], harap 2`). Dikembalikan.
+- Mutasi b (`tanganiMapelGuru` melewatkan `guru_id` tidak sah dengan `continue`): `TestMapel_PostGuru/guru_id_tidak_sah_/_>_500_->_400_tanpa_memanggil_AturGuru` FAIL (`guru_id="abc" status=303, harap 400`). Dikembalikan.
+
+#### Design Gate & Delivery Gate Antislop
+- Standar dibaca: `docs/DESIGN.md`, `web/static/css/app.css`, `web/templates/halaman/guru.html`, `docs/tiket/MS-08b.md`.
+- Komponen/token dipakai ulang: `.kepala-halaman`, `.judul-halaman`, `.bilah-alat`, `.tabel-bungkus`, `.tabel`, `.tombol*`, `.kartu.kosong.kat-siswa`, `.wilayah-toast`, `.toast.st-selesai`, `.dialog`, `.dialog-konfirmasi`, `.field`, `.label`, `.input`, `.galat`, `.peringatan-galat`, `.cek`, token `--s-2`. Baru dibuat: `.daftar-cek` (hanya `display: grid; gap: var(--s-2); max-height: 50vh; overflow-y: auto;`).
+- Delivery Gate antislop (`during`): PASS (dialog 12 guru muat tanpa overflow horizontal di 360px & 1280px terang/gelap, tombol Simpan tetap terlihat).
+- Screenshot dialog atur guru (sesudah transisi selesai, di luar repo):
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/mapel-guru-1280-light.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/mapel-guru-1280-dark.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/mapel-guru-360-dark.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/mapel-guru-360-light.png`
+- Deviasi dari standar: tidak ada.
+
+#### Definition of Done (A.2) & Catatan
+- File diubah/dibuat: `internal/master/mapel.go`, `internal/master/mapel_test.go`, `internal/halaman/mapel.go`, `internal/halaman/mapel_test.go`, `internal/halaman/pasang.go`, `internal/halaman/menu.go`, `internal/halaman/halaman_test.go`, `web/templates/halaman/mapel.html`, `web/static/css/app.css`, `cmd/server/main.go`, `cmd/server/main_test.go`, `docs/TODO.md`, `docs/HANDOFF.md`.
+- Risiko: pada 12 guru di viewport 740/800px tinggi `.daftar-cek` (328px) belum melebihi `50vh` (370/400px) sehingga scrollbar baru aktif saat daftar > ~14 guru.
+- Belum diverifikasi: `bash docs/eksekusi/scripts/verifikasi.sh` tidak dijalankan terpisah; halaman beranda `/guru` saat guru sudah memiliki ujian belum dites ulang di Playwright Tes 9 (namun query `MapelGuru`/`AturGuru` sudah diverifikasi oleh tes unit & DB).
+- Konsep Go dipakai: query agregat tunggal `PengampuSemua` untuk menghindari N+1, validasi irisan form `r.Form["guru_id"]` sebelum memanggil domain, dan pola `muatDialogGuruMapel` bersama untuk `GET ?guru=` dan re-render konflik `409 ErrBukanGuru`.
+
+### HO-187 | 2026-12-09 | Claude | review MS-08b (HO-186): Revisi 1
+Status: MS-08 `[~]`, Revisi 1 di `docs/tiket/MS-08b.md`, laporan Gemini HO-188. Kode Gemini belum di-commit. Kontrak MS-08b `2a7d6d9` belum di-push (menunggu izin owner).
+Diterima:
+- `PengampuSemua`: satu query dengan `peran='guru'`.
+- Handler guru mengurai semua `guru_id` (> 0, maksimal 500) sebelum `AturGuru`.
+- `ErrBukanGuru` -> 409 lewat `muatDialogGuruMapel` dengan data terbaru.
+- 404 untuk id tidak ada; menu dan rute.
+Diulang Claude: `gofmt -l cmd internal` kosong, `go vet` ok, `go test -race -run 'Mapel|Menu|PasangRute'` master/halaman/cmd/server ok dengan DSN uji dan `CBT_WAJIB_DB=1`.
+Temuan:
+- MAJOR (tampilan): `<fieldset class="field">` tanpa reset, sehingga garis tepi dan padding bawaan browser tampil (garis putih di mode gelap). Terlihat di screenshot Gemini `mapel-guru-360-light.png` dan `mapel-guru-1280-dark.png`.
+- MINOR: gulir `.daftar-cek` tidak pernah teruji (12 guru < 50vh).
+- MINOR: bukti tes 9 (guru_mapel tersimpan) tidak ditempel.
+Keputusan terkait: G-072
+Lanjutan: Gemini Revisi 1 (HO-188) -> review Claude -> commit.
+
+### HO-188 | 2026-12-09 | Gemini | MS-08b Revisi 1: reset fieldset, bukti gulir 30 guru, dan bukti SQL tes 9
+Status: menunggu review (`[r]`). Tiket: `docs/tiket/MS-08b.md` ("Revisi 1"), review sebelumnya: HO-187.
+
+#### Perubahan
+1. `web/static/css/app.css`:
+   - Menambah `fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; }` (tanpa garis tepi bawaan UA).
+   - Memindahkan tepi area gulir ke `.daftar-cek`: `padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control);` (hanya token yang ada, tanpa warna baru).
+
+#### Bukti Verifikasi Terbaru (Sesudah Edit Terakhir)
+- `gofmt -l cmd internal`: keluaran kosong.
+- `go vet ./...`: exit `0`.
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make check`: exit `0`, semua paket ber-test `ok` (`cmd/server` 4.397s, `internal/akses` 4.566s, `internal/apisiswa` 13.023s, `internal/apistaf` 0.014s, `internal/audit` 8.714s, `internal/auth` 105.715s, `internal/bank` 46.461s, `internal/batas` 0.008s, `internal/config` 0.004s, `internal/db` 19.412s, `internal/halaman` 0.589s, `internal/httpx` 0.029s, `internal/master` 111.119s, `internal/penilaian` 13.073s, `internal/perangkat` 0.006s, `internal/sesi` 107.608s, `internal/tampilan` 0.007s, `internal/testdb` 13.161s, `internal/ujian` 30.436s).
+- Bukti SQL Tes 9 (`cbt_test_ms08b_rev1`, sudah di-DROP sesudahnya):
+  - `SELECT id, kode FROM mapel WHERE kode='B-IND';` -> `id=2, kode=B-IND`
+  - `SELECT pengguna_id FROM guru_mapel WHERE mapel_id=2 ORDER BY pengguna_id;` -> `2`, `3` (`Guru 01`, `Guru 02`).
+- Playwright dialog `#dlg-mapel-guru` dengan **30 guru aktif** (`jumlahCheckbox=30`):
+  - **1280x800 terang**: `fieldsetBorderTopWidth="0px"`, `fieldsetPaddingTop="0px"`, `daftarCekBorderColor="oklch(0.91 0.015 275)"` == `tokenBorderColor`, `scrollHeight=856 > clientHeight=398` (`scrollable: true`), `dlgBottom=691 <= innerHeight=800` (`dialogFitsViewport: true`), `simpanVisibleInViewport: true`.
+  - **1280x800 gelap**: `fieldsetBorderTopWidth="0px"`, `daftarCekBorderColor="oklch(0.32 0.03 275)"` == `tokenBorderColor`, `scrollHeight=856 > clientHeight=398` (`scrollable: true`), `dlgBottom=691 <= innerHeight=800`, `simpanVisibleInViewport: true`.
+  - **360x740 gelap**: `fieldsetBorderTopWidth="0px"`, `daftarCekBorderColor="oklch(0.32 0.03 275)"` == `tokenBorderColor`, `scrollHeight=856 > clientHeight=368` (`scrollable: true`), `dlgBottom=646 <= innerHeight=740`, `simpanVisibleInViewport: true`.
+  - **360x740 terang**: `fieldsetBorderTopWidth="0px"`, `daftarCekBorderColor="oklch(0.91 0.015 275)"` == `tokenBorderColor`, `scrollHeight=856 > clientHeight=368` (`scrollable: true`), `dlgBottom=646 <= innerHeight=740`, `simpanVisibleInViewport: true`.
+
+#### Design Gate
+- Standar dibaca: `web/static/css/app.css`, `docs/tiket/MS-08b.md`.
+- Komponen/token dipakai ulang: `.field`, `.label`, `.cek`, `--s-2`, `--s-3`, `--border`, `--radius-control`. Diperbarui: `fieldset.field` reset dan `.daftar-cek` memakai `--border` + `--radius-control`.
+- Delivery Gate antislop (`during`): PASS (`fieldsetBorderTopWidth="0px"`, border `.daftar-cek` cocok persis `--border` di terang & gelap, `scrollHeight > clientHeight`, dan `dlgBottom <= innerHeight` di 360x740 & 1280x800).
+- Screenshot (sesudah transisi selesai, di luar repo):
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/mapel-30-1280-light.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/mapel-30-1280-dark.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/mapel-30-360-dark.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/mapel-30-360-light.png`
+- Deviasi dari standar: tidak ada.
+
+### HO-189 | 2026-12-09 | Claude | review MS-08b Revisi 1 (HO-188): LULUS
+Status: MS-08 `[x]` (MS-08a + MS-08b).
+Revisi 1 diterima:
+- `fieldset.field` di-reset;
+- tepi pindah ke `.daftar-cek` (hanya token `--border`/`--radius-control`/`--s-3`);
+- gulir terbukti dengan 30 guru (scrollHeight 856 > clientHeight 368/398, dialog di dalam viewport, Simpan terlihat);
+- bukti SQL tes 9 ditempel.
+Diulang Claude: `gofmt -l cmd internal` kosong; `go test ./internal/halaman` ok. Screenshot `mapel-30-1280-dark.png` dan `mapel-30-360-light.png` dilihat: tanpa garis UA, legend tidak terpotong, baris terakhir terpotong di tepi bawah sebagai penanda gulir.
+Catatan:
+- Cincin fokus biru pada `.daftar-cek` muncul karena Chrome membuat wadah bergulir bisa difokus dengan keyboard. Ini indikator aksesibilitas, bukan cacat.
+- `make check` penuh dijalankan Gemini sesudah edit terakhir.
+Keputusan terkait: G-072
+Lanjutan: antrean C no. 1 = UJ-01b halaman ujian (perlu tiket; boleh digabung UJ-02b).

@@ -104,6 +104,14 @@ func TestPasangRute_Lengkap(t *testing.T) {
 		}
 	})
 
+	t.Run("GET /admin/mapel tanpa login -> 303 /login", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/mapel", nil))
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/login" {
+			t.Fatalf("status = %d loc = %q, harap 303 /login", rec.Code, rec.Header().Get("Location"))
+		}
+	})
+
 	t.Run("POST /api/staf/sesi/1/buka-kunci tanpa login -> 401 dan cross-site -> 403", func(t *testing.T) {
 		rec401 := httptest.NewRecorder()
 		req401 := httptest.NewRequest(http.MethodPost, "/api/staf/sesi/1/buka-kunci", strings.NewReader(`{}`))

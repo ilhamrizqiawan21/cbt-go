@@ -93,6 +93,7 @@ func run(log *slog.Logger) error {
 		Kelas: masterLayanan,
 		Siswa: masterLayanan,
 		Guru:  masterLayanan,
+		Mapel: masterLayanan,
 		MasukSiswa: func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error) {
 			return auth.MasukSiswaTerbatas(ctx, conn, penyimpan, pembatas, in)
 		},
