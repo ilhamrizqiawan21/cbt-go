@@ -196,3 +196,31 @@ Hanya admin dan guru pengampu mapel ujian. Request tanpa body. Respons 200 `sesi
 | 403 | `terlarang` | Pelaku siswa, atau guru di luar mapelnya |
 | 404 | `tidak_ditemukan` | ID tidak sah atau ujian tidak ada |
 | 500 | `internal` | Galat internal |
+
+### Aksi pengawas (PW-02)
+
+Hanya admin dan guru pengampu mapel ujian (dicek domain). Semua `POST`, body JSON (`Content-Type: application/json` wajib, maks 2 KiB, field asing ditolak), header `Cache-Control: no-store`. Setiap aksi sukses menulis satu baris `log_aktivitas` di transaksi yang sama. Permintaan lintas situs ditolak `http.CrossOriginProtection` (403).
+
+`POST /api/staf/sesi/{id}/buka-kunci` body `{"alasan":"HP tertutup tidak sengaja"}` (alasan boleh kosong, maks 255 karakter). Sesi harus `keluar_paksa` dan waktunya belum habis. Hitungan pelanggaran mulai dari nol lagi. Respons 200 `sesi.Info`.
+
+`POST /api/staf/sesi/{id}/paksa-selesai` body `{}`. Sesi `sedang_ujian` atau `keluar_paksa` menjadi `selesai` dengan `cara_selesai` `paksa_pengawas`; nilai dihitung saat itu. Respons 200 `sesi.Info`.
+
+`POST /api/ujian/{id}/tambah-waktu` body `{"menit":10,"sesi_id":15}` (`sesi_id` 0 atau tidak dikirim = semua sesi `sedang_ujian`/`keluar_paksa` ujian itu). Menit 1-120. `batas_waktu = GREATEST(batas_waktu, NOW()) + menit` (G-052). TIDAK idempoten: klien wajib mencegah kirim ganda.
+
+```json
+{"jumlah":1,"sesi":[{"sesi_id":15,"ujian_id":2,"status":"keluar_paksa","batas_waktu":"2026-12-08T09:40:00+07:00","sisa_detik":600,"pelanggaran":3,"batas_pelanggaran":3}]}
+```
+
+| HTTP | Kode | Kapan |
+|---|---|---|
+| 400 | `tidak_valid` | Menit di luar 1-120, alasan > 255 karakter, field asing, body bukan satu objek JSON |
+| 401 | `belum_masuk` | Tidak login |
+| 403 | `terlarang` | Pelaku siswa, guru di luar mapelnya, atau permintaan lintas situs |
+| 403 | `waktu_habis` | Buka kunci saat waktu siswa sudah habis (tambah waktu dulu) |
+| 403 | `sesi_tidak_aktif` | Tambah waktu/paksa selesai pada sesi yang tidak aktif |
+| 404 | `tidak_ditemukan` | ID tidak sah, sesi/ujian tidak ada, atau `sesi_id` milik ujian lain |
+| 409 | `konflik` | Buka kunci pada sesi yang tidak terkunci |
+| 409 | `sudah_selesai` | Sesi sudah selesai |
+| 413 | `terlalu_besar` | Body lebih dari 2 KiB |
+| 415 | `jenis_konten` | Content-Type bukan `application/json` |
+| 500 | `internal` | Galat internal |

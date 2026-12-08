@@ -690,7 +690,7 @@ Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan t
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] PW-01 | Halaman monitor per ujian [UI] | G | RT-02, SE-08, UI-02 | P0 | [PW-01](tiket/PW-01.md) (G-069; HO-170; REVISI HO-172; LULUS HO-174) |
-| [ ] PW-02 | Aksi buka kunci, paksa selesai, tambah waktu [UI] | G | SE-06, SE-10, PW-01 | P0 | – |
+| [ ] PW-02 | Aksi buka kunci, paksa selesai, tambah waktu [UI] | G | SE-06, SE-10, PW-01 | P0 | [PW-02](tiket/PW-02.md) (G-070; HO-176) |
 | [ ] PW-03 | Peran pengawas tersendiri (B5) | G | GV-01 | P2 | – |
 | [ ] PW-04 | Berita acara ujian (B7) [UI] | G | PW-01 | P1 | – |
 
@@ -702,8 +702,10 @@ Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan t
 - [x] Tes: Playwright dengan 450 baris sintetis tanpa lag nyata (ukur waktu render) (HO-170)
 
 #### PW-02 Aksi
-- [ ] Dialog konfirmasi per aksi (mockup), alasan opsional, log aktivitas
-- [ ] Tambah waktu per siswa dan per ujian
+- [ ] API JSON `POST /api/staf/sesi/{id}/buka-kunci`, `/paksa-selesai`, `POST /api/ujian/{id}/tambah-waktu` (apistaf, G-070)
+- [ ] Dialog kelola per siswa + konfirmasi paksa selesai; alasan opsional untuk buka kunci; log aktivitas dari domain
+- [ ] Tambah waktu per siswa dan semua siswa aktif; cegah kirim ganda (tidak idempoten)
+- [ ] Tes: Go API (auth, body, pemetaan galat, CSRF) + Playwright 7-15 (siswa lanjut sesudah buka kunci)
 
 #### PW-04 Berita acara
 - [ ] Ringkasan per ujian/ruang: hadir, tidak hadir, selesai, terkunci, catatan pengawas; versi cetak

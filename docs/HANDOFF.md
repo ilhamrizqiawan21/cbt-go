@@ -10118,3 +10118,11 @@ Catatan MINOR (tidak memblokir): `monitor_test.go:174` tidak mengecek `navEnd ==
 Masih terbuka (pra-ada, HO-172): `siswa-sesi.html:16,35,106` memakai `lencana lencana-*` yang tidak bergaya.
 Keputusan terkait: G-066, G-069
 Lanjutan: kontrak + tiket PW-02 (aksi buka kunci, paksa selesai, tambah waktu).
+
+### HO-175 | 2026-12-08 | Claude | kontrak + tiket PW-02 aksi pengawas (G-070)
+Status: kontrak siap; PW-02 `[ ]` menunggu Gemini dengan nomor laporan HO-176. PW-01 sudah di-push (`13308ef`, branch `platform/pl-11`).
+Ditulis: `internal/apistaf/kontrak.go` (`PengelolaSesi`, `Deps.Sesi`, `BatasBodyAksi`, `MasukanBukaKunci`, `MasukanTambahWaktu`, `HasilTambahWaktu`, aturan 7-10), `internal/halaman/kontrak.go` (catatan PW-02, handler halaman tetap), `docs/API.md` "Aksi pengawas (PW-02)", `docs/DECISION.md` G-070, `docs/tiket/PW-02.md`, TODO PW-02.
+Bukti: `gofmt -l internal/apistaf` kosong; `go build ./...` dan `go vet ./internal/apistaf` ok (Deps.Sesi nil sampai main.go diisi eksekutor). Semua kelas CSS yang disebut tiket dicek ada di `app.css` (pelajaran HO-172).
+Catatan rancangan: domain SE-06/SE-10 tidak diubah; alasan hanya buka kunci (domain lain tanpa kolom alasan); tambah waktu tidak idempoten -> klien kunci tombol, tanpa retry otomatis; "Tutup ujian" tetap tidak ada (belum ada domain paksa selesai semua).
+Keputusan terkait: G-052, G-059, G-066, G-069, G-070
+Lanjutan: Gemini mengerjakan PW-02 (HO-176) -> review Claude.

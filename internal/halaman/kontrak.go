@@ -309,3 +309,7 @@ type Layout struct {
 //     (R-24: belum ada halaman daftar ujian).
 //   - PW-01 TIDAK memuat tombol tambah waktu, tutup ujian, buka kunci, atau ekspor
 //     (PW-02/LP; R-24 tanpa kontrol palsu).
+//   - PW-02 (G-070) menambah buka kunci, paksa selesai, dan tambah waktu (per siswa
+//     dan semua) di template + monitor.js yang sama, memanggil rute aksi apistaf.
+//     Handler halaman TIDAK berubah. "Tutup ujian" (paksa selesai semua) dan ekspor
+//     tetap tidak ada (belum ada domainnya; R-24).
