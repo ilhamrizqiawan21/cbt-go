@@ -38,14 +38,17 @@ var (
 )
 
 // Pembatasan login (AU-08a, G-048; kunci akun diubah AU-13, G-068), di memori proses lewat paket batas:
+//
 //   - Per (akun, IP): MaksGagalAkun kegagalan dalam JedaGagalAkun sejak kegagalan pertama
 //     mengunci pasangan itu JedaGagalAkun. Kunci "siswa:"+lower(trim(NIS))+"|"+IP dan
 //     "staf:"+lower(trim(username))+"|"+IP. Login sukses menghapus hitungan pasangan itu.
 //     Alasan G-068: kunci per akun saja bisa dipakai siswa lain untuk mengunci akun korban.
+//
 //   - Pemulihan (AU-13): reset PIN oleh admin memanggil (*PembatasMasuk).BukaSiswa(nis),
 //     yang menghapus hitungan NIS itu dari SEMUA IP (perlu bila banyak siswa satu IP NAT):
 //
-//	func (b *PembatasMasuk) BukaSiswa(nis string)
+//     func (b *PembatasMasuk) BukaSiswa(nis string)
+//
 //   - Per IP: lebih dari MaksPercobaanIP percobaan (sukses maupun gagal) dalam satu
 //     JendelaIP ditolak sampai jendela berganti. Ambang tinggi karena ±450 siswa
 //     berbagi satu IP NAT sekolah.
