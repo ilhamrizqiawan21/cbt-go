@@ -24,6 +24,7 @@ const (
 	AksiSoalUbah       Aksi = "soal.ubah"
 	AksiSoalHapus      Aksi = "soal.hapus"
 	AksiSoalAturUrutan Aksi = "soal.atur_urutan"
+	AksiSoalSalin      Aksi = "soal.salin" // BS-06a: satu baris per salin, objek ujian tujuan, detail {asal_id, jumlah}
 	AksiSesiBukaKunci  Aksi = "sesi.buka_kunci"
 	AksiSiswaResetPIN  Aksi = "siswa.reset_pin"
 	AksiPenggunaMasuk  Aksi = "pengguna.masuk"
