@@ -11,6 +11,20 @@ import (
 // WajibPeran mengizinkan request bila pelaku sudah login dan perannya termasuk dalam daftar.
 // Daftar peran kosong menyebabkan panic saat middleware dirakit.
 func WajibPeran(peran ...Peran) func(http.Handler) http.Handler {
+	return wajibPeran(nil, peran...)
+}
+
+// WajibPeranHalaman sama dengan WajibPeran, kecuali saat pelaku sudah masuk tetapi
+// perannya tidak diizinkan pada path non-/api/: memanggil terlarang (tanpa next).
+// terlarang nil atau daftar peran kosong menyebabkan panic saat konstruksi.
+func WajibPeranHalaman(terlarang http.Handler, peran ...Peran) func(http.Handler) http.Handler {
+	if terlarang == nil {
+		panic("auth: WajibPeranHalaman membutuhkan handler terlarang")
+	}
+	return wajibPeran(terlarang, peran...)
+}
+
+func wajibPeran(terlarang http.Handler, peran ...Peran) func(http.Handler) http.Handler {
 	if len(peran) == 0 {
 		panic("auth: WajibPeran membutuhkan minimal satu peran")
 	}
@@ -37,6 +51,10 @@ func WajibPeran(peran ...Peran) func(http.Handler) http.Handler {
 			}
 
 			if _, boleh := izin[p.Peran]; !boleh {
+				if terlarang != nil && !strings.HasPrefix(r.URL.Path, "/api/") {
+					terlarang.ServeHTTP(w, r)
+					return
+				}
 				httpx.TulisGalatDomain(w, r, nil, galat.ErrTerlarang)
 				return
 			}

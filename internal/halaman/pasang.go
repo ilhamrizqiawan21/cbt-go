@@ -13,6 +13,9 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("POST /login", tanganiLoginPost(d))
 	mux.HandleFunc("POST /logout", tanganiLogoutPost(d))
 
-	mux.Handle("GET /admin", auth.WajibPeran(auth.PeranAdmin)(tanganiBeranda(d, "beranda-admin", "/admin")))
-	mux.Handle("GET /guru", auth.WajibPeran(auth.PeranGuru)(tanganiBeranda(d, "beranda-guru", "/guru")))
+	terlarang := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		d.Renderer.Galat(w, http.StatusForbidden)
+	})
+	mux.Handle("GET /admin", auth.WajibPeranHalaman(terlarang, auth.PeranAdmin)(tanganiBeranda(d, "beranda-admin", "/admin")))
+	mux.Handle("GET /guru", auth.WajibPeranHalaman(terlarang, auth.PeranGuru)(tanganiBeranda(d, "beranda-guru", "/guru")))
 }

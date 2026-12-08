@@ -124,7 +124,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] PL-12 | Header CSP ketat + uji tanpa inline script | G | PL-02, PL-07 | P0 | [PL-12](tiket/PL-12.md) |
 | [x] PL-13 | Penghitung statement SQL untuk tes anti N+1 (`testdb.BaruHitung`) [DB] | C | PL-09 | P1 | [PL-13](tiket/PL-13.md), G-050, HO-095, HO-113, review HO-114 |
 | [x] PL-14 | Tes anti N+1 memakai hitungan: impor, salin, muat, tambah waktu [DB] | G | PL-13 | P1 | [PL-14](tiket/PL-14.md), G-050, HO-110, HO-115, review HO-116 |
-| [ ] PL-15 | Pasang autofinalize + shutdown menunggu pekerja, galat 403 HTML staf, Sesi tanpa `/static/` | G | SE-05, UI-02 | P0 | [PL-15](tiket/PL-15.md), G-058 |
+| [x] PL-15 | Pasang autofinalize + shutdown menunggu pekerja, galat 403 HTML staf, Sesi tanpa `/static/` | G | SE-05, UI-02 | P0 | [PL-15](tiket/PL-15.md), G-058, HO-133 , review HO-136 |
 
 #### PL-04 Logger dan request log [x]
 - [x] `log/slog` JSON ke stdout, level dari config (`LOG_LEVEL`, bawaan `info`)
@@ -605,7 +605,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] AC-00 | Kontrak `PencatatPelanggaran` | Cl | – | P0 | – |
-| [ ] AC-01 | Implementasi `Catat` (A1, A2, A5) ⚡ [DB] | C | AC-00, PL-09, SE-02 | P0 | [AC-01](tiket/AC-01.md), G-059 |
+| [~] AC-01 | Implementasi `Catat` (A1, A2, A5) ⚡ [DB] | C | AC-00, PL-09, SE-02 | P0 | [AC-01](tiket/AC-01.md), G-059 |
 | [ ] AC-02 | `POST /api/pelanggaran` (A4) | C | AC-01, GV-01 | P0 | – |
 | [ ] AC-03 | Klien `laporkanPelanggaran` WS → HTTP → antrean | G | AC-02, RT-02, UI-03 | P0 | – |
 | [ ] AC-04 | visibilitychange + blur (A6) | G | AC-03 | P0 | – |

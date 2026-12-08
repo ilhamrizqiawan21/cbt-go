@@ -3,5 +3,8 @@
 <main class="layar-blokir">
   <h1 class="judul-halaman">{{.Status}} - {{.Judul}}</h1>
   <p>{{.Pesan}}</p>
+  {{if eq .Status 403}}
+  <a class="tombol tombol-utama" href="/">Kembali ke beranda</a>
+  {{end}}
 </main>
 {{end}}

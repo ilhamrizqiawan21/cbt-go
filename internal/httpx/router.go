@@ -24,27 +24,30 @@ type Deps struct {
 }
 
 func NewRouter(d Deps) http.Handler {
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", healthz(d.DB))
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(web.Static())))
+	muxLuar := http.NewServeMux()
+	muxLuar.HandleFunc("GET /healthz", healthz(d.DB))
+	muxLuar.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(web.Static())))
+
+	muxDalam := http.NewServeMux()
 	if d.Rute != nil {
-		d.Rute(mux)
+		d.Rute(muxDalam)
 	}
 	if d.Renderer != nil {
-		mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		muxDalam.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
 			d.Renderer.Galat(w, http.StatusNotFound)
 		})
 	}
 
-	var handler http.Handler = mux
+	var dalam http.Handler = muxDalam
 	if d.Sesi != nil {
-		handler = d.Sesi(handler)
+		dalam = d.Sesi(dalam)
 	}
+	muxLuar.Handle("/", dalam)
 
 	// Semua rute yang mengubah state (POST/PUT/DELETE) terlindungi CSRF
 	// berbasis header Sec-Fetch-Site / Origin (Go 1.25+).
 	cop := http.NewCrossOriginProtection()
-	return RequestLog(d.Log, Recover(d.Log, securityHeaders(cop.Handler(handler))))
+	return RequestLog(d.Log, Recover(d.Log, securityHeaders(cop.Handler(muxLuar))))
 }
 
 func healthz(db *sql.DB) http.HandlerFunc {

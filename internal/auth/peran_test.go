@@ -162,3 +162,85 @@ func TestWajibPeran(t *testing.T) {
 		_ = WajibPeran()
 	})
 }
+
+func TestWajibPeranHalaman(t *testing.T) {
+	handlerOK := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	handler403 := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte("<h1>Akses ditolak</h1>"))
+	})
+
+	t.Run("terlarang nil panic", func(t *testing.T) {
+		defer func() {
+			if recover() == nil {
+				t.Fatal("terlarang nil harus panic")
+			}
+		}()
+		WajibPeranHalaman(nil, PeranAdmin)
+	})
+
+	t.Run("belum masuk halaman redirect /login", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/admin", nil)
+		WajibPeranHalaman(handler403, PeranAdmin)(handlerOK).ServeHTTP(rec, req)
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/login" {
+			t.Fatalf("status=%d loc=%q", rec.Code, rec.Header().Get("Location"))
+		}
+	})
+
+	t.Run("belum masuk /api/x mengembalikan 401 JSON", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/api/x", nil)
+		WajibPeranHalaman(handler403, PeranAdmin)(handlerOK).ServeHTTP(rec, req)
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("status=%d, harap 401", rec.Code)
+		}
+	})
+
+	t.Run("peran salah di path halaman memanggil terlarang", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/admin", nil)
+		req = req.WithContext(DenganPelaku(req.Context(), Pelaku{ID: 2, Peran: PeranGuru}))
+		calledNext := false
+		WajibPeranHalaman(handler403, PeranAdmin)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			calledNext = true
+		})).ServeHTTP(rec, req)
+		if calledNext {
+			t.Fatal("next tidak boleh dipanggil")
+		}
+		if rec.Code != http.StatusForbidden || rec.Body.String() != "<h1>Akses ditolak</h1>" {
+			t.Fatalf("status=%d body=%q", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("peran salah di /api/x mengembalikan 403 JSON", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/api/x", nil)
+		req = req.WithContext(DenganPelaku(req.Context(), Pelaku{ID: 2, Peran: PeranGuru}))
+		WajibPeranHalaman(handler403, PeranAdmin)(handlerOK).ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("status=%d, harap 403", rec.Code)
+		}
+		var body struct {
+			Error struct {
+				Kode string `json:"kode"`
+			} `json:"error"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body.Error.Kode != httpx.KodeTerlarang {
+			t.Fatalf("bukan 403 JSON: %q err=%v", rec.Body.String(), err)
+		}
+	})
+
+	t.Run("peran benar meneruskan ke next", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/admin", nil)
+		req = req.WithContext(DenganPelaku(req.Context(), Pelaku{ID: 1, Peran: PeranAdmin}))
+		WajibPeranHalaman(handler403, PeranAdmin)(handlerOK).ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status=%d, harap 200", rec.Code)
+		}
+	})
+}

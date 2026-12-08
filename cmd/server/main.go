@@ -54,7 +54,9 @@ func run(log *slog.Logger) error {
 	}
 	defer conn.Close()
 
-	go auth.JalankanPembersihSesi(ctx, conn, auth.JedaBersihSesi, log)
+	tunggu := mulaiPekerja(ctx, conn, log)
+	defer tunggu()
+	defer stop()
 
 	tmplFS := web.Templates()
 	devMode := cfg.AppEnv == "dev"

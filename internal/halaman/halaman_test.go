@@ -334,13 +334,37 @@ func TestBeranda_Peran(t *testing.T) {
 		}
 	})
 
-	t.Run("guru ke /admin 403", func(t *testing.T) {
+	t.Run("guru ke /admin 403 HTML", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/admin", nil)
 		req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-guru"})
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("status=%d, harap 403", rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+			t.Fatalf("Content-Type=%q, harap text/html", ct)
+		}
+		body := rec.Body.String()
+		if !strings.Contains(body, "Akses ditolak") || !strings.Contains(body, `href="/"`) {
+			t.Fatalf("isi halaman 403 tidak sesuai: %s", body)
+		}
+	})
+
+	t.Run("admin ke /guru 403 HTML", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/guru", nil)
+		req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-admin"})
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("status=%d, harap 403", rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+			t.Fatalf("Content-Type=%q, harap text/html", ct)
+		}
+		body := rec.Body.String()
+		if !strings.Contains(body, "Akses ditolak") || !strings.Contains(body, `href="/"`) {
+			t.Fatalf("isi halaman 403 tidak sesuai: %s", body)
 		}
 	})
 

@@ -91,6 +91,22 @@ func TestFungsi_TanggalIndonesia(t *testing.T) {
 	}
 }
 
+func TestGalat_403(t *testing.T) {
+	r, err := Baru(buatFSUji(), false, "abc12345")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	r.Galat(rec, http.StatusForbidden)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("status = %d, harap 403", rec.Code)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "Galat 403") || !strings.Contains(body, "Halaman ini tidak tersedia untuk akun Anda.") {
+		t.Fatalf("isi galat 403 tidak sesuai: %s", body)
+	}
+}
+
 func TestFungsi_Aset(t *testing.T) {
 	fn := buatFuncMap("v1234567")
 	asetFn := fn["aset"].(func(string) string)

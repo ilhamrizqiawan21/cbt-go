@@ -148,7 +148,7 @@ func (r *Renderer) Render(w http.ResponseWriter, status int, halaman string, dat
 	return nil
 }
 
-// Galat merender halaman galat 404 atau 500 memakai layout dasar.
+// Galat merender halaman galat 404, 403, atau 500 memakai layout dasar.
 func (r *Renderer) Galat(w http.ResponseWriter, status int) {
 	tmpl := r.galat
 	if r.dev {
@@ -159,9 +159,13 @@ func (r *Renderer) Galat(w http.ResponseWriter, status int) {
 
 	pesan := "Terjadi kesalahan pada server"
 	judul := "Kesalahan Server"
-	if status == http.StatusNotFound {
+	switch status {
+	case http.StatusNotFound:
 		judul = "Halaman Tidak Ditemukan"
 		pesan = "Halaman yang Anda cari tidak tersedia."
+	case http.StatusForbidden:
+		judul = "Akses ditolak"
+		pesan = "Halaman ini tidak tersedia untuk akun Anda."
 	}
 
 	data := map[string]any{

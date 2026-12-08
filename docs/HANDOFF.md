@@ -7439,3 +7439,164 @@ Kontrak: `internal/sesi/pelanggaran.go` direvisi (Catat memakai Perangkat, Hasil
 Tiket: `docs/tiket/AC-01.md` (10 tes, mutasi a-e), `docs/tiket/SE-06.md` (7 tes, mutasi a-d).
 Keputusan terkait: G-005, G-024, G-057, G-059
 Lanjutan: Codex AC-01 + SE-06 (laporan = HO-135 atau berikutnya). Claude: kontrak RT-01 sesudahnya.
+
+### HO-133 | 2026-12-08 | Gemini | PL-15
+Status: menunggu review (`[r]`).
+
+## Pencocokan Kontrak & Kode
+- `cmd/server/main.go`, `internal/httpx/router.go`, `internal/auth/peran.go`, `internal/tampilan/renderer.go`, `internal/halaman/pasang.go`, dan `internal/sesi/autofinalize.go` cocok dengan kontrak PL-15 dan G-058.
+- File terlarang (`internal/sesi/**`, `internal/penilaian/**`, `internal/auth/bersih.go`, `internal/auth/middleware.go`, migrasi, `go.mod`/`go.sum`, `*_kontrak.go`, `internal/halaman/kontrak.go`) tidak disentuh.
+
+## Dikerjakan
+1. **Bagian A (`cmd/server/pekerja.go`, `cmd/server/main.go`)**:
+   - Menambahkan `mulaiPekerja(ctx, conn, log) (tunggu func())` memakai `sync.WaitGroup` (`wg.Go`) untuk menjalankan `auth.JalankanPembersihSesi` dan `sesi.JalankanAutofinalize` (`sesudah = nil`).
+   - Di `run()`: `mulaiPekerja` dipanggil sesudah `siapkanDB`; urutan `defer` (`defer conn.Close()`, `defer tunggu()`, `defer stop()`) menjamin `srv.Shutdown` -> `stop()` -> `tunggu()` -> `conn.Close()` baik pada jalur shutdown normal maupun jalur galat `ListenAndServe`.
+2. **Bagian B (`internal/auth/peran.go`, `internal/tampilan/renderer.go`, `web/templates/galat.html`, `internal/halaman/pasang.go`)**:
+   - Menyatukan logika `WajibPeran` dan `WajibPeranHalaman` pada helper `wajibPeran`; `WajibPeranHalaman` panic bila `terlarang == nil` atau `len(peran) == 0`, dan memanggil `terlarang` hanya pada path non-`/api/`.
+   - `Renderer.Galat`: menambah `http.StatusForbidden` (`Akses ditolak`, `Halaman ini tidak tersedia untuk akun Anda.`), komentar diperbarui menjadi `404, 403, atau 500`.
+   - `web/templates/galat.html`: menampilkan tautan `<a class="tombol tombol-utama" href="/">Kembali ke beranda</a>` saat `.Status == 403` (tanpa inline script/style).
+   - `internal/halaman/pasang.go`: `/admin` dan `/guru` memakai `auth.WajibPeranHalaman` dengan `d.Renderer.Galat(w, http.StatusForbidden)`.
+3. **Bagian C (`internal/httpx/router.go`)**:
+   - Memisahkan `muxLuar` (`GET /healthz`, `GET /static/`) dan `muxDalam` (`d.Rute`, fallback 404); `d.Sesi` hanya membungkus `muxDalam`, sedangkan `RequestLog`, `Recover`, `securityHeaders`, dan `CrossOriginProtection` tetap membungkus semua path.
+
+## File diubah
+- `cmd/server/pekerja.go` (baru)
+- `cmd/server/pekerja_test.go` (baru)
+- `cmd/server/main.go`
+- `internal/auth/peran.go`
+- `internal/auth/peran_test.go`
+- `internal/halaman/pasang.go`
+- `internal/halaman/halaman_test.go`
+- `internal/httpx/router.go`
+- `internal/httpx/router_test.go`
+- `internal/tampilan/renderer.go`
+- `internal/tampilan/renderer_test.go`
+- `web/templates/galat.html`
+- `docs/TODO.md` (`PL-15` -> `[r]`)
+- `docs/HANDOFF.md` (`HO-133`)
+
+## Bukti Tes Gagal-Dulu
+`CBT_WAJIB_DB=1 go test -run 'TestRouter_StatisTanpaSesi|TestWajibPeranHalaman|TestBeranda_Peran|TestGalat_403|TestMulaiPekerja_BerhentiRapi' ./cmd/server ./internal/httpx ./internal/auth ./internal/halaman ./internal/tampilan`:
+```
+cmd/server/pekerja_test.go:18:12: undefined: mulaiPekerja
+internal/auth/peran_test.go:182:3: undefined: WajibPeranHalaman
+FAIL	cbt-go/cmd/server [build failed]
+--- FAIL: TestRouter_StatisTanpaSesi (0.01s)
+    router_test.go:106: Sesi terpanggil 2 kali untuk aset statis/healthz, harap 0
+FAIL	cbt-go/internal/httpx	0.014s
+FAIL	cbt-go/internal/auth [build failed]
+--- FAIL: TestBeranda_Peran (0.01s)
+    --- FAIL: TestBeranda_Peran/guru_ke_/admin_403_HTML (0.00s)
+        halaman_test.go:346: Content-Type="application/json; charset=utf-8", harap text/html
+    --- FAIL: TestBeranda_Peran/admin_ke_/guru_403_HTML (0.00s)
+        halaman_test.go:363: Content-Type="application/json; charset=utf-8", harap text/html
+FAIL	cbt-go/internal/halaman	0.018s
+--- FAIL: TestGalat_403 (0.00s)
+    renderer_test.go:106: isi galat 403 tidak sesuai: <!doctype html><html lang="id"><body><h1>Galat 403</h1><p>Terjadi kesalahan pada server</p></body></html>
+FAIL	cbt-go/internal/tampilan	0.007s
+```
+
+## Bukti Mutasi (semua sudah dikembalikan)
+- **Mutasi a** (`NewRouter` membungkus `muxLuar` dengan `d.Sesi`):
+```
+=== RUN   TestRouter_StatisTanpaSesi
+    router_test.go:106: Sesi terpanggil 2 kali untuk aset statis/healthz, harap 0
+--- FAIL: TestRouter_StatisTanpaSesi (0.00s)
+FAIL	cbt-go/internal/httpx	0.008s
+```
+- **Mutasi b** (`WajibPeranHalaman` memanggil `terlarang` juga untuk `/api/`):
+```
+=== RUN   TestWajibPeranHalaman/peran_salah_di_/api/x_mengembalikan_403_JSON
+    peran_test.go:233: bukan 403 JSON: "<h1>Akses ditolak</h1>" err=invalid character '<' looking for beginning of value
+--- FAIL: TestWajibPeranHalaman (0.00s)
+FAIL	cbt-go/internal/auth	0.005s
+```
+- **Mutasi c** (`mulaiPekerja` mengembalikan `func() {}`):
+```
+=== RUN   TestMulaiPekerja_BerhentiRapi
+    pekerja_test.go:29: tunggu() kembali sebelum ctx dibatalkan
+--- FAIL: TestMulaiPekerja_BerhentiRapi (1.06s)
+FAIL	cbt-go/cmd/server	1.063s
+```
+
+## Bukti Verifikasi Go
+- `gofmt -l cmd/server internal/httpx internal/auth internal/halaman internal/tampilan`: kosong (exit 0).
+- `go vet ./...`: bersih (exit 0).
+- `CBT_WAJIB_DB=1 go test -race -count=3 ./cmd/server ./internal/httpx ./internal/auth ./internal/halaman ./internal/tampilan`:
+```
+ok  	cbt-go/cmd/server	7.086s
+ok  	cbt-go/internal/httpx	1.130s
+ok  	cbt-go/internal/auth	204.771s
+ok  	cbt-go/internal/halaman	1.194s
+ok  	cbt-go/internal/tampilan	1.049s
+```
+- `make check` (`TEST_DATABASE_DSN` dari `.env.example`, `CBT_WAJIB_DB=1`):
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	4.244s
+ok  	cbt-go/internal/akses	4.579s
+ok  	cbt-go/internal/audit	10.746s
+ok  	cbt-go/internal/auth	133.424s
+ok  	cbt-go/internal/bank	54.519s
+ok  	cbt-go/internal/batas	0.008s
+ok  	cbt-go/internal/config	0.005s
+ok  	cbt-go/internal/db	18.798s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	0.025s
+ok  	cbt-go/internal/httpx	0.013s
+ok  	cbt-go/internal/master	132.213s
+ok  	cbt-go/internal/penilaian	12.349s
+ok  	cbt-go/internal/perangkat	0.005s
+ok  	cbt-go/internal/sesi	129.366s
+ok  	cbt-go/internal/tampilan	0.006s
+ok  	cbt-go/internal/testdb	11.227s
+ok  	cbt-go/internal/ujian	30.186s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+## Verifikasi Browser & Log Server (`playwright-cli`, DB `cbt_test_pl15pw` sintetis, sudah dihapus)
+- Guru `guru_pl15` membuka `/admin` -> status `403`, HTML `403 - Akses ditolak`, pesan `"Halaman ini tidak tersedia untuk akun Anda."`, tautan `<a href="/">Kembali ke beranda</a>` -> diklik menuju `/guru`.
+- 360 px tema gelap: `overflow=false`, layout `.layar-blokir` rapi dan kontras AA.
+- Konsol browser: 0 galat CSP/JS (hanya HTTP 403 dari navigasi `/admin`).
+- Log server: berjalan > 35 detik (`13:02:22`..`13:02:57+`) tanpa pesan `Warn` dari autofinalize; setelah dibatalkan dengan `SIGTERM`, proses keluar bersih tanpa galat `sql: database is closed`.
+- Screenshot (di luar repo):
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/pl15-403-1280-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/pl15-403-360-gelap.png`
+
+## Design Gate (halaman 403)
+- Standar dibaca: `docs/DESIGN.md`, `web/static/css/app.css` (`.layar-blokir`, `.tombol-utama`), `docs/tiket/PL-15.md`.
+- Komponen/token dipakai ulang: layout dasar `layout_dasar`, kelas `.layar-blokir`, `.judul-halaman`, `.tombol.tombol-utama` tanpa CSS/warna baru.
+- Delivery Gate antislop: PASS (R-02, R-03, R-25, R-26, R-32, R-34, R-35, R-39 terpenuhi; `TestTanpaInline` lulus).
+- Screenshot: `pl15-403-1280-terang.png` (1280 px terang), `pl15-403-360-gelap.png` (360 px gelap).
+- Deviasi dari standar: tidak ada.
+
+## Risiko & Belum Diverifikasi
+- Risiko: jika pekerja baru ditambahkan di `mulaiPekerja` tanpa memakai `ctx` atau `wg.Go`, shutdown bisa menggantung atau bocor.
+- Belum diverifikasi: `govulncheck` tidak dijalankan pada tiket ini; pengujian shutdown dengan beban transaksi autofinalize aktif di server nyata (diuji melalui unit test `TestMulaiPekerja_BerhentiRapi` + shutdown >35s tanpa beban aktif).
+
+## Definition of Done A.2 (disalin)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE` (`go test -race -count=3` pada 5 paket hijau)
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan (tidak ada query baru pada PL-15)
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (tidak berlaku: tidak ada transisi baru)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis (tidak berlaku pada perubahan PL-15)
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router (`WajibPeranHalaman` di rute staf, domain tetap memakai layanan)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (tidak berlaku: tidak ada aksi ubah data)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+- [x] Mengikuti mockup/DESIGN.md; token dari `token.css`; tanpa inline script/style (`TestTanpaInline` lulus)
+- [x] Playwright 360 px & 1280 px, terang & gelap, konsol bersih, screenshot dilampirkan
+
+Lanjutan: review Claude untuk PL-15.
+
+### HO-136 | 2026-12-08 | Claude | review PL-15 (HO-133)
+Status: LULUS, PL-15 [x]. HO-135 dicadangkan untuk laporan Codex AC-01 + SE-06.
+Bagus: `cmd/server/pekerja.go:16-26` dua pekerja lewat `wg.Go`, `tunggu = wg.Wait`; `main.go` defer LIFO `stop()` -> `tunggu()` -> `conn.Close()`, jadi jalur galat ListenAndServe juga membatalkan ctx sebelum menunggu. `router.go` mux luar `/healthz` + `/static/`, `/` ke `Sesi(muxDalam)`, middleware keamanan tetap membungkus semuanya. `peran.go` satu helper `wajibPeran(terlarang, ...)`, `/api/` tetap JSON. `galat.html` tautan hanya untuk 403.
+NIT: tidak ada tes yang gagal bila pekerja autofinalize tidak dimulai (jeda konstanta 30 detik); dibuktikan lewat baca kode `pekerja.go:22-24`. Tidak perlu tindakan.
+Bukti Claude: `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=2 ./cmd/server ./internal/httpx ./internal/halaman ./internal/tampilan` ok (5.066s, 1.104s, 1.140s, 1.042s); `-run 'WajibPeran|Peran' ./internal/auth` ok. Browser (playwright-cli, 360 px, DB `cbt_test_review_ui` sintetis, sudah dihapus): guru -> `/admin` = "403 - Akses ditolak", tautan `/` -> `/guru`, scrollWidth 360, konsol 0 galat. `curl` aset statis dengan cookie 200, `/healthz` 200. SIGTERM: proses keluar < 1 detik, log tanpa error/warn/"database is closed".
+Keputusan terkait: G-058
+Lanjutan: Codex AC-01 + SE-06 (HO-135). Claude: kontrak RT-01.
