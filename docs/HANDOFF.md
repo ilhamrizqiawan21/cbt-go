@@ -7427,3 +7427,8 @@ UI-02 Revisi 1 (Gemini): `web/static/js/dasar.js:32-41,63-64` pembuka lewat `ari
 Bukti Claude: `gofmt -l internal cmd` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=2 -run 'TestAutofinalize|TestJalankanAutofinalize|TestHitungBanyak|TestHitungSesi|TestHitungUlang' ./internal/sesi ./internal/penilaian` ok (24.254s, 20.288s); `make check` dengan DSN `.env.example` + `CBT_WAJIB_DB=1` hijau (sesi 91.698s, auth 93.251s, master 89.846s).
 Keputusan terkait: G-055, G-056, G-057
 Lanjutan: PL-15 (Gemini: pasang autofinalize, galat 403 HTML staf, Sesi tanpa /static/). Codex: SE-06 + AC-01 (kontrak berikutnya, Claude).
+
+### HO-132 | 2026-12-08 | Claude | tiket PL-15
+Status: tiket PL-15 siap untuk Gemini (G-058): pasang autofinalize + shutdown menunggu pekerja, galat 403 HTML staf lewat `auth.WajibPeranHalaman`, `/static/` dan `/healthz` di luar `Sesi`. Menyelesaikan dua MINOR HO-128 dan antrean butir 1 HO-130.
+Keputusan terkait: G-058
+Lanjutan: Gemini PL-15 (laporan = HO-133 atau berikutnya). Claude: kontrak SE-06 + AC-01 untuk Codex, lalu RT-01.

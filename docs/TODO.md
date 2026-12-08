@@ -124,6 +124,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] PL-12 | Header CSP ketat + uji tanpa inline script | G | PL-02, PL-07 | P0 | [PL-12](tiket/PL-12.md) |
 | [x] PL-13 | Penghitung statement SQL untuk tes anti N+1 (`testdb.BaruHitung`) [DB] | C | PL-09 | P1 | [PL-13](tiket/PL-13.md), G-050, HO-095, HO-113, review HO-114 |
 | [x] PL-14 | Tes anti N+1 memakai hitungan: impor, salin, muat, tambah waktu [DB] | G | PL-13 | P1 | [PL-14](tiket/PL-14.md), G-050, HO-110, HO-115, review HO-116 |
+| [ ] PL-15 | Pasang autofinalize + shutdown menunggu pekerja, galat 403 HTML staf, Sesi tanpa `/static/` | G | SE-05, UI-02 | P0 | [PL-15](tiket/PL-15.md), G-058 |
 
 #### PL-04 Logger dan request log [x]
 - [x] `log/slog` JSON ke stdout, level dari config (`LOG_LEVEL`, bawaan `info`)
