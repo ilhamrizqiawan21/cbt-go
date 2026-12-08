@@ -86,7 +86,7 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 1 | 3 `siswa` | MS-03b halaman impor siswa [UI] | G | perlu tiket | Domain MS-03a [x]; template unduh + pratinjau + simpan |
+| 1 | 3 `siswa` | MS-03b halaman impor siswa [UI] | G | tiket siap | [MS-03b](tiket/MS-03b.md) (G-074), laporan HO-192 |
 | 2 | 6 `ujian` | UJ-01b + UJ-02b halaman ujian + pilih kelas [UI] | G | perlu tiket | Satu tiket; domain UJ-01a/UJ-02a [x] |
 | 3 | 7 `soal` | BS-02b halaman soal PG [UI] | G | perlu tiket | Domain BS-02a [x]; butuh no. 2 |
 | 4 | 7 `soal` | BS-03 soal menjodohkan [UI] | G | perlu tiket | |
@@ -387,7 +387,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 |---|---|---|---|---|---|
 | [x] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b [x] [tiket](tiket/MS-01b.md), G-060, HO-138 |
 | [x] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b [x] [tiket](tiket/MS-02b.md), G-061, HO-141, review HO-145 |
-| [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b halaman: antrean C no. 1 |
+| [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b [tiket](tiket/MS-03b.md) (G-074; HO-192) |
 | [ ] MS-04 | Aksi massal siswa (B7) [UI] | G | MS-02 | P1 | – |
 | [ ] MS-05 | Cetak kartu login siswa [UI] | G | MS-02 | P1 | – |
 | [x] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | [MS-06](tiket/MS-06.md) (G-071; HO-181, Revisi 1 HO-183; review HO-184) |
@@ -411,6 +411,7 @@ Riwayat: MS-02a Gemini HO-072, review HO-073; MS-02b Gemini HO-141, review HO-14
 
 #### MS-03 Impor siswa
 - [ ] Template CSV dan XLSX bisa diunduh dari halaman (`TulisTemplateImpor` selesai di MS-03a; halaman/rute unduh di MS-03b)
+- [ ] Halaman `/admin/siswa/impor`: unggah -> pratinjau (baris ditahan di memori, G-074) -> simpan -> PIN tampil sekali (MS-03b)
 - [x] Validasi per baris (NIS kosong/duplikat di file/duplikat di DB, kelas tidak ada); laporan galat per baris
 - [x] Mode "pratinjau lalu simpan"; simpan dalam satu transaksi (semua atau tidak)
 - [x] Batas ukuran file 5 MB, maks 2000 baris

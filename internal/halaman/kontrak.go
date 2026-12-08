@@ -48,6 +48,10 @@ type Deps struct {
 	Siswa PengelolaSiswa // MS-02b
 	Guru  PengelolaGuru  // MS-06 (G-071)
 	Mapel PengelolaMapel // MS-08b (G-072)
+	Impor PengimporSiswa // MS-03b (G-074)
+	// Pratinjau menyimpan baris impor yang sudah lolos pratinjau sampai disimpan (MS-03b).
+	// cmd/server memakai BaruPratinjauMemori(UmurPratinjauImpor, MaksPratinjauImpor, time.Now).
+	Pratinjau PenyimpanPratinjau
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)
@@ -91,6 +95,37 @@ type PengelolaMapel interface {
 	GuruMapel(ctx context.Context, mapelID uint64) ([]uint64, error)
 	PengampuSemua(ctx context.Context) (map[uint64][]master.Pengampu, error)
 }
+
+// PengimporSiswa adalah bagian master.Layanan untuk impor siswa (MS-03b, G-074).
+// master.BacaImpor dan master.TulisTemplateImpor adalah fungsi paket, dipanggil langsung.
+type PengimporSiswa interface {
+	PratinjauImpor(ctx context.Context, baris []master.BarisImpor) (master.HasilImpor, error)
+	SimpanImpor(ctx context.Context, pelakuID uint64, baris []master.BarisImpor, f master.FormatImpor) ([]master.SiswaTerimpor, master.HasilImpor, error)
+}
+
+// PenyimpanPratinjau menahan baris impor di memori proses antara pratinjau dan simpan
+// (G-074): file tidak diunggah dua kali dan PIN dari file tidak pernah dikirim balik ke
+// browser. Hilang saat server restart (admin cukup mengunggah ulang).
+type PenyimpanPratinjau interface {
+	// Taruh menyimpan baris milik pelakuID dan mengembalikan token acak (crypto/rand,
+	// 16 byte, hex). Entri kedaluwarsa dibuang dulu; bila masih penuh (MaksPratinjauImpor),
+	// entri TERTUA dibuang. Satu pelaku boleh punya beberapa token.
+	Taruh(pelakuID uint64, f master.FormatImpor, baris []master.BarisImpor) (token string, err error)
+	// Ambil mengembalikan dan MENGHAPUS entri (sekali pakai). ok=false bila token tidak
+	// ada, kedaluwarsa, atau milik pelaku lain (entri milik pelaku lain TIDAK dihapus).
+	Ambil(pelakuID uint64, token string) (f master.FormatImpor, baris []master.BarisImpor, ok bool)
+}
+
+// Batas penyimpan pratinjau (G-074).
+const (
+	UmurPratinjauImpor = 15 * time.Minute
+	MaksPratinjauImpor = 20 // entri di seluruh proses; 20 x 2000 baris tetap kecil
+)
+
+// Implementasi (eksekutor, internal/halaman/pratinjau.go): aman dipakai bersamaan
+// (sync.Mutex), jam disuntikkan agar kedaluwarsa bisa diuji tanpa tidur.
+//
+//	func BaruPratinjauMemori(umur time.Duration, maks int, jam func() time.Time) PenyimpanPratinjau
 
 // PengelolaGuru adalah bagian master.Layanan untuk halaman guru (MS-06, G-071).
 // Sandi mentah dari BuatGuru/ResetSandiGuru hanya ditampilkan sekali di respons POST itu.
@@ -332,6 +367,48 @@ type Layout struct {
 //     disimpan".
 //   - Menu admin: item "Mapel" (Href /admin/mapel, ikon i-file-text) sesudah "Guru".
 //     Remah: {Label: "Data master", Grup: true}, {Label: "Mapel"}.
+//
+// Rute MS-03b impor siswa (G-074; semua auth.WajibPeranHalaman(terlarang, PeranAdmin)).
+// Layout admin, remah {Label: "Data master", Grup: true}, {Label: "Siswa", Href:
+// "/admin/siswa"}, {Label: "Impor"}; menu aktif "Siswa". Tombol "Impor siswa"
+// (<a class="tombol"> gaya dasar, ikon i-file-spreadsheet) ditambahkan di bilah-alat /admin/siswa.
+//   - GET /admin/siswa/impor -> halaman unggah: langkah singkat (1 unduh template, 2 isi,
+//     3 unggah lalu periksa pratinjau), tautan template CSV dan XLSX, keterangan kolom
+//     (nis, nama, kelas = nama kelas persis seperti di daftar kelas, pin opsional 6 angka
+//     "kosongkan agar dibuat otomatis"), batas "maksimal 2000 siswa, 5 MB", form
+//     multipart (input file name="berkas" accept=".csv,.xlsx", required). Tanpa kelas
+//     sama sekali: form diganti teks "Buat kelas dulu" + tautan /admin/kelas?tambah=1.
+//     ?pesan=pratinjau-kedaluwarsa -> galat "Pratinjau sudah kedaluwarsa atau sudah
+//     dipakai. Unggah file lagi." (peta pesan tetap, pola MS-01b).
+//   - GET /admin/siswa/impor/template.csv dan /template.xlsx -> master.TulisTemplateImpor;
+//     Content-Disposition attachment; filename="template-impor-siswa.csv|.xlsx", tipe
+//     text/csv; charset=utf-8 | application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.
+//   - POST /admin/siswa/impor -> http.MaxBytesReader(master.MaksUkuranImpor + 1<<20),
+//     ParseMultipartForm; format dari ekstensi nama file (.csv/.xlsx, tidak peka huruf;
+//     lainnya -> galat "Pilih file .csv atau .xlsx."). Body terlalu besar -> 413 halaman
+//     unggah dengan galat "File lebih dari 5 MB.". master.BacaImpor gagal
+//     (master.ErrFileImpor) -> 400 halaman unggah dengan galat "File tidak bisa dibaca."
+//     + baris rincian = teks galat sesudah awalan ErrFileImpor (di-escape template; detail
+//     lengkap juga ke log). Lalu PratinjauImpor -> 200 halaman pratinjau:
+//       * ringkasan: nama file, jumlah baris lolos, jumlah galat;
+//       * Galat tidak kosong: tabel galat (Baris, Kolom, Pesan) urut baris, teks "Perbaiki
+//         file lalu unggah lagi. Tidak ada yang disimpan." + form unggah lagi; TANPA
+//         tombol simpan dan TANPA Taruh;
+//       * Galat kosong: Taruh -> form POST /admin/siswa/impor/simpan berisi hidden
+//         token saja + tombol "Simpan N siswa"; tabel pratinjau (No, NIS, Nama, Kelas,
+//         PIN = "Dari file" | "Dibuat otomatis"; PIN dari file TIDAK PERNAH ditampilkan
+//         di pratinjau) maksimal 100 baris pertama + teks "dan N baris lainnya" bila lebih.
+//   - POST /admin/siswa/impor/simpan -> Ambil(pelaku, token). ok=false -> 303
+//     /admin/siswa/impor?pesan=pratinjau-kedaluwarsa. Lalu SimpanImpor:
+//       * master.ErrImporBerGalat (data berubah sejak pratinjau, mis. NIS sudah dibuat
+//         admin lain) -> 409 halaman pratinjau dengan Galat terbaru, tanpa tombol simpan;
+//       * sukses -> 200, Cache-Control: no-store, halaman hasil: "N siswa disimpan",
+//         tabel (No, NIS, Nama, Kelas, PIN) SEMUA siswa terimpor dengan PIN mentah (sekali
+//         tampil, kelas pin-tampil TIDAK dipakai; PIN di sel tabel biasa dengan kelas
+//         .angka yang sudah ada), teks "Catat atau cetak daftar ini sekarang
+//         (Ctrl+P). PIN tidak bisa dilihat lagi; bila lupa, reset PIN per siswa." +
+//         tautan "Ke daftar siswa". PIN tidak masuk URL, log, atau atribut.
+//   - Semua galat lain -> 500 halaman galat + log (tanpa isi file dan tanpa PIN).
 //
 // Rute AU-12b siswa (G-063). Layout "siswa" (web/templates/layout/siswa.html), tanpa
 // sidebar; target sentuh 44 px; mockup S1 (masuk) dan S2 (konfirmasi + token).

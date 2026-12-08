@@ -10485,3 +10485,15 @@ Bukti: pemeriksaan skrip, judul vs tabel: tidak ada lagi status judul yang berbe
 Temuan (tidak dikerjakan, dicatat): galat `master` lama (`ErrMapel*`, `ErrBukanGuru` di `mapel.go`) memakai `errors.New` tanpa `galat.*`, sehingga melanggar aturan 5 DB-05. Dampak saat ini nol karena hanya `halaman` (memakai `errors.Is`) yang memanggilnya. Diperbaiki bila mapel kelak punya API JSON.
 Keputusan terkait: G-066, G-067, G-073
 Lanjutan: Claude menulis kontrak + tiket MS-03b (antrean no. 1).
+
+### HO-191 | 2026-12-09 | Claude | kontrak dan tiket MS-03b (G-074)
+Status: kontrak siap. MS-03b `[ ]` menunggu Gemini dengan nomor laporan HO-192.
+Kontrak `internal/halaman/kontrak.go`:
+- `PengimporSiswa`;
+- `PenyimpanPratinjau` (Taruh/Ambil sekali pakai, terikat pelaku), `UmurPratinjauImpor`, `MaksPratinjauImpor`, tanda tangan `BaruPratinjauMemori`;
+- `Deps.Impor` dan `Deps.Pratinjau`;
+- bagian "Rute MS-03b impor siswa".
+Dokumen: `docs/DECISION.md` G-074, `docs/tiket/MS-03b.md`, dan di TODO antrean no. 1, baris MS-03, serta subtugas.
+Bukti: `gofmt -l internal` kosong, `go build ./...` ok. `master.Layanan` memenuhi `PengimporSiswa` (tanda tangan sama dengan `impor.go`). Kelas `angka`, `kartu`, `tombol`, ikon `i-file-spreadsheet` dicek ada. Nama `tombol-sekunder` sempat tertulis di kontrak lalu dikoreksi karena kelas itu tidak ada.
+Keputusan terkait: G-049, G-073, G-074
+Lanjutan: Gemini MS-03b (HO-192) -> review Claude.
