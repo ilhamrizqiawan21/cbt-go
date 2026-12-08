@@ -4,6 +4,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"fmt"
 	"io/fs"
 	"sort"
@@ -21,6 +22,15 @@ func Open(ctx context.Context, dsn string) (*sql.DB, error) {
 	if err != nil {
 		return nil, fmt.Errorf("buka db: %w", err)
 	}
+	return aturPool(ctx, conn)
+}
+
+// OpenConnector membuka pool dari konektor dengan pengaturan yang sama dengan Open.
+func OpenConnector(ctx context.Context, c driver.Connector) (*sql.DB, error) {
+	return aturPool(ctx, sql.OpenDB(c))
+}
+
+func aturPool(ctx context.Context, conn *sql.DB) (*sql.DB, error) {
 	conn.SetMaxOpenConns(50)
 	conn.SetMaxIdleConns(25)
 	conn.SetConnMaxLifetime(30 * time.Minute)

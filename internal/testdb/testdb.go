@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"database/sql/driver"
 	"encoding/hex"
 	"fmt"
 	"os"
@@ -19,6 +20,11 @@ import (
 // Baru membuat database sementara unik (cbt_test_<rand8>), menjalankan db.Migrate,
 // dan mendaftarkan DROP DATABASE di t.Cleanup. Aman dipakai paralel antar paket.
 func Baru(t testing.TB) *sql.DB {
+	t.Helper()
+	return baru(t, nil)
+}
+
+func baru(t testing.TB, h *Hitung) *sql.DB {
 	t.Helper()
 
 	dsn := os.Getenv("TEST_DATABASE_DSN")
@@ -68,7 +74,16 @@ func Baru(t testing.TB) *sql.DB {
 	adminConn.Close()
 
 	cfg.DBName = namaDB
-	conn, err := db.Open(ctx, cfg.FormatDSN())
+	var conn *sql.DB
+	if h == nil {
+		conn, err = db.Open(ctx, cfg.FormatDSN())
+	} else {
+		var c driver.Connector
+		c, err = mysql.NewConnector(cfg)
+		if err == nil {
+			conn, err = db.OpenConnector(ctx, &konektorHitung{Connector: c, h: h})
+		}
+	}
 	if err != nil {
 		hapusDatabase(t, adminDSN, namaDB)
 		t.Fatalf("buka database sementara %s: %v", namaDB, err)
