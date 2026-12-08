@@ -53,6 +53,15 @@ type Deps struct {
 	Pemulai    sesi.Pemulai // *sesi.MulaiTerbatas (pembatas token UJ-06)
 	// UI-03 (G-066): kerangka /siswa/sesi/{id}. Diisi layananSesi di main.go.
 	SesiSiswa PembacaSesiSiswa
+	// PW-01 (G-069): halaman monitor pengawas. Diisi layananSesi di main.go.
+	Monitor PembacaMonitor
+}
+
+// PembacaMonitor adalah bagian *sesi.LayananDB untuk halaman monitor (PW-01).
+// Sama dengan apistaf.PembacaMonitor; didefinisikan ulang agar halaman tidak
+// mengimpor apistaf.
+type PembacaMonitor interface {
+	Monitor(ctx context.Context, oleh auth.Pelaku, ujianID uint64) (sesi.Monitor, error)
 }
 
 // PembacaUjianSiswa adalah bagian *sesi.LayananDB untuk beranda dan konfirmasi siswa.
@@ -278,3 +287,23 @@ type Layout struct {
 //     sesi.JedaDetak). Soal, jawaban, dan timer TIDAK di HTML: dimuat JS lewat
 //     GET /api/sesi/{id}/soal (perangkat dicek di sana; 409 -> layar diambil alih).
 //     Script: hanya file statis lokal (CSP, tanpa inline). Tanpa layout sidebar.
+//
+// Rute PW-01 monitor pengawas (G-066 polling, G-069; mockup A3):
+//   - GET /admin/ujian/{id}/monitor (WajibPeranHalaman admin) dan
+//     GET /guru/ujian/{id}/monitor (WajibPeranHalaman guru): handler yang sama,
+//     dibedakan awalan path untuk Menu/Remah (pola tanganiBeranda).
+//     -> Deps.Monitor.Monitor(ctx, Pelaku, id). id rusak / galat.ErrTidakDitemukan ->
+//     404 HTML; galat.ErrTerlarang (akses.ErrTidakBerwenang) -> 403 HTML; lainnya 500.
+//     Sukses -> 200 template "monitor" (layout admin) + header Cache-Control: no-store.
+//     Isi server: judul, daftar kelas unik dari Baris (urut nama), batas pelanggaran,
+//     token ujian bila ada, jumlah soal; elemen akar dengan data-ujian-id dan
+//     data-jeda-monitor (detik, sesi.JedaMonitorKlien); snapshot awal sesi.Monitor
+//     lengkap di <script type="application/json" id="data-monitor"> (html/template
+//     meng-escape konteks ini; bukan script yang dieksekusi, jadi lolos CSP). Kartu
+//     siswa dirender JS dari snapshot itu lalu diperbarui lewat polling
+//     GET /api/ujian/{id}/monitor (RT-02). Tanpa query DB lain selain Monitor.
+//   - Beranda admin dan guru: setiap baris "Ujian berlangsung" diberi tautan
+//     "Pantau" ke monitor ujian itu (path sesuai peran). Menu sidebar tidak berubah
+//     (R-24: belum ada halaman daftar ujian).
+//   - PW-01 TIDAK memuat tombol tambah waktu, tutup ujian, buka kunci, atau ekspor
+//     (PW-02/LP; R-24 tanpa kontrol palsu).

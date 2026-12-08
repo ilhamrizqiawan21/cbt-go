@@ -52,7 +52,7 @@ const (
 )
 
 // JedaDetak: terakhir_aktif ditulis paling sering sekali per jeda ini per sesi (SE-08).
-// Monitor menganggap siswa online bila terakhir_aktif > NOW() - 2*JedaDetak.
+// Monitor menganggap siswa online bila terakhir_aktif > NOW() - 3*JedaDetak (PW-01, HO-166).
 const JedaDetak = 15 * time.Second
 
 // Perangkat adalah siswa yang memanggil, berasal dari auth.Pelaku (Peran siswa).

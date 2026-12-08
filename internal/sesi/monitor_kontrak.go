@@ -48,7 +48,10 @@ type BarisMonitor struct {
 	SisaDetik   int64       `json:"sisa_detik"`
 	// Pelanggaran dihitung seperti Info: hanya sesudah buka_kunci terakhir.
 	Pelanggaran int `json:"pelanggaran"`
-	// Online: status sedang_ujian/keluar_paksa DAN terakhir_aktif > NOW() - 2*JedaDetak.
+	// Online: status sedang_ujian/keluar_paksa DAN terakhir_aktif > NOW() - 3*JedaDetak
+	// (45 detik). Bukan 2*: Detak menulis paling sering sekali per JedaDetak dan klien
+	// berdetak tiap JedaDetak, jadi umur terakhir_aktif bisa mencapai 2*JedaDetak
+	// pada siswa yang sehat (HO-166, PW-01).
 	Online bool `json:"online"`
 	// DetikTakAktif: TIMESTAMPDIFF(SECOND, terakhir_aktif, NOW()); -1 bila NULL.
 	// UI memakai ini untuk "offline > 2 menit" (perlu tindakan).
@@ -62,7 +65,8 @@ type Monitor struct {
 	TokenUjian       string         `json:"token_ujian"` // "" bila tanpa token; hanya untuk staf
 	JumlahSoal       int            `json:"jumlah_soal"`
 	BatasPelanggaran int            `json:"batas_pelanggaran"`
-	Kini             time.Time      `json:"kini"` // NOW() database, untuk teks "diperbarui pukul"
+	Kini             time.Time      `json:"kini"`    // NOW() database, untuk teks "diperbarui pukul"
+	Selesai          time.Time      `json:"selesai"` // ujian.selesai (PW-01: hitung mundur "Ujian ditutup dalam")
 	Baris            []BarisMonitor `json:"baris"`
 }
 
@@ -78,7 +82,7 @@ type Monitor struct {
 //     ErrUjianTidakAda (404). Admin pada ujian tidak ada juga 404, bukan 500.
 //  3. Baca-saja, TANPA transaksi dan tanpa kunci. Jumlah statement TETAP (tidak
 //     bergantung jumlah peserta): 1 untuk kepala ujian (judul, token, batas,
-//     jumlah soal lewat subquery, NOW()) + 1 untuk semua baris. Tes memakai
+//     jumlah soal lewat subquery, NOW(), u.selesai) + 1 untuk semua baris. Tes memakai
 //     testdb.BaruHitung: 1 vs 300 peserta -> jumlah sama (konstanta bernama).
 //  4. Kueri baris: peserta = UNION dua himpunan di atas (tanpa duplikat), LEFT JOIN
 //     sesi_ujian, agregat jawaban (COUNT isi <> JSON null per sesi) dan pelanggaran

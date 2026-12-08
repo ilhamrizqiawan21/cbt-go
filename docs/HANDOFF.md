@@ -9935,3 +9935,12 @@ Temuan:
 Bukti Claude: `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/batas ./internal/auth ./internal/halaman ./cmd/server` ok; mutasi di atas.
 Keputusan terkait: G-048, G-068
 Lanjutan: commit. Claude menulis kontrak + tiket PW-01 (halaman monitor pengawas; termasuk ambang Online 3*JedaDetak dari HO-166).
+
+### HO-169 | 2026-12-08 | Claude | kontrak + tiket PW-01 (G-069)
+Status: selesai (tiket siap untuk Gemini, nomor laporan HO-170).
+Dikerjakan: rancangan halaman monitor pengawas dari mockup A3 dan API RT-02; perbaikan kontrak ambang online (temuan HO-166) dan field `Monitor.Selesai` untuk hitung mundur.
+File: `internal/sesi/monitor_kontrak.go` (Selesai, Online 3*JedaDetak), `internal/sesi/layanan.go` (komentar ambang), `internal/halaman/kontrak.go` (`PembacaMonitor`, `Deps.Monitor`, aturan rute PW-01), `docs/tiket/PW-01.md`, `docs/API.md`, `docs/DECISION.md` (G-069), `docs/TODO.md`.
+Bukti: `gofmt -l internal/halaman internal/sesi` kosong; `go build ./...` dan `go vet ./internal/halaman ./internal/sesi` ok. Field baru belum diisi implementasi (Gemini langkah A); tes Monitor lama tetap lulus karena belum memeriksa field itu.
+Belum diverifikasi: bahwa `html/template` meng-escape blok `application/json` dicek dari sumber Go (`html/template/js.go` mendaftarkan "application/json" sebagai tipe JS); bukti akhir lewat tes XSS wajib di tiket.
+Keputusan terkait: G-066, G-069
+Lanjutan: Gemini PW-01 (HO-170) -> review Claude -> commit -> tiket PW-02.
