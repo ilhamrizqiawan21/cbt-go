@@ -75,7 +75,7 @@
 </div>
 {{end}}
 
-<dialog class="dialog" id="dlg-kelas-form"{{if .DialogFormBuka}} data-buka-otomatis{{end}} aria-labelledby="df-judul">
+<dialog class="dialog" id="dlg-kelas-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="df-judul">
   <form method="post" action="{{.FormAction}}">
     <div class="isi">
       <h2 class="judul-kartu" id="df-judul">{{if .FormModeTambah}}Tambah kelas{{else}}Ubah kelas{{end}}</h2>
@@ -104,7 +104,7 @@
   </form>
 </dialog>
 
-<dialog class="dialog dialog-konfirmasi" id="dlg-kelas-hapus"{{if .DialogHapusBuka}} data-buka-otomatis{{end}} aria-labelledby="dh-judul">
+<dialog class="dialog dialog-konfirmasi" id="dlg-kelas-hapus"{{if .DialogHapusBuka}} open data-buka-otomatis{{end}} aria-labelledby="dh-judul">
   <div class="isi">
     <h2 class="judul-kartu" id="dh-judul">Hapus kelas {{.HapusNama}}?</h2>
     <p>Kelas yang masih punya siswa atau dipakai ujian tidak dapat dihapus.</p>

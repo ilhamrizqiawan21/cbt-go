@@ -246,7 +246,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
 | [ ] AU-10 | Ganti password sendiri, reset oleh admin [UI] | G | AU-05 | P1 | – |
 | [x] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
-| [ ] AU-12 | Halaman login siswa + beranda siswa + rute `POST /siswa/login` [UI] | G/C | AU-06, UJ-06, UI-02 | P0 | dipecah G-062: AU-12a API JSON siswa (C, [tiket](tiket/AU-12a.md)); AU-12b login + beranda + mulai + pemasangan main.go (G, belum ada tiket) |
+| [~] AU-12 | Halaman login siswa + beranda siswa + rute `POST /siswa/login` [UI] | G/C | AU-06, UJ-06, UI-02 | P0 | dipecah G-062: AU-12a [r] Revisi 1 (HO-144; review HO-143) API JSON siswa (C, [tiket](tiket/AU-12a.md)); AU-12b login + beranda + mulai + pemasangan main.go (G, belum ada tiket) |
 
 #### AU-01 Kontrak auth (Claude) [~]
 - [x] `internal/auth/kontrak.go`: tipe `Peran` (`admin`, `guru`, `siswa`), `Pelaku{ID, Peran, Nama}`, interface `Penyimpan` (buat/cari/hapus sesi), error `ErrKredensialSalah`, `ErrAkunNonaktif`, `ErrSesiKedaluwarsa`, `ErrTerlaluBanyakPercobaan`
@@ -313,6 +313,14 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [x] Ticker 1 jam: `DELETE FROM sesi_login WHERE kedaluwarsa < NOW() LIMIT 1000` berulang
 - [x] Berhenti rapi saat shutdown (context)
 
+#### AU-12a API JSON siswa [r] (Codex, HO-144; Revisi 1)
+- [x] Revisi 1: lima pola bermetode langsung tanpa catch-all; tes router lengkap dengan halaman/renderer membuktikan panic sebelum perbaikan dan lulus setelahnya
+- [x] Lima rute muat, jawaban, selesai, detak, pelanggaran melalui LayananSesi; auth siswa dan perangkat dari Pelaku
+- [x] Batas body jawaban 256 KB, pelanggaran 1 KB, validasi ID/body dan no-store
+- [x] Kode waktu_habis/sudah_selesai sebelum sentinel induk; dokumentasi API diperbarui
+- [x] Tes 1-11, mutasi a-d, dan race tiga putaran apisiswa/httpx (bukti HO-142)
+- Pemasangan main.go, login siswa, beranda, dan mulai ujian tetap AU-12b
+
 #### AU-12 Login siswa + beranda siswa [UI]
 - [ ] Halaman login siswa (NIS, PIN) sesuai mockup HP dan laptop
 - [ ] Beranda: daftar ujian kelasnya yang terbuka sekarang (jam DB), status per ujian, input token bila diwajibkan (UJ-06), tombol "Mulai"
@@ -327,7 +335,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b [x] [tiket](tiket/MS-01b.md), G-060, HO-138 |
-| [~] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b [ ] [tiket](tiket/MS-02b.md), G-061 |
+| [x] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b [x] [tiket](tiket/MS-02b.md), G-061, HO-141, review HO-145 |
 | [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b UI menunggu GV-02 |
 | [ ] MS-04 | Aksi massal siswa (B7) [UI] | G | MS-02 | P1 | – |
 | [ ] MS-05 | Cetak kartu login siswa [UI] | G | MS-02 | P1 | – |
@@ -341,7 +349,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Hapus ditolak (409, pesan jelas) bila kelas punya siswa atau ditugaskan ke ujian
 - Tes: CRUD, nama duplikat 409, hapus kelas berisi 409
 
-#### MS-02 Siswa [~] (MS-02a [x] Gemini HO-072, review HO-073; MS-02b menunggu GV-02)
+#### MS-02 Siswa [x] (MS-02a [x] Gemini HO-072, review HO-073; MS-02b [x] Gemini HO-141, review HO-145)
 - [x] Field: NIS (unik), nama, kelas, PIN (diset admin atau dibangkitkan 6 digit), aktif
 - [x] Daftar: filter kelas, cari nama/NIS, paginasi 50, satu query (tanpa N+1)
 - [x] Siswa yang punya `sesi_ujian` tidak bisa dihapus, hanya dinonaktifkan
@@ -544,7 +552,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] JW-01 | Kontrak API sinkron jawaban | Cl | BS-01 | P0 | `internal/sesi/sinkron_kontrak.go`, [API](API.md), G-054 |
 | [x] JW-02 | Endpoint sinkron berversi ⚡ [DB] | C | JW-01, SE-02 | P0 | [JW-02](tiket/JW-02.md) (domain + JW-03 + domain JW-04, G-054; handler AU-12) |
 | [x] JW-03 | Validasi per tipe, respons per item (A8) | C | JW-02 | P0 | digabung ke [JW-02](tiket/JW-02.md) |
-| [~] JW-04 | Batas body dan jumlah item | C | JW-02 | P0 | item/isi [x] di [JW-02](tiket/JW-02.md); body 256 KB di [AU-12a](tiket/AU-12a.md) |
+| [r] JW-04 | Batas body dan jumlah item | C | JW-02 | P0 | item/isi [x] di [JW-02](tiket/JW-02.md); body 256 KB di [AU-12a](tiket/AU-12a.md) |
 | [ ] JW-05 | Tes kehilangan saat restart [DB] | C | JW-02 | P0 | – |
 
 #### [x] JW-01 Kontrak (Claude, G-054)
@@ -567,8 +575,8 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 
 #### JW-04 Batas
 - [x] Domain: maks 100 item per batch → ErrInputTidakSah; `isi` maks 30 KB per item → AckTidakSah (JW-02, menunggu review)
-- [ ] Handler: body maks 256 KB → 413 (AU-12a)
-- Tes domain: `TestSinkron_Penolakan`, `TestSinkron_ValidasiPerItem`; tes 413 menunggu handler AU-12
+- [x] Handler: body maks 256 KB → 413 (AU-12a [r], HO-142)
+- Tes domain: `TestSinkron_Penolakan`, `TestSinkron_ValidasiPerItem`; tes 413 `TestAPI_JawabanBody` (AU-12a)
 
 #### JW-05 Tes kehilangan
 - [ ] Tes integrasi: kirim 1000 jawaban ber-ACK, tutup dan buka ulang koneksi DB/handler, semua ada dengan versi benar
@@ -606,7 +614,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 |---|---|---|---|---|---|
 | [x] AC-00 | Kontrak `PencatatPelanggaran` | Cl | – | P0 | – |
 | [x] AC-01 | Implementasi `Catat` (A1, A2, A5) ⚡ [DB] | C | AC-00, PL-09, SE-02 | P0 | [AC-01](tiket/AC-01.md), G-059, HO-135, review HO-139 |
-| [ ] AC-02 | `POST /api/pelanggaran` (A4) | C | AC-01, GV-01 | P0 | digabung ke [AU-12a](tiket/AU-12a.md) (G-062: `POST /api/sesi/{id}/pelanggaran`) |
+| [r] AC-02 | `POST /api/sesi/{id}/pelanggaran` (A4) | C | AC-01, GV-01 | P0 | digabung ke [AU-12a](tiket/AU-12a.md) (G-062: `POST /api/sesi/{id}/pelanggaran`) |
 | [ ] AC-03 | Klien `laporkanPelanggaran` WS → HTTP → antrean | G | AC-02, RT-02, UI-03 | P0 | – |
 | [ ] AC-04 | visibilitychange + blur (A6) | G | AC-03 | P0 | – |
 | [ ] AC-05 | contextmenu, keydown, drag/drop (A3) | G | AC-03 | P0 | – |
@@ -619,7 +627,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Hitungan setelah `buka_kunci` terakhir (SCHEMA)
 
 #### AC-02 Endpoint
-- [ ] Bentuk JSON: TIDAK meniru wire Node (G-062); perilaku A1/A2/A5 sama; rute `POST /api/sesi/{id}/pelanggaran`, ditulis di `docs/API.md` (AU-12a)
+- [x] Bentuk JSON: TIDAK meniru wire Node (G-062); perilaku A1/A2/A5 sama; rute `POST /api/sesi/{id}/pelanggaran`, ditulis di `docs/API.md` (AU-12a)
 - Tes httptest: 200, 400 jenis tidak sah, 401, 403 terkunci/selesai, 409 token lama
 
 #### AC-03 Klien

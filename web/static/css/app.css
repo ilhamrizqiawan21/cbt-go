@@ -180,6 +180,11 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
 .kepala-halaman { display: grid; gap: var(--s-1); }
 .baris-ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s-4); }
 .judul-bagian-berjarak { margin-bottom: var(--s-3); }
+.bilah-filter { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: flex-start; }
+.input-grup-cari { width: min(100%, 240px); }
+.select-auto { width: auto; max-width: 100%; }
+.pin-tampil { display: block; padding: var(--s-4); border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary); font-size: var(--text-3xl); line-height: var(--lh-3xl); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.25em; text-align: center; }
+dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); z-index: var(--z-dialog); margin: 0; }
 
 /* Halaman login publik */
 .halaman-login { min-height: 100vh; display: grid; place-items: center; padding: var(--s-4); }

@@ -82,7 +82,7 @@ func renderHalamanKelas(w http.ResponseWriter, r *http.Request, d Deps, status i
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, "/admin/kelas"),
 		Remah: []Remah{
-			{Label: "Data master", Href: "/admin/kelas"},
+			{Label: "Data master", Grup: true},
 			{Label: "Kelas"},
 		},
 	}

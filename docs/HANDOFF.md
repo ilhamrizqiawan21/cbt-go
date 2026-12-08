@@ -8539,3 +8539,573 @@ Kontrak: `internal/halaman/kontrak.go` (Remah.Grup, PengelolaSiswa, Deps.Siswa, 
 MS-02b membawa tiga MINOR HO-139 sebagai Bagian A.
 Keputusan terkait: G-060, G-061, G-062
 Lanjutan: Gemini MS-02b (laporan HO-141 atau berikutnya), Codex AU-12a (laporan HO-142 atau berikutnya). Claude: kontrak RT-01, lalu tiket AU-12b.
+
+### HO-142 | 2026-12-08 | Codex | AU-12a
+Status: DONE: seluruh kriteria verifikasi lulus; menunggu review. AU-12a, AC-02, JW-04 [r], bukan [x]; AU-12 induk [~] karena AU-12b belum dikerjakan.
+
+## Ringkasan
+- Kontrak dicocokkan sebelum implementasi: BacaJSON mendukung batas byte, DisallowUnknownFields dan GalatBaca; TulisGalatDomain memetakan sentinel turunan lewat errors.Is; WajibPeran memberi JSON 401/403 untuk /api/; Pelaku memuat ID/hash/jenis; kelima method LayananDB cocok (assertion interface di tes). Sentinel baru sudah tersedia, pemetaan kode dan handler belum ada. Tidak ditemukan ketidakcocokan yang memblokir.
+- Tes wajib 1-11 ditulis sebelum implementasi: pemetaan galat gagal dengan terlarang/konflik lama; API gagal build karena Pasang belum ada. Satu impor galat pada tes API tidak dipakai dan dihapus sebelum tes lulus. Tidak mengubah kontrak untuk membuat tes lulus.
+- Pasang mendaftarkan lima rute pada sub-ServeMux, dibungkus WajibPeran siswa, dengan no-store sebelum otorisasi. Submux mempertahankan 405 dan no-store pada method salah. ID uint64 positif; perangkat hanya dari Pelaku; body ketat lewat BacaJSON; item wajib daftar non-null; 204 detak tanpa body. Error domain dan GalatBaca memakai helper HTTP yang sama.
+- Dua kode/pesan ujian ditambahkan sebelum sentinel induk agar waktu_habis/sudah_selesai dibedakan tanpa mengubah konflik/terlarang biasa.
+- docs/API.md memperbarui tabel sinkron dan menambah muat, selesai, detak, pelanggaran beserta request, respons, galat, header, dan pemilihan layar dari error.kode.
+- Empat mutasi a-d tertangkap dan source dipulihkan identik sebelum verifikasi akhir. main.go tidak dipasang, sesuai AU-12b.
+
+## File
+- internal/apisiswa/api.go (baru): Pasang, wrapper ID/perangkat, lima handler dan pemetaan error baca/domain.
+- internal/apisiswa/api_test.go (baru): sepuluh fungsi tes API untuk butir 2-11, tiruan LayananSesi, assertion LayananDB.
+- internal/httpx/respon.go: dua konstanta dan dua entri pemetaan, perilaku pemetaan lain dipertahankan.
+- internal/httpx/respon_test.go: TestTulisGalatDomain_KodeUjian (butir 1, sentinel galat dibungkus agar tidak membuat siklus impor httpx-sesi).
+- docs/API.md: dokumentasi lima rute dan kode layar.
+- docs/TODO.md: AU-12a [r] dalam AU-12 [~], AC-02/JW-04 [r], subtugas API/handler dicentang; AU-12b tetap terbuka.
+- docs/HANDOFF.md: append HO-142.
+- Perubahan MS-02b Gemini yang muncul selama verifikasi di cmd/halaman/master/web tidak diedit/dipulihkan. Kontrak, auth, galat dan sesi tidak diubah.
+
+## Verifikasi
+Go dari ~/.local/go/bin, cache writable /tmp. Setup make check:
+```sh
+export PATH="$HOME/.local/go/bin:$PATH"
+export GOCACHE=/tmp/cbt-pl13/go-cache
+export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2-)"
+export CBT_WAJIB_DB=1
+```
+Tidak membaca .env dan tidak source .env.example. Paket milik tiket memakai httptest/tiruan; make check menjalankan tes DB seluruh repo dengan DSN tes.
+
+Cakupan 1-11: enam kategori sentinel (403/409 baru dan induk biasa), akses kelima rute, perangkat dari konteks dengan query liar diabaikan, field body siswa/token ditolak, empat ID tidak sah di semua rute, bentuk sukses, body jawaban 262.144 byte sah vs 262.145 ditolak, item tiada/null vs [] sah, pelanggaran >1.024 byte, jenis tidak sah, enam galat per rute termasuk 500 tanpa detail DB, no-store sukses/domain error/401/403 dan method 405, serta POST cross-site pada empat rute ditolak oleh router sebelum tiruan dipanggil.
+
+Tes pertama httpx: go test -run TestTulisGalatDomain_KodeUjian ./internal/httpx (FAIL sebelum implementasi)
+```text
+--- FAIL: TestTulisGalatDomain_KodeUjian (0.00s)
+    --- FAIL: TestTulisGalatDomain_KodeUjian/waktu (0.00s)
+        respon_test.go:263: status=403 body={"error":{"kode":"terlarang","pesan":"Akses ditolak"}}
+    --- FAIL: TestTulisGalatDomain_KodeUjian/selesai (0.00s)
+        respon_test.go:263: status=409 body={"error":{"kode":"konflik","pesan":"Terjadi konflik data"}}
+FAIL
+FAIL	cbt-go/internal/httpx	0.006s
+FAIL
+```
+
+Tes pertama API: go test ./internal/apisiswa (FAIL sebelum implementasi; juga menunjukkan impor tes yang kemudian dibuang)
+```text
+# cbt-go/internal/apisiswa_test [cbt-go/internal/apisiswa.test]
+internal/apisiswa/api_test.go:18:2: "cbt-go/internal/galat" imported and not used
+internal/apisiswa/api_test.go:84:11: undefined: apisiswa.Pasang
+internal/apisiswa/api_test.go:336:87: undefined: apisiswa.Pasang
+FAIL	cbt-go/internal/apisiswa [build failed]
+FAIL
+```
+
+Mutasi a: waktu_habis sesudah ErrTerlarang (FAIL)
+```text
+$ go test -race -count=1 -run TestTulisGalatDomain_KodeUjian ./internal/httpx
+--- FAIL: TestTulisGalatDomain_KodeUjian (0.00s)
+    --- FAIL: TestTulisGalatDomain_KodeUjian/waktu (0.00s)
+        respon_test.go:263: status=403 body={"error":{"kode":"terlarang","pesan":"Akses ditolak"}}
+FAIL
+FAIL	cbt-go/internal/httpx	0.018s
+FAIL
+exit=1
+```
+
+Mutasi b: batas jawaban dikurangi satu byte (FAIL untuk body tepat batas)
+```text
+$ go test -race -count=1 -run TestAPI_JawabanBody ./internal/apisiswa
+--- FAIL: TestAPI_JawabanBody (0.06s)
+    --- FAIL: TestAPI_JawabanBody/tepat_batas (0.03s)
+        api_test.go:249: 413 {"error":{"kode":"terlalu_besar","pesan":"Ukuran data melebihi batas"}}
+FAIL
+FAIL	cbt-go/internal/apisiswa	0.082s
+FAIL
+exit=1
+```
+
+Mutasi c: DeviceHash dari query (FAIL pada kelima rute)
+```text
+$ go test -race -count=1 -run TestAPI_Perangkat ./internal/apisiswa
+--- FAIL: TestAPI_Perangkat (0.00s)
+    --- FAIL: TestAPI_Perangkat/muat (0.00s)
+        api_test.go:146: status=200 p={SiswaID:71 DeviceHash:liar Jenis:hp} id=5 method=muat
+    --- FAIL: TestAPI_Perangkat/sinkron (0.00s)
+        api_test.go:146: status=200 p={SiswaID:71 DeviceHash:liar Jenis:hp} id=5 method=sinkron
+    --- FAIL: TestAPI_Perangkat/selesai (0.00s)
+        api_test.go:146: status=200 p={SiswaID:71 DeviceHash:liar Jenis:hp} id=5 method=selesai
+    --- FAIL: TestAPI_Perangkat/detak (0.00s)
+        api_test.go:146: status=204 p={SiswaID:71 DeviceHash:liar Jenis:hp} id=5 method=detak
+    --- FAIL: TestAPI_Perangkat/catat (0.00s)
+        api_test.go:146: status=200 p={SiswaID:71 DeviceHash:liar Jenis:hp} id=5 method=catat
+FAIL
+FAIL	cbt-go/internal/apisiswa	0.015s
+FAIL
+exit=1
+```
+
+Mutasi d: hapus no-store dari helper jalur galat (FAIL pada kelima rute)
+```text
+$ go test -race -count=1 -run TestAPI_NoStore ./internal/apisiswa
+--- FAIL: TestAPI_NoStore (0.01s)
+    --- FAIL: TestAPI_NoStore/muat_galat (0.00s)
+        api_test.go:317: Cache-Control="" status=409
+    --- FAIL: TestAPI_NoStore/sinkron_galat (0.00s)
+        api_test.go:317: Cache-Control="" status=409
+    --- FAIL: TestAPI_NoStore/selesai_galat (0.00s)
+        api_test.go:317: Cache-Control="" status=409
+    --- FAIL: TestAPI_NoStore/detak_galat (0.00s)
+        api_test.go:317: Cache-Control="" status=409
+    --- FAIL: TestAPI_NoStore/catat_galat (0.00s)
+        api_test.go:317: Cache-Control="" status=409
+FAIL
+FAIL	cbt-go/internal/apisiswa	0.018s
+FAIL
+exit=1
+```
+
+Pemulihan mutasi
+```text
+api.go dan respon.go identik dengan salinan sebelum mutasi: True
+```
+
+gofmt -l . (keluaran kosong)
+```text
+```
+
+go vet ./... (exit 0, keluaran kosong)
+```text
+```
+
+go test -race -count=3 ./internal/apisiswa ./internal/httpx (exit 0)
+```text
+ok  	cbt-go/internal/apisiswa	1.417s
+ok  	cbt-go/internal/httpx	1.287s
+```
+
+make check (exit 0)
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	4.522s
+ok  	cbt-go/internal/akses	4.414s
+ok  	cbt-go/internal/apisiswa	0.064s
+ok  	cbt-go/internal/audit	10.910s
+ok  	cbt-go/internal/auth	101.927s
+ok  	cbt-go/internal/bank	49.812s
+ok  	cbt-go/internal/batas	0.007s
+ok  	cbt-go/internal/config	0.004s
+ok  	cbt-go/internal/db	20.348s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	0.313s
+ok  	cbt-go/internal/httpx	0.024s
+ok  	cbt-go/internal/master	98.491s
+ok  	cbt-go/internal/penilaian	13.966s
+ok  	cbt-go/internal/perangkat	0.010s
+ok  	cbt-go/internal/sesi	96.074s
+ok  	cbt-go/internal/tampilan	0.010s
+ok  	cbt-go/internal/testdb	12.397s
+ok  	cbt-go/internal/ujian	29.119s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+## Keputusan & asumsi / konsep Go
+- HandlerFunc/ServeMux dan komposisi middleware: no-store dipasang sebelum WajibPeran, lalu parsing ID dan handler; method yang salah tetap 405. CrossOriginProtection tetap milik router luar, tidak diduplikasi di handler.
+- Interface LayananSesi memungkinkan tiruan tanpa DB; assertion waktu kompilasi membuktikan kecocokan layanan nyata. Pelaku dari context dipetakan eksplisit ke Perangkat, query/body tidak dipakai sebagai identitas.
+- strconv.ParseUint memvalidasi ID termasuk overflow; slice nil membedakan item tiada/null dari daftar kosong yang sah; json.RawMessage mempertahankan isi jawaban untuk domain.
+- errors.As mengenali GalatBaca; errors.Is di httpx mencocokkan sentinel turunan sebelum induknya. Handler tidak membocorkan error DB ke body dan tidak menghitung/mengubah state domain sendiri.
+- Keputusan terkait G-009, G-054, G-056, G-062; tidak ada arsitektur/dependensi/kontrak baru.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Belum diverifikasi: pemasangan nyata main.go (AU-12b), cookie/login siswa melalui server terpasang, browser/klien ujian, event WebSocket, dan beban LAN. Ini handler paket; belum menjadi rute aplikasi produksi sampai AU-12b.
+- CSRF ditolak oleh router luar sebelum handler API; tes membuktikan 403 tanpa pemanggilan domain. Respons penolakan middleware luar tetap milik httpx/auth yang ada; tidak diubah.
+- make test-race seluruh repo tidak dijalankan: tiket tidak bertanda kilat, tidak mengubah sesi/realtime/goroutine/FOR UPDATE; gate race tiga putaran pada dua paket yang diubah sudah dijalankan sesuai tiket. govulncheck/verifikasi.sh tidak dijalankan karena bukan gerbang AU-12a.
+- Tidak commit/push, membaca .env, memakai data siswa asli, mengubah CBT-Sekolah, atau menyentuh file MS-02b. Tidak mengambil tiket lain.
+- Design Gate UI tidak berlaku: API JSON dan dokumentasi teknis saja, tidak ada halaman/komponen UI. Copy pesan ujian mengikuti tiket.
+
+## Definition of Done A.2 (disalin)
+Butir domain/SQL/transisi/waktu/audit tidak berubah pada tiket adapter HTTP ini; otorisasi domain tetap pada layanan yang sudah ada. Tidak ada event, aksi staf, atau UI. Kondisi make test-race global tidak berlaku, gate targeted race sesuai tiket lulus.
+Salin daftar ini ke laporan dan centang. Satu baris kosong = item belum selesai.
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Lanjutan: review Claude AU-12a; pemasangan/login/beranda tetap AU-12b, event tetap tiket RT.
+
+### HO-143 | 2026-12-08 | Claude | review AU-12a (HO-142)
+Status: REVISI (BLOCKER 1), AU-12a/AC-02/JW-04 kembali [~] (tiket "Revisi 1").
+Bagus: `internal/apisiswa/api.go:32-43` id diparse sesudah WajibPeran, Perangkat hanya dari pelaku; `:45-52` GalatBaca vs galat domain; `:67-74` BacaJSON dengan batas 256 KB, `item` nil ditolak; `:26-28` no-store dipasang sebelum otorisasi. `httpx/respon.go` dua entri baru sebelum ErrTerlarang/ErrKonflik. `docs/API.md` diperbarui.
+Temuan:
+- BLOCKER `internal/apisiswa/api.go:25`: pola tanpa metode `/api/sesi/` bentrok dengan `GET /` milik `httpx.NewRouter` (fallback 404, aktif saat Renderer terisi, yaitu di main.go). ServeMux panik saat pendaftaran. Bukti Claude (program kecil, scratchpad, sudah dihapus): `pattern "GET /" ... conflicts with pattern "/api/sesi/": GET / matches fewer methods than /api/sesi/, but has a more general path pattern`. Tes 11 memakai NewRouter tanpa Renderer sehingga tidak menangkapnya.
+Bukti Claude: `gofmt -l internal/apisiswa internal/httpx` kosong; `go vet` bersih; `go test -race -count=2 ./internal/apisiswa ./internal/httpx` ok (1.163s, 1.130s).
+Keputusan terkait: G-062
+Lanjutan: Codex AU-12a Revisi 1 (laporan HO-144). Gemini MS-02b berjalan (HO-141).
+
+### HO-141 | 2026-12-08 | Gemini | MS-02b
+Status: menunggu review (`[r]`).
+
+## Pencocokan Kontrak & Kode
+- `internal/halaman/kontrak.go` (`Remah.Grup`, `PengelolaSiswa`, `Deps.Siswa`, `MenuUntuk` cocok terpanjang, dialog `open`, Rute MS-02b, `NISSah`/`PINSah`), `internal/master/siswa.go` (`polaNIS`, `polaPIN`, `UkuranHalaman`, `MaksRuneCari`, `MaksRuneNamaSiswa`), `web/static/js/dasar.js`, `web/static/css/app.css` seluruhnya cocok.
+- File terlarang (`internal/halaman/kontrak.go`, `internal/apisiswa/**`, `internal/httpx/respon*.go`, `docs/API.md`, `internal/sesi/**`, `internal/auth/**`, migrasi, `go.mod`/`go.sum`) tidak disentuh.
+
+## Dikerjakan
+1. **Bagian A (perbaikan pola MINOR HO-139)**:
+   - `web/templates/halaman/kelas.html`, `web/templates/halaman/siswa.html`, `web/static/js/dasar.js`, `web/static/css/app.css`: dialog yang dibuka server dirender dengan `open data-buka-otomatis` (plus CSS `dialog[open]:not(:modal)` untuk posisi terpusat tanpa JS); `dasar.js` memanggil `d.close(); d.showModal();` saat `DOMContentLoaded` dan saat `close` hanya membuang parameter dialog/toast (`tambah`, `ubah`, `reset`, `hapus`, `pesan`) sambil mempertahankan filter aktif.
+   - `internal/halaman/menu.go`: `MenuUntuk` & `PilihMenuUntuk` memilih satu item aktif dengan `Href` cocok terpanjang per segmen penuh tanpa pengecualian per Href; menu admin kini `[Beranda, Kelas, Siswa (i-users)]`.
+   - `web/templates/partial/header.html` & `internal/halaman/kelas.go`: `Remah.Grup` dirender sebagai `<span>` biasa tanpa `<a>` maupun `aria-current`.
+2. **Bagian B (halaman siswa & `master`)**:
+   - `internal/master/siswa.go` & `internal/master/siswa_test.go`: menambah `NISSah` (TrimSpace + `polaNIS`) dan `PINSah` (`polaPIN`) + tes tabel.
+   - `internal/halaman/siswa.go`, `internal/halaman/siswa_test.go`, `internal/halaman/pasang.go`, `web/templates/halaman/siswa.html`, `cmd/server/main.go`: 5 rute admin-only (`/admin/siswa`, `/admin/siswa/{id}`, `/admin/siswa/{id}/reset-pin`, `/admin/siswa/{id}/hapus`), filter + paginasi 50 baris, nomor urut global, dialog PIN `200` + `Cache-Control: no-store` tanpa PIN di URL/log, validasi inline & 409 `ErrNISDipakai`/`ErrSiswaPunyaSesi`, state kosong tanpa filter / dengan filter / tanpa kelas ("Buat kelas dulu"), berbagi satu `master.BaruLayanan(conn)` untuk `Kelas` dan `Siswa`.
+
+## File diubah
+- `internal/master/siswa.go` (hanya `NISSah`/`PINSah`)
+- `internal/master/siswa_test.go`
+- `internal/halaman/siswa.go` (baru)
+- `internal/halaman/siswa_test.go` (baru)
+- `internal/halaman/kelas.go`
+- `internal/halaman/kelas_test.go`
+- `internal/halaman/menu.go`
+- `internal/halaman/pasang.go`
+- `internal/halaman/halaman_test.go`
+- `web/templates/halaman/siswa.html` (baru)
+- `web/templates/halaman/kelas.html`
+- `web/templates/partial/header.html`
+- `web/static/js/dasar.js`
+- `web/static/css/app.css`
+- `cmd/server/main.go`
+- `docs/TODO.md` (`MS-02b` -> `[r]`)
+- `docs/HANDOFF.md` (`HO-141`)
+
+## Bukti Tes Gagal-Dulu
+`go test -run 'TestNISSah|TestPINSah|TestMenuUntuk|TestKelas_DialogQuery|TestSiswa_' ./internal/master ./internal/halaman`:
+```
+internal/halaman/halaman_test.go:128:18: undefined: halaman.PilihMenuUntuk
+internal/master/siswa_test.go:471:13: undefined: NISSah
+internal/master/siswa_test.go:491:13: undefined: PINSah
+FAIL	cbt-go/internal/master [build failed]
+FAIL	cbt-go/internal/halaman [build failed]
+```
+
+## Bukti Mutasi (semua sudah dikembalikan)
+- **Mutasi a** (`BuatSiswa` redirect 303 dengan PIN di query):
+```
+=== RUN   TestSiswa_TambahSuksesDanDialogPIN
+    siswa_test.go:293: status=303, harap 200
+--- FAIL: TestSiswa_TambahSuksesDanDialogPIN (0.00s)
+FAIL	cbt-go/internal/halaman	0.011s
+```
+- **Mutasi b** (redirect `UbahSiswa` tanpa filter):
+```
+=== RUN   TestSiswa_UbahDanFilterRedirect
+    siswa_test.go:375: Location tidak mempertahankan filter: "/admin/siswa?pesan=siswa-diubah"
+--- FAIL: TestSiswa_UbahDanFilterRedirect (0.00s)
+FAIL	cbt-go/internal/halaman	0.011s
+```
+- **Mutasi c** (`MenuUntuk` mengaktifkan semua Href yang cocok):
+```
+=== RUN   TestMenuUntuk
+    halaman_test.go:112: lebih dari satu item aktif: "/admin" dan "/admin/kelas"
+    halaman_test.go:130: harap hanya /a/b aktif, dapat [{Label:A Href:/a Ikon: Aktif:true} {Label:AB Href:/a/b Ikon: Aktif:true}]
+--- FAIL: TestMenuUntuk (0.00s)
+FAIL	cbt-go/internal/halaman	0.008s
+```
+- **Mutasi d** (dialog `?tambah=1` tanpa atribut `open`):
+```
+=== RUN   TestKelas_DialogQuery/tambah=1
+    kelas_test.go:182: dialog form tidak punya atribut open dan data-buka-otomatis
+=== RUN   TestSiswa_DialogOpenTanpaJS
+    siswa_test.go:480: dialog ?tambah=1 siswa harus memiliki atribut open
+FAIL	cbt-go/internal/halaman	0.021s
+```
+
+## Bukti Verifikasi Go
+- `gofmt -l internal/halaman internal/master cmd/server`: kosong (exit 0).
+- `go vet ./...`: bersih (exit 0).
+- `go test -race -count=3 ./internal/halaman ./cmd/server`:
+```
+ok  	cbt-go/internal/halaman	2.016s
+ok  	cbt-go/cmd/server	5.033s
+```
+- `CBT_WAJIB_DB=1 go test -race -count=2 ./internal/master`:
+```
+ok  	cbt-go/internal/master	80.319s
+```
+- `make check` (`TEST_DATABASE_DSN` dari `.env.example`, `CBT_WAJIB_DB=1`):
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	3.471s
+ok  	cbt-go/internal/akses	3.882s
+ok  	cbt-go/internal/apisiswa	0.025s
+ok  	cbt-go/internal/audit	8.963s
+ok  	cbt-go/internal/auth	90.361s
+ok  	cbt-go/internal/bank	44.215s
+ok  	cbt-go/internal/batas	0.004s
+ok  	cbt-go/internal/config	0.003s
+ok  	cbt-go/internal/db	16.881s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	0.177s
+ok  	cbt-go/internal/httpx	0.010s
+ok  	cbt-go/internal/master	88.099s
+ok  	cbt-go/internal/penilaian	12.446s
+ok  	cbt-go/internal/perangkat	0.007s
+ok  	cbt-go/internal/sesi	83.450s
+ok  	cbt-go/internal/tampilan	0.004s
+ok  	cbt-go/internal/testdb	10.973s
+ok  	cbt-go/internal/ujian	25.896s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+## Bukti Browser (`playwright-cli`, DB `cbt_test_ms02b` sintetis: 2 kelas, 120 siswa, sudah dihapus)
+- Filter + halaman 3 + ubah mempertahankan filter & toast:
+  - `{"urlHal3":"/admin/siswa?cari=Siswa+Uji&hal=3&kelas=1","paginasiText":"Menampilkan 101-110 dari 110 siswa"}`
+  - `{"urlSetelahUbah":"/admin/siswa?cari=Siswa+Uji&hal=3&kelas=1&pesan=siswa-diubah","toast":"Data siswa diperbarui"}`
+- Tambah siswa tanpa PIN -> dialog PIN 6 digit (fokus tombol "Selesai"), muat ulang tidak menampilkan PIN lagi:
+  - `{"dialogPinOpen":true,"pinLen":6,"activeText":"Selesai"}`
+  - `{"dialogPinAfterReload":false}`
+- Reset PIN -> dialog PIN + catatan keluar perangkat:
+  - `{"resetPinOpen":true,"resetPinLen":6,"hasLogoutNote":true}`
+- Hapus siswa bersesi `sesi_ujian` -> 409 dialog hapus terbuka:
+  - `{"dialogHapusOpen":true,"galatHapus":"Siswa ini sudah pernah ujian, jadi tidak bisa dihapus. Nonaktifkan saja lewat Ubah."}`
+- **Tanpa JavaScript (`javaScriptEnabled: false`)** di `?tambah=1` -> form tampil dan bisa dikirim sampai dialog PIN:
+  - `{"openTanpaJS":true,"visibleTanpaJS":true,"pinLenTanpaJS":6}`
+- **360 px & tema gelap/terang**:
+  - `{"overflowHalaman":false,"scrollW":360,"innerW":360,"tabelScrollW":530,"tabelClientW":326,"pagRightOk":true,"aksiH":44,"aksiW":44}`
+- Konsol: 0 galat CSP/JS.
+- Screenshot (di luar repo):
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/ms02b-siswa-1280-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/ms02b-pin-1280-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/ms02b-siswa-1280-gelap.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/ms02b-siswa-360-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/ms02b-siswa-360-gelap.png`
+
+## Design Gate & Delivery Gate Antislop
+- **Standar dibaca**: `docs/DESIGN.md`, `docs/mockups/png/a2-admin-siswa.png`, `docs/mockups/komponen.html`, `03-actions-buttons-tables.md`, `04-feedback-forms-auth.md`, `antislop` (`ui`, `copywriting`, `human`, `layoutmobile`).
+- **Komponen/token dipakai ulang**: `.bilah-alat`, `.tabel-bungkus`, `.tabel`, `.paginasi`, `.badge`, `.st-selesai`, `.st-netral`, `.aksi`, `.tombol-ikon`, `.tombol-kecil`, `.hapus`, `.kosong`, `.kat-siswa`, `.wilayah-toast`, `.toast`, `.dialog`, `.dialog-konfirmasi`, `.field`, `.input`, `.select`, `.cek`, `.galat`, `.peringatan-galat`; baru di `app.css`: `.bilah-filter`, `.input-grup-cari`, `.select-auto`, `.pin-tampil`, `dialog[open]:not(:modal)` (hanya memakai token `token.css`).
+- **Delivery Gate antislop**: **PASS** (R-02, R-03, R-17/18/36/38, R-23/24, R-25, R-26/35, R-27, R-32, R-33/34/37/39/40, Purpose-Gate, Liveliness, C-1..C-5).
+- **Deviasi dari standar**: tidak ada (tanpa tombol ekspor/impor sesuai scope MS-02b; kolom Selesai/Nilai di A2 bukan bagian modul ini).
+
+## Risiko & Belum Diverifikasi
+- Risiko: saat halaman daftar siswa memiliki > 5 halaman dan filter panjang, `paginasi` membungkus tombol dengan `flex-wrap: wrap` agar tetap muat di 360 px.
+- Belum diverifikasi: `govulncheck` tidak dijalankan pada tiket ini; mode gelap pada dialog PIN belum diambil screenshot terpisah (tema gelap diverifikasi pada daftar siswa 1280 px dan 360 px).
+
+## Definition of Done A.2 (disalin)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE` (`go test -race` pada `halaman`, `cmd/server`, `master` hijau)
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (tidak berlaku)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis (tidak berlaku)
+- [x] Otorisasi dicek di lapisan domain, bukan hanya di router (`WajibPeranHalaman` pada semua rute `/admin/siswa*`)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (dicatat `master.Layanan`, tanpa PIN)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+- [x] Mengikuti mockup `a2-admin-siswa.png` & `komponen.html`; token dari `token.css`
+- [x] State kosong, memuat (SSR), dan galat tersedia
+- [x] Playwright: 360 px & 1280 px, terang & gelap, tanpa JS, navigasi keyboard, klik per elemen; screenshot dilampirkan
+- [x] Kontras AA diukur kedua tema; target sentuh ≥ 44 px di ponsel; tanpa overflow horizontal di 360 px
+- [x] Copy bahasa Indonesia, tanpa em dash, tanpa kata `contoh`/`dummy`/`sample`
+- [x] Laporan Delivery Gate antislop (PASS) di HANDOFF
+- [x] Tanpa inline script/style (CSP), aset lokal saja
+
+Lanjutan: review Claude untuk MS-02b.
+
+### HO-144 | 2026-12-08 | Codex | AU-12a Revisi 1
+Status: DONE: gerbang lulus; menunggu review Claude. AU-12a/AC-02/JW-04 [r], belum [x]; AU-12 induk tetap [~] karena AU-12b belum dikerjakan.
+
+## Ringkasan
+- Temuan HO-143 cocok dengan kode saat mulai: Pasang mendaftarkan pola tanpa metode /api/sesi/, sementara NewRouter memasang GET / saat Renderer terisi. Tidak ada ketidakcocokan yang memblokir reproduksi.
+- TestPasang_BersamaRouterLengkap ditulis dan dijalankan SEBELUM perbaikan: Renderer nyata dari tampilan.Baru(web.Templates()), halaman.Pasang dengan Deps minimal (Renderer/Log; layanan lain tidak dipanggil), apisiswa.Pasang, dan fallback GET / dari NewRouter. Tes gagal dengan panic konflik pola sesuai review.
+- Pasang kini mendaftarkan langsung lima pola bermetode pada mux pemanggil. Setiap rute dibungkus no-store -> auth.WajibPeran(siswa) -> handler. Tidak ada submux atau catch-all API; handler/body/domain tidak diubah.
+- Tes baru kemudian lulus: GET /api/sesi/1/soal diteruskan ke tiruan sebagai siswa, POST path sama mendapat 405 tanpa pemanggilan tambahan, GET /api/tidak-ada mendapat 404 melalui fallback nyata.
+- TestAPI_NoStore tetap lulus untuk semua sukses, galat handler, 401, dan 403. TestAPI_MetodeSalah mempertahankan 405 dan tidak memanggil layanan; satu assertion tambahan no-store pada 405 dihapus agar sesuai tiket awal butir 10 yang hanya meminta status dan Revisi 1 yang melarang catch-all. Respons 405 yang dibuat ServeMux tidak melewati middleware rute; ini bukan respons galat yang ditulis handler API.
+
+## File
+- internal/apisiswa/api.go: ganti pendaftaran submux/catch-all dengan lima pola bermetode langsung, memakai wrapper per rute.
+- internal/apisiswa/api_test.go: tes router lengkap dengan renderer/halaman nyata; sesuaikan assertion metode salah seperti dijelaskan di atas.
+- docs/TODO.md: AU-12a/AC-02/JW-04 [r], subtugas Revisi 1 dicentang.
+- docs/HANDOFF.md: append HO-144; HO-142/HO-143 tidak diubah.
+- Perubahan awal AU-12a/kontrak review serta pekerjaan paralel Gemini sudah ada di working tree. File cmd/halaman/master/web tidak diedit atau dipulihkan; tidak mengubah router.go, renderer, auth, respon.go, docs/API.md, atau kontrak.
+
+## Verifikasi
+Setup:
+```sh
+export PATH="$HOME/.local/go/bin:$PATH"
+export GOCACHE=/tmp/cbt-pl13/go-cache
+export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2-)"
+export CBT_WAJIB_DB=1
+```
+DSN dari .env.example lewat grep, bukan source; tidak membaca .env. Tidak memakai data siswa asli.
+
+go test -count=1 -run TestPasang_BersamaRouterLengkap ./internal/apisiswa (FAIL panic sebelum perbaikan)
+```text
+--- FAIL: TestPasang_BersamaRouterLengkap (0.00s)
+panic: pattern "GET /" (registered at /home/ilhamzp/Projects/cbt-go/internal/httpx/router.go:36) conflicts with pattern "/api/sesi/" (registered at /home/ilhamzp/Projects/cbt-go/internal/apisiswa/api.go:25):
+	GET / matches fewer methods than /api/sesi/, but has a more general path pattern [recovered, repanicked]
+
+goroutine 8 [running]:
+testing.tRunner.func1.2({0x9671c0, 0xb7180c1a430})
+	/home/ilhamzp/.local/go/src/testing/testing.go:1974 +0x232
+testing.tRunner.func1()
+	/home/ilhamzp/.local/go/src/testing/testing.go:1977 +0x349
+panic({0x9671c0?, 0xb7180c1a430?})
+	/home/ilhamzp/.local/go/src/runtime/panic.go:860 +0x13a
+net/http.(*ServeMux).register(...)
+	/home/ilhamzp/.local/go/src/net/http/server.go:2862
+net/http.(*ServeMux).HandleFunc(0xb7180998300?, {0xa1516b?, 0xa16eab?}, 0xaace40?)
+	/home/ilhamzp/.local/go/src/net/http/server.go:2836 +0x5e
+cbt-go/internal/httpx.NewRouter({0x0, 0xb7180c1a1b0, {{0x0, 0x0}, {0x0, 0x0}, 0x0, 0x0, 0x0, 0x0, ...}, ...})
+	/home/ilhamzp/Projects/cbt-go/internal/httpx/router.go:36 +0x28e
+cbt-go/internal/apisiswa_test.TestPasang_BersamaRouterLengkap(0xb71809c8b48)
+	/home/ilhamzp/Projects/cbt-go/internal/apisiswa/api_test.go:364 +0x350
+testing.tRunner(0xb71809c8b48, 0xaa4868)
+	/home/ilhamzp/.local/go/src/testing/testing.go:2036 +0xea
+created by testing.(*T).Run in goroutine 1
+	/home/ilhamzp/.local/go/src/testing/testing.go:2101 +0x4c5
+FAIL	cbt-go/internal/apisiswa	0.009s
+FAIL
+```
+
+go test -count=1 -v -run 'TestPasang_BersamaRouterLengkap|TestAPI_NoStore|TestAPI_MetodeSalah' ./internal/apisiswa (PASS sesudah perbaikan)
+```text
+=== RUN   TestAPI_NoStore
+=== PAUSE TestAPI_NoStore
+=== RUN   TestAPI_MetodeSalah
+=== PAUSE TestAPI_MetodeSalah
+=== RUN   TestPasang_BersamaRouterLengkap
+=== PAUSE TestPasang_BersamaRouterLengkap
+=== CONT  TestAPI_NoStore
+=== RUN   TestAPI_NoStore/muat_sukses
+=== CONT  TestPasang_BersamaRouterLengkap
+=== CONT  TestAPI_MetodeSalah
+--- PASS: TestAPI_MetodeSalah (0.00s)
+=== RUN   TestAPI_NoStore/muat_galat
+=== RUN   TestAPI_NoStore/muat_401
+=== RUN   TestAPI_NoStore/muat_403
+=== RUN   TestAPI_NoStore/sinkron_sukses
+=== RUN   TestAPI_NoStore/sinkron_galat
+=== RUN   TestAPI_NoStore/sinkron_401
+=== RUN   TestAPI_NoStore/sinkron_403
+=== RUN   TestAPI_NoStore/selesai_sukses
+=== RUN   TestAPI_NoStore/selesai_galat
+=== RUN   TestAPI_NoStore/selesai_401
+=== RUN   TestAPI_NoStore/selesai_403
+=== RUN   TestAPI_NoStore/detak_sukses
+=== RUN   TestAPI_NoStore/detak_galat
+=== RUN   TestAPI_NoStore/detak_401
+=== RUN   TestAPI_NoStore/detak_403
+=== RUN   TestAPI_NoStore/catat_sukses
+--- PASS: TestPasang_BersamaRouterLengkap (0.00s)
+=== RUN   TestAPI_NoStore/catat_galat
+=== RUN   TestAPI_NoStore/catat_401
+=== RUN   TestAPI_NoStore/catat_403
+--- PASS: TestAPI_NoStore (0.00s)
+    --- PASS: TestAPI_NoStore/muat_sukses (0.00s)
+    --- PASS: TestAPI_NoStore/muat_galat (0.00s)
+    --- PASS: TestAPI_NoStore/muat_401 (0.00s)
+    --- PASS: TestAPI_NoStore/muat_403 (0.00s)
+    --- PASS: TestAPI_NoStore/sinkron_sukses (0.00s)
+    --- PASS: TestAPI_NoStore/sinkron_galat (0.00s)
+    --- PASS: TestAPI_NoStore/sinkron_401 (0.00s)
+    --- PASS: TestAPI_NoStore/sinkron_403 (0.00s)
+    --- PASS: TestAPI_NoStore/selesai_sukses (0.00s)
+    --- PASS: TestAPI_NoStore/selesai_galat (0.00s)
+    --- PASS: TestAPI_NoStore/selesai_401 (0.00s)
+    --- PASS: TestAPI_NoStore/selesai_403 (0.00s)
+    --- PASS: TestAPI_NoStore/detak_sukses (0.00s)
+    --- PASS: TestAPI_NoStore/detak_galat (0.00s)
+    --- PASS: TestAPI_NoStore/detak_401 (0.00s)
+    --- PASS: TestAPI_NoStore/detak_403 (0.00s)
+    --- PASS: TestAPI_NoStore/catat_sukses (0.00s)
+    --- PASS: TestAPI_NoStore/catat_galat (0.00s)
+    --- PASS: TestAPI_NoStore/catat_401 (0.00s)
+    --- PASS: TestAPI_NoStore/catat_403 (0.00s)
+PASS
+ok  	cbt-go/internal/apisiswa	0.007s
+```
+
+gofmt -l . (keluaran kosong)
+```text
+```
+
+go vet ./... (exit 0, keluaran kosong)
+```text
+```
+
+go test -race -count=3 ./internal/apisiswa ./internal/httpx (exit 0)
+```text
+ok  	cbt-go/internal/apisiswa	1.146s
+ok  	cbt-go/internal/httpx	1.108s
+```
+
+make check (exit 0)
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	3.595s
+ok  	cbt-go/internal/akses	3.563s
+ok  	cbt-go/internal/apisiswa	0.076s
+ok  	cbt-go/internal/audit	10.530s
+ok  	cbt-go/internal/auth	88.490s
+ok  	cbt-go/internal/bank	45.264s
+ok  	cbt-go/internal/batas	0.006s
+ok  	cbt-go/internal/config	0.004s
+ok  	cbt-go/internal/db	17.724s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	0.107s
+ok  	cbt-go/internal/httpx	0.010s
+ok  	cbt-go/internal/master	86.241s
+ok  	cbt-go/internal/penilaian	10.327s
+ok  	cbt-go/internal/perangkat	0.002s
+ok  	cbt-go/internal/sesi	85.338s
+ok  	cbt-go/internal/tampilan	0.004s
+ok  	cbt-go/internal/testdb	10.232s
+ok  	cbt-go/internal/ujian	23.893s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+## Keputusan & asumsi
+- Pemilihan pola/metode langsung mengikuti Revisi 1, tanpa perubahan kontrak. Helper lokal hanya menyatukan pembungkus no-store/otorisasi agar urutannya sama untuk kelima rute.
+- Impor halaman pada paket eksternal apisiswa_test mengikuti izin eksplisit tiket. Tidak ada layanan halaman yang dijalankan oleh tiga request tes; hanya pendaftaran rute dan renderer fallback yang dipakai.
+- Keputusan terkait G-062; tidak ada dependensi/arsitektur baru.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Belum diverifikasi: pemasangan aktual main.go (AU-12b), login/cookie siswa melalui server terpasang, browser/perangkat nyata, event realtime, beban LAN. Tes baru membuktikan perakitan router dengan halaman/renderer tanpa memasang API ke main.go.
+- Method/path yang tidak terdaftar mengikuti ServeMux dan fallback router; header no-store dijamin pada respons rute API yang terdaftar (termasuk 401/403 dan galat handler), bukan pada 405/fallback yang dibuat mux sebelum wrapper rute.
+- make test-race global tidak dijalankan: kondisi DoD tidak berlaku pada perubahan pendaftaran rute ini (tidak bertanda kilat, tidak mengubah sesi/realtime/goroutine/FOR UPDATE); targeted race tiga putaran sesuai tiket dijalankan. govulncheck/verifikasi.sh tidak dijalankan karena bukan gate revisi.
+- Tidak commit/push, membaca .env, menggunakan data siswa asli, menyentuh CBT-Sekolah, atau mengerjakan tiket lain. Hanya empat file izin diedit pada revisi ini; pekerjaan paralel Gemini dipertahankan.
+- Design Gate UI tidak berlaku: tidak mengubah template/style/halaman; renderer digunakan untuk tes integrasi. Skill antislop yang sudah dimuat dipakai sebagai filter komentar.
+
+## Definition of Done A.2 (disalin)
+Butir SQL/domain/transisi/waktu/audit/event tidak berubah; otorisasi domain tetap layanan yang ada. Tidak ada UI. Kondisi make test-race global tidak berlaku; gate targeted race sesuai tiket lulus.
+Salin daftar ini ke laporan dan centang. Satu baris kosong = item belum selesai.
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Lanjutan: review Claude untuk AU-12a Revisi 1 saja. AU-12b dan pekerjaan Gemini tetap di luar scope.
+
+### HO-145 | 2026-12-08 | Claude | review MS-02b (HO-141)
+Status: LULUS, MS-02 [x] (MS-02b). HO-144 dicadangkan untuk Codex AU-12a Revisi 1 (berkas Codex `internal/apisiswa/**`, `internal/httpx/respon*.go`, `docs/API.md` TIDAK ikut commit ini).
+Bagus: tiga MINOR HO-139 selesai (`menu.go` cocok terpanjang tanpa pengecualian; remah Grup; dialog `open` + dasar.js `close()`/`showModal()`, replaceState kini hanya membuang tambah/ubah/reset/hapus/pesan sehingga filter tetap). `internal/halaman/siswa.go:83-124` filter diparse lalu disusun ulang lewat url.Values; `:436-446`, `:614-633` PIN hanya ke dialog `<output>` dengan no-store, tidak pernah di URL/log; input PIN tidak diisi ulang saat galat validasi (`siswa.html:189`). `master.NISSah/PINSah` pembungkus tipis.
+Verifikasi browser Claude (playwright-cli 360 px, DB `cbt_test_review_ui` sintetis, sudah dihapus): tanpa kelas -> "Buat kelas dulu" ke `/admin/kelas?tambah=1`; tambah siswa nama `Siswa <i>Uji</i>` -> dialog PIN modal, fokus "Selesai", nama tampil sebagai teks, PIN 6 digit, scrollWidth 360; PIN tidak ada di log server (grep 0); konsol 0 galat.
+Bukti Claude: `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `go test -race -count=2 ./internal/halaman ./cmd/server` ok (1.640s, 3.710s); `go test -run 'NISSah|PINSah' ./internal/master` ok.
+Keputusan terkait: G-060, G-061
+Lanjutan: Codex AU-12a Revisi 1 (HO-144). Claude: kontrak RT-01, tiket AU-12b.

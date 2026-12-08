@@ -37,6 +37,16 @@ var (
 	polaPIN = regexp.MustCompile(`^[0-9]{6}$`)
 )
 
+// NISSah melaporkan apakah NIS (sesudah TrimSpace) cocok polaNIS.
+func NISSah(nis string) bool {
+	return polaNIS.MatchString(strings.TrimSpace(nis))
+}
+
+// PINSah melaporkan apakah PIN cocok polaPIN (6 angka).
+func PINSah(pin string) bool {
+	return polaPIN.MatchString(pin)
+}
+
 // Siswa adalah baris tabel siswa beserta nama kelasnya.
 type Siswa struct {
 	ID        uint64

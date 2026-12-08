@@ -177,8 +177,12 @@ func TestKelas_DialogQuery(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status=%d, harap 200", rec.Code)
 		}
-		if !strings.Contains(rec.Body.String(), "data-buka-otomatis") {
-			t.Fatalf("dialog form tidak punya data-buka-otomatis")
+		body := rec.Body.String()
+		if !strings.Contains(body, `open data-buka-otomatis`) {
+			t.Fatalf("dialog form tidak punya atribut open dan data-buka-otomatis")
+		}
+		if !strings.Contains(body, `<li><span>Data master</span></li>`) {
+			t.Fatalf("remah grup Data master harus berupa span tanpa tautan/aria-current")
 		}
 	})
 

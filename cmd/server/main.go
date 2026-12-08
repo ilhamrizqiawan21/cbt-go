@@ -72,6 +72,7 @@ func run(log *slog.Logger) error {
 	penyimpan := auth.BaruPenyimpanDB(conn)
 	pembatas := auth.BaruPembatasMasuk(time.Now)
 	ujianLayanan := ujian.BaruLayanan(conn, akses.Baru(conn))
+	masterLayanan := master.BaruLayanan(conn)
 	halamanDeps := halaman.Deps{
 		Log:        log,
 		Renderer:   rend,
@@ -83,7 +84,8 @@ func run(log *slog.Logger) error {
 		Masuk: func(ctx context.Context, in auth.MasukStafInput) (auth.SesiTerbit, auth.Peran, error) {
 			return auth.MasukStafTerbatas(ctx, conn, penyimpan, pembatas, in)
 		},
-		Kelas: master.BaruLayanan(conn),
+		Kelas: masterLayanan,
+		Siswa: masterLayanan,
 	}
 
 	srv := &http.Server{

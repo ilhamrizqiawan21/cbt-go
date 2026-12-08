@@ -452,3 +452,44 @@ func TestSiswa_AuditTanpaPIN(t *testing.T) {
 		}
 	}
 }
+
+func TestNISSah(t *testing.T) {
+	kasus := []struct {
+		in   string
+		want bool
+	}{
+		{"20260001", true},
+		{"  2026.01/A-1  ", true},
+		{"12345678901234567890123456789012", true},   // 32 karakter
+		{"123456789012345678901234567890123", false}, // 33 karakter
+		{"", false},
+		{"   ", false},
+		{"a b", false},
+		{"nis@1", false},
+	}
+	for _, tc := range kasus {
+		if got := master.NISSah(tc.in); got != tc.want {
+			t.Errorf("NISSah(%q) = %v, harap %v", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestPINSah(t *testing.T) {
+	kasus := []struct {
+		in   string
+		want bool
+	}{
+		{"123456", true},
+		{"000000", true},
+		{"12345", false},
+		{"1234567", false},
+		{"12a456", false},
+		{" 123456", false},
+		{"", false},
+	}
+	for _, tc := range kasus {
+		if got := master.PINSah(tc.in); got != tc.want {
+			t.Errorf("PINSah(%q) = %v, harap %v", tc.in, got, tc.want)
+		}
+	}
+}

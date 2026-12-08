@@ -16,11 +16,14 @@
   document.addEventListener("DOMContentLoaded", function () {
     setTema(akar.dataset.tema);
     document.querySelectorAll("dialog[data-buka-otomatis]").forEach(function (d) {
-      if (!d.open) d.showModal();
+      if (d.open) d.close();
+      d.showModal();
       d.addEventListener("close", function () {
-        if (location.search) {
-          history.replaceState(null, "", location.pathname);
-        }
+        if (!location.search) return;
+        var p = new URLSearchParams(location.search);
+        ["tambah", "ubah", "reset", "hapus", "pesan"].forEach(function (k) { p.delete(k); });
+        var qs = p.toString();
+        history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
       });
     });
   });

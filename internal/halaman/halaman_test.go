@@ -86,11 +86,13 @@ func TestMenuUntuk(t *testing.T) {
 		jumlah    int
 		hrefAktif string
 	}{
-		{"admin beranda pas", auth.PeranAdmin, "/admin", 2, "/admin"},
-		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 2, "/admin/kelas"},
-		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 2, "/admin/kelas"},
-		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 2, ""},
-		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 2, ""},
+		{"admin beranda pas", auth.PeranAdmin, "/admin", 3, "/admin"},
+		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 3, "/admin/kelas"},
+		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 3, "/admin/kelas"},
+		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 3, "/admin"},
+		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 3, "/admin/siswa"},
+		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 3, "/admin/siswa"},
+		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 3, ""},
 		{"guru beranda pas", auth.PeranGuru, "/guru", 1, "/guru"},
 		{"guru prefiks bukan segmen", auth.PeranGuru, "/gurux", 1, ""},
 		{"siswa kosong", auth.PeranSiswa, "/ujian", 0, ""},
@@ -117,6 +119,17 @@ func TestMenuUntuk(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("cocok terpanjang tanpa pengecualian", func(t *testing.T) {
+		menu := []halaman.ItemMenu{
+			{Label: "A", Href: "/a"},
+			{Label: "AB", Href: "/a/b"},
+		}
+		got := halaman.PilihMenuUntuk(menu, "/a/b/c")
+		if got[0].Aktif || !got[1].Aktif {
+			t.Fatalf("harap hanya /a/b aktif, dapat %+v", got)
+		}
+	})
 }
 
 func TestLogin_Get(t *testing.T) {
