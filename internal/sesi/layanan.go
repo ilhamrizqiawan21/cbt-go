@@ -23,7 +23,7 @@ var (
 	ErrBukanPeserta    = fmt.Errorf("sesi: siswa tidak terdaftar di ujian: %w", galat.ErrTidakDitemukan) // 404
 	ErrDiLuarJadwal    = fmt.Errorf("sesi: di luar jadwal ujian: %w", galat.ErrTerlarang)                // 403
 	ErrTokenUjianSalah = fmt.Errorf("sesi: token ujian salah: %w", galat.ErrTerlarang)                   // 403; pembatasan percobaan di UJ-06
-	ErrSudahSelesai    = fmt.Errorf("sesi: ujian sudah selesai: %w", galat.ErrKonflik)                   // 409
+	ErrSudahSelesai    = fmt.Errorf("sesi: %w", galat.ErrSudahSelesai)                                   // 409 sudah_selesai (G-062)
 	ErrInputTidakSah   = fmt.Errorf("sesi: input tidak sah: %w", galat.ErrTidakValid)                    // 400
 	ErrTidakTerkunci   = fmt.Errorf("sesi: sesi tidak sedang terkunci: %w", galat.ErrKonflik)            // 409, SE-06
 )

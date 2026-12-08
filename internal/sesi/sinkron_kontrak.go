@@ -25,7 +25,7 @@ const GraceSinkron = 30 * time.Second
 
 // ErrWaktuHabis: NOW() melewati batas_waktu + GraceSinkron. Sesi tetap
 // sedang_ujian sampai Selesai/autofinalize (SE-05); hanya penyimpanan yang ditolak. 403.
-var ErrWaktuHabis = fmt.Errorf("sesi: waktu ujian habis: %w", galat.ErrTerlarang)
+var ErrWaktuHabis = fmt.Errorf("sesi: %w", galat.ErrWaktuHabis) // 403 waktu_habis (G-062)
 
 // ItemJawaban adalah satu jawaban dari antrean klien.
 // Isi: pg `"B"`, menjodohkan `{"k1":"n3"}` (boleh sebagian), `null` = kosongkan.

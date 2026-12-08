@@ -8532,3 +8532,10 @@ Temuan MS-01b (MINOR, TIDAK memblokir; dibawa ke tiket MS-02b karena pola dipaka
 Bukti Claude: `gofmt -l cmd internal` kosong; `go vet ./internal/sesi` bersih; `CBT_WAJIB_DB=1 go test -race -count=2 -run 'TestPelanggaran|TestBukaKunci|TestJenisSah|TestMulai|TestAutofinalize|TestPaksaSelesai|TestTambahWaktu' ./internal/sesi` ok (67.233s); `make check` dengan DSN `.env.example` + `CBT_WAJIB_DB=1` atas working tree gabungan (sesi + halaman) hijau, exit 0 (sesi 95.924s, master 96.354s, auth 100.691s, halaman 0.089s).
 Keputusan terkait: G-059, G-060
 Lanjutan: Claude: kontrak RT-01, lalu tiket MS-02b (siswa) membawa tiga MINOR di atas. Codex dan Gemini menunggu tiket berikutnya.
+
+### HO-140 | 2026-12-08 | Claude | kontrak + tiket MS-02b (G-061) dan AU-12a (G-062)
+Status: dua tiket siap, paralel tanpa file bersama. Gemini MS-02b (`internal/halaman`, `internal/master/siswa.go` NISSah/PINSah, `web/**`, `cmd/server/main.go`). Codex AU-12a (`internal/apisiswa`, `internal/httpx/respon.go`, `docs/API.md`); pemasangan apisiswa ke main.go sengaja ditunda ke AU-12b agar main.go hanya disentuh Gemini.
+Kontrak: `internal/halaman/kontrak.go` (Remah.Grup, PengelolaSiswa, Deps.Siswa, MenuUntuk cocok terpanjang, dialog `open`, Rute MS-02b, NISSah/PINSah); `internal/apisiswa/kontrak.go` (baru); `internal/galat/galat.go` (ErrWaktuHabis, ErrSudahSelesai); `internal/sesi/layanan.go` + `sinkron_kontrak.go` membungkus sentinel baru. `go build ./...`, `go vet ./...` bersih; `go test ./internal/httpx` ok; tidak ada tes yang membandingkan teks galat lama (grep).
+MS-02b membawa tiga MINOR HO-139 sebagai Bagian A.
+Keputusan terkait: G-060, G-061, G-062
+Lanjutan: Gemini MS-02b (laporan HO-141 atau berikutnya), Codex AU-12a (laporan HO-142 atau berikutnya). Claude: kontrak RT-01, lalu tiket AU-12b.

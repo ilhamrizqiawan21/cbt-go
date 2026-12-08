@@ -44,6 +44,18 @@ type Deps struct {
 	// Masuk memanggil auth.MasukStafTerbatas; diinjeksi agar handler bisa diuji tanpa DB.
 	Masuk func(ctx context.Context, in auth.MasukStafInput) (auth.SesiTerbit, auth.Peran, error)
 	Kelas PengelolaKelas // MS-01b
+	Siswa PengelolaSiswa // MS-02b
+}
+
+// PengelolaSiswa adalah bagian master.Layanan untuk halaman siswa (MS-02b, G-061).
+// PIN mentah dari BuatSiswa/ResetPIN hanya ditampilkan sekali di respons POST itu.
+type PengelolaSiswa interface {
+	DaftarSiswa(ctx context.Context, f master.FilterSiswa) (master.HalamanSiswa, error)
+	AmbilSiswa(ctx context.Context, id uint64) (master.Siswa, error)
+	BuatSiswa(ctx context.Context, pelakuID uint64, m master.MasukanSiswa) (master.Siswa, string, error)
+	UbahSiswa(ctx context.Context, pelakuID, id uint64, m master.MasukanSiswa, aktif bool) (master.Siswa, error)
+	ResetPIN(ctx context.Context, pelakuID, id uint64) (string, error)
+	HapusSiswa(ctx context.Context, pelakuID, id uint64) error
 }
 
 // ItemMenu satu tautan sidebar. Ikon = id simbol di web/static/icons/ikon.svg.
@@ -55,9 +67,12 @@ type ItemMenu struct {
 }
 
 // Remah satu langkah breadcrumb. Href kosong = halaman saat ini (aria-current="page").
+// Grup true = label kelompok menu tanpa halaman sendiri (mis. "Data master"): teks biasa,
+// tanpa tautan dan tanpa aria-current (G-061).
 type Remah struct {
 	Label string
 	Href  string
+	Grup  bool
 }
 
 // Layout adalah data wajib setiap halaman staf (template layout_admin). Halaman
@@ -75,10 +90,11 @@ type Layout struct {
 //	// httpx.Deps.Rute yang diisi main.go: func(m *http.ServeMux) { halaman.Pasang(m, d) }.
 //	func Pasang(mux *http.ServeMux, d Deps)
 //
-//	// MenuUntuk mengembalikan menu sidebar untuk peran, dengan Aktif pada item yang
-//	// Href-nya sama dengan path atau menjadi prefiksnya (segmen penuh). Satu tabel
-//	// menu per peran di menu.go. HANYA halaman yang sudah ada (R-24): saat UI-02
-//	// admin = [Beranda /admin], guru = [Beranda /guru]. Peran lain -> nil.
+//	// MenuUntuk mengembalikan menu sidebar untuk peran. Aktif = SATU item saja: item
+//	// yang Href-nya sama dengan path atau prefiks segmen penuh path, dan di antara
+//	// yang cocok dipilih Href TERPANJANG (G-061; jadi /admin/kelas mengaktifkan Kelas,
+//	// bukan Beranda /admin). Tanpa pengecualian per Href. Satu tabel menu per peran di
+//	// menu.go. HANYA halaman yang sudah ada (R-24). Peran lain -> nil.
 //	func MenuUntuk(peran auth.Peran, path string) []ItemMenu
 //
 // Rute (semua POST dilindungi http.CrossOriginProtection yang sudah ada di router):
@@ -105,7 +121,9 @@ type Layout struct {
 //     tanpa fetch/XHR. Sukses -> 303 (PRG) ke halaman daftar dengan ?pesan=<kode>.
 //   - Dialog dibuka lewat URL agar keadaan bisa diuji dari Go: ?tambah=1, ?ubah=<id>,
 //     ?hapus=<id>. Server merender dialog itu dengan atribut data-buka-otomatis;
-//     dasar.js memanggil showModal() untuk dialog itu saat DOMContentLoaded dan, saat
+//     Server juga merender atribut `open` pada dialog itu agar form tampil tanpa JS;
+//     dasar.js memanggil close() lalu showModal() (agar modal: backdrop, inert, Escape)
+//     untuk dialog itu saat DOMContentLoaded dan, saat
 //     ditutup (Batal/Escape), mengganti URL ke halaman daftar tanpa query
 //     (history.replaceState). Tombol Tambah/Ubah/Hapus adalah <a href> ke URL itu,
 //     jadi tetap berfungsi bila JS gagal (halaman dirender dengan dialog terbuka).
@@ -132,3 +150,54 @@ type Layout struct {
 //     TingkatMin/Maks) agar galat inline tahu field-nya; master tetap otoritas akhir
 //     (ErrInputKelas yang lolos -> galat umum di dialog, 400). ErrNamaKelasDipakai ->
 //     galat inline field nama, 409.
+//
+// Rute MS-02b (G-061; semua auth.WajibPeranHalaman(terlarang, PeranAdmin)). Pola CRUD
+// di atas berlaku, dengan perbedaan berikut:
+//   - GET /admin/siswa?cari=&kelas=&hal= -> DaftarSiswa (master.UkuranHalaman per
+//     halaman). Filter = form GET (input cari, select kelas dari Deps.Kelas.DaftarKelas,
+//     tombol "Terapkan"). kelas/hal bukan bilangan, atau hal di luar jumlah halaman ->
+//     diperlakukan 0/1 / halaman terakhir (bukan 404). cari > master.MaksRuneCari rune ->
+//     galat inline di field cari, daftar tidak dimuat ulang dengan filter itu (400).
+//     Kolom: No (urut global: (hal-1)*UkuranHalaman+i+1), NIS, Nama siswa (kiri), Kelas,
+//     Status (badge Aktif/Nonaktif), Aksi (Ubah, Reset PIN, Hapus). Paginasi seperti
+//     mockup A2 ("Menampilkan 1-50 dari 132 siswa", tombol sebelumnya/berikutnya +
+//     nomor halaman sebagai <a>). Kosong tanpa filter -> state kosong + tambah;
+//     kosong dengan filter -> "Tidak ada siswa yang cocok" + tautan hapus filter.
+//   - Filter dipertahankan lintas aksi: tautan dialog membawa query filter saat ini,
+//     form POST membawa hidden input cari/kelas/hal, dan redirect sukses kembali ke
+//     /admin/siswa?<filter>&pesan=<kode> (query disusun ulang dari nilai tervalidasi
+//     lewat url.Values, bukan disalin mentah).
+//   - Dialog: ?tambah=1 (NIS, Nama, Kelas, PIN opsional "Kosongkan agar dibuat otomatis"),
+//     ?ubah=<id> (NIS, Nama, Kelas, checkbox Aktif; tanpa PIN), ?reset=<id> (konfirmasi
+//     reset PIN), ?hapus=<id> (konfirmasi hapus).
+//   - POST /admin/siswa                 -> BuatSiswa. SUKSES TIDAK REDIRECT: 200 merender
+//     halaman daftar (filter dari hidden input) dengan dialog "PIN siswa" terbuka berisi
+//     nama + NIS + PIN mentah, teks "Catat PIN ini sekarang. PIN tidak bisa dilihat lagi;
+//     bila lupa, reset PIN." dan tombol "Selesai" (tautan ke daftar). Header
+//     Cache-Control: no-store. PIN tidak pernah masuk URL, log, atau atribut selain teks
+//     dialog itu.
+//   - POST /admin/siswa/{id}            -> UbahSiswa (aktif = checkbox "aktif" == "1");
+//     sukses 303 ?<filter>&pesan=siswa-diubah.
+//   - POST /admin/siswa/{id}/reset-pin  -> ResetPIN; sukses seperti BuatSiswa (200 +
+//     dialog PIN + no-store). Teks tambahan: "Siswa ini keluar dari perangkat yang sedang
+//     login."
+//   - POST /admin/siswa/{id}/hapus      -> HapusSiswa; sukses 303 ...&pesan=siswa-dihapus.
+//     master.ErrSiswaPunyaSesi -> 409, dialog hapus terbuka: "Siswa ini sudah pernah
+//     ujian, jadi tidak bisa dihapus. Nonaktifkan saja lewat Ubah."
+//   - Peta pesan: siswa-diubah -> "Data siswa diperbarui", siswa-dihapus -> "Siswa dihapus".
+//   - Galat inline (validasi di handler dulu): NIS tidak cocok master.NISSah -> "NIS 1-32
+//     karakter: huruf, angka, titik, garis miring, atau tanda hubung."; nama kosong /
+//     > master.MaksRuneNamaSiswa -> "Nama wajib diisi, maksimal 150 karakter."; kelas
+//     kosong/tidak ada di daftar kelas -> "Pilih kelas."; PIN terisi dan tidak cocok
+//     master.PINSah -> "PIN harus 6 angka.". master.ErrNISDipakai -> 409 inline di NIS.
+//     ErrInputSiswa yang lolos -> galat umum di dialog, 400.
+//   - Tanpa kelas sama sekali: tombol "Tambah siswa" diganti teks "Buat kelas dulu" yang
+//     menaut ke /admin/kelas?tambah=1.
+//
+// Tambahan master (diimplementasikan Gemini di internal/master/siswa.go, MS-02b),
+// pembungkus tipis atas pola yang sudah ada, perilaku normalisasiSiswa TIDAK berubah:
+//
+//	// NISSah melaporkan apakah NIS (sesudah TrimSpace) cocok polaNIS.
+//	func NISSah(nis string) bool
+//	// PINSah melaporkan apakah PIN cocok polaPIN (6 angka).
+//	func PINSah(pin string) bool
