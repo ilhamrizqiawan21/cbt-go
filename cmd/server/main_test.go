@@ -95,4 +95,23 @@ func TestPasangRute_Lengkap(t *testing.T) {
 			t.Fatalf("status = %d loc = %q, harap 303 /login", rec.Code, rec.Header().Get("Location"))
 		}
 	})
+
+	t.Run("POST /api/staf/sesi/1/buka-kunci tanpa login -> 401 dan cross-site -> 403", func(t *testing.T) {
+		rec401 := httptest.NewRecorder()
+		req401 := httptest.NewRequest(http.MethodPost, "/api/staf/sesi/1/buka-kunci", strings.NewReader(`{}`))
+		req401.Header.Set("Content-Type", "application/json")
+		router.ServeHTTP(rec401, req401)
+		if rec401.Code != http.StatusUnauthorized {
+			t.Fatalf("tanpa login status = %d, harap 401", rec401.Code)
+		}
+
+		rec403 := httptest.NewRecorder()
+		req403 := httptest.NewRequest(http.MethodPost, "/api/staf/sesi/1/buka-kunci", strings.NewReader(`{}`))
+		req403.Header.Set("Content-Type", "application/json")
+		req403.Header.Set("Sec-Fetch-Site", "cross-site")
+		router.ServeHTTP(rec403, req403)
+		if rec403.Code != http.StatusForbidden {
+			t.Fatalf("cross-site status = %d, harap 403", rec403.Code)
+		}
+	})
 }

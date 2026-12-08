@@ -292,7 +292,10 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .monitor-wadah { display: grid; gap: var(--s-4); }
 .kepala-monitor { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s-4); }
 .kepala-monitor-kiri { display: grid; gap: var(--s-1); min-width: 0; }
+.kepala-monitor-kanan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
 .kotak-tutup-ujian { display: grid; justify-items: end; padding: var(--s-3) var(--s-4); border-radius: var(--radius-card); background: var(--primary-soft); color: var(--primary); }
+.bagian-dialog { display: grid; gap: var(--s-2); padding-bottom: var(--s-3); border-bottom: 1px solid var(--border); }
+.bagian-dialog:last-child { padding-bottom: 0; border-bottom: 0; }
 .nilai-tutup-ujian { font-size: var(--text-xl); font-weight: 700; line-height: 1.2; }
 .monitor-kontrol { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .baris-filter { display: flex; flex-wrap: wrap; gap: var(--s-2); }

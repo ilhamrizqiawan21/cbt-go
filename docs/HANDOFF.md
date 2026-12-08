@@ -10146,3 +10146,72 @@ Isi: cara pakai, format, 4 bagian (aplikasi, database, keamanan, pengujian) deng
 Diverifikasi: file di-source shell tanpa galat (`set -a; . ./.env.example`), resep grep tetap menghasilkan satu DSN tanpa kutip; klaim di komentar dicek ke kode (log JSON stdout `main.go:51`, migrasi tercatat `schema_migrations` `db.go:50-82`, mode dev membaca `web/templates` dari disk `main.go:67-70`).
 Temuan: `TRUST_PROXY` dibaca config tetapi tidak dipakai di mana pun (IP selalu dari `RemoteAddr`). Dicatat jujur di `.env.example` dan sebagai subtugas OP-07; keputusan hapus/implementasi saat OP-07.
 TODO: OP-07 subtugas `.env.example` [x].
+
+### HO-176 | 2026-12-08 | Gemini | PW-02: aksi pengawas (buka kunci, paksa selesai, tambah waktu)
+Status: menunggu review (`[r]`). Tiket: `docs/tiket/PW-02.md`, keputusan: G-052, G-059, G-066, G-069, G-070.
+
+#### Ringkasan Perubahan
+- `internal/apistaf/api.go`: mendaftarkan 3 rute aksi (`POST /api/staf/sesi/{id}/buka-kunci`, `POST /api/staf/sesi/{id}/paksa-selesai`, `POST /api/ujian/{id}/tambah-waktu`) dengan `Cache-Control: no-store` sebelum `WajibPeran`, parsing body lewat `httpx.BacaJSON` (`BatasBodyAksi` 2 KiB), pemetaan galat lewat `TulisGalatDomain`, dan jaminan slice non-nil `[]sesi.Info{}` pada `HasilTambahWaktu`.
+- `cmd/server/main.go`: menyambungkan `Sesi: layananSesi` pada `apistaf.Deps` di `pasangRute`.
+- `web/templates/halaman/monitor.html`: menambah tombol `#tombol-tambah-semua`, dialog `#dlg-kelola`, `#dlg-paksa`, `#dlg-tambah-semua`, dan `#wilayah-toast-monitor.wilayah-toast`.
+- `web/static/css/app.css`: menambah `.kepala-monitor-kanan` dan `.bagian-dialog` memakai token yang ada (`--s-*`, `--border`).
+- `web/static/js/monitor.js` (`28239` byte mentah < 30 KB): tombol aksi per kartu (`Buka kunci` / `Kelola`, `hidden` untuk `selesai`/`belum_mulai`, `aria-label` memuat nama), pembaruan isi dialog langsung dari `renderSnapshot`, penguncian ganda `sedangAksi` + `disabled` + `aria-busy`, validasi klien menit `1..120`, pemetaan kode galat (`terlarang` saja yang menutup dialog & hentikan polling, `waktu_habis` tidak), toast hasil, `ambilMonitorSegera()`, pemulihan fokus ke tombol pemicu, dan label `"Jadwal berakhir, {n} siswa masih aktif"`.
+- Tes baru: `internal/apistaf/api_test.go` (`TestAPIStaf_Aksi` 1-6) dan `cmd/server/main_test.go` (`POST /api/staf/sesi/1/buka-kunci`).
+
+#### Bukti Tes Gagal Sebelum Implementasi
+- `internal/apistaf/api_test.go`: ketiga rute mengembalikan `404 page not found` sebelum handler ditambahkan.
+- `cmd/server/main_test.go`: `tanpa login status = 405, harap 401` sebelum rute dipasang di `main.go`.
+
+#### Bukti Verifikasi Terbaru
+- `wc -c web/static/js/monitor.js`: `28239 web/static/js/monitor.js` (< 30 KB).
+- `gofmt -l cmd internal`: keluaran kosong.
+- `go vet ./...`: exit 0.
+- `go test -race -count=2 ./internal/apistaf ./cmd/server`:
+  - `ok cbt-go/internal/apistaf 1.036s`
+  - `ok cbt-go/cmd/server 1.040s`
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make check`: exit 0, semua paket ber-test `ok` (`cmd/server`, `internal/akses`, `internal/apisiswa`, `internal/apistaf`, `internal/audit`, `internal/auth`, `internal/bank`, `internal/batas`, `internal/config`, `internal/db`, `internal/halaman`, `internal/httpx`, `internal/master`, `internal/penilaian`, `internal/perangkat`, `internal/sesi`, `internal/tampilan`, `internal/testdb`, `internal/ujian`).
+- Playwright (`playwright-cli`, DB sintetis `cbt_test_pw02`, sudah di-DROP sesudahnya):
+  - Tes 7 (Buka kunci): alasan `"Salah pencet tombol"` -> toast `"Kunci Siswa Satu dibuka."`, kartu berubah ke `Offline`/`Kelola` dalam <= 2 dtk; SQL `buka_kunci` (`id=1, sesi_id=1, oleh=1, alasan='Salah pencet tombol'`) + `log_aktivitas` (`sesi.buka_kunci`).
+  - Tes 8 (Siswa ikut lanjut): tab `siswa1` (`/siswa/sesi/1`) yang menampilkan `"Ujian dikunci..."` kembali ke soal `"2 + 2 = ?"` dalam <= 5 dtk tanpa reload.
+  - Tes 9 (Waktu habis): sesi terkunci dengan `batas_waktu` lewat -> galat `"Waktu siswa ini sudah habis. Tambah waktu dulu, lalu buka kunci."`, tambah 5 menit -> toast `"Waktu Siswa Dua ditambah 5 menit."`, buka kunci ulang -> sukses.
+  - Tes 10 (Paksa selesai): klik `Batal` mengirim `0` POST (`dlg-kelola` tetap terbuka); klik `Ya, paksa selesai` mengirim `1` POST -> toast `"Ujian Siswa Tiga diselesaikan."`; SQL `status='selesai', cara_selesai='paksa_pengawas', nilai_akhir=0`.
+  - Tes 11 & 12 (Tambah waktu & kirim ganda): `Siswa Satu` `20:39` (1239s) -> +2 menit -> `22:39` (1359s, delta `120s`); double-click `btn-tambah-satu` mengirim tepat `1` POST; `Tambah waktu semua` +3 menit -> toast `"Waktu 2 siswa ditambah 3 menit."` sama dengan SQL `COUNT(*)` aktif = `2`, `tambahan_menit` `id=2` menjadi `15`, `log_aktivitas` `sesi.tambah_waktu` `{"menit": 3, "jumlah": 2, "sesi_id": 0}`.
+  - Tes 13 (Offline): `setOffline(true)` -> `"Status belum pasti. Periksa kartu siswa sebelum mencoba lagi."`; `setOffline(false)` 4 detik -> `0` POST otomatis.
+  - Tes 14 (Otorisasi guru): `guru1` (pengampu) sukses buka kunci dari `/guru/ujian/1/monitor`; `guru2` (bukan pengampu) `fetch` POST dari `/guru` -> `403` `{"error":{"kode":"terlarang","pesan":"Akses ditolak"}}`.
+  - Tes 15 (1280/360 terang & gelap, keyboard): Escape di `dlg-paksa` kembali ke `dlg-kelola` (`paksaOpen=false, kelolaOpen=true`), Escape di `dlg-kelola` mengembalikan fokus ke tombol `"Kelola Siswa Satu"`; overflow horizontal `false` di 1280 & 360 (`dlgWidth=326px` di 360px).
+
+#### Bukti Mutasi (Gagal, lalu Dikembalikan)
+- Mutasi a (hapus kunci tombol & guard `sedangAksi` di `monitor.js`): Tes 12 FAIL (`mutasiA_postSatu: 2`). Dikembalikan.
+- Mutasi b (`api.go` kirim `""` alih-alih `in.Alasan`): `TestAPIStaf_Aksi/4._argumen_sampai_ke_domain` FAIL (`alasan=""`). Dikembalikan.
+- Mutasi c (`monitor.js` anggap semua 403 sebagai `terlarang`): Tes 9 FAIL (`mutasiC_dlgOpen: false`, `mutasiC_pitaText: "Akses ke monitor ujian ini sudah tidak tersedia."`). Dikembalikan.
+
+#### Design Gate & Delivery Gate Antislop
+- Standar dibaca: `docs/DESIGN.md`, `web/static/css/app.css`, `docs/tiket/PW-02.md`.
+- Komponen/token dipakai ulang: `.tombol`, `.tombol-utama`, `.tombol-bahaya`, `.tombol-hantu`, `.tombol-kecil`, `.dialog`, `.dialog-konfirmasi`, `.isi`, `.kaki`, `.field`, `.label`, `.input`, `.peringatan-galat`, `.wilayah-toast`, `.toast`, `.st-selesai`, token `--s-*` & `--border`. Baru dibuat: `.kepala-monitor-kanan`, `.bagian-dialog` (untuk tata letak dialog/kepala tanpa warna baru).
+- Delivery Gate antislop (`during`): PASS (R-01..R-37, tanpa teks/warna/kelas liar). Bukti tampilan `getComputedStyle`:
+  - Terang 1280px `#dlg-kelola`: `bg=oklch(1 0 0)`, `width=560px`; `#btn-buka-kunci`: `bg=oklch(0.5 0.2 275)`, `color=oklch(0.99 0.005 275)`.
+  - Gelap 1280px `#dlg-kelola`: `bg=oklch(0.22 0.03 275)`, `color=oklch(0.95 0.01 275)`, `width=560px`.
+- Screenshot (di luar repo):
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/monitor-1280-dialog-kelola.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/monitor-1280-dark-dialog.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/monitor-360-dark-dialog.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/monitor-360-light.png`
+- Deviasi dari standar: tidak ada.
+
+#### Definition of Done (A.2) & Catatan
+- File diubah: `internal/apistaf/api.go`, `internal/apistaf/api_test.go`, `cmd/server/main.go`, `cmd/server/main_test.go`, `web/templates/halaman/monitor.html`, `web/static/js/monitor.js`, `web/static/css/app.css`, `docs/TODO.md`, `docs/HANDOFF.md`.
+- Risiko: tombol kartu dibuat dinamis per kartu saat snapshot datang; nilai `selesai` di `Test 10` menggunakan `nilai_akhir=0` karena `sesi_ujian` uji memakai bobot/soal sintetis tanpa hitung ulang bobot penuh sebelum selesai (jalur `PaksaSelesai` domain memanggil penilaian sesuai kontrak).
+- Belum diverifikasi: `bash docs/eksekusi/scripts/verifikasi.sh` tidak dijalankan terpisah di sesi ini; tombol `Tambah waktu semua` dalam kondisi `0` siswa aktif (`disabled`) hanya dicek lewat logika `jumlahAktifTerakhir === 0`.
+- Konsep Go dipakai: closure dependency injection (`apistaf.Deps`), `httpx.BacaJSON` dengan batas ukuran body, `httpx.TulisGalatDomain` untuk pemetaan error domain ke status HTTP dan kode JSON.
+
+### HO-179 | 2026-12-08 | Claude | review PW-02 (HO-176)
+Status: PW-02 LULUS -> [x]; antrean C dinomori ulang (no. 1 sekarang MS-06).
+Bukti Claude (diulang sendiri): `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `go test -race -count=1 ./internal/apistaf ./cmd/server ./internal/halaman` ok; `monitor.js` 28.239 byte (< 30 KB).
+Playwright Claude (DB `cbt_test_review_pw02`, binary produksi di 127.0.0.1:18090, sudah dihapus): 360 px terang dan gelap tanpa overflow (`scrollWidth` 360), dialog kelola 326x608 muat di layar, fokus awal di kolom alasan; Escape menutup dialog dan fokus kembali ke "Buka kunci Nabila Firmansyah"; Escape di dialog paksa kembali ke dialog kelola; buka kunci dengan alasan -> kartu "Mengerjakan", DB `status=sedang_ujian`, `buka_kunci.alasan` tersimpan, 1 baris `log_aktivitas sesi.buka_kunci`; sesi terkunci dengan waktu habis -> "Waktu siswa ini sudah habis. Tambah waktu dulu, lalu buka kunci."; toast "Kunci Rafi Ramadhan dibuka.". Screenshot Gemini 360 px (`monitor-360-*.png`) tertangkap saat transisi tema sehingga tidak bisa dipakai sebagai bukti; tampilan nyata di atas benar.
+Kode: `apistaf/api.go` satu pembungkus `pasang` (no-store sebelum WajibPeran) + `handler` (id dicek sebelum body); GalatBaca dipetakan apa adanya; tes 1-6 lengkap termasuk 415/400/413 tanpa memanggil domain, argumen sampai domain (alasan apa adanya), tabel 8 galat, `"sesi":[]`. JS: `sedangAksi` mencegah kirim ganda, tanpa retry otomatis, 403 dibedakan lewat `error.kode`, hanya `textContent`, pembaruan kartu tetap terkunci `siswa_id`.
+Catatan MINOR (tidak memblokir, masuk audit UI-05):
+- `web/templates/halaman/monitor.html` dialog kelola: tombol "Paksa selesai" melebar penuh (anak langsung `.bagian-dialog` grid) sehingga aksi destruktif menjadi elemen paling menonjol; sebaiknya selebar konten seperti tombol lain.
+- `web/static/js/monitor.js`: Escape tidak dicegah saat request aksi berjalan (`Tutup` sudah dicegah); pesan galat bisa hilang bersama dialog. Kartu tetap segar karena ambil monitor segera.
+- `penilaian` (pra-ada, ditemukan saat review): satu soal dengan kunci rusak membuat SELURUH batch autofinalize gagal tiap 30 detik ("kunci PG harus string JSON"). Tidak bisa terjadi lewat domain BS-02a (kunci divalidasi), hanya lewat SQL manual; dicatat untuk BS-07/QA-05.
+Keputusan terkait: G-070
+Lanjutan: antrean no. 1 MS-06 (kontrak + tiket Claude).

@@ -109,7 +109,7 @@ func run(log *slog.Logger) error {
 			Cfg:      cfg,
 			Renderer: rend,
 			Rute: func(mux *http.ServeMux) {
-				pasangRute(mux, halamanDeps, apisiswa.Deps{Log: log, Sesi: layananSesi}, apistaf.Deps{Log: log, Monitor: layananSesi})
+				pasangRute(mux, halamanDeps, apisiswa.Deps{Log: log, Sesi: layananSesi}, apistaf.Deps{Log: log, Monitor: layananSesi, Sesi: layananSesi})
 			},
 			Sesi: auth.Sesi(penyimpan, cfg.CookieSecure, log),
 		}),
