@@ -90,10 +90,12 @@ func run(log *slog.Logger) error {
 		Masuk: func(ctx context.Context, in auth.MasukStafInput) (auth.SesiTerbit, auth.Peran, error) {
 			return auth.MasukStafTerbatas(ctx, conn, penyimpan, pembatas, in)
 		},
-		Kelas: masterLayanan,
-		Siswa: masterLayanan,
-		Guru:  masterLayanan,
-		Mapel: masterLayanan,
+		Kelas:     masterLayanan,
+		Siswa:     masterLayanan,
+		Impor:     masterLayanan,
+		Pratinjau: halaman.BaruPratinjauMemori(halaman.UmurPratinjauImpor, halaman.MaksPratinjauImpor, time.Now),
+		Guru:      masterLayanan,
+		Mapel:     masterLayanan,
 		MasukSiswa: func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error) {
 			return auth.MasukSiswaTerbatas(ctx, conn, penyimpan, pembatas, in)
 		},

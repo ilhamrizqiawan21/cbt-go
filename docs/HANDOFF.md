@@ -10522,3 +10522,71 @@ Yang diubah:
 - Peta skema baris `siswa` dan `pengaturan` diperbarui; G-075 dicatat.
 Keputusan terkait: G-073, G-074, G-075
 Lanjutan: Gemini MS-03b (HO-192). Kontrak + tiket MS-09 ditulis Claude sesudah review MS-03b (satu tiket sekaligus).
+
+### HO-192 | 2026-12-09 | Gemini | MS-03b: halaman impor siswa
+Status: menunggu review (`[r]`). Tiket: `docs/tiket/MS-03b.md`, keputusan: G-049, G-073, G-074.
+
+#### Ringkasan Perubahan
+- `internal/halaman/pratinjau.go` (baru): `BaruPratinjauMemori(umur, maks, jam)` memakai `sync.Mutex`, token acak 16 byte hex (`crypto/rand`), sekali pakai (`Ambil` menghapus entri pemilik), menolak pelaku lain tanpa menghapus entri pemilik, dan membuang entri kedaluwarsa lalu tertua.
+- `internal/halaman/impor.go` (baru) & `web/templates/halaman/impor.html` (baru):
+  - `GET /admin/siswa/impor`: cek kelas (kosong -> `"Buat kelas dulu"` + `/admin/kelas?tambah=1`), `<ol>` langkah 1-3, tautan template CSV/XLSX, keterangan kolom, batas `"maksimal 2000 siswa, 5 MB"`, form multipart `name="berkas"`, pesan `?pesan=pratinjau-kedaluwarsa`.
+  - `GET /admin/siswa/impor/template.csv` & `/template.xlsx`: header `Content-Type` dan `Content-Disposition` sesuai kontrak dari `master.TulisTemplateImpor`.
+  - `POST /admin/siswa/impor`: `http.MaxBytesReader(master.MaksUkuranImpor + 1<<20)`, cek ekstensi `.csv`/`.xlsx` (400), batas 5 MB (413), `master.BacaImpor` (400 `ErrFileImpor` + rincian), `PratinjauImpor`. Jika ada galat -> 200 tabel galat tanpa form simpan & tanpa `Taruh`. Jika bersih -> `Taruh` + tabel maks 100 baris (`"dan N baris lainnya"`) dengan label `"Dari file"`/`"Dibuat otomatis"` (tanpa PIN mentah di HTML).
+  - `POST /admin/siswa/impor/simpan`: `Ambil(pelaku, token)` -> kedaluwarsa/pakai ulang/pelaku lain -> 303 `?pesan=pratinjau-kedaluwarsa`; `ErrImporBerGalat` -> 409 galat terbaru tanpa tombol simpan; sukses -> 200 `Cache-Control: no-store` dengan tabel hasil PIN mentah (`.angka`, tanpa `.pin-tampil`).
+- `web/templates/halaman/siswa.html`: menambah tombol `<a class="tombol" href="/admin/siswa/impor">` `"Impor siswa"` (`#i-file-spreadsheet`) di bilah-alat.
+- `web/static/css/app.css`: menambah `.input[type="file"] { height: auto; padding: var(--s-2) var(--s-3); }` memakai token yang ada.
+- `internal/halaman/pasang.go` & `cmd/server/main.go`: memasang 5 rute `/admin/siswa/impor*` dan `Impor: masterLayanan` + `Pratinjau: halaman.BaruPratinjauMemori(...)`.
+- Tes baru: `internal/halaman/pratinjau_test.go` (tes 1 termasuk `-race` 20 goroutine), `internal/halaman/impor_test.go` (tes 2-8), `cmd/server/main_test.go` (`GET /admin/siswa/impor`).
+
+#### Bukti Tes Gagal Sebelum Implementasi
+- `internal/halaman`: gagal kompilasi (`undefined: halaman.BaruPratinjauMemori`).
+- `cmd/server`: `GET /admin/siswa/impor tanpa login -> 303 /login` gagal (`status = 404`).
+
+#### Bukti Verifikasi Terbaru (Sesudah Edit Terakhir)
+- `gofmt -l cmd internal`: keluaran kosong.
+- `go vet ./...`: exit `0`.
+- `go test -count=1 -race ./internal/halaman`: `ok cbt-go/internal/halaman 3.414s`.
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make check`: exit `0`, semua paket ber-test `ok` (`cmd/server` 3.929s, `internal/akses` 4.218s, `internal/apisiswa` 13.251s, `internal/apistaf` 0.020s, `internal/audit` 8.217s, `internal/auth` 106.543s, `internal/bank` 45.135s, `internal/batas` 0.014s, `internal/config` 0.006s, `internal/db` 19.549s, `internal/halaman` 0.770s, `internal/httpx` 0.021s, `internal/master` 112.429s, `internal/penilaian` 12.456s, `internal/perangkat` 0.004s, `internal/sesi` 109.617s, `internal/tampilan` 0.008s, `internal/testdb` 12.832s, `internal/ujian` 28.099s).
+- Playwright (`playwright-cli`, DB sintetis `cbt_test_ms03b` dengan 2 kelas `8A` & `8B`, sudah di-DROP sesudahnya):
+  - Tes 9: Template CSV (`200`, `nis,nama,kelas,pin`) -> unggah `siswa30.csv` (10 PIN, 20 kosong) -> pratinjau 30 baris tanpa PIN mentah (`previewHasRawPin: false`) -> simpan `30 siswa disimpan`, baris 11 (`30-011`) mendapat PIN `311955` -> login siswa `30-011` / `311955` berhasil ke `/siswa`.
+  - Tes 10: Unggah `galat.csv` (NIS duplikat + kelas `9Z` tidak ada) -> tabel galat `["3 nis NIS duplikat dengan baris 2", "4 kelas kelas tidak ditemukan"]`, tanpa tombol simpan (`hasSimpanBtn: 0`), jumlah siswa DB tetap.
+  - Tes 11: Unggah `siswa2000.xlsx` (2000 baris) -> pratinjau `0.27` detik (`100` baris + `"dan 1900 baris lainnya"`) -> simpan `32.44` detik -> `2000 siswa disimpan` -> SQL `total_siswa = 2030`.
+  - Tes 12: Kirim ulang token yang sudah dipakai -> diarahkan ke `/admin/siswa/impor?pesan=pratinjau-kedaluwarsa` (`"Pratinjau sudah kedaluwarsa..."`), tidak ada siswa ganda.
+  - Tes 13: 1280x800 & 360x740 terang/gelap pada unggah (`up1280L=true, up360D=true, up360L=true`), pratinjau bergalat (`g1280L=true, g360D=true, g360L=true`), dan hasil (`res1280L=true, res360D=true, res360L=true`) semuanya `scrollWidth <= clientWidth` tanpa overflow horizontal halaman.
+
+#### Bukti Mutasi (Gagal, lalu Dikembalikan)
+- Mutasi a (`Ambil` tidak menghapus entri): `TestPratinjauMemori/taruh_ambil_sekali_pakai_dan_token_32_hex_berbeda` FAIL (`Ambil kedua seharusnya false`). Dikembalikan.
+- Mutasi b (`buatBarisPratinjauTampil` menampilkan `s.PIN`): `TestImpor_UnggahDanPratinjau/CSV_bersih_150_baris_...` FAIL (`body tidak memuat "Dari file"`). Dikembalikan.
+- Mutasi c (`Ambil` pelaku lain menghapus entri pemilik): `TestPratinjauMemori/taruh_ambil_sekali_pakai_dan_token_32_hex_berbeda` FAIL (`Ambil pemilik gagal setelah dicoba pelaku lain`). Dikembalikan.
+
+#### Design Gate & Delivery Gate Antislop
+- Standar dibaca: `docs/DESIGN.md`, `web/static/css/app.css`, `web/templates/halaman/guru.html`, `docs/tiket/MS-03b.md`.
+- Komponen/token dipakai ulang: `.kepala-halaman`, `.judul-halaman`, `.bilah-alat`, `.kartu`, `.tabel-bungkus`, `.tabel`, `.angka`, `.field`, `.label`, `.input`, `.peringatan-galat`, `.tombol*`, `.kosong`, `.meta`, token `--s-2`, `--s-3`. Baru dibuat: `.input[type="file"]` (hanya `height: auto; padding: var(--s-2) var(--s-3);`).
+- Delivery Gate antislop (`during`): PASS (`scrollWidth <= clientWidth` true di 360x740 & 1280x800 untuk ketiga keadaan).
+- Screenshot (sesudah transisi selesai, di luar repo):
+  - Unggah: `impor-unggah-1280-light.png`, `impor-unggah-1280-dark.png`, `impor-unggah-360-dark.png`, `impor-unggah-360-light.png`
+  - Pratinjau bergalat: `impor-galat-1280-light.png`, `impor-galat-1280-dark.png`, `impor-galat-360-dark.png`, `impor-galat-360-light.png`
+  - Hasil: `impor-hasil-1280-light.png`, `impor-hasil-1280-dark.png`, `impor-hasil-360-dark.png`, `impor-hasil-360-light.png`
+  - (Semua berada di `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/`).
+- Deviasi dari standar: tidak ada.
+
+#### Definition of Done (A.2) & Catatan
+- File diubah/dibuat: `internal/halaman/pratinjau.go`, `internal/halaman/pratinjau_test.go`, `internal/halaman/impor.go`, `internal/halaman/impor_test.go`, `internal/halaman/pasang.go`, `web/templates/halaman/impor.html`, `web/templates/halaman/siswa.html`, `web/static/css/app.css`, `cmd/server/main.go`, `cmd/server/main_test.go`, `docs/TODO.md`, `docs/HANDOFF.md`.
+- Risiko: simpan 2000 baris XLSX membutuhkan ~32.44 detik di dev karena 2000 hash Argon2id paralel 4 pekerja; bila proxy/load balancer di produksi dipasang, pastikan timeout >= 60 detik.
+- Belum diverifikasi: `bash docs/eksekusi/scripts/verifikasi.sh` tidak dijalankan terpisah; unduh template `.xlsx` diuji lewat `go test` (`BacaImpor`), sedangkan di Playwright yang diunduh adalah `.csv`.
+- Konsep Go dipakai: `sync.Mutex` + `crypto/rand` + `time.Time` terinjeksi di `BaruPratinjauMemori`, `http.MaxBytesReader` + `io.LimitReader` untuk batas unggahan 5 MB, dan `errors.As` (`*http.MaxBytesError`) serta `errors.Is` untuk memetakan galat domain ke status 400/409/413.
+
+### HO-195 | 2026-12-09 | Claude | review MS-03b (HO-192): LULUS
+Status: MS-03 `[x]` (MS-03a + MS-03b). Kode Gemini di-commit.
+Diterima:
+- `pratinjau.go`: mutex, token 16 byte crypto/rand, sekali pakai. Pelaku lain tidak menghapus entri pemilik. Buang kedaluwarsa lalu tertua; baris disalin (`slices.Clone`).
+- `impor.go`: `MaxBytesReader` + `LimitReader`, format dari ekstensi, rincian `ErrFileImpor` di-escape template. PIN dari file tidak ada di pratinjau. `no-store` di hasil.
+- Log tanpa isi file dan tanpa PIN. Rute impor tidak bentrok dengan `POST /admin/siswa/{id}` (diuji).
+Diulang Claude: `gofmt -l cmd internal` kosong; `go vet` ok; `go test -race ./internal/halaman ./cmd/server` ok. Dilihat: screenshot unggah 360 terang, pratinjau bergalat 1280 gelap, hasil 360 terang.
+Catatan MINOR (dibawa ke tiket MS-05, yang mengubah halaman hasil impor):
+1. Di tabel hasil 360 px, NIS `30-001` terpecah dua baris di tanda hubung; sel NIS dan PIN perlu `white-space: nowrap` agar tabel bergulir, bukan memecah kode.
+2. Simpan 2000 siswa ~32 detik (argon2id, 4 pekerja) tanpa keterangan, sehingga admin bisa mengira macet. Perlu teks dekat tombol simpan: "Menyimpan banyak siswa bisa memakan waktu hingga 1 menit." Server tanpa `WriteTimeout` (`main.go:120` hanya `ReadHeaderTimeout`), jadi respons tidak terputus. Reverse proxy di OP-02 wajib timeout > 60 detik.
+3. Tombol "Kembali ke daftar siswa" (`tombol-hantu`) tampil mengambang di tengah kepala halaman; remah sudah menaut ke Siswa, jadi tombol ini bisa dibuang atau dipindah ke bilah-alat.
+Pesan galat domain bercampur huruf awal ("NIS duplikat..." vs "kelas tidak ditemukan") berasal dari MS-03a; dicatat, tidak diubah.
+Keputusan terkait: G-049, G-074, G-075
+Lanjutan: kontrak + tiket MS-09 (antrean no. 1).

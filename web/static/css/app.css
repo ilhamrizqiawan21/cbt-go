@@ -73,6 +73,7 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
   transition: border-color var(--dur-fast) ease-out;
 }
 .textarea { height: auto; min-height: 88px; padding: var(--s-2) var(--s-3); resize: vertical; }
+.input[type="file"] { height: auto; padding: var(--s-2) var(--s-3); }
 .input:hover, .select:hover, .textarea:hover { border-color: color-mix(in oklab, var(--primary) 35%, var(--border)); }
 .input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 25%, transparent); }
 .input::placeholder { color: var(--muted-foreground); }
