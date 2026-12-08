@@ -1,5 +1,27 @@
 {{define "sidebar"}}
-<aside class="bilah-sisi" aria-label="Navigasi utama">
-  <div class="merek-sisi">CBT Sekolah</div>
+<aside id="sidebar-utama" class="sidebar" aria-label="Navigasi utama">
+  <div class="sidebar-kepala">
+    <div class="merek">
+      <span class="merek-kotak" aria-hidden="true">CBT</span>
+      <span>CBT Sekolah</span>
+    </div>
+    <button type="button" class="tombol tombol-ikon tombol-tutup-menu" data-menu="sidebar-utama" aria-label="Tutup menu">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
+    </button>
+  </div>
+  <nav class="sidebar-nav" aria-label="Menu utama">
+    {{range .Menu}}
+    <a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>
+      <svg class="ikon ikon-20" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#{{.Ikon}}"></use></svg>
+      <span>{{.Label}}</span>
+    </a>
+    {{end}}
+  </nav>
+  {{if .Pelaku.Nama}}
+  <div class="sidebar-bawah">
+    <div class="sidebar-pengguna">{{.Pelaku.Nama}}</div>
+    <div class="sidebar-peran">{{.Pelaku.Peran}}</div>
+  </div>
+  {{end}}
 </aside>
 {{end}}

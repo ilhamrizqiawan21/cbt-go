@@ -1,0 +1,30 @@
+{{define "layout"}}dasar{{end}}
+{{define "konten"}}
+<main class="halaman-login">
+  <section class="kartu kartu-login" aria-labelledby="judul-masuk">
+    <header class="login-kepala">
+      <h1 id="judul-masuk" class="judul-halaman">CBT Sekolah</h1>
+      <p class="meta">Masuk sebagai guru atau admin. Siswa masuk dari HP atau laptop ujian.</p>
+    </header>
+    {{if .Galat}}
+    <div class="peringatan-galat" role="alert">{{.Galat}}</div>
+    {{end}}
+    <form method="post" action="/login" class="form-login">
+      <div class="field">
+        <label class="label" for="username">Username</label>
+        <input id="username" name="username" type="text" class="input" value="{{.Username}}" autocomplete="username" required autofocus>
+      </div>
+      <div class="field">
+        <label class="label" for="sandi">Kata sandi</label>
+        <div class="input-grup">
+          <input id="sandi" name="sandi" type="password" class="input" autocomplete="current-password" required>
+          <button type="button" class="tombol tombol-ikon" data-lihat-sandi="sandi" aria-label="Tampilkan kata sandi" aria-pressed="false">
+            <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="tombol tombol-utama tombol-penuh">Masuk</button>
+    </form>
+  </section>
+</main>
+{{end}}

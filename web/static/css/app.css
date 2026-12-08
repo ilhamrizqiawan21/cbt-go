@@ -158,21 +158,46 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
 /* Layout admin/guru */
 .kerangka-admin { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
 .sidebar { background: var(--sidebar); color: var(--sidebar-foreground); padding: var(--s-4) var(--s-3); display: flex; flex-direction: column; gap: var(--s-4); position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-.sidebar .merek { font-weight: 700; font-size: var(--text-base); padding: var(--s-1) var(--s-2); }
+.sidebar-kepala { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.sidebar .merek { display: flex; align-items: center; gap: var(--s-2); font-weight: 700; font-size: var(--text-base); padding: var(--s-1) var(--s-2); }
+.merek-kotak { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-control); background: var(--primary); color: var(--primary-foreground); font-size: var(--text-xs); font-weight: 700; }
+.sidebar-nav { display: grid; gap: var(--s-1); }
 .sidebar .grup-label { color: var(--sidebar-muted); font-size: var(--text-xs); font-weight: 600; padding: 0 var(--s-2); margin-bottom: var(--s-1); }
 .sidebar a { display: flex; align-items: center; gap: var(--s-3); height: 36px; padding: 0 var(--s-2); border-radius: var(--radius-control); color: var(--sidebar-foreground); text-decoration: none; font-weight: 500; }
 .sidebar a:hover { background: color-mix(in oklab, var(--sidebar-active) 60%, var(--sidebar)); }
 .sidebar a[aria-current="page"] { background: var(--sidebar-active); color: var(--sidebar-active-foreground); box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
+.sidebar-bawah { margin-top: auto; padding: var(--s-3); border-radius: var(--radius-control); background: color-mix(in oklab, var(--sidebar-active) 55%, var(--sidebar)); display: grid; gap: 2px; }
+.sidebar-pengguna { font-weight: 600; font-size: var(--text-sm); color: var(--sidebar-foreground); }
+.sidebar-peran { font-size: var(--text-xs); color: var(--sidebar-muted); }
 .topbar { display: flex; align-items: center; gap: var(--s-3); height: 56px; padding: 0 var(--s-6); background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: var(--z-sticky); }
 .topbar .dorong { margin-left: auto; display: flex; gap: var(--s-2); align-items: center; }
+.ikon-gelap { display: none; }
+:root[data-tema="gelap"] .ikon-terang { display: none; }
+:root[data-tema="gelap"] .ikon-gelap { display: block; }
 .konten { padding: var(--s-6); display: grid; gap: var(--s-6); align-content: start; }
-.tombol-menu { display: none; }
+.tombol-menu, .tombol-tutup-menu { display: none; }
+.kepala-halaman { display: grid; gap: var(--s-1); }
+.baris-ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s-4); }
+.judul-bagian-berjarak { margin-bottom: var(--s-3); }
+
+/* Halaman login publik */
+.halaman-login { min-height: 100vh; display: grid; place-items: center; padding: var(--s-4); }
+.kartu-login { width: min(400px, 100%); padding: var(--s-6); display: grid; gap: var(--s-5); }
+.login-kepala { display: grid; gap: var(--s-2); }
+.form-login { display: grid; gap: var(--s-4); }
+.tombol-penuh { width: 100%; }
+.peringatan-galat { padding: var(--s-3) var(--s-4); border-radius: var(--radius-control); background: color-mix(in oklab, var(--destructive) 12%, var(--card)); color: var(--destructive-text); font-size: var(--text-sm); font-weight: 500; }
+
 @media (max-width: 1023px) {
   .kerangka-admin { grid-template-columns: 1fr; }
   .sidebar { position: fixed; inset: 0 auto 0 0; width: 280px; z-index: var(--z-sidebar); transform: translateX(-100%); transition: transform var(--dur-panel) var(--ease); }
   .sidebar[data-buka] { transform: none; box-shadow: var(--shadow-elevated); }
-  .tombol-menu { display: inline-flex; }
+  .sidebar a { min-height: var(--touch); }
+  .tombol-menu, .tombol-tutup-menu { display: inline-flex; min-width: var(--touch); min-height: var(--touch); }
+  .topbar .tombol, .topbar .tombol-ikon { min-height: var(--touch); }
+  .topbar .tombol-ikon { min-width: var(--touch); }
   .topbar { padding: 0 var(--s-4); }
+  .remah li:not(:last-child) { display: none; }
   .konten { padding: var(--s-4); }
 }
 

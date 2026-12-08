@@ -1,5 +1,27 @@
 {{define "header"}}
-<header class="bilah-atas">
-  <span class="judul-bilah">{{.Judul}}</span>
+<header class="topbar">
+  <button type="button" class="tombol tombol-ikon tombol-menu" data-menu="sidebar-utama" aria-label="Buka menu" aria-controls="sidebar-utama" aria-expanded="false">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-menu"></use></svg>
+  </button>
+  <nav aria-label="Breadcrumb">
+    <ol class="remah">
+      {{range $i, $r := .Remah}}
+      {{if $i}}<li aria-hidden="true">/</li>{{end}}
+      <li>{{if $r.Href}}<a href="{{$r.Href}}">{{$r.Label}}</a>{{else}}<span aria-current="page">{{$r.Label}}</span>{{end}}</li>
+      {{end}}
+    </ol>
+  </nav>
+  <div class="dorong">
+    <button type="button" class="tombol tombol-ikon" data-ganti-tema aria-label="Pakai tema gelap" aria-pressed="false">
+      <svg class="ikon ikon-terang" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-moon"></use></svg>
+      <svg class="ikon ikon-gelap" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-sun"></use></svg>
+    </button>
+    <form method="post" action="/logout">
+      <button type="submit" class="tombol">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-log-out"></use></svg>
+        <span>Keluar</span>
+      </button>
+    </form>
+  </div>
 </header>
 {{end}}

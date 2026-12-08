@@ -12,11 +12,14 @@ import (
 	"syscall"
 	"time"
 
+	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/config"
 	"cbt-go/internal/db"
+	"cbt-go/internal/halaman"
 	"cbt-go/internal/httpx"
 	"cbt-go/internal/tampilan"
+	"cbt-go/internal/ujian"
 	"cbt-go/web"
 )
 
@@ -63,9 +66,34 @@ func run(log *slog.Logger) error {
 		return err
 	}
 
+	penyimpan := auth.BaruPenyimpanDB(conn)
+	pembatas := auth.BaruPembatasMasuk(time.Now)
+	ujianLayanan := ujian.BaruLayanan(conn, akses.Baru(conn))
+	halamanDeps := halaman.Deps{
+		Log:        log,
+		Renderer:   rend,
+		Penyimpan:  penyimpan,
+		Pembatas:   pembatas,
+		CookieAman: cfg.CookieSecure,
+		Ujian:      ujianLayanan,
+		Jam:        time.Now,
+		Masuk: func(ctx context.Context, in auth.MasukStafInput) (auth.SesiTerbit, auth.Peran, error) {
+			return auth.MasukStafTerbatas(ctx, conn, penyimpan, pembatas, in)
+		},
+	}
+
 	srv := &http.Server{
-		Addr:              cfg.Addr,
-		Handler:           httpx.NewRouter(httpx.Deps{DB: conn, Log: log, Cfg: cfg, Renderer: rend}),
+		Addr: cfg.Addr,
+		Handler: httpx.NewRouter(httpx.Deps{
+			DB:       conn,
+			Log:      log,
+			Cfg:      cfg,
+			Renderer: rend,
+			Rute: func(mux *http.ServeMux) {
+				halaman.Pasang(mux, halamanDeps)
+			},
+			Sesi: auth.Sesi(penyimpan, cfg.CookieSecure, log),
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

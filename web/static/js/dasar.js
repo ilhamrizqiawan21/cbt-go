@@ -26,11 +26,19 @@
     } else if (el.hasAttribute("data-tutup-dialog")) {
       el.closest("dialog").close();
     } else if (el.hasAttribute("data-menu")) {
-      var s = document.getElementById(el.getAttribute("data-menu"));
+      var id = el.getAttribute("data-menu");
+      var s = document.getElementById(id);
+      if (!s) return;
+      var pembuka = document.querySelector('[aria-controls="' + id + '"]');
       var buka = !s.hasAttribute("data-buka");
       s.toggleAttribute("data-buka", buka);
-      el.setAttribute("aria-expanded", String(buka));
-      if (buka) { var a = s.querySelector("a,button"); if (a) a.focus(); }
+      if (pembuka) pembuka.setAttribute("aria-expanded", String(buka));
+      if (buka) {
+        var a = s.querySelector("a,button");
+        if (a) a.focus();
+      } else if (pembuka) {
+        pembuka.focus();
+      }
     } else if (el.hasAttribute("data-lihat-sandi")) {
       var inp = document.getElementById(el.getAttribute("data-lihat-sandi"));
       var lihat = inp.type === "password";
@@ -52,7 +60,7 @@
     var s = document.querySelector(".sidebar[data-buka]");
     if (!s) return;
     s.removeAttribute("data-buka");
-    var t = document.querySelector('[data-menu="' + s.id + '"]');
-    if (t) { t.setAttribute("aria-expanded", "false"); t.focus(); }
+    var pembuka = document.querySelector('[aria-controls="' + s.id + '"]');
+    if (pembuka) { pembuka.setAttribute("aria-expanded", "false"); pembuka.focus(); }
   });
 })();
