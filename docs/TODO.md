@@ -842,7 +842,8 @@ Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan t
 
 #### OP-07 Rilis
 - [ ] `make release` membuat binary statis + checksum; unit systemd `Restart=always`, `TZ=Asia/Jakarta`, user non-root
-- [ ] `.env.example` memuat semua variabel config dengan komentar
+- [x] `.env.example` memuat semua variabel config dengan komentar (HO-178)
+- [ ] `TRUST_PROXY` dibaca config tetapi tidak dipakai kode: putuskan hapus atau implementasi (HO-178)
 
 ---
 

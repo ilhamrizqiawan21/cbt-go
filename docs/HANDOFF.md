@@ -10139,3 +10139,10 @@ Diubah `docs/TODO.md`:
 `docs/ROADMAP.md`: urutan aktif hanya di TODO bagian C; Codex tidak dipakai (G-067).
 Bukti: skrip cek semua item P0 terbuka di bagian E ada di antrean C (0 hilang); skrip cek baris vs subtugas tidak lagi menemukan [x] dengan subtugas terbuka selain yang dibatalkan [-].
 Lanjutan: antrean no. 1 PW-02 (Gemini, HO-176), lalu no. 2 MS-06.
+
+### HO-178 | 2026-12-08 | Claude | rapikan `.env.example`
+Status: selesai (permintaan owner). `.env` asli tidak dibaca.
+Isi: cara pakai, format, 4 bagian (aplikasi, database, keamanan, pengujian) dengan default dan efek tiap variabel sesuai `internal/config/config.go`; arti parameter DSN wajib; profil server sekolah (dikomentari) + ceklis produksi; resep grep DSN uji ditulis lengkap.
+Diverifikasi: file di-source shell tanpa galat (`set -a; . ./.env.example`), resep grep tetap menghasilkan satu DSN tanpa kutip; klaim di komentar dicek ke kode (log JSON stdout `main.go:51`, migrasi tercatat `schema_migrations` `db.go:50-82`, mode dev membaca `web/templates` dari disk `main.go:67-70`).
+Temuan: `TRUST_PROXY` dibaca config tetapi tidak dipakai di mana pun (IP selalu dari `RemoteAddr`). Dicatat jujur di `.env.example` dan sebagai subtugas OP-07; keputusan hapus/implementasi saat OP-07.
+TODO: OP-07 subtugas `.env.example` [x].
