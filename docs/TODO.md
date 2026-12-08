@@ -468,8 +468,8 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [ ] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | – |
 | [ ] SE-07 | Reset sesi siswa oleh admin [UI] | G | SE-02 | P1 | – |
 | [x] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | [SE-08](tiket/SE-08.md), HO-101, review HO-103 |
-| [ ] SE-09 | API muat soal sesi (tanpa kunci, terurut seed) [DB] | G | SE-02, SE-03, BS-01 | P0 | [SE-09](tiket/SE-09.md) (domain, G-053; dialihkan C -> G) |
-| [ ] SE-10 | Tambah waktu + paksa selesai (domain) ⚡ [DB] | C | SE-04 | P0 | [SE-10](tiket/SE-10.md) (G-052; sesudah PL-13) |
+| [x] SE-09 | API muat soal sesi (tanpa kunci, terurut seed) [DB] | G | SE-02, SE-03, BS-01 | P0 | [SE-09](tiket/SE-09.md) (domain, HO-105, HO-107, review HO-106, HO-109, G-053; handler bersama AU-12) |
+| [x] SE-10 | Tambah waktu + paksa selesai (domain) ⚡ [DB] | C | SE-04 | P0 | [SE-10](tiket/SE-10.md) (HO-108, review HO-110, G-052; event RT-04/RT-05) |
 
 #### [x] SE-01 Kontrak (Claude, HO-051)
 - [x] `internal/sesi/status.go`: konstanta status, `cara_selesai`, tabel transisi (isi `TransisiSah` di SE-03, G-040)
@@ -516,15 +516,15 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Domain Detak memperbarui `terakhir_aktif` maks sekali per 15 detik per sesi (hemat tulis); integrasi sinkron jawaban/WS ping di JW-02/RT-02, di luar scope
 - [x] Kontrak monitor online bila `terakhir_aktif > NOW() - 2*JedaDetak` (30 detik) tersedia di layanan.go; implementasi monitor di PW-01, di luar scope
 
-#### SE-09 Muat soal
-- [ ] `GET /api/sesi/soal`: soal terurut seed, opsi teracak, **tanpa kunci**, jawaban tersimpan + versinya, sisa detik
-- [ ] Respons dapat dicache di klien untuk lanjut offline; ukuran diukur untuk 50 soal
-- Tes: JSON respons tidak memuat field `kunci` (cek string), urutan sama di dua panggilan
+#### [x] SE-09 Muat soal (Gemini HO-105, Revisi 1 HO-107; review HO-106, HO-109)
+- [x] Domain `Muat`: soal terurut seed, opsi teracak, **tanpa kunci**, jawaban tersimpan + versinya, sisa detik (handler `GET /api/sesi/{id}/soal` di AU-12)
+- [ ] Respons dapat dicache di klien untuk lanjut offline (UI-07); ukuran diukur untuk 50 soal PG (12.630 byte)
+- Tes: JSON respons tidak memuat field `kunci` maupun `bobot` (cek string), urutan sama di dua panggilan (`muat_test.go`)
 
-#### SE-10 Tambah waktu dan paksa selesai
-- [ ] `TambahWaktu(sesi, menit)` menaikkan `tambahan_menit` dan `batas_waktu` dalam transaksi; bisa per siswa atau per ujian
-- [ ] `PaksaSelesai` → `selesai`, `cara_selesai='paksa_pengawas'`, nilai dihitung
-- [ ] Event ke siswa (waktu baru / selesai) setelah commit; log aktivitas
+#### [x] SE-10 Tambah waktu dan paksa selesai (Codex HO-108; review HO-110; event ke siswa di RT-04/RT-05)
+- [x] `TambahWaktu(sesi, menit)` menaikkan `tambahan_menit` dan `batas_waktu` dalam transaksi; bisa per siswa atau per ujian
+- [x] `PaksaSelesai` → `selesai`, `cara_selesai='paksa_pengawas'`, nilai dihitung
+- [x] Kontrak event ke siswa setelah commit: Info dikembalikan sesudah commit untuk pemanggil RT-04/RT-05 (integrasi event di luar scope, belum diverifikasi); log aktivitas di tx yang sama
 
 ---
 
