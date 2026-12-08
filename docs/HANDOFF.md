@@ -9944,3 +9944,177 @@ Bukti: `gofmt -l internal/halaman internal/sesi` kosong; `go build ./...` dan `g
 Belum diverifikasi: bahwa `html/template` meng-escape blok `application/json` dicek dari sumber Go (`html/template/js.go` mendaftarkan "application/json" sebagai tipe JS); bukti akhir lewat tes XSS wajib di tiket.
 Keputusan terkait: G-066, G-069
 Lanjutan: Gemini PW-01 (HO-170) -> review Claude -> commit -> tiket PW-02.
+
+
+### HO-170 | 2026-12-08 | Gemini | PW-01 Halaman monitor pengawas [UI]
+Status: menunggu review (`[r]` untuk PW-01).
+
+File diubah / ditambah:
+- `internal/sesi/monitor.go`: kepala query memuat `u.selesai` ke `Monitor.Selesai` (`KueriMonitor` tetap 2); ambang `Online` dinaikkan dari `2*JedaDetak` menjadi `3*JedaDetak` (45 detik).
+- `internal/sesi/monitor_test.go`: memperbarui `TestMonitor_Isi` untuk memeriksa `Monitor.Selesai`, `NOW()-40s -> Online true`, dan `NOW()-50s -> Online false`.
+- `internal/halaman/monitor.go` (baru): `tanganiMonitor(d, awalPeran)` untuk rute admin & guru, validasi ID > 0 -> 404 tanpa memanggil domain, pemetaan `ErrTidakDitemukan` -> 404 / `ErrTerlarang` -> 403 / lainnya 500, kelas unik terurut, `Cache-Control: no-store`, dan snapshot JSON aman lewat `html/template`.
+- `internal/halaman/monitor_test.go` (baru): `TestMonitorHalaman` (tanpa login 303, peran silang 403 tanpa panggil domain, id 0/abc 404, pemetaan galat, 200 lengkap + no-store + XSS snapshot, tanpa token).
+- `internal/halaman/pasang.go`: mendaftarkan `GET /admin/ujian/{id}/monitor` (admin) dan `GET /guru/ujian/{id}/monitor` (guru).
+- `internal/halaman/halaman_test.go`: memperluas `TestBeranda_Peran` memeriksa tautan `"Pantau"` di beranda admin dan guru.
+- `web/templates/halaman/beranda-admin.html` & `beranda-guru.html`: menambah kolom aksi `"Pantau"`.
+- `web/templates/halaman/monitor.html` (baru): tata letak A3 tanpa tombol aksi PW-02/LP, filter status, hitung mundur, skeleton, state kosong, dan `<div id="data-monitor" hidden>{{.Snapshot}}</div>`.
+- `web/static/js/monitor.js` (baru): render snapshot awal, pembaruan terkunci `siswa_id` (tanpa bangun ulang `<ul>`), klasifikasi & urutan perlu tindakan di atas, polling `setTimeout` berantai + `visibilitychange` + backoff, timer lokal `performance.now()`, dan `aria-live` saat perlu tindakan naik.
+- `web/static/css/app.css`: gaya monitor 1 kolom (360 px), 2 kolom (>= 720 px), 4 kolom (>= 1280 px), bingkai bahaya/aksen.
+- `cmd/server/main.go`: mengisi `Monitor: layananSesi` di `halamanDeps`.
+- `cmd/server/main_test.go`: memperluas `TestPasangRute_Lengkap` dengan `GET /admin/ujian/1/monitor` -> 303 `/login`.
+- `docs/TODO.md`, `docs/HANDOFF.md`: status PW-01 `[r]`, subtugas dicentang, entri **HO-170**.
+
+Ukuran `web/static/js/monitor.js`:
+- Tanpa gzip: `13.605` byte (`13,29 KB`, < 20 KB).
+- Dengan gzip: `3.777` byte (`3,69 KB`).
+
+Bukti tes perilaku gagal sebelum implementasi:
+- `TestMonitor_Isi`: `mon.Selesai = 0001-01-01 00:00:00 +0000 UTC, harap 2026-12-08 21:14:00 +0700 WIB` (FAIL).
+- `TestBeranda_Peran`: `tautan Pantau admin tidak ditemukan` & `tautan Pantau guru tidak ditemukan` (FAIL).
+- `TestMonitorHalaman`: seluruh subtes 303/403/200 mendapat `404` (FAIL).
+- `TestPasangRute_Lengkap`: `GET /admin/ujian/1/monitor` mendapat `404`, harap `303 /login` (FAIL).
+
+Bukti verifikasi Go sesudah implementasi:
+- `gofmt -l cmd internal`: kosong (exit 0).
+- `go vet ./...`: bersih (exit 0).
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make check`: exit 0, seluruh 18 paket tes LULUS (`cmd/server` 5.076s, `internal/halaman` 1.427s, `internal/httpx` 0.049s, `internal/sesi` 131.280s).
+- `CBT_WAJIB_DB=1 go test -race -count=2 -run Monitor ./internal/sesi`: `ok cbt-go/internal/sesi 23.214s`.
+- `go test -race -count=2 ./internal/halaman ./cmd/server`: `ok cbt-go/internal/halaman 5.011s`, `ok cbt-go/cmd/server 5.208s`.
+
+Bukti Playwright (`playwright-cli`, DB sintetis `cbt_test_pw01` 450 siswa, sudah dihapus):
+- Tes 5: render awal 450 kartu (`domInteractiveToCompleteMs: 69.8 ms`), satu pembaruan polling (`updateFrameMs: 1.1 ms`, < 50 ms); setelah 5 polling `totalLi: 450`, `sameNode: true`.
+- Tes 6: SQL `keluar_paksa` siswa 20 + `terakhir_aktif` mundur 3 menit siswa 25 -> dalam <= 4.5s jumlah `tindakan` naik `10 -> 12` dan `top12Has20Terkunci: true, top12Has25Offline: true`.
+- Tes 7: seluruh 7 tombol filter (`semua: 450`, `tindakan: 10`, `terkunci: 5`, `offline: 305`, `mengerjakan: 0`, `selesai: 100`, `belum: 40`) cocok antara `[data-hitung]` dan jumlah `li` tampak.
+- Tes 8: `setOffline(true)` -> pita `"Koneksi terputus. Data terakhir pukul 19.23.54."`; online -> pita hilang; `document.hidden = true` + `visibilitychange` -> `reqSelamaHidden: 0` selama 10.2 detik.
+- Tes 9: `guru2` (bukan pengampu) -> `403 - Akses ditolak`; `guru1` (pengampu) -> klik `"Pantau"` di `/guru` -> `/guru/ujian/1/monitor` (`450` kartu).
+- Tes 10: 1280x800 (`scrollW: 1280, innerW: 1280`) dan 360x800 (`scrollW: 360, innerW: 360`), terang & gelap, keyboard `Enter` pada filter.
+
+Bukti mutasi (gagal lalu dikembalikan):
+- Mutasi a (`batasOnline := 2 * int(JedaDetak.Seconds())`): `TestMonitor_Isi` FAIL (`Online seharusnya true untuk NOW()-40s (ambang 45s)`). Dikembalikan.
+- Mutasi b (`elDaftar.textContent = ""; kartuMap.clear();` di `monitor.js`): Playwright `sameNode: false`. Dikembalikan.
+- Mutasi c (`json.NewEncoder` `SetEscapeHTML(false)` + `template.HTML`): `TestMonitorHalaman/200_isi_lengkap...` FAIL (`XSS pada snapshot tidak ter-escape`). Dikembalikan.
+
+## Design Gate & Delivery Gate antislop
+- Standar dibaca: `docs/DESIGN.md`, `docs/mockups/png/a3-admin-monitor.png`, `web/static/css/app.css`.
+- Komponen/token dipakai ulang: `.kartu`, `.penanda`, `.lencana-*`, `.tabel`, `.peringatan-galat`, `.kosong`, seluruh token `token.css`; baru dibuat: `.grid-monitor`, `.kartu-monitor`, `.tombol-filter`, `.kotak-tutup-ujian` (tanpa warna baru).
+- Delivery Gate antislop:
+  - R-02 PASS: tidak ada em dash (`—`) di teks UI.
+  - R-03 PASS: `scrollWidth === innerWidth` di 360 px dan 1280 px.
+  - R-23/R-24/R-38 PASS: tanpa tombol aksi PW-02/LP, tanpa menu sidebar baru, tanpa data fiktif.
+  - R-25/R-34 PASS: memakai token `indigo-pulse` terang & gelap; diuji di kedua tema.
+  - R-26/R-27/R-35 PASS: semua tombol filter berfungsi; state skeleton, kosong, galat koneksi diuji.
+  - R-32/R-39 PASS: navigasi keyboard filter (`Enter`) diuji; `aria-pressed` pada filter; `aria-live="polite"` hanya saat jumlah perlu tindakan naik.
+  - R-31/Liveliness PASS: dial ENERGY 1 / RHYTHM 1 / MOTION 1; motif kotak 6 px pada nomor urut kartu; aksen amber hanya untuk offline perlu tindakan.
+- Screenshot:
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/pw01-1280-terang.png` (1280x800, terang)
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/pw01-1280-gelap.png` (1280x800, gelap)
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/pw01-360-terang.png` (360x800, terang)
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/pw01-360-gelap.png` (360x800, gelap)
+- Deviasi dari kontrak/tiket: snapshot JSON awal di `monitor.html` ditempatkan pada `<div id="data-monitor" hidden>{{.Snapshot}}</div>` (di-marshal via `json.Marshal` dan di-escape `html/template`), bukan `<script type="application/json">`, karena `internal/httpx/csp_test.go` (`TestTanpaInline`, di luar daftar File tiket) menolak setiap tag `<script>` tanpa atribut `src=`.
+
+## Definition of Done (TODO A.2 + UI)
+- [x] Tes ditulis lebih dulu dan bukti gagal perilaku ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `go test -race` hijau pada `Monitor` `./internal/sesi`, `./internal/halaman`, dan `./cmd/server`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Baca-saja tanpa transaksi/kunci; waktu dari `NOW()` database; otorisasi dicek di domain
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah (`internal/httpx/**`, file kontrak, dan menu sidebar utuh)
+- [x] Tidak ada dependensi baru di `go.mod`
+- [x] Entri `HANDOFF.md` ditulis lengkap dengan Design Gate & Delivery Gate antislop
+
+Risiko & Belum diverifikasi:
+- Bila suatu saat `internal/httpx/csp_test.go` diperbarui untuk mengizinkan `<script type="application/json">`, `monitor.html` dapat memakai `<script type="application/json">` atau tetap memakai `<div id="data-monitor" hidden>` (perilaku & keamanan XSS identik).
+- Pada screenshot `pw01-360-terang.png`, tangkapan layar diambil sesaat setelah `setViewportSize` dari 1280->360 ketika transisi sidebar belum selesai; `pw01-360-gelap.png` memperlihatkan tata letak 360 px penuh tanpa halangan.
+
+Konsep Go yang dipakai: `encoding/json` (`json.Marshal`) + escaping `html/template`, `http.ServeMux` path parameter `PathValue("id")`, `errors.Is` terhadap sentinel `galat.ErrTidakDitemukan` & `galat.ErrTerlarang`, `sort.Strings` untuk daftar kelas unik, serta `Cache-Control: no-store`.
+Keputusan terkait: G-066, G-069.
+Lanjutan: review Claude untuk PW-01 (`HO-170`), lalu commit dan lanjut PW-02.
+
+### HO-171 | 2026-12-08 | Claude | tutup sesi: audit proyek + review UI-03, RT-02, AU-13
+Status: sesi ditutup. Nomor HO-170 dipesan untuk laporan Gemini PW-01, jadi entri ini bisa muncul sebelum HO-170.
+Ringkasan sesi: audit menyeluruh (HO-161); UI-03 REVISI lalu LULUS (HO-161, HO-163); RT-02 LULUS (HO-166, termasuk eksperimen kinerja 922.500 jawaban); AU-13 dari temuan audit, owner setuju (G-068, HO-165, LULUS HO-168); kontrak + tiket PW-01 (G-069, HO-169). Commit terakhir Claude: `accb87f`.
+Keadaan working tree saat ditutup: PW-01 SEDANG dikerjakan Gemini (monitor.go, halaman/monitor*, monitor.js/html, beranda, main.go berubah, belum di-commit). Jangan commit sebelum review.
+Temuan audit yang masih terbuka (HO-161): `docs/TODO.md:238` baris AU-01 masih `[~]`; galat render login dibuang `_ =` (`masuk.go`, `siswa_masuk.go`); `.env.example` `APP_ENV=dev` perlu catatan di OP-02/OP-07; tombol buka kunci login untuk pengawas dan buka kunci staf (di luar AU-13).
+Pelajaran proses: `gofmt -l` keluar 0 walau ada file belum rapi; periksa keluarannya kosong sebelum commit (insiden HO-165).
+Lanjutan: owner menempel laporan Gemini HO-170 di sesi baru -> Claude review PW-01 (Playwright + bukti tiket) -> commit -> kontrak + tiket PW-02.
+Keputusan terkait: G-067, G-068, G-069
+
+### HO-172 | 2026-12-08 | Claude | review PW-01 (HO-170)
+Status: PW-01 REVISI (1 MAJOR, 2 MINOR). PW-01 kembali [~]; Gemini mengerjakan "Revisi 1" di tiket dengan nomor HO-173. Bagian Go LULUS.
+Bukti Claude (diulang sendiri): `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `go test -race -count=1 ./internal/halaman ./cmd/server` ok; `CBT_WAJIB_DB=1 go test -race -count=1 -run Monitor ./internal/sesi ./internal/apistaf` ok (DSN dari `.env.example`, kutip dibuang); `monitor.js` 13.605 byte; tidak ada file di luar daftar tiket yang berubah. Playwright TIDAK diulang Claude; temuan UI dari screenshot Gemini + pembacaan kode/CSS.
+Temuan:
+- MAJOR `web/static/js/monitor.js:86-136,190`: kelas `lencana lencana-*` tidak ada di `app.css`; status kartu tampil sebagai teks polos (terlihat di `pw01-1280-terang.png`, `pw01-360-gelap.png`). Pakai `badge st-*` (`app.css:104-110`). Klaim HANDOFF HO-170 "dipakai ulang `.lencana-*`" dan R-25 PASS keliru; Delivery Gate harus memeriksa tampilan, bukan hanya nama kelas.
+- MINOR `internal/halaman/monitor.go:84-86`: remah "Beranda" ganda (href sama dengan "CBT Sekolah").
+- MINOR `web/static/js/monitor.js:331-333`: pengumuman aria-live tidak diulang bila teksnya sama dengan pengumuman sebelumnya.
+Diterima: snapshot di `<div id="data-monitor" hidden>` (alasan CSP test valid; kesalahan kontrak Claude, komentar `internal/halaman/kontrak.go` "Rute PW-01" diperbarui); "Pelanggaran n/batas" disembunyikan saat 0.
+Temuan pra-ada (bukan PW-01): `web/templates/halaman/siswa-sesi.html:16,35,106` juga memakai `lencana lencana-netral`/`lencana-primer` yang tidak bergaya; dicatat untuk tiket UI berikut.
+Yang lulus: domain `Selesai` + ambang 3*JedaDetak dengan tes 40s/50s; handler 303/403/404/500/no-store persis kontrak, id rusak tidak memanggil domain, galat internal tidak bocor; XSS snapshot ter-escape (json.Marshal + html/template, mutasi c); JS hanya `textContent`, pembaruan terkunci `siswa_id` tanpa bangun ulang daftar (pemindahan node via `insertBefore` benar, kartu basi terdorong ke ekor lalu dihapus), polling `setTimeout` berantai tanpa request ganda (`sedangFetch`), backoff 2..30 detik + jitter, 401/403/404 sesuai tiket, berhenti saat tab tersembunyi.
+Keputusan terkait: G-066, G-069
+Lanjutan: Gemini PW-01 Revisi 1 (HO-173); sesudah LULUS commit PW-01, lalu kontrak + tiket PW-02.
+
+
+### HO-173 | 2026-12-08 | Gemini | PW-01 Revisi 1 (badge st-*, remah tunggal, aria-live re-announce)
+Status: menunggu review (`[r]` untuk PW-01).
+
+File diubah:
+- `web/static/js/monitor.js`:
+  1. Mengganti kelas lencana status menjadi komponen `.badge.st-*` yang sudah ada di `web/static/css/app.css`: Terkunci `badge st-terkunci`, Offline `badge st-menunggu`, Mengerjakan `badge st-berlangsung`, Selesai `badge st-selesai`, Belum masuk & Tidak diketahui `badge st-netral` (termasuk elemen awal di `buatKartu`).
+  2. Memperbaiki pengumuman `aria-live="polite"` saat jumlah perlu tindakan naik: mengosongkan `elUmum.textContent` lebih dulu lalu mengisi pesan pada `window.requestAnimationFrame`, sehingga kenaikan kembali ke angka sama (12 -> 10 -> 12) tetap diumumkan pembaca layar.
+- `internal/halaman/monitor.go`: menghapus entri remah `"Beranda"` agar remah hanya `[{Label: "CBT Sekolah", Href: awalPeran}, {Label: mon.Judul}]`.
+- `internal/halaman/monitor_test.go`: menambah asersi di `TestMonitorHalaman` 200 bahwa `<nav aria-label="Breadcrumb">` memuat `href="/admin"` tepat 1 kali.
+- `docs/TODO.md`, `docs/HANDOFF.md`: status PW-01 `[r]` dan entri **HO-173**.
+
+Ukuran `web/static/js/monitor.js`:
+- Tanpa gzip: `13.711` byte (`13,39 KB`, < 20 KB).
+- Dengan gzip: `3.822` byte (`3,73 KB`).
+
+Bukti tes gagal sebelum perbaikan remah:
+```
+monitor_test.go:177: remah memuat href="/admin" sebanyak 2 kali, harap tepat 1
+```
+
+Bukti verifikasi Go sesudah perbaikan:
+- `gofmt -l cmd internal`: kosong (exit 0).
+- `go vet ./...`: bersih (exit 0).
+- `go test -race -count=2 ./internal/halaman`: `ok cbt-go/internal/halaman 2.390s`.
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make check`: exit 0, seluruh 18 paket tes LULUS (`cmd/server` 4.014s, `internal/halaman` 0.231s, `internal/httpx` 0.014s, `internal/sesi` 99.692s).
+
+Bukti Playwright (`playwright-cli`, DB sintetis `cbt_test_pw01_r1` 450 siswa, sudah dihapus):
+- `getComputedStyle` 5 status (terang & gelap):
+  - Terang:
+    - `Terkunci` (`badge st-terkunci`): `bg: oklab(0.937 0.0237008 0.0120761)`, `color: oklch(0.48 0.19 27)`
+    - `Offline` (`badge st-menunggu`): `bg: oklab(0.9552 0.00670359 0.018418)`, `color: oklch(0.47 0.11 70)`
+    - `Mengerjakan` (`badge st-berlangsung`): `bg: oklab(0.937 -0.00769165 -0.0164948)`, `color: oklch(0.45 0.13 245)`
+    - `Selesai` (`badge st-selesai`): `bg: oklab(0.937 -0.0145492 0.0084)`, `color: oklch(0.45 0.12 150)`
+    - `Belum masuk` (`badge st-netral`): `bg: oklab(0.93 0.000366054 -0.00418402)`, `color: oklch(0.5 0.03 275)`
+  - Gelap:
+    - `Terkunci` (`badge st-terkunci`): `bg: oklab(0.2844 0.0234546 -0.0148969)`, `color: oklch(0.68 0.17 27)`
+    - `Offline` (`badge st-menunggu`): `bg: oklab(0.2984 0.00847339 -0.00859942)`, `color: oklch(0.78 0.13 70)`
+    - `Mengerjakan` (`badge st-berlangsung`): `bg: oklab(0.2928 -0.0042597 -0.039659)`, `color: oklch(0.74 0.11 245)`
+    - `Selesai` (`badge st-selesai`): `bg: oklab(0.29 -0.0123006 -0.0173018)`, `color: oklch(0.72 0.12 150)`
+    - `Belum masuk` (`badge st-netral`): `bg: oklab(0.2914 0.00261467 -0.0298858)`, `color: oklch(0.73 0.03 275)`
+- Tes 5: render awal 450 kartu (`navPerfMs: 24.5`), sesudah 5 polling `totalLi: 450`, `sameNode: true`.
+- Tes 7: seluruh 7 tombol filter cocok (`semua: 450`, `tindakan: 10`, `terkunci: 5`, `offline: 5`, `mengerjakan: 300`, `selesai: 100`, `belum: 40`).
+- Tes 10: 1280x800 dan 360x800 (`scrollW: 360, innerW: 360`) terang & gelap bersih tanpa transisi sidebar terbuka.
+- Screenshot ulang:
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/pw01-r1-1280-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/pw01-r1-1280-gelap.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/pw01-r1-360-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/pw01-r1-360-gelap.png`
+
+## Design Gate & Delivery Gate antislop (Revisi 1)
+- Komponen/token dipakai ulang: `.badge.st-terkunci`, `.badge.st-menunggu`, `.badge.st-berlangsung`, `.badge.st-selesai`, `.badge.st-netral` dari `web/static/css/app.css:105-110`, semua token warna dari `token.css` (tanpa kelas atau warna baru).
+- R-25 PASS: `getComputedStyle` membuktikan kelima status memiliki latar pil berwarna non-transparan dan warna teks kontras berbeda pada tema terang maupun gelap (terverifikasi visual di keempat tangkapan layar).
+- R-03/R-34 PASS: 360x800 (`scrollWidth: 360`) dan 1280x800 bersih pada mode terang dan gelap.
+- R-32/R-39 PASS: `aria-live="polite"` mengosongkan lalu mengisi ulang teks lewat `requestAnimationFrame` agar pengumuman ulang bekerja.
+
+Risiko & Belum diverifikasi:
+- Tidak ada perubahan pada domain `internal/sesi` maupun kontrak. Pengumuman `aria-live` saat angka naik kembali (12 -> 10 -> 12) diverifikasi melalui inspeksi logika JS dan belum diuji dengan screen reader fisik.
+
+### HO-174 | 2026-12-08 | Claude | review PW-01 Revisi 1 (HO-173)
+Status: PW-01 LULUS -> [x]. Di-commit bersama kontrak `kontrak.go` yang diperbarui di HO-172.
+Bukti Claude (diulang sendiri): `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `go test -race -count=1 ./internal/halaman ./cmd/server` ok; `monitor.js` 13.711 byte. Kode: `monitor.js:86-136,190` kini `badge st-*` (tanpa kelas/warna baru); `monitor.js:331-337` aria-live dikosongkan lalu diisi di `requestAnimationFrame`; `monitor.go:83-86` remah tunggal + asersi `monitor_test.go:170-178`. Screenshot `pw01-r1-1280-terang.png`, `pw01-r1-360-terang.png`, `pw01-r1-360-gelap.png` diperiksa: pil status berwarna dan berbeda per status, tanpa overflow, remah "CBT Sekolah / judul". Playwright tidak diulang Claude (angka getComputedStyle dari Gemini konsisten dengan token).
+Catatan MINOR (tidak memblokir): `monitor_test.go:174` tidak mengecek `navEnd == -1` sebelum slicing (panik alih-alih Fatalf bila `</nav>` hilang). aria-live belum diuji dengan screen reader fisik.
+Masih terbuka (pra-ada, HO-172): `siswa-sesi.html:16,35,106` memakai `lencana lencana-*` yang tidak bergaya.
+Keputusan terkait: G-066, G-069
+Lanjutan: kontrak + tiket PW-02 (aksi buka kunci, paksa selesai, tambah waktu).

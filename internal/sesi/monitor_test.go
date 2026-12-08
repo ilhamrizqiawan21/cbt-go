@@ -119,6 +119,13 @@ func TestMonitor_Isi(t *testing.T) {
 	if mon.JumlahSoal != 3 {
 		t.Fatalf("JumlahSoal = %d, harap 3", mon.JumlahSoal)
 	}
+	var selesaiUjian time.Time
+	if err := f.c.QueryRow(`SELECT selesai FROM ujian WHERE id = ?`, f.u).Scan(&selesaiUjian); err != nil {
+		t.Fatalf("baca selesai ujian: %v", err)
+	}
+	if !mon.Selesai.Equal(selesaiUjian) {
+		t.Fatalf("mon.Selesai = %v, harap %v", mon.Selesai, selesaiUjian)
+	}
 
 	var b1, b2 sesi.BarisMonitor
 	for _, b := range mon.Baris {
@@ -141,15 +148,27 @@ func TestMonitor_Isi(t *testing.T) {
 		t.Fatalf("b2 selesai tidak sesuai: %+v", b2)
 	}
 
-	// terakhir_aktif NOW()-40s -> Online false
+	// terakhir_aktif NOW()-40s -> Online true (ambang 3*JedaDetak = 45 detik)
 	mulaiExec(t, f.c, `UPDATE sesi_ujian SET terakhir_aktif = NOW() - INTERVAL 40 SECOND WHERE id = ?`, info1.SesiID)
 	mon2, err := l.Monitor(ctx, admin, f.u)
 	if err != nil {
 		t.Fatalf("Monitor 2: %v", err)
 	}
 	for _, b := range mon2.Baris {
+		if b.SesiID == info1.SesiID && !b.Online {
+			t.Fatalf("Online seharusnya true untuk NOW()-40s (ambang 45s)")
+		}
+	}
+
+	// terakhir_aktif NOW()-50s -> Online false
+	mulaiExec(t, f.c, `UPDATE sesi_ujian SET terakhir_aktif = NOW() - INTERVAL 50 SECOND WHERE id = ?`, info1.SesiID)
+	mon3, err := l.Monitor(ctx, admin, f.u)
+	if err != nil {
+		t.Fatalf("Monitor 3: %v", err)
+	}
+	for _, b := range mon3.Baris {
 		if b.SesiID == info1.SesiID && b.Online {
-			t.Fatalf("Online seharusnya false untuk NOW()-40s")
+			t.Fatalf("Online seharusnya false untuk NOW()-50s")
 		}
 	}
 }

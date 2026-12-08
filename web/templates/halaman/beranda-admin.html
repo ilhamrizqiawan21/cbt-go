@@ -35,6 +35,7 @@
           <th>Mulai</th>
           <th>Selesai</th>
           <th>Durasi</th>
+          <th>Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -44,6 +45,7 @@
           <td>{{jam .Mulai}} WIB</td>
           <td>{{jam .Selesai}} WIB</td>
           <td>{{.DurasiMenit}} menit</td>
+          <td><a class="tombol tombol-kecil" href="/admin/ujian/{{.ID}}/monitor">Pantau</a></td>
         </tr>
         {{end}}
       </tbody>

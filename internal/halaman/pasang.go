@@ -18,8 +18,10 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	})
 	mux.Handle("GET /admin", auth.WajibPeranHalaman(terlarang, auth.PeranAdmin)(tanganiBeranda(d, "beranda-admin", "/admin")))
 	mux.Handle("GET /guru", auth.WajibPeranHalaman(terlarang, auth.PeranGuru)(tanganiBeranda(d, "beranda-guru", "/guru")))
-
 	hanyaAdmin := auth.WajibPeranHalaman(terlarang, auth.PeranAdmin)
+	hanyaGuru := auth.WajibPeranHalaman(terlarang, auth.PeranGuru)
+	mux.Handle("GET /admin/ujian/{id}/monitor", hanyaAdmin(tanganiMonitor(d, "/admin")))
+	mux.Handle("GET /guru/ujian/{id}/monitor", hanyaGuru(tanganiMonitor(d, "/guru")))
 	mux.Handle("GET /admin/kelas", hanyaAdmin(tanganiKelasDaftar(d)))
 	mux.Handle("POST /admin/kelas", hanyaAdmin(tanganiKelasBuat(d)))
 	mux.Handle("POST /admin/kelas/{id}", hanyaAdmin(tanganiKelasUbah(d)))

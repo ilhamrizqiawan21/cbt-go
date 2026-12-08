@@ -298,8 +298,10 @@ type Layout struct {
 //     Isi server: judul, daftar kelas unik dari Baris (urut nama), batas pelanggaran,
 //     token ujian bila ada, jumlah soal; elemen akar dengan data-ujian-id dan
 //     data-jeda-monitor (detik, sesi.JedaMonitorKlien); snapshot awal sesi.Monitor
-//     lengkap di <script type="application/json" id="data-monitor"> (html/template
-//     meng-escape konteks ini; bukan script yang dieksekusi, jadi lolos CSP). Kartu
+//     lengkap sebagai teks JSON di <div id="data-monitor" hidden> (json.Marshal lalu
+//     di-escape html/template; JS membaca textContent). Bukan <script type=
+//     "application/json">: httpx TestTanpaInline menolak setiap <script> tanpa src
+//     (deviasi HO-170 diterima di HO-172). Kartu
 //     siswa dirender JS dari snapshot itu lalu diperbarui lewat polling
 //     GET /api/ujian/{id}/monitor (RT-02). Tanpa query DB lain selain Monitor.
 //   - Beranda admin dan guru: setiap baris "Ujian berlangsung" diberi tautan

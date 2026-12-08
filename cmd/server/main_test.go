@@ -87,4 +87,12 @@ func TestPasangRute_Lengkap(t *testing.T) {
 			t.Fatalf("Content-Type = %q, harap application/json", ct)
 		}
 	})
+
+	t.Run("GET /admin/ujian/1/monitor tanpa login -> 303 /login", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/ujian/1/monitor", nil))
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/login" {
+			t.Fatalf("status = %d loc = %q, harap 303 /login", rec.Code, rec.Header().Get("Location"))
+		}
+	})
 }

@@ -398,12 +398,26 @@ func TestBeranda_Peran(t *testing.T) {
 		if !strings.Contains(body, "Ujian Sedang Jalan") {
 			t.Fatalf("ujian berlangsung tidak tampil")
 		}
+		if !strings.Contains(body, `/admin/ujian/1/monitor`) || !strings.Contains(body, "Pantau") {
+			t.Fatalf("tautan Pantau admin tidak ditemukan")
+		}
 		if strings.Contains(body, "Ujian Belum Mulai") || strings.Contains(body, "Ujian Sudah Selesai") {
 			t.Fatalf("ujian tidak berlangsung ikut tampil di tabel berlangsung")
 		}
 	})
 
-	t.Run("guru melihat beranda guru dan state kosong", func(t *testing.T) {
+	t.Run("guru melihat beranda guru dengan tautan Pantau dan state kosong", func(t *testing.T) {
+		reqAda := httptest.NewRequest(http.MethodGet, "/guru", nil)
+		reqAda.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-guru"})
+		recAda := httptest.NewRecorder()
+		h.ServeHTTP(recAda, reqAda)
+		if recAda.Code != http.StatusOK {
+			t.Fatalf("status=%d, harap 200", recAda.Code)
+		}
+		if !strings.Contains(recAda.Body.String(), `/guru/ujian/1/monitor`) || !strings.Contains(recAda.Body.String(), "Pantau") {
+			t.Fatalf("tautan Pantau guru tidak ditemukan")
+		}
+
 		hKosong := siapkanRouter(t, halaman.Deps{
 			Penyimpan: penyimpan,
 			Ujian:     &ujianPalsu{daftar: nil},

@@ -689,17 +689,17 @@ Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan t
 ### 11. Monitor pengawas
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] PW-01 | Halaman monitor per ujian [UI] | G | RT-02, SE-08, UI-02 | P0 | [PW-01](tiket/PW-01.md) (G-069; HO-170) |
+| [x] PW-01 | Halaman monitor per ujian [UI] | G | RT-02, SE-08, UI-02 | P0 | [PW-01](tiket/PW-01.md) (G-069; HO-170; REVISI HO-172; LULUS HO-174) |
 | [ ] PW-02 | Aksi buka kunci, paksa selesai, tambah waktu [UI] | G | SE-06, SE-10, PW-01 | P0 | – |
 | [ ] PW-03 | Peran pengawas tersendiri (B5) | G | GV-01 | P2 | – |
 | [ ] PW-04 | Berita acara ujian (B7) [UI] | G | PW-01 | P1 | – |
 
-#### PW-01 Monitor
-- [ ] Grid/tabel siswa: status, progres (dijawab/total), pelanggaran, perangkat, online/offline, sisa waktu
-- [ ] Filter status; siswa yang butuh tindakan (terkunci, offline > 2 menit) di atas (fokus DESIGN)
-- [ ] Data awal via HTTP, pembaruan polling `GET /api/ujian/{id}/monitor` tiap 2 detik (G-066); jeda saat tab tersembunyi
-- [ ] Token ujian tampil bila ada
-- Tes: Playwright dengan 450 baris sintetis tanpa lag nyata (ukur waktu render)
+#### PW-01 Monitor (LULUS HO-174)
+- [x] Grid/tabel siswa: status, progres (dijawab/total), pelanggaran, perangkat, online/offline, sisa waktu
+- [x] Filter status; siswa yang butuh tindakan (terkunci, offline > 2 menit) di atas (fokus DESIGN)
+- [x] Data awal via HTTP, pembaruan polling `GET /api/ujian/{id}/monitor` tiap 2 detik (G-066); jeda saat tab tersembunyi
+- [x] Token ujian tampil bila ada
+- [x] Tes: Playwright dengan 450 baris sintetis tanpa lag nyata (ukur waktu render) (HO-170)
 
 #### PW-02 Aksi
 - [ ] Dialog konfirmasi per aksi (mockup), alasan opsional, log aktivitas

@@ -1,0 +1,52 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div id="akar-monitor" class="monitor-wadah" data-ujian-id="{{.Monitor.UjianID}}" data-jeda-monitor="{{.JedaMonitor}}">
+  <div class="kepala-monitor">
+    <div class="kepala-monitor-kiri">
+      <h1 class="judul-halaman">{{.Monitor.Judul}}</h1>
+      <p class="meta">
+        {{if .DaftarKelas}}Kelas {{.DaftarKelas}} · {{end}}batas {{.Monitor.BatasPelanggaran}} pelanggaran · {{.Monitor.JumlahSoal}} soal{{if .Monitor.TokenUjian}} · token ujian: <strong class="angka">{{.Monitor.TokenUjian}}</strong>{{end}}
+      </p>
+    </div>
+    <div class="kotak-tutup-ujian">
+      <span id="label-tutup-ujian" class="meta">Ujian ditutup dalam</span>
+      <strong id="hitung-mundur-ujian" class="angka nilai-tutup-ujian">--:--:--</strong>
+    </div>
+  </div>
+
+  <div class="monitor-kontrol">
+    <div class="baris-filter" role="group" aria-label="Filter peserta">
+      <button type="button" class="tombol-filter" data-filter="semua" aria-pressed="true">Semua <span class="angka" data-hitung>0</span></button>
+      <button type="button" class="tombol-filter" data-filter="tindakan" aria-pressed="false">Perlu tindakan <span class="angka" data-hitung>0</span></button>
+      <button type="button" class="tombol-filter" data-filter="terkunci" aria-pressed="false">Terkunci <span class="angka" data-hitung>0</span></button>
+      <button type="button" class="tombol-filter" data-filter="offline" aria-pressed="false">Offline <span class="angka" data-hitung>0</span></button>
+      <button type="button" class="tombol-filter" data-filter="mengerjakan" aria-pressed="false">Mengerjakan <span class="angka" data-hitung>0</span></button>
+      <button type="button" class="tombol-filter" data-filter="selesai" aria-pressed="false">Selesai <span class="angka" data-hitung>0</span></button>
+      <button type="button" class="tombol-filter" data-filter="belum" aria-pressed="false">Belum masuk <span class="angka" data-hitung>0</span></button>
+    </div>
+    <p class="meta">Diperbarui pukul <span id="waktu-perbarui" class="angka">--.--.--</span></p>
+  </div>
+
+  <div id="pita-galat-monitor" class="peringatan-galat" role="alert" hidden></div>
+  <div id="umum-monitor" class="sr-only" aria-live="polite"></div>
+
+  <div id="kerangka-monitor" class="grid-monitor" aria-busy="true" aria-label="Memuat peserta">
+    <div class="kartu kartu-monitor"><div class="skeleton skeleton-judul"></div><div class="skeleton skeleton-baris"></div></div>
+    <div class="kartu kartu-monitor"><div class="skeleton skeleton-judul"></div><div class="skeleton skeleton-baris"></div></div>
+    <div class="kartu kartu-monitor"><div class="skeleton skeleton-judul"></div><div class="skeleton skeleton-baris"></div></div>
+    <div class="kartu kartu-monitor"><div class="skeleton skeleton-judul"></div><div class="skeleton skeleton-baris"></div></div>
+  </div>
+
+  <div id="kosong-monitor" class="kartu kosong" hidden>
+    <div class="lencana-ikon kat-ujian" aria-hidden="true">
+      <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
+    </div>
+    <p class="meta">Belum ada peserta untuk ujian ini.</p>
+  </div>
+
+  <ul id="daftar-monitor" class="grid-monitor"></ul>
+</div>
+
+<div id="data-monitor" hidden>{{.Snapshot}}</div>
+<script src="{{aset "js/monitor.js"}}" defer></script>
+{{end}}

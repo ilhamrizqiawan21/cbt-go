@@ -97,6 +97,7 @@ func run(log *slog.Logger) error {
 		},
 		UjianSiswa: layananSesi,
 		SesiSiswa:  layananSesi,
+		Monitor:    layananSesi,
 		Pemulai:    pemulai,
 	}
 

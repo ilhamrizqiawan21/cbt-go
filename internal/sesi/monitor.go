@@ -89,7 +89,8 @@ SELECT
 	COALESCE(u.token_ujian, ''),
 	(SELECT COUNT(*) FROM soal WHERE ujian_id = u.id),
 	u.batas_pelanggaran,
-	NOW()
+	NOW(),
+	u.selesai
 FROM ujian u
 WHERE u.id = ?`, ujianID).Scan(
 		&mon.UjianID,
@@ -98,6 +99,7 @@ WHERE u.id = ?`, ujianID).Scan(
 		&mon.JumlahSoal,
 		&mon.BatasPelanggaran,
 		&mon.Kini,
+		&mon.Selesai,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Monitor{}, ErrUjianTidakAda
@@ -106,7 +108,7 @@ WHERE u.id = ?`, ujianID).Scan(
 		return Monitor{}, fmt.Errorf("sesi: kepala monitor: %w", err)
 	}
 
-	batasOnline := 2 * int(JedaDetak.Seconds())
+	batasOnline := 3 * int(JedaDetak.Seconds())
 	rows, err := l.conn.QueryContext(
 		ctx,
 		kueriBarisMonitor,
