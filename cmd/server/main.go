@@ -18,6 +18,7 @@ import (
 	"cbt-go/internal/db"
 	"cbt-go/internal/halaman"
 	"cbt-go/internal/httpx"
+	"cbt-go/internal/master"
 	"cbt-go/internal/tampilan"
 	"cbt-go/internal/ujian"
 	"cbt-go/web"
@@ -82,6 +83,7 @@ func run(log *slog.Logger) error {
 		Masuk: func(ctx context.Context, in auth.MasukStafInput) (auth.SesiTerbit, auth.Peran, error) {
 			return auth.MasukStafTerbatas(ctx, conn, penyimpan, pembatas, in)
 		},
+		Kelas: master.BaruLayanan(conn),
 	}
 
 	srv := &http.Server{

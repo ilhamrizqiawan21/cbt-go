@@ -7606,3 +7606,929 @@ Status: tiket MS-01b siap untuk Gemini. Kontrak di `internal/halaman/kontrak.go`
 Catatan: perubahan Codex yang belum di-commit (TODO SE-06 [~], `internal/sesi/**`) sengaja TIDAK ikut commit ini.
 Keputusan terkait: G-055, G-056, G-060
 Lanjutan: Gemini MS-01b (laporan = HO-138 atau berikutnya). Codex AC-01 + SE-06 (HO-135) berjalan. Claude: kontrak RT-01.
+
+### HO-135 | 2026-12-08 | Codex | AC-01 lalu SE-06
+Status: terblokir pada gerbang global (BLOCKED; implementasi AC-01/SE-06 dan tes targeted lulus, kedua item [r] untuk review, bukan [x]).
+
+## Ringkasan
+- Kontrak dicocokkan sebelum edit: Perangkat/Info/error pada layanan.go dan ErrWaktuHabis cocok dengan kode; skema pelanggaran/buka_kunci DATETIME(3), audit.AksiSesiBukaKunci dan helper akses tersedia. Tidak ditemukan ketidakcocokan yang memblokir. G-005/G-024/G-057/G-059, HO-134 dan E1.1 dibaca.
+- AC-01 dikerjakan dahulu: sepuluh tes ditulis, gagal karena Catat belum ada; implementasi, mutasi a-e, gofmt/vet, race tiga putaran termasuk TestMulai, dan make check lulus SEBELUM mulai SE-06.
+- Catat mengunci hanya baris sesi, memeriksa pemilik/perangkat/status, mengabaikan waktu habis dan fullscreen HP dari DB, dedup berdasarkan jenis dan NOW(3), timestamp paling cepat 1 ms sesudah buka terakhir, menghitung serta mengunci sesi di transaksi yang sama. Info tersedia untuk jalur tercatat maupun diabaikan. Tidak ada audit tambahan.
+- Ekspresi hitungan diekstrak persis menjadi hitungPelanggaranSQL, dipakai bacaInfo dan Catat. bacaInfoBanyak tidak disentuh. Kontrak dan JenisSah tidak diubah.
+- SE-06 baru dimulai setelah gerbang AC lulus: tujuh skenario wajib ditulis dahulu (enam TestBukaKunci + perluasan TestPelanggaran_SetelahBukaKunciHitungUlang), gagal karena method belum ada, lalu diimplementasikan. Validasi trim/rune tanpa DB, akses sebelum transaksi, kunci sesi, guard status/waktu, UPDATE bersyarat dengan RowsAffected, INSERT buka_kunci, audit, Info; waktu/perangkat tidak diubah. var _ Layanan dan var _ PencatatPelanggaran lulus kompilasi, tidak ada method kontrak yang kurang.
+- Sembilan mutasi tertangkap; kode dipulihkan. Mutasi AC-c awalnya LULUS pada uji waktu nyata, lalu tes diperketat secara deterministik dan gagal 50/50 ulangan. Tidak menyembunyikan hasil awal.
+
+## File
+- internal/sesi/pelanggaran_catat.go (baru): Catat dan assertion PencatatPelanggaran.
+- internal/sesi/pelanggaran_test.go: sepuluh tes AC + perluasan integrasi BukaKunci; paket sesi_test agar memakai fixture yang ada. TestJenisSah dipertahankan dengan nama dan pemeriksaan yang sama.
+- internal/sesi/layanan_db.go: hanya ekstraksi ekspresi hitungan tanpa mengubah perilaku bacaInfo.
+- internal/sesi/buka_kunci.go (baru): BukaKunci dan assertion Layanan.
+- internal/sesi/buka_kunci_test.go (baru): enam fungsi tes, ditambah skenario ketujuh pada tes pelanggaran bersama.
+- internal/sesi/tambah_waktu.go: hanya menambah ErrTidakTerkunci/ErrWaktuHabis pada galatSE10 agar sentinel dikembalikan apa adanya. Jalur SE-10 lain tidak diubah.
+- docs/TODO.md: kedua item [r], subtugas dicentang.
+- docs/HANDOFF.md: append HO-135.
+- Perubahan PL-15 yang sudah ada/berjalan di cmd, httpx, auth, halaman, tampilan, web tidak diedit atau dipulihkan.
+
+## Verifikasi
+Setup tes DB (Go dari ~/.local/go/bin; cache writable dari sesi sebelumnya):
+```sh
+export PATH="$HOME/.local/go/bin:$PATH"
+export GOCACHE=/tmp/cbt-pl13/go-cache
+export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2-)"
+export CBT_WAJIB_DB=1
+```
+Tidak source .env.example dan tidak membaca .env.
+
+Jumlah statement terukur (konstanta bernama pada tes):
+- Catat tercatat tanpa mencapai batas: 5, baik 0 maupun 30 baris lama.
+- Catat diabaikan karena dedup: 3, baik 0 maupun 30 baris lama.
+- BukaKunci sebagai guru pengampu: 7, baik 0 maupun 30 baris lama.
+- Guard input AC-01 dan SE-06: 0.
+
+Catatan fixture dan mutasi yang penting:
+- Percobaan awal fixture batas 1000 ditolak MySQL (kolom batas_pelanggaran); dikoreksi menjadi 100 agar 30 pelanggaran lama tidak mengunci. Ini kesalahan fixture, tidak mengubah kontrak/skema/produksi.
+- AC-b memakai alternatif tiket: hapus filter jenis pada dedup, bukan simulasi jam Go.
+- AC-c awal dengan 50 ulangan waktu nyata tidak tertangkap. Tes kemudian membatasi pool miliknya sendiri ke satu koneksi dan menjalankan SET timestamp = UNIX_TIMESTAMP(NOW(3)): jam tetap berasal dari DB, tetapi NOW(3) sesi tes dibekukan agar buka dan Catat benar-benar pada milidetik sama. SET timestamp = DEFAULT dipanggil dalam cleanup sebelum pool sementara dihapus. Tidak menambah sleep, clock aplikasi, atau hook produksi. Kode asli gagal 0/50; mutasi tanpa GREATEST gagal 50/50.
+- Perluasan SE-06 reset hitungan memundurkan timestamp pelanggaran lama 4 detik lewat SQL sebelum membuka, agar dedup A5 yang memang berlaku tidak menutupi pemeriksaan hitungan siklus baru; baris lama tetap ada (total enam setelah kunci ulang).
+- Pada balapan BukaKunci/Autofinalize, putaran Autofinalize berikutnya dijalankan setelah kedua pemanggil selesai karena SKIP LOCKED sah melewati baris yang sebentar dikunci BukaKunci. BukaKunci selalu ErrWaktuHabis/ErrSudahSelesai; akhirnya autofinalize_kunci dan nilai terisi.
+- Tes pelestarian field BukaKunci diperkuat dengan tambahan_menit=7 dan terakhir_aktif di masa lalu. Tes race khusus tiga putaran dan gerbang penuh akhir memakai fixture tersebut.
+
+AC-01: tes pertama (FAIL sebelum implementasi)
+```text
+# cbt-go/internal/sesi_test [cbt-go/internal/sesi.test]
+internal/sesi/pelanggaran_test.go:40:18: f.l.Catat undefined (type *sesi.LayananDB has no field or method Catat)
+internal/sesi/pelanggaran_test.go:74:37: l.Catat undefined (type *sesi.LayananDB has no field or method Catat)
+internal/sesi/pelanggaran_test.go:82:44: sesi.BaruLayananDB(nil, nil).Catat undefined (type *sesi.LayananDB has no field or method Catat)
+internal/sesi/pelanggaran_test.go:93:20: f.l.Catat undefined (type *sesi.LayananDB has no field or method Catat)
+internal/sesi/pelanggaran_test.go:114:18: f.l.Catat undefined (type *sesi.LayananDB has no field or method Catat)
+internal/sesi/pelanggaran_test.go:159:16: f.l.Catat undefined (type *sesi.LayananDB has no field or method Catat)
+internal/sesi/pelanggaran_test.go:181:42: f.l.Catat undefined (type *sesi.LayananDB has no field or method Catat)
+internal/sesi/pelanggaran_test.go:216:18: f.l.Catat undefined (type *sesi.LayananDB has no field or method Catat)
+internal/sesi/pelanggaran_test.go:242:20: f.l.Catat undefined (type *sesi.LayananDB has no field or method Catat)
+internal/sesi/pelanggaran_test.go:306:42: f.l.Catat undefined (type *sesi.LayananDB has no field or method Catat)
+internal/sesi/pelanggaran_test.go:306:42: too many errors
+FAIL	cbt-go/internal/sesi [build failed]
+FAIL
+```
+
+AC-01: kegagalan fixture awal 1000; diperbaiki menjadi 100
+```text
+=== RUN   TestJenisSah
+--- PASS: TestJenisSah (0.00s)
+=== RUN   TestPelanggaran_Validasi
+=== PAUSE TestPelanggaran_Validasi
+=== RUN   TestPelanggaran_SesiSelesaiTidakBerubah
+=== PAUSE TestPelanggaran_SesiSelesaiTidakBerubah
+=== RUN   TestPelanggaran_TokenLamaDitolak
+=== PAUSE TestPelanggaran_TokenLamaDitolak
+=== RUN   TestPelanggaran_DuplikatDalam3Detik
+=== PAUSE TestPelanggaran_DuplikatDalam3Detik
+=== RUN   TestPelanggaran_BatasMengunci
+=== PAUSE TestPelanggaran_BatasMengunci
+=== RUN   TestPelanggaran_ParalelHanyaSekaliPerJeda
+=== PAUSE TestPelanggaran_ParalelHanyaSekaliPerJeda
+=== RUN   TestPelanggaran_HPAbaikanFullscreen
+=== PAUSE TestPelanggaran_HPAbaikanFullscreen
+=== RUN   TestPelanggaran_WaktuHabisDiabaikan
+=== PAUSE TestPelanggaran_WaktuHabisDiabaikan
+=== RUN   TestPelanggaran_SetelahBukaKunciHitungUlang
+=== PAUSE TestPelanggaran_SetelahBukaKunciHitungUlang
+=== RUN   TestPelanggaran_Kueri
+=== PAUSE TestPelanggaran_Kueri
+=== CONT  TestPelanggaran_Validasi
+=== CONT  TestPelanggaran_ParalelHanyaSekaliPerJeda
+=== CONT  TestPelanggaran_SetelahBukaKunciHitungUlang
+=== CONT  TestPelanggaran_DuplikatDalam3Detik
+=== CONT  TestPelanggaran_TokenLamaDitolak
+=== CONT  TestPelanggaran_BatasMengunci
+=== CONT  TestPelanggaran_WaktuHabisDiabaikan
+=== CONT  TestPelanggaran_Kueri
+=== RUN   TestPelanggaran_Kueri/0
+=== RUN   TestPelanggaran_TokenLamaDitolak/token
+=== RUN   TestPelanggaran_TokenLamaDitolak/siswa
+=== RUN   TestPelanggaran_TokenLamaDitolak/hilang
+=== NAME  TestPelanggaran_Kueri/0
+    pelanggaran_test.go:300: Error 1264 (22003): Out of range value for column 'batas_pelanggaran' at row 1
+--- PASS: TestPelanggaran_Validasi (2.80s)
+=== CONT  TestPelanggaran_HPAbaikanFullscreen
+=== RUN   TestPelanggaran_HPAbaikanFullscreen/hp
+--- PASS: TestPelanggaran_BatasMengunci (2.82s)
+=== CONT  TestPelanggaran_SesiSelesaiTidakBerubah
+=== RUN   TestPelanggaran_SesiSelesaiTidakBerubah/selesai
+--- PASS: TestPelanggaran_DuplikatDalam3Detik (2.98s)
+--- PASS: TestPelanggaran_TokenLamaDitolak (2.98s)
+    --- PASS: TestPelanggaran_TokenLamaDitolak/token (0.01s)
+    --- PASS: TestPelanggaran_TokenLamaDitolak/siswa (0.01s)
+    --- PASS: TestPelanggaran_TokenLamaDitolak/hilang (0.01s)
+=== RUN   TestPelanggaran_Kueri/30
+--- PASS: TestPelanggaran_WaktuHabisDiabaikan (3.15s)
+--- PASS: TestPelanggaran_ParalelHanyaSekaliPerJeda (4.03s)
+=== NAME  TestPelanggaran_Kueri/30
+    pelanggaran_test.go:300: Error 1264 (22003): Out of range value for column 'batas_pelanggaran' at row 1
+=== RUN   TestPelanggaran_SesiSelesaiTidakBerubah/keluar_paksa
+=== RUN   TestPelanggaran_HPAbaikanFullscreen/laptop
+--- FAIL: TestPelanggaran_Kueri (5.03s)
+    --- FAIL: TestPelanggaran_Kueri/0 (3.08s)
+    --- FAIL: TestPelanggaran_Kueri/30 (1.95s)
+=== NAME  TestPelanggaran_SetelahBukaKunciHitungUlang
+    pelanggaran_test.go:290: gagal 0/50 putaran
+=== RUN   TestPelanggaran_HPAbaikanFullscreen/<nil>
+=== RUN   TestPelanggaran_SesiSelesaiTidakBerubah/belum_mulai
+--- PASS: TestPelanggaran_SetelahBukaKunciHitungUlang (6.93s)
+--- PASS: TestPelanggaran_SesiSelesaiTidakBerubah (5.63s)
+    --- PASS: TestPelanggaran_SesiSelesaiTidakBerubah/selesai (2.08s)
+    --- PASS: TestPelanggaran_SesiSelesaiTidakBerubah/keluar_paksa (1.89s)
+    --- PASS: TestPelanggaran_SesiSelesaiTidakBerubah/belum_mulai (1.66s)
+--- PASS: TestPelanggaran_HPAbaikanFullscreen (5.66s)
+    --- PASS: TestPelanggaran_HPAbaikanFullscreen/hp (2.11s)
+    --- PASS: TestPelanggaran_HPAbaikanFullscreen/laptop (1.88s)
+    --- PASS: TestPelanggaran_HPAbaikanFullscreen/<nil> (1.67s)
+FAIL
+FAIL	cbt-go/internal/sesi	8.474s
+FAIL
+```
+
+AC-01: tes awal sesudah perbaikan fixture (PASS)
+```text
+=== RUN   TestJenisSah
+--- PASS: TestJenisSah (0.00s)
+=== RUN   TestPelanggaran_Validasi
+=== PAUSE TestPelanggaran_Validasi
+=== RUN   TestPelanggaran_SesiSelesaiTidakBerubah
+=== PAUSE TestPelanggaran_SesiSelesaiTidakBerubah
+=== RUN   TestPelanggaran_TokenLamaDitolak
+=== PAUSE TestPelanggaran_TokenLamaDitolak
+=== RUN   TestPelanggaran_DuplikatDalam3Detik
+=== PAUSE TestPelanggaran_DuplikatDalam3Detik
+=== RUN   TestPelanggaran_BatasMengunci
+=== PAUSE TestPelanggaran_BatasMengunci
+=== RUN   TestPelanggaran_ParalelHanyaSekaliPerJeda
+=== PAUSE TestPelanggaran_ParalelHanyaSekaliPerJeda
+=== RUN   TestPelanggaran_HPAbaikanFullscreen
+=== PAUSE TestPelanggaran_HPAbaikanFullscreen
+=== RUN   TestPelanggaran_WaktuHabisDiabaikan
+=== PAUSE TestPelanggaran_WaktuHabisDiabaikan
+=== RUN   TestPelanggaran_SetelahBukaKunciHitungUlang
+=== PAUSE TestPelanggaran_SetelahBukaKunciHitungUlang
+=== RUN   TestPelanggaran_Kueri
+=== PAUSE TestPelanggaran_Kueri
+=== CONT  TestPelanggaran_Validasi
+=== CONT  TestPelanggaran_ParalelHanyaSekaliPerJeda
+=== CONT  TestPelanggaran_BatasMengunci
+=== CONT  TestPelanggaran_WaktuHabisDiabaikan
+=== CONT  TestPelanggaran_SetelahBukaKunciHitungUlang
+=== CONT  TestPelanggaran_Kueri
+=== CONT  TestPelanggaran_TokenLamaDitolak
+=== CONT  TestPelanggaran_DuplikatDalam3Detik
+=== RUN   TestPelanggaran_Kueri/0
+    pelanggaran_test.go:314: lama=0 catat=5 dedup=3
+=== RUN   TestPelanggaran_TokenLamaDitolak/token
+=== RUN   TestPelanggaran_TokenLamaDitolak/siswa
+=== RUN   TestPelanggaran_TokenLamaDitolak/hilang
+--- PASS: TestPelanggaran_Validasi (2.20s)
+=== CONT  TestPelanggaran_HPAbaikanFullscreen
+=== RUN   TestPelanggaran_HPAbaikanFullscreen/hp
+--- PASS: TestPelanggaran_BatasMengunci (2.27s)
+=== CONT  TestPelanggaran_SesiSelesaiTidakBerubah
+=== RUN   TestPelanggaran_SesiSelesaiTidakBerubah/selesai
+--- PASS: TestPelanggaran_DuplikatDalam3Detik (2.56s)
+--- PASS: TestPelanggaran_WaktuHabisDiabaikan (2.59s)
+=== RUN   TestPelanggaran_Kueri/30
+--- PASS: TestPelanggaran_TokenLamaDitolak (2.66s)
+    --- PASS: TestPelanggaran_TokenLamaDitolak/token (0.00s)
+    --- PASS: TestPelanggaran_TokenLamaDitolak/siswa (0.00s)
+    --- PASS: TestPelanggaran_TokenLamaDitolak/hilang (0.00s)
+--- PASS: TestPelanggaran_ParalelHanyaSekaliPerJeda (3.03s)
+=== RUN   TestPelanggaran_HPAbaikanFullscreen/laptop
+=== RUN   TestPelanggaran_SesiSelesaiTidakBerubah/keluar_paksa
+=== NAME  TestPelanggaran_Kueri/30
+    pelanggaran_test.go:314: lama=30 catat=5 dedup=3
+=== NAME  TestPelanggaran_SetelahBukaKunciHitungUlang
+    pelanggaran_test.go:290: gagal 0/50 putaran
+--- PASS: TestPelanggaran_Kueri (4.55s)
+    --- PASS: TestPelanggaran_Kueri/0 (2.62s)
+    --- PASS: TestPelanggaran_Kueri/30 (1.93s)
+--- PASS: TestPelanggaran_SetelahBukaKunciHitungUlang (4.70s)
+=== RUN   TestPelanggaran_HPAbaikanFullscreen/<nil>
+=== RUN   TestPelanggaran_SesiSelesaiTidakBerubah/belum_mulai
+--- PASS: TestPelanggaran_HPAbaikanFullscreen (4.33s)
+    --- PASS: TestPelanggaran_HPAbaikanFullscreen/hp (1.68s)
+    --- PASS: TestPelanggaran_HPAbaikanFullscreen/laptop (1.50s)
+    --- PASS: TestPelanggaran_HPAbaikanFullscreen/<nil> (1.15s)
+--- PASS: TestPelanggaran_SesiSelesaiTidakBerubah (4.31s)
+    --- PASS: TestPelanggaran_SesiSelesaiTidakBerubah/selesai (1.78s)
+    --- PASS: TestPelanggaran_SesiSelesaiTidakBerubah/keluar_paksa (1.44s)
+    --- PASS: TestPelanggaran_SesiSelesaiTidakBerubah/belum_mulai (1.09s)
+PASS
+ok  	cbt-go/internal/sesi	6.597s
+```
+
+AC-01 mutasi a: tanpa FOR UPDATE (FAIL)
+```text
+$ go test -race -count=1 -run TestPelanggaran_ParalelHanyaSekaliPerJeda ./internal/sesi
+--- FAIL: TestPelanggaran_ParalelHanyaSekaliPerJeda (1.80s)
+    pelanggaran_test.go:199: putaran 0 diabaikan=0
+FAIL
+FAIL	cbt-go/internal/sesi	1.821s
+FAIL
+exit=1
+```
+
+AC-01 mutasi b: tanpa filter jenis dedup (FAIL)
+```text
+$ go test -race -count=1 -run TestPelanggaran_DuplikatDalam3Detik ./internal/sesi
+--- FAIL: TestPelanggaran_DuplikatDalam3Detik (1.03s)
+    pelanggaran_test.go:133: jenis lain diabaikan
+FAIL
+FAIL	cbt-go/internal/sesi	1.051s
+FAIL
+exit=1
+```
+
+AC-01 mutasi c: hasil awal waktu nyata (LULUS, tidak tertangkap)
+```text
+$ go test -race -count=1 -run TestPelanggaran_SetelahBukaKunciHitungUlang ./internal/sesi
+ok  	cbt-go/internal/sesi	3.969s
+exit=0
+```
+
+AC-01: tes milidetik deterministik, kode asli (PASS 0/50 gagal)
+```text
+=== RUN   TestPelanggaran_SetelahBukaKunciHitungUlang
+=== PAUSE TestPelanggaran_SetelahBukaKunciHitungUlang
+=== CONT  TestPelanggaran_SetelahBukaKunciHitungUlang
+    pelanggaran_test.go:299: gagal 0/50 putaran
+--- PASS: TestPelanggaran_SetelahBukaKunciHitungUlang (6.56s)
+PASS
+ok  	cbt-go/internal/sesi	6.571s
+```
+
+AC-01 mutasi c: waktu DB dibekukan pada koneksi tes, go test -race -count=1 -v -run TestPelanggaran_SetelahBukaKunciHitungUlang ./internal/sesi (FAIL 50/50)
+```text
+=== RUN   TestPelanggaran_SetelahBukaKunciHitungUlang
+=== PAUSE TestPelanggaran_SetelahBukaKunciHitungUlang
+=== CONT  TestPelanggaran_SetelahBukaKunciHitungUlang
+    pelanggaran_test.go:296: putaran 0: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 1: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 2: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 3: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 4: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 5: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 6: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 7: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 8: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 9: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 10: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 11: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 12: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 13: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 14: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 15: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 16: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 17: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 18: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 19: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 20: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 21: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 22: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 23: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 24: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 25: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 26: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 27: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 28: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 29: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 30: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 31: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 32: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 33: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 34: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 35: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 36: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 37: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 38: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 39: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 40: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 41: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 42: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 43: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 44: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 45: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 46: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 47: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 48: jumlah=0 ingin 1
+    pelanggaran_test.go:296: putaran 49: jumlah=0 ingin 1
+    pelanggaran_test.go:299: gagal 50/50 putaran
+--- FAIL: TestPelanggaran_SetelahBukaKunciHitungUlang (5.40s)
+FAIL
+FAIL	cbt-go/internal/sesi	5.425s
+FAIL
+exit=1
+```
+
+AC-01 mutasi d: tanpa cek HP (FAIL)
+```text
+$ go test -race -count=1 -run TestPelanggaran_HPAbaikanFullscreen ./internal/sesi
+--- FAIL: TestPelanggaran_HPAbaikanFullscreen (3.25s)
+    --- FAIL: TestPelanggaran_HPAbaikanFullscreen/hp (1.07s)
+        pelanggaran_test.go:244: {Diabaikan:false Info:{SesiID:1 UjianID:1 Status:sedang_ujian CaraSelesai: BatasWaktu:2026-12-08 14:06:17 +0700 WIB SisaDetik:3600 Pelanggaran:1 BatasPelanggaran:5}} <nil>
+FAIL
+FAIL	cbt-go/internal/sesi	3.271s
+FAIL
+exit=1
+```
+
+AC-01 mutasi e: tanpa cek waktu habis (FAIL)
+```text
+$ go test -race -count=1 -run TestPelanggaran_WaktuHabisDiabaikan ./internal/sesi
+--- FAIL: TestPelanggaran_WaktuHabisDiabaikan (1.06s)
+    pelanggaran_test.go:268: {false {1 1 keluar_paksa  2026-12-08 13:06:18 +0700 WIB 0 2 2}}
+FAIL
+FAIL	cbt-go/internal/sesi	1.085s
+FAIL
+exit=1
+```
+
+AC-01: pemulihan source
+```text
+pelanggaran_catat.go dipulihkan identik: True
+```
+
+AC-01 gofmt -l . (keluaran kosong)
+```text
+```
+
+AC-01 go vet ./... (exit 0, keluaran kosong)
+```text
+```
+
+AC-01 CBT_WAJIB_DB=1 go test -race -count=3 -run 'TestPelanggaran|TestJenisSah|TestMulai' ./internal/sesi (exit 0)
+```text
+ok  	cbt-go/internal/sesi	86.069s
+```
+
+AC-01 make check (exit 0, SE-06 belum dimulai)
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	5.697s
+ok  	cbt-go/internal/akses	5.895s
+ok  	cbt-go/internal/audit	11.406s
+ok  	cbt-go/internal/auth	101.641s
+ok  	cbt-go/internal/bank	50.307s
+ok  	cbt-go/internal/batas	0.008s
+ok  	cbt-go/internal/config	0.004s
+ok  	cbt-go/internal/db	20.039s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	0.045s
+ok  	cbt-go/internal/httpx	0.019s
+ok  	cbt-go/internal/master	97.820s
+ok  	cbt-go/internal/penilaian	13.513s
+ok  	cbt-go/internal/perangkat	0.003s
+ok  	cbt-go/internal/sesi	89.851s
+ok  	cbt-go/internal/tampilan	0.006s
+ok  	cbt-go/internal/testdb	11.205s
+ok  	cbt-go/internal/ujian	28.727s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+SE-06: tes pertama (FAIL sebelum implementasi)
+```text
+# cbt-go/internal/sesi_test [cbt-go/internal/sesi.test]
+internal/sesi/buka_kunci_test.go:65:16: l.BukaKunci undefined (type *sesi.LayananDB has no field or method BukaKunci)
+internal/sesi/buka_kunci_test.go:106:37: l.BukaKunci undefined (type *sesi.LayananDB has no field or method BukaKunci)
+internal/sesi/buka_kunci_test.go:129:18: l.BukaKunci undefined (type *sesi.LayananDB has no field or method BukaKunci)
+internal/sesi/buka_kunci_test.go:143:17: l.BukaKunci undefined (type *sesi.LayananDB has no field or method BukaKunci)
+internal/sesi/buka_kunci_test.go:159:17: l.BukaKunci undefined (type *sesi.LayananDB has no field or method BukaKunci)
+internal/sesi/buka_kunci_test.go:166:17: l.BukaKunci undefined (type *sesi.LayananDB has no field or method BukaKunci)
+internal/sesi/buka_kunci_test.go:170:17: l.BukaKunci undefined (type *sesi.LayananDB has no field or method BukaKunci)
+internal/sesi/buka_kunci_test.go:179:19: l.BukaKunci undefined (type *sesi.LayananDB has no field or method BukaKunci)
+internal/sesi/buka_kunci_test.go:208:57: l.BukaKunci undefined (type *sesi.LayananDB has no field or method BukaKunci)
+internal/sesi/buka_kunci_test.go:239:58: l.BukaKunci undefined (type *sesi.LayananDB has no field or method BukaKunci)
+internal/sesi/buka_kunci_test.go:239:58: too many errors
+FAIL	cbt-go/internal/sesi [build failed]
+FAIL
+```
+
+SE-06: tes awal + AC-01 (PASS)
+```text
+=== RUN   TestBukaKunci_Berhasil
+=== PAUSE TestBukaKunci_Berhasil
+=== RUN   TestBukaKunci_Penolakan
+=== PAUSE TestBukaKunci_Penolakan
+=== RUN   TestBukaKunci_Akses
+=== PAUSE TestBukaKunci_Akses
+=== RUN   TestBukaKunci_ParalelDenganAutofinalize
+=== PAUSE TestBukaKunci_ParalelDenganAutofinalize
+=== RUN   TestBukaKunci_DuaPengawasParalel
+=== PAUSE TestBukaKunci_DuaPengawasParalel
+=== RUN   TestBukaKunci_Kueri
+=== PAUSE TestBukaKunci_Kueri
+=== RUN   TestPelanggaran_Validasi
+=== PAUSE TestPelanggaran_Validasi
+=== RUN   TestPelanggaran_SesiSelesaiTidakBerubah
+=== PAUSE TestPelanggaran_SesiSelesaiTidakBerubah
+=== RUN   TestPelanggaran_TokenLamaDitolak
+=== PAUSE TestPelanggaran_TokenLamaDitolak
+=== RUN   TestPelanggaran_DuplikatDalam3Detik
+=== PAUSE TestPelanggaran_DuplikatDalam3Detik
+=== RUN   TestPelanggaran_BatasMengunci
+=== PAUSE TestPelanggaran_BatasMengunci
+=== RUN   TestPelanggaran_ParalelHanyaSekaliPerJeda
+=== PAUSE TestPelanggaran_ParalelHanyaSekaliPerJeda
+=== RUN   TestPelanggaran_HPAbaikanFullscreen
+=== PAUSE TestPelanggaran_HPAbaikanFullscreen
+=== RUN   TestPelanggaran_WaktuHabisDiabaikan
+=== PAUSE TestPelanggaran_WaktuHabisDiabaikan
+=== RUN   TestPelanggaran_SetelahBukaKunciHitungUlang
+=== PAUSE TestPelanggaran_SetelahBukaKunciHitungUlang
+=== RUN   TestPelanggaran_Kueri
+=== PAUSE TestPelanggaran_Kueri
+=== CONT  TestBukaKunci_Berhasil
+=== CONT  TestPelanggaran_TokenLamaDitolak
+=== CONT  TestPelanggaran_WaktuHabisDiabaikan
+=== CONT  TestPelanggaran_SetelahBukaKunciHitungUlang
+=== CONT  TestBukaKunci_DuaPengawasParalel
+=== CONT  TestPelanggaran_ParalelHanyaSekaliPerJeda
+=== CONT  TestPelanggaran_Kueri
+=== CONT  TestPelanggaran_HPAbaikanFullscreen
+=== RUN   TestPelanggaran_Kueri/0
+=== RUN   TestPelanggaran_HPAbaikanFullscreen/hp
+=== RUN   TestPelanggaran_TokenLamaDitolak/token
+=== RUN   TestPelanggaran_TokenLamaDitolak/siswa
+=== RUN   TestPelanggaran_TokenLamaDitolak/hilang
+=== NAME  TestPelanggaran_Kueri/0
+    pelanggaran_test.go:324: lama=0 catat=5 dedup=3
+=== RUN   TestPelanggaran_Kueri/30
+--- PASS: TestPelanggaran_TokenLamaDitolak (2.35s)
+    --- PASS: TestPelanggaran_TokenLamaDitolak/token (0.00s)
+    --- PASS: TestPelanggaran_TokenLamaDitolak/siswa (0.00s)
+    --- PASS: TestPelanggaran_TokenLamaDitolak/hilang (0.00s)
+=== CONT  TestBukaKunci_ParalelDenganAutofinalize
+=== RUN   TestPelanggaran_HPAbaikanFullscreen/laptop
+--- PASS: TestBukaKunci_Berhasil (2.49s)
+=== CONT  TestBukaKunci_Akses
+--- PASS: TestPelanggaran_WaktuHabisDiabaikan (2.51s)
+=== CONT  TestBukaKunci_Penolakan
+--- PASS: TestPelanggaran_ParalelHanyaSekaliPerJeda (3.19s)
+=== CONT  TestPelanggaran_Validasi
+--- PASS: TestBukaKunci_DuaPengawasParalel (3.41s)
+=== CONT  TestPelanggaran_SesiSelesaiTidakBerubah
+=== RUN   TestPelanggaran_SesiSelesaiTidakBerubah/selesai
+=== NAME  TestPelanggaran_Kueri/30
+    pelanggaran_test.go:324: lama=30 catat=5 dedup=3
+=== RUN   TestPelanggaran_HPAbaikanFullscreen/<nil>
+--- PASS: TestPelanggaran_Kueri (4.75s)
+    --- PASS: TestPelanggaran_Kueri/0 (2.31s)
+    --- PASS: TestPelanggaran_Kueri/30 (2.43s)
+=== CONT  TestBukaKunci_Kueri
+=== RUN   TestBukaKunci_Kueri/0
+--- PASS: TestBukaKunci_Akses (2.55s)
+=== CONT  TestPelanggaran_BatasMengunci
+=== NAME  TestPelanggaran_SetelahBukaKunciHitungUlang
+    pelanggaran_test.go:299: gagal 0/50 putaran
+=== RUN   TestPelanggaran_SetelahBukaKunciHitungUlang/domain_buka_kunci
+--- PASS: TestPelanggaran_Validasi (2.14s)
+=== CONT  TestPelanggaran_DuplikatDalam3Detik
+--- PASS: TestBukaKunci_ParalelDenganAutofinalize (3.04s)
+=== RUN   TestBukaKunci_Penolakan/tidak_ada
+=== RUN   TestBukaKunci_Penolakan/aktif
+=== RUN   TestBukaKunci_Penolakan/belum
+=== RUN   TestBukaKunci_Penolakan/selesai
+=== RUN   TestBukaKunci_Penolakan/habis
+=== RUN   TestPelanggaran_SesiSelesaiTidakBerubah/keluar_paksa
+=== NAME  TestBukaKunci_Kueri/0
+    buka_kunci_test.go:279: lama=0 buka kunci guru=7
+--- PASS: TestBukaKunci_Penolakan (3.92s)
+    --- PASS: TestBukaKunci_Penolakan/tidak_ada (0.00s)
+    --- PASS: TestBukaKunci_Penolakan/aktif (0.00s)
+    --- PASS: TestBukaKunci_Penolakan/belum (0.01s)
+    --- PASS: TestBukaKunci_Penolakan/selesai (0.03s)
+    --- PASS: TestBukaKunci_Penolakan/habis (0.02s)
+=== RUN   TestBukaKunci_Kueri/30
+--- PASS: TestPelanggaran_HPAbaikanFullscreen (7.01s)
+    --- PASS: TestPelanggaran_HPAbaikanFullscreen/hp (2.37s)
+    --- PASS: TestPelanggaran_HPAbaikanFullscreen/laptop (2.17s)
+    --- PASS: TestPelanggaran_HPAbaikanFullscreen/<nil> (2.47s)
+--- PASS: TestPelanggaran_BatasMengunci (2.19s)
+--- PASS: TestPelanggaran_DuplikatDalam3Detik (2.14s)
+=== RUN   TestPelanggaran_SesiSelesaiTidakBerubah/belum_mulai
+--- PASS: TestPelanggaran_SetelahBukaKunciHitungUlang (7.90s)
+    --- PASS: TestPelanggaran_SetelahBukaKunciHitungUlang/domain_buka_kunci (2.19s)
+=== NAME  TestBukaKunci_Kueri/30
+    buka_kunci_test.go:279: lama=30 buka kunci guru=7
+--- PASS: TestBukaKunci_Kueri (3.69s)
+    --- PASS: TestBukaKunci_Kueri/0 (2.10s)
+    --- PASS: TestBukaKunci_Kueri/30 (1.58s)
+--- PASS: TestPelanggaran_SesiSelesaiTidakBerubah (5.41s)
+    --- PASS: TestPelanggaran_SesiSelesaiTidakBerubah/selesai (2.32s)
+    --- PASS: TestPelanggaran_SesiSelesaiTidakBerubah/keluar_paksa (1.94s)
+    --- PASS: TestPelanggaran_SesiSelesaiTidakBerubah/belum_mulai (1.16s)
+PASS
+ok  	cbt-go/internal/sesi	8.829s
+```
+
+SE-06 mutasi a: tanpa FOR UPDATE, -count=3 (FAIL pada tiga eksekusi)
+```text
+$ go test -race -count=3 -run TestBukaKunci_DuaPengawasParalel ./internal/sesi
+--- FAIL: TestBukaKunci_DuaPengawasParalel (0.92s)
+    buka_kunci_test.go:252: putaran 0: sesi: buka kunci: buka kunci memperbarui 0 sesi, ingin 1
+--- FAIL: TestBukaKunci_DuaPengawasParalel (0.81s)
+    buka_kunci_test.go:252: putaran 0: sesi: buka kunci: buka kunci memperbarui 0 sesi, ingin 1
+--- FAIL: TestBukaKunci_DuaPengawasParalel (0.92s)
+    buka_kunci_test.go:252: putaran 0: sesi: buka kunci: buka kunci memperbarui 0 sesi, ingin 1
+FAIL
+FAIL	cbt-go/internal/sesi	2.686s
+FAIL
+exit=1
+```
+
+SE-06 mutasi b: tanpa cek waktu habis (FAIL)
+```text
+$ go test -race -count=1 -run TestBukaKunci_Penolakan ./internal/sesi
+--- FAIL: TestBukaKunci_Penolakan (1.75s)
+    --- FAIL: TestBukaKunci_Penolakan/habis (0.01s)
+        buka_kunci_test.go:131: {SesiID:1 UjianID:1 Status:sedang_ujian CaraSelesai: BatasWaktu:2026-12-08 13:13:41 +0700 WIB SisaDetik:0 Pelanggaran:0 BatasPelanggaran:5} <nil> ingin sesi: waktu ujian habis: terlarang
+    buka_kunci_test.go:151: rune=0 byte=0
+FAIL
+FAIL	cbt-go/internal/sesi	1.779s
+FAIL
+exit=1
+```
+
+SE-06 mutasi c: tanpa INSERT buka_kunci (FAIL)
+```text
+$ go test -race -count=1 -run TestBukaKunci_Berhasil|TestPelanggaran_SetelahBukaKunciHitungUlang/domain_buka_kunci ./internal/sesi
+--- FAIL: TestBukaKunci_Berhasil (1.10s)
+    buka_kunci_test.go:67: {SesiID:1 UjianID:1 Status:sedang_ujian CaraSelesai: BatasWaktu:2026-12-08 14:13:46 +0700 WIB SisaDetik:3600 Pelanggaran:3 BatasPelanggaran:3} <nil>
+--- FAIL: TestPelanggaran_SetelahBukaKunciHitungUlang (3.46s)
+    pelanggaran_test.go:299: gagal 0/50 putaran
+    --- FAIL: TestPelanggaran_SetelahBukaKunciHitungUlang/domain_buka_kunci (0.92s)
+        buka_kunci_test.go:180: {SesiID:1 UjianID:1 Status:sedang_ujian CaraSelesai: BatasWaktu:2026-12-08 14:13:48 +0700 WIB SisaDetik:3600 Pelanggaran:3 BatasPelanggaran:3} <nil>
+FAIL
+FAIL	cbt-go/internal/sesi	3.499s
+FAIL
+exit=1
+```
+
+SE-06 mutasi d: akses dihapus (FAIL)
+```text
+$ go test -race -count=1 -run TestBukaKunci_Akses ./internal/sesi
+--- FAIL: TestBukaKunci_Akses (0.90s)
+    buka_kunci_test.go:160: <nil>
+FAIL
+FAIL	cbt-go/internal/sesi	0.923s
+FAIL
+exit=1
+```
+
+SE-06: pemulihan source
+```text
+buka_kunci.go dipulihkan identik: True
+```
+
+SE-06 gofmt -l . (exit 0, keluaran kosong)
+```text
+```
+
+SE-06 go vet ./... (exit 0, keluaran kosong)
+```text
+```
+
+SE-06 CBT_WAJIB_DB=1 go test -race -count=3 -run 'TestBukaKunci|TestPelanggaran|TestAutofinalize|TestPaksaSelesai|TestTambahWaktu' ./internal/sesi (exit 0)
+```text
+ok  	cbt-go/internal/sesi	85.235s
+```
+
+go test -race -count=3 -run '^TestBukaKunci_Berhasil$' ./internal/sesi; field tambahan_menit/terakhir_aktif non-default (exit 0)
+```text
+ok  	cbt-go/internal/sesi	5.584s
+```
+
+SE-06 make check (exit 2: tes rute/menu internal/halaman gagal; internal/sesi lulus)
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	4.060s
+ok  	cbt-go/internal/akses	4.325s
+ok  	cbt-go/internal/audit	10.610s
+ok  	cbt-go/internal/auth	102.383s
+ok  	cbt-go/internal/bank	52.777s
+ok  	cbt-go/internal/batas	0.012s
+ok  	cbt-go/internal/config	0.003s
+ok  	cbt-go/internal/db	20.329s
+?   	cbt-go/internal/galat	[no test files]
+--- FAIL: TestMenuUntuk (0.00s)
+    --- FAIL: TestMenuUntuk/admin_beranda_pas (0.00s)
+        halaman_test.go:104: len(MenuUntuk) = 1, harap 2
+    --- FAIL: TestMenuUntuk/admin_kelas_pas (0.00s)
+        halaman_test.go:104: len(MenuUntuk) = 1, harap 2
+    --- FAIL: TestMenuUntuk/admin_kelas_subrute (0.00s)
+        halaman_test.go:104: len(MenuUntuk) = 1, harap 2
+    --- FAIL: TestMenuUntuk/admin_kelasx_tidak_aktif (0.00s)
+        halaman_test.go:104: len(MenuUntuk) = 1, harap 2
+    --- FAIL: TestMenuUntuk/admin_prefiks_bukan_segmen (0.00s)
+        halaman_test.go:104: len(MenuUntuk) = 1, harap 2
+--- FAIL: TestKelas_AksesDanEscape (0.00s)
+    --- FAIL: TestKelas_AksesDanEscape/tanpa_login_redirect_/login (0.00s)
+        kelas_test.go:117: status=404 loc=""
+    --- FAIL: TestKelas_AksesDanEscape/guru_ditolak_403_HTML (0.00s)
+        kelas_test.go:127: status=404, harap 403
+    --- FAIL: TestKelas_AksesDanEscape/admin_200_dengan_nama_kelas_ter-escape (0.00s)
+        kelas_test.go:138: status=404, harap 200
+--- FAIL: TestKelas_DaftarKosong (0.00s)
+    kelas_test.go:155: status=404, harap 200
+--- FAIL: TestKelas_DialogQuery (0.00s)
+    --- FAIL: TestKelas_DialogQuery/tambah=1 (0.00s)
+        kelas_test.go:178: status=404, harap 200
+    --- FAIL: TestKelas_DialogQuery/ubah=5_terisi_nilai (0.00s)
+        kelas_test.go:189: status=404, harap 200
+--- FAIL: TestKelas_BuatSuksesDanToast (0.00s)
+    kelas_test.go:216: status=405 loc=""
+--- FAIL: TestKelas_ValidasiBentuk (0.01s)
+    --- FAIL: TestKelas_ValidasiBentuk/kasus_ditolak_tanpa_memanggil_master (0.01s)
+        --- FAIL: TestKelas_ValidasiBentuk/kasus_ditolak_tanpa_memanggil_master/kosong (0.00s)
+            kelas_test.go:257: status=405, harap 400
+        --- FAIL: TestKelas_ValidasiBentuk/kasus_ditolak_tanpa_memanggil_master/51_rune_multibita (0.00s)
+            kelas_test.go:257: status=405, harap 400
+        --- FAIL: TestKelas_ValidasiBentuk/kasus_ditolak_tanpa_memanggil_master/tingkat_6 (0.00s)
+            kelas_test.go:257: status=405, harap 400
+        --- FAIL: TestKelas_ValidasiBentuk/kasus_ditolak_tanpa_memanggil_master/tingkat_x (0.00s)
+            kelas_test.go:257: status=405, harap 400
+    --- FAIL: TestKelas_ValidasiBentuk/50_rune_multibita_diteruskan (0.00s)
+        kelas_test.go:281: status=405 panggilBuat=false
+--- FAIL: TestKelas_KonflikDanGalatDomain (0.00s)
+    --- FAIL: TestKelas_KonflikDanGalatDomain/ErrNamaKelasDipakai_->_409_galat_inline_nama (0.00s)
+        kelas_test.go:294: status=405, harap 409
+    --- FAIL: TestKelas_KonflikDanGalatDomain/ErrInputKelas_dari_master_->_400_galat_umum (0.00s)
+        kelas_test.go:308: status=405, harap 400
+--- FAIL: TestKelas_Ubah (0.00s)
+    kelas_test.go:324: status=405 loc=""
+--- FAIL: TestKelas_Hapus (0.00s)
+    --- FAIL: TestKelas_Hapus/hapus_sukses (0.00s)
+        kelas_test.go:348: status=405 loc=""
+    --- FAIL: TestKelas_Hapus/ErrKelasDipakai_->_409_dialog_hapus_terbuka (0.00s)
+        kelas_test.go:361: status=405, harap 409
+--- FAIL: TestKelas_GalatInternal500 (0.00s)
+    kelas_test.go:387: status=404, harap 500
+FAIL
+FAIL	cbt-go/internal/halaman	0.068s
+ok  	cbt-go/internal/httpx	0.013s
+ok  	cbt-go/internal/master	98.286s
+ok  	cbt-go/internal/penilaian	13.147s
+ok  	cbt-go/internal/perangkat	0.012s
+ok  	cbt-go/internal/sesi	95.725s
+ok  	cbt-go/internal/tampilan	0.011s
+ok  	cbt-go/internal/testdb	11.014s
+ok  	cbt-go/internal/ujian	29.650s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+FAIL
+make: *** [Makefile:17: test] Error 1
+```
+
+make test-race (exit 2: kelas.go impor unicode/utf8 belum dipakai; internal/sesi lulus)
+```text
+go test -race -count=1 ./...
+# cbt-go/internal/halaman
+internal/halaman/kelas.go:9:2: "unicode/utf8" imported and not used
+FAIL	cbt-go/cmd/server [build failed]
+ok  	cbt-go/internal/akses	4.313s
+ok  	cbt-go/internal/audit	8.210s
+ok  	cbt-go/internal/auth	111.260s
+ok  	cbt-go/internal/bank	50.323s
+ok  	cbt-go/internal/batas	1.075s
+ok  	cbt-go/internal/config	1.026s
+ok  	cbt-go/internal/db	19.667s
+?   	cbt-go/internal/galat	[no test files]
+FAIL	cbt-go/internal/halaman [build failed]
+ok  	cbt-go/internal/httpx	1.130s
+ok  	cbt-go/internal/master	108.637s
+ok  	cbt-go/internal/penilaian	14.033s
+ok  	cbt-go/internal/perangkat	1.021s
+ok  	cbt-go/internal/sesi	94.378s
+ok  	cbt-go/internal/tampilan	1.034s
+ok  	cbt-go/internal/testdb	12.646s
+ok  	cbt-go/internal/ujian	31.433s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+FAIL
+make: *** [Makefile:20: test-race] Error 1
+```
+
+## Keputusan & asumsi / konsep Go
+- *sql.Tx/db.DalamTx menjaga atomisitas dedup, hitungan, transisi, riwayat buka, dan audit. Kunci PK sesi dipakai bersama jalur ujian lain; ujian tidak ikut dikunci saat Catat.
+- SQL memakai placeholder nilai; konstanta Go untuk transisi status; count memakai satu ekspresi bersama. Waktu bisnis dan dedup dari NOW()/NOW(3), bukan time.Now().
+- sql.NullString/NullBool menangani nilai DB nullable; tipe perangkat dipercaya dari DB. utf8.RuneCountInString membatasi karakter alasan setelah strings.TrimSpace.
+- errors.Is dan fmt.Errorf(... %w) mempertahankan klasifikasi galat. BukaKunci mengembalikan sentinel asli lewat galatSE10. RowsAffected yang menyimpang di bawah kunci adalah error invariant dan rollback.
+- Assertion interface waktu kompilasi membuktikan Layanan/PencatatPelanggaran lengkap. Goroutine, channel barrier, WaitGroup/mutex dipakai untuk uji paralel; field lokal panggilan tidak berbagi mutable state.
+- Keputusan terkait G-005, G-024, G-057, G-059; tidak ada keputusan arsitektur/dependensi baru.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Belum diverifikasi: endpoint HTTP AC-02/PW-02, transport WebSocket, pengiriman event, UI pengawas/anti-cheat, perangkat nyata, dan beban LAN. Tidak dikerjakan karena di luar scope.
+- Info dibaca di dalam transaksi, hasil hanya dikembalikan setelah commit; pemanggil tetap wajib mengirim event sesudah method berhasil. Integrasi event belum tersedia di tiket ini.
+- SET timestamp hanya pada pool DB tes tersendiri, dengan reset cleanup. Pengujian milidetik membuktikan aturan +1 ms kontrak; tidak mengubah jam produksi.
+- BLOCKER verifikasi global: make check akhir gagal tes menu/kelas di internal/halaman (404/405 dan jumlah menu), lalu make test-race gagal build di internal/halaman/kelas.go: unicode/utf8 imported and not used. Keduanya merupakan file paralel di luar daftar izin; tidak diedit/dipulihkan. internal/sesi lulus pada kedua perintah. Tidak mengulang lagi sesudah dua kegagalan gerbang saat file paralel sedang berubah. Perlu penyelesaian pekerjaan halaman oleh pemiliknya dan rerun gerbang global sebelum DONE.
+- go vet global dan gofmt global lulus pada saat gerbang SE dimulai, sebelum perubahan halaman berikutnya; bukan klaim bahwa worktree paralel terakhir bebas galat build.
+- govulncheck/verifikasi.sh tidak dijalankan (bukan gerbang kedua tiket). Review Claude masih wajib.
+- Tidak mengubah kontrak, migrasi, dependensi, CBT-Sekolah, atau file PL-15. Tidak commit/push, membaca .env, atau memakai data siswa asli. Perubahan paralel Gemini dipertahankan.
+- Design Gate UI tidak berlaku: domain dan tes saja. Filter antislop dipakai untuk komentar; komentar yang ditambah menjelaskan clock tes/cooldown/SKIP LOCKED.
+
+## Definition of Done A.2 (disalin)
+Keberlakuan: Catat adalah aksi siswa dan pelanggaran menjadi catatannya (kontrak melarang audit tambahan); BukaKunci adalah aksi staf dan auditnya diuji di transaksi sama. Otorisasi guru pengampu/admin diuji di domain. Event/UI di luar scope; Info dikembalikan setelah commit. Tambahan DoD UI tidak berlaku.
+Salin daftar ini ke laporan dan centang. Satu baris kosong = item belum selesai.
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [ ] `make check` hijau (keluaran asli ditempel)
+- [ ] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Lanjutan: review Claude untuk AC-01 lalu SE-06; pemilik pekerjaan halaman menyelesaikan blocker di luar scope, lalu ulang make check dan make test-race. Tidak mengambil tiket lain.
+
+### HO-138 | 2026-12-08 | Gemini | MS-01b
+Status: menunggu review (`[r]`).
+
+## Pencocokan Kontrak & Kode
+- `internal/master/kelas.go` (`MaksRuneNamaKelas = 50`, `TingkatMin = 7`, `TingkatMaks = 9`, `ErrKelasTidakAda`, `ErrNamaKelasDipakai`, `ErrKelasDipakai`, `ErrInputKelas`, `Kelas`), `internal/halaman/kontrak.go` (`PengelolaKelas`, `Deps.Kelas`, pola CRUD staf), `web/static/js/dasar.js`, dan `web/static/css/app.css` seluruhnya cocok dengan tiket `docs/tiket/MS-01b.md`.
+- File terlarang (`internal/halaman/kontrak.go`, `internal/master/**`, `internal/sesi/**`, `internal/auth/**`, `internal/httpx/**`, migrasi, `go.mod`/`go.sum`) tidak disentuh.
+
+## Dikerjakan
+1. `internal/halaman/kelas.go` + `internal/halaman/kelas_test.go`:
+   - Handler `GET /admin/kelas`, `POST /admin/kelas`, `POST /admin/kelas/{id}`, `POST /admin/kelas/{id}/hapus` mengikuti pola PRG + dialog query (`?tambah=1`, `?ubah=<id>`, `?hapus=<id>`) dan peta kode toast tetap (`kelas-dibuat`, `kelas-diubah`, `kelas-dihapus`).
+   - Validasi bentuk di handler memakai `master.MaksRuneNamaKelas` (`utf8.RuneCountInString` setelah `TrimSpace`) dan `master.TingkatMin..TingkatMaks`; merender ulang halaman + dialog terbuka (400/409) dengan nilai dipertahankan dan galat inline.
+2. `internal/halaman/pasang.go` & `internal/halaman/menu.go` & `cmd/server/main.go`:
+   - Memasang 4 rute `/admin/kelas*` dengan `auth.WajibPeranHalaman(terlarang, auth.PeranAdmin)`.
+   - Menambah item menu `Kelas` (`/admin/kelas`, ikon `i-school`) untuk admin; Beranda (`/admin`, `/guru`) aktif hanya pada path persis agar `/admin/kelas` menandai Kelas aktif saja dan `/admin/kelasx` tidak menandai keduanya.
+   - Merakit `Kelas: master.BaruLayanan(conn)` di `cmd/server/main.go`.
+3. `web/templates/halaman/kelas.html`, `web/static/js/dasar.js`, `web/static/css/app.css`, `web/static/icons/ikon.svg`:
+   - Menambahkan simbol Lucide `i-school` di `ikon.svg`.
+   - Halaman kelas sesuai mockup A2 + `komponen.html`: tabel `.tabel` (No, Nama kelas `.kiri`, Tingkat, Jumlah siswa, Aksi), state kosong, toast, dialog form tambah/ubah, dialog konfirmasi hapus (tanpa inline script/style).
+   - `dasar.js`: `dialog[data-buka-otomatis]` -> `showModal()`, `close` -> `history.replaceState(null, "", location.pathname)`, dan penguncian tombol `[data-kirim]` (`disabled` + `aria-busy="true"`) saat submit.
+   - `app.css`: garis `--destructive` untuk `[aria-invalid="true"]` dan target sentuh 44 px untuk `.tombol-ikon.tombol-kecil` di `@media (max-width: 1023px)`.
+
+## File diubah
+- `internal/halaman/kelas.go` (baru)
+- `internal/halaman/kelas_test.go` (baru)
+- `internal/halaman/pasang.go`
+- `internal/halaman/menu.go`
+- `internal/halaman/halaman_test.go`
+- `cmd/server/main.go`
+- `web/templates/halaman/kelas.html` (baru)
+- `web/static/js/dasar.js`
+- `web/static/css/app.css`
+- `web/static/icons/ikon.svg`
+- `docs/TODO.md` (`MS-01b` -> `[r]`)
+- `docs/HANDOFF.md` (`HO-138`)
+
+## Bukti Tes Gagal-Dulu
+`go test -run 'TestMenuUntuk|TestKelas_' ./internal/halaman`:
+```
+--- FAIL: TestMenuUntuk (0.00s)
+    halaman_test.go:104: len(MenuUntuk) = 1, harap 2
+--- FAIL: TestKelas_AksesDanEscape (0.00s)
+    kelas_test.go:117: status=404 loc=""
+--- FAIL: TestKelas_DaftarKosong (0.00s)
+    kelas_test.go:155: status=404, harap 200
+...
+FAIL	cbt-go/internal/halaman	0.036s
+```
+
+## Bukti Mutasi (semua sudah dikembalikan)
+- **Mutasi a** (hapus validasi rune di `kelas.go`):
+```
+=== RUN   TestKelas_ValidasiBentuk/kasus_ditolak_tanpa_memanggil_master/kosong
+    kelas_test.go:257: status=303, harap 400
+=== RUN   TestKelas_ValidasiBentuk/kasus_ditolak_tanpa_memanggil_master/51_rune_multibita
+    kelas_test.go:257: status=303, harap 400
+--- FAIL: TestKelas_ValidasiBentuk (0.01s)
+FAIL	cbt-go/internal/halaman	0.020s
+```
+- **Mutasi b** (teks toast diambil langsung dari `q.Get("pesan")`):
+```
+=== RUN   TestKelas_BuatSuksesDanToast/toast_kode_sah
+    kelas_test.go:226: toast tidak muncul: status=200
+=== RUN   TestKelas_BuatSuksesDanToast/toast_kode_liar_diabaikan
+    kelas_test.go:235: kode pesan liar bocor atau merender toast: ...
+--- FAIL: TestKelas_BuatSuksesDanToast (0.00s)
+FAIL	cbt-go/internal/halaman	0.013s
+```
+- **Mutasi c** (`pasang.go` mengizinkan `PeranGuru` pada rute kelas):
+```
+=== RUN   TestKelas_AksesDanEscape/guru_ditolak_403_HTML
+    kelas_test.go:127: status=200, harap 403
+--- FAIL: TestKelas_AksesDanEscape (0.00s)
+FAIL	cbt-go/internal/halaman	0.012s
+```
+
+## Bukti Verifikasi Go
+- `gofmt -l internal/halaman cmd/server`: kosong (exit 0).
+- `go vet ./...`: bersih (exit 0).
+- `CBT_WAJIB_DB=1 go test -race -count=3 ./internal/halaman ./cmd/server`:
+```
+ok  	cbt-go/internal/halaman	1.444s
+ok  	cbt-go/cmd/server	6.447s
+```
+- `make check` (`TEST_DATABASE_DSN` dari `.env.example`, `CBT_WAJIB_DB=1`):
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	3.897s
+ok  	cbt-go/internal/akses	4.158s
+ok  	cbt-go/internal/audit	10.311s
+ok  	cbt-go/internal/auth	100.005s
+ok  	cbt-go/internal/bank	49.790s
+ok  	cbt-go/internal/batas	0.007s
+ok  	cbt-go/internal/config	0.004s
+ok  	cbt-go/internal/db	19.023s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	0.074s
+ok  	cbt-go/internal/httpx	0.016s
+ok  	cbt-go/internal/master	96.782s
+ok  	cbt-go/internal/penilaian	12.082s
+ok  	cbt-go/internal/perangkat	0.010s
+ok  	cbt-go/internal/sesi	97.043s
+ok  	cbt-go/internal/tampilan	0.007s
+ok  	cbt-go/internal/testdb	11.206s
+ok  	cbt-go/internal/ujian	27.381s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+## Bukti Browser (`playwright-cli`, DB `cbt_test_ms01b` sintetis, sudah dihapus)
+- State kosong: `{"emptyText":"Belum ada kelas. Tambahkan kelas sebelum menambah siswa."}`
+- Buka `?tambah=1` & `Escape`:
+  - `{"dialogOpen":true,"focusInDialog":true,"activeId":"f-nama"}`
+  - `{"afterEscapeOpen":false,"urlSearch":"","focusBackOnPage":true}`
+- Tambah `8A` + penguncian tombol `[data-kirim]`:
+  - `{"disabled":true,"busy":"true"}`
+  - `{"url":"/admin/kelas?pesan=kelas-dibuat","toast":"Kelas ditambahkan","rows":["8A"]}`
+- Tambah nama ganda `8A`: `{"dialogOpen":true,"errNama":"Nama kelas ini sudah dipakai."}`
+- Ubah `8A` -> `8B`: `{"toastUbah":"Kelas diperbarui","rows":["8B"]}`
+- Tambah `7A` lalu hapus `7A`: `{"toastHapus":"Kelas dihapus","rows":["8B"]}`
+- Sisipkan siswa sintetis di `8B` lalu coba hapus `8B`: `{"dialogHapusOpen":true,"galatHapus":"Kelas ini masih punya siswa atau dipakai ujian. Pindahkan siswanya atau lepas dari ujian dulu."}`
+- 360 px & tema gelap:
+  - `{"overflowHalaman":false,"scrollW":360,"innerW":360,"tabelScrollW":444,"tabelClientW":326,"aksiH":44,"aksiW":44}`
+- Konsol (`playwright-cli console error`): 0 galat CSP/JS (hanya HTTP 409 pada uji duplikat/hapus kelas berisi).
+- Screenshot (di luar repo):
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/ms01b-kelas-1280-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/ms01b-dialog-galat-1280-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/ms01b-kelas-1280-gelap.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/ms01b-kelas-360-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/ms01b-kelas-360-gelap.png`
+
+## Design Gate & Delivery Gate Antislop
+- **Standar dibaca**: `docs/DESIGN.md`, `docs/mockups/png/a2-admin-siswa.png`, `docs/mockups/komponen.html`, `03-actions-buttons-tables.md`, `04-feedback-forms-auth.md`, `antislop` (`ui`, `copywriting`, `human`, `layoutmobile`).
+- **Komponen/token dipakai ulang**: `.bilah-alat`, `.tabel-bungkus`, `.tabel`, `.aksi`, `.tombol-ikon`, `.tombol-kecil`, `.hapus`, `.kosong`, `.wilayah-toast`, `.toast`, `.dialog`, `.dialog-konfirmasi`, `.field`, `.input`, `.select`, `.galat`, `.peringatan-galat`; hanya variabel `token.css`.
+- **Delivery Gate antislop**: **PASS**
+  - Block 1 (Hard Gate): R-02 PASS (tanpa em dash); R-03 PASS (`scrollW=360`, `.tabel-bungkus` scroll horizontal, target sentuh 44 px); R-17/R-18/R-36/R-38 PASS (data riil dari DB); R-23/R-24 PASS (menu hanya Beranda + Kelas yang sudah ada); R-25 PASS (token indigo-pulse AA terang/gelap); R-26/R-35 PASS (seluruh alur CRUD + Escape + Batal diuji); R-27 PASS (state kosong & galat inline/409 tersedia); R-32 PASS (fokus masuk dialog, Escape menutup & memulihkan URL); R-33/R-34/R-37/R-39/R-40 PASS (`TestTanpaInline` lulus).
+  - Block 2 (Purpose-Gate): R-01/R-04/R-06/R-07/R-08/R-09/R-10/R-12/R-13/R-14/R-19/R-22 PASS (ikon Lucide `i-school` untuk entitas Kelas, bayangan hanya pada dialog/toast).
+  - Block 3 (Liveliness): Dial `ENERGY 1 / RHYTHM 1 / MOTION 1`; satu titik fokus per layar (tabel kelas / dialog aktif).
+  - Block 4 (Craftsmanship & Quality Locks): C-1..C-5 PASS; R-05/R-11/R-15/R-16/R-20/R-21/R-29/R-30/R-31 PASS.
+- **Deviasi dari standar**: tidak ada (tanpa filter/cari/ekspor/paginasi sesuai scope MS-01b).
+
+## Risiko & Belum Diverifikasi
+- Risiko: jika di kemudian hari ada halaman selain Beranda yang memiliki subrute bersarang, logika `MenuUntuk` tetap aman selama prefiks dicek per segmen.
+- Belum diverifikasi: `govulncheck` tidak dijalankan pada tiket ini; pengujian tanpa JS (`<dialog open>` / fallback non-JS) tidak disimulasikan langsung di browser (diuji via `httptest` + atribut `data-buka-otomatis`).
+
+## Definition of Done A.2 (disalin)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE` (`go test -race -count=3 ./internal/halaman ./cmd/server` hijau)
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan (query dilakukan di `master.Layanan` yang sudah teruji di MS-01a)
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (tidak berlaku)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis (tidak berlaku)
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router (`auth.WajibPeranHalaman(terlarang, auth.PeranAdmin)` di semua rute `/admin/kelas*`)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (dicatat oleh `master.Layanan` di MS-01a)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+- [x] Mengikuti mockup yang disetujui (`a2-admin-siswa.png`, `komponen.html`) dan `docs/DESIGN.md`; token dari `token.css`
+- [x] State kosong, memuat (SSR), dan galat tersedia
+- [x] Playwright: 360 px dan 1280 px, tema terang dan gelap, navigasi keyboard, klik per elemen; screenshot dilampirkan
+- [x] Kontras AA diukur kedua tema; target sentuh ≥ 44 px di ponsel; tanpa overflow horizontal halaman di 360 px
+- [x] Copy bahasa Indonesia, tanpa em dash, tanpa kata `contoh`/`dummy`/`sample`
+- [x] Laporan Delivery Gate antislop (PASS) di HANDOFF
+- [x] Tanpa inline script/style (CSP), aset lokal saja
+
+Lanjutan: review Claude untuk MS-01b.
+
+### HO-139 | 2026-12-08 | Claude | review AC-01 + SE-06 (HO-135) dan MS-01b (HO-138)
+Status: ketiganya LULUS. AC-01 [x], SE-06 [x], MS-01 [x] (MS-01b). Di-commit terpisah (sesi; halaman).
+AC-01/SE-06 (Codex), bagus: `internal/sesi/pelanggaran_catat.go:27` kunci hanya baris sesi; `:28-39` urutan cek sama dengan Detak; `:40-47` waktu habis, HP fullscreen, dedup jam DB; `:49-50` GREATEST + 1 ms sesudah buka kunci; `:55` hitungan memakai `hitungPelanggaranSQL` yang juga dipakai `bacaInfo` (`layanan_db.go:28,38-39`); `:62` UPDATE dengan konstanta. `buka_kunci.go:19-31` validasi + akses sebelum tx, `:43-51` selesai/tidak terkunci/waktu habis, `:66-69` buka_kunci + audit di tx sama. `var _ Layanan = (*LayananDB)(nil)` (`buka_kunci.go:16`): Layanan SE-01 kini lengkap.
+Uji mutasi Claude (salinan scratchpad, sudah dihapus): cek siswa_id dihapus -> `TestPelanggaran_TokenLamaDitolak` FAIL; dedup tanpa syarat jenis -> `_DuplikatDalam3Detik` FAIL; `jumlah > batas` -> `_BatasMengunci`, `_ParalelHanyaSekaliPerJeda`, `_SetelahBukaKunciHitungUlang` FAIL; BukaKunci tanpa trim -> `TestBukaKunci_Berhasil` FAIL; tanpa audit -> `_Berhasil`, `_Akses`, `_DuaPengawasParalel` FAIL. Gerbang global Codex gagal karena MS-01b Gemini sedang ditulis (`internal/halaman/kelas.go` impor tak terpakai), bukan karena sesi; gerbang Claude di bawah hijau.
+MS-01b (Gemini), bagus: `internal/halaman/kelas.go:15-19` peta pesan tetap; `:52-63` validasi rune/tingkat dengan konstanta master; `:192-222` pemetaan galat 409/400/500 tanpa membocorkan pesan internal; `pasang.go` empat rute admin-only. Verifikasi browser Claude (playwright-cli 360 px, DB `cbt_test_review_ui` sintetis, sudah dihapus): `?tambah=1` dialog modal, fokus `f-nama`; nama `<b>8A</b>` tampil sebagai teks; nama ganda -> 409 galat inline "Nama kelas ini sudah dipakai."; Escape menutup dialog; nama hanya spasi -> galat inline (lolos `required` peramban, ditangkap server); `?hapus=1` fokus Batal, hapus -> toast dan tabel kosong; scrollWidth 360; konsol 0 galat.
+Temuan MS-01b (MINOR, TIDAK memblokir; dibawa ke tiket MS-02b karena pola dipakai ulang):
+- MINOR `web/templates/halaman/kelas.html:78,107` + `dasar.js`: dialog tidak dirender dengan atribut `open`, jadi tanpa JS form tidak tampil; kontrak G-060 menjanjikan tetap berfungsi tanpa JS. Perbaikan: render `open` saat dialog dibuka server, dasar.js `close()` lalu `showModal()` agar tetap modal.
+- MINOR `internal/halaman/menu.go:27-31`: pengecualian Beranda di-hardcode (`/admin`, `/guru`). Ganti dengan aturan umum "Href cocok terpanjang yang aktif" (segmen penuh), kontrak MenuUntuk diperbarui Claude di tiket MS-02b.
+- MINOR `kelas.go:84-87`: remah "Data master" menaut ke `/admin/kelas` (dirinya sendiri). Diputuskan di kontrak MS-02b (label grup tanpa tautan).
+Bukti Claude: `gofmt -l cmd internal` kosong; `go vet ./internal/sesi` bersih; `CBT_WAJIB_DB=1 go test -race -count=2 -run 'TestPelanggaran|TestBukaKunci|TestJenisSah|TestMulai|TestAutofinalize|TestPaksaSelesai|TestTambahWaktu' ./internal/sesi` ok (67.233s); `make check` dengan DSN `.env.example` + `CBT_WAJIB_DB=1` atas working tree gabungan (sesi + halaman) hijau, exit 0 (sesi 95.924s, master 96.354s, auth 100.691s, halaman 0.089s).
+Keputusan terkait: G-059, G-060
+Lanjutan: Claude: kontrak RT-01, lalu tiket MS-02b (siswa) membawa tiga MINOR di atas. Codex dan Gemini menunggu tiket berikutnya.

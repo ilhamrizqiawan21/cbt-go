@@ -76,7 +76,8 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
 .input:hover, .select:hover, .textarea:hover { border-color: color-mix(in oklab, var(--primary) 35%, var(--border)); }
 .input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 25%, transparent); }
 .input::placeholder { color: var(--muted-foreground); }
-.field[data-galat] .input, .field[data-galat] .select { border-color: var(--destructive); }
+.field[data-galat] .input, .field[data-galat] .select,
+.input[aria-invalid="true"], .select[aria-invalid="true"] { border-color: var(--destructive); }
 .galat { font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--destructive-text); }
 .input-grup { position: relative; }
 .input-grup .input { padding-right: var(--control-h); }
@@ -196,6 +197,7 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
   .tombol-menu, .tombol-tutup-menu { display: inline-flex; min-width: var(--touch); min-height: var(--touch); }
   .topbar .tombol, .topbar .tombol-ikon { min-height: var(--touch); }
   .topbar .tombol-ikon { min-width: var(--touch); }
+  .tombol-ikon.tombol-kecil { min-width: var(--touch); min-height: var(--touch); }
   .topbar { padding: 0 var(--s-4); }
   .remah li:not(:last-child) { display: none; }
   .konten { padding: var(--s-4); }

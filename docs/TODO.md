@@ -326,7 +326,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [~] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b [ ] [tiket](tiket/MS-01b.md), G-060 |
+| [x] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b [x] [tiket](tiket/MS-01b.md), G-060, HO-138 |
 | [~] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b UI menunggu GV-02 |
 | [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b UI menunggu GV-02 |
 | [ ] MS-04 | Aksi massal siswa (B7) [UI] | G | MS-02 | P1 | – |
@@ -336,7 +336,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [~] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b UI menunggu GV-02 |
 | [ ] MS-09 | Pengaturan sekolah (nama, logo, kop) [UI] | G | AU-05 | P1 | – |
 
-#### MS-01 Kelas [~] (MS-01a [x] Gemini HO-065, review HO-068; MS-01b menunggu GV-02)
+#### MS-01 Kelas [x] (MS-01a [x] Gemini HO-065, review HO-068; MS-01b [x] Gemini HO-138, review HO-139)
 - [x] Field: nama (unik), tingkat 7/8/9
 - [x] Hapus ditolak (409, pesan jelas) bila kelas punya siswa atau ditugaskan ke ujian
 - Tes: CRUD, nama duplikat 409, hapus kelas berisi 409
@@ -475,7 +475,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] SE-03 | Acak soal/opsi deterministik + TransisiSah | C | SE-01 | P0 | [SE-03](tiket/SE-03.md) |
 | [x] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | [SE-04](tiket/SE-04.md), HO-101, review HO-103 |
 | [x] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | [SE-05](tiket/SE-05.md), G-057, HO-127, review HO-131 (pemasangan main.go: PL-15) |
-| [ ] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | [SE-06](tiket/SE-06.md), G-059 |
+| [x] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | [SE-06](tiket/SE-06.md), G-059, HO-135, review HO-139 |
 | [ ] SE-07 | Reset sesi siswa oleh admin [UI] | G | SE-02 | P1 | – |
 | [x] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | [SE-08](tiket/SE-08.md), HO-101, review HO-103 |
 | [x] SE-09 | API muat soal sesi (tanpa kunci, terurut seed) [DB] | G | SE-02, SE-03, BS-01 | P0 | [SE-09](tiket/SE-09.md) (domain, HO-105, HO-107, review HO-106, HO-109, G-053; handler bersama AU-12) |
@@ -514,8 +514,8 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - Tes ⚡: `TestAutofinalize_DuaWorkerTidakDobel`, `_TidakTersentuh`
 
 #### SE-06 Buka kunci
-- [ ] `keluar_paksa` → `sedang_ujian`, insert `buka_kunci`, hitungan pelanggaran mulai dari titik itu
-- [ ] Sisa waktu: TIDAK dikembalikan (G-059); waktu habis saat terkunci -> ErrWaktuHabis, pengawas tambah waktu dulu
+- [x] `keluar_paksa` → `sedang_ujian`, insert `buka_kunci`, hitungan pelanggaran mulai dari titik itu
+- [x] Sisa waktu: TIDAK dikembalikan (G-059); waktu habis saat terkunci -> ErrWaktuHabis, pengawas tambah waktu dulu
 - Tes: `TestPelanggaran_SetelahBukaKunciHitungUlang`
 
 #### SE-07 Reset sesi
@@ -605,7 +605,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] AC-00 | Kontrak `PencatatPelanggaran` | Cl | – | P0 | – |
-| [~] AC-01 | Implementasi `Catat` (A1, A2, A5) ⚡ [DB] | C | AC-00, PL-09, SE-02 | P0 | [AC-01](tiket/AC-01.md), G-059 |
+| [x] AC-01 | Implementasi `Catat` (A1, A2, A5) ⚡ [DB] | C | AC-00, PL-09, SE-02 | P0 | [AC-01](tiket/AC-01.md), G-059, HO-135, review HO-139 |
 | [ ] AC-02 | `POST /api/pelanggaran` (A4) | C | AC-01, GV-01 | P0 | – |
 | [ ] AC-03 | Klien `laporkanPelanggaran` WS → HTTP → antrean | G | AC-02, RT-02, UI-03 | P0 | – |
 | [ ] AC-04 | visibilitychange + blur (A6) | G | AC-03 | P0 | – |
@@ -614,9 +614,9 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [ ] AC-07 | Uji manual perangkat nyata | U | AC-04, AC-05, AC-06 | P0 | – |
 
 #### AC-01 Catat
-- [ ] Ikuti aturan 1-11 di komentar `internal/sesi/pelanggaran.go` persis (kontrak direvisi G-059)
-- [ ] Tujuh tes wajib (E1.1): `TestPelanggaran_SesiSelesaiTidakBerubah`, `_TokenLamaDitolak`, `_DuplikatDalam3Detik`, `_BatasMengunci`, `_ParalelHanyaSekaliPerJeda`, `_HPAbaikanFullscreen`, `_SetelahBukaKunciHitungUlang`
-- [ ] Hitungan setelah `buka_kunci` terakhir (SCHEMA)
+- [x] Ikuti aturan 1-11 di komentar `internal/sesi/pelanggaran.go` persis (kontrak direvisi G-059)
+- [x] Tujuh tes wajib (E1.1): `TestPelanggaran_SesiSelesaiTidakBerubah`, `_TokenLamaDitolak`, `_DuplikatDalam3Detik`, `_BatasMengunci`, `_ParalelHanyaSekaliPerJeda`, `_HPAbaikanFullscreen`, `_SetelahBukaKunciHitungUlang`
+- [x] Hitungan setelah `buka_kunci` terakhir (SCHEMA)
 
 #### AC-02 Endpoint
 - [ ] Bentuk JSON sama dengan `routes/api.js` CBT-Sekolah (baca, jangan ubah repo itu); tulis di `docs/API.md`

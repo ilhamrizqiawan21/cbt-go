@@ -80,20 +80,21 @@ func siapkanRouter(t *testing.T, d halaman.Deps) http.Handler {
 
 func TestMenuUntuk(t *testing.T) {
 	kasus := []struct {
-		nama   string
-		peran  auth.Peran
-		path   string
-		jumlah int
-		href   string
-		aktif  bool
+		nama      string
+		peran     auth.Peran
+		path      string
+		jumlah    int
+		hrefAktif string
 	}{
-		{"admin beranda pas", auth.PeranAdmin, "/admin", 1, "/admin", true},
-		{"admin subrute", auth.PeranAdmin, "/admin/sesi", 1, "/admin", true},
-		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 1, "/admin", false},
-		{"guru beranda pas", auth.PeranGuru, "/guru", 1, "/guru", true},
-		{"guru prefiks bukan segmen", auth.PeranGuru, "/gurux", 1, "/guru", false},
-		{"siswa kosong", auth.PeranSiswa, "/ujian", 0, "", false},
-		{"kosong", auth.Peran(""), "/", 0, "", false},
+		{"admin beranda pas", auth.PeranAdmin, "/admin", 2, "/admin"},
+		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 2, "/admin/kelas"},
+		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 2, "/admin/kelas"},
+		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 2, ""},
+		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 2, ""},
+		{"guru beranda pas", auth.PeranGuru, "/guru", 1, "/guru"},
+		{"guru prefiks bukan segmen", auth.PeranGuru, "/gurux", 1, ""},
+		{"siswa kosong", auth.PeranSiswa, "/ujian", 0, ""},
+		{"kosong", auth.Peran(""), "/", 0, ""},
 	}
 
 	for _, tc := range kasus {
@@ -102,13 +103,17 @@ func TestMenuUntuk(t *testing.T) {
 			if len(got) != tc.jumlah {
 				t.Fatalf("len(MenuUntuk) = %d, harap %d", len(got), tc.jumlah)
 			}
-			if tc.jumlah > 0 {
-				if got[0].Href != tc.href {
-					t.Fatalf("Href = %q, harap %q", got[0].Href, tc.href)
+			var aktifHref string
+			for _, item := range got {
+				if item.Aktif {
+					if aktifHref != "" {
+						t.Fatalf("lebih dari satu item aktif: %q dan %q", aktifHref, item.Href)
+					}
+					aktifHref = item.Href
 				}
-				if got[0].Aktif != tc.aktif {
-					t.Fatalf("Aktif = %v, harap %v", got[0].Aktif, tc.aktif)
-				}
+			}
+			if aktifHref != tc.hrefAktif {
+				t.Fatalf("aktif = %q, harap %q", aktifHref, tc.hrefAktif)
 			}
 		})
 	}

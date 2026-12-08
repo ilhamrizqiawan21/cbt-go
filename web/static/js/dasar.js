@@ -13,7 +13,26 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function () { setTema(akar.dataset.tema); });
+  document.addEventListener("DOMContentLoaded", function () {
+    setTema(akar.dataset.tema);
+    document.querySelectorAll("dialog[data-buka-otomatis]").forEach(function (d) {
+      if (!d.open) d.showModal();
+      d.addEventListener("close", function () {
+        if (location.search) {
+          history.replaceState(null, "", location.pathname);
+        }
+      });
+    });
+  });
+
+  document.addEventListener("submit", function (ev) {
+    var form = ev.target;
+    if (!form || form.tagName !== "FORM") return;
+    var btn = ev.submitter || form.querySelector("[data-kirim]");
+    if (!btn || !btn.hasAttribute("data-kirim")) return;
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+  });
 
   document.addEventListener("click", function (ev) {
     var el = ev.target.closest("[data-ganti-tema],[data-buka-dialog],[data-tutup-dialog],[data-menu],[data-lihat-sandi],[data-tutup-toast],[role=tab]");
