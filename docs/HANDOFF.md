@@ -9758,3 +9758,12 @@ Temuan tersisa:
 Bukti Claude: `node --check` ujian.js dan antrean.js ok; `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `go test -race -count=1 ./internal/halaman ./cmd/server` ok. Kode Go tidak berubah sejak jalanan penuh HO-161 (`CBT_WAJIB_DB=1 go test -race -p 4 ./...` 18 paket ok). Playwright tidak diulang Claude.
 Keputusan terkait: G-066, G-067
 Lanjutan: commit (AU-12b putaran 2, JW-05, UI-03, kontrak RT-02) lalu Gemini RT-02 dengan nomor HO-164.
+
+### HO-165 | 2026-12-08 | Claude | kontrak + tiket AU-13 (G-068)
+Status: selesai (tiket siap; dijadwalkan sesudah RT-02). Nomor HO-164 dipesan untuk laporan Gemini RT-02, jadi entri ini bisa muncul sebelum HO-164.
+Dikerjakan: owner menyetujui usulan audit HO-161 (kunci login per NIS+IP). Saat menulis kontrak, ditemukan NFR-05 mengasumsikan banyak siswa bisa satu IP NAT; di kasus itu pasangan (NIS, IP) tidak cukup, jadi ditambah jalur pemulihan: reset PIN admin membuka kunci NIS itu dari semua IP (`PembatasMasuk.BukaSiswa`, `batas.Pembatas.LupakanAwalan`). Staf ikut dikunci per (username, IP) agar siswa tidak bisa mengunci akun admin/guru.
+File: `internal/auth/kontrak.go` (komentar kontrak + tanda tangan `BukaSiswa`), `docs/tiket/AU-13.md`, `docs/DECISION.md` (G-068), `docs/TODO.md` (baris AU-13).
+Bukti: `gofmt -l internal/auth` kosong; `go build ./...` ok (perubahan kode hanya komentar).
+Belum diverifikasi: implementasi dan tes (tugas Gemini).
+Keputusan terkait: G-048, G-068
+Lanjutan: Gemini RT-02 (HO-164) -> review Claude -> commit -> Gemini AU-13.
