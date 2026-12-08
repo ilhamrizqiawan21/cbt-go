@@ -7432,3 +7432,10 @@ Lanjutan: PL-15 (Gemini: pasang autofinalize, galat 403 HTML staf, Sesi tanpa /s
 Status: tiket PL-15 siap untuk Gemini (G-058): pasang autofinalize + shutdown menunggu pekerja, galat 403 HTML staf lewat `auth.WajibPeranHalaman`, `/static/` dan `/healthz` di luar `Sesi`. Menyelesaikan dua MINOR HO-128 dan antrean butir 1 HO-130.
 Keputusan terkait: G-058
 Lanjutan: Gemini PL-15 (laporan = HO-133 atau berikutnya). Claude: kontrak SE-06 + AC-01 untuk Codex, lalu RT-01.
+
+### HO-134 | 2026-12-08 | Claude | kontrak + tiket AC-01 dan SE-06 (G-059)
+Status: tiket siap untuk Codex (satu putaran: AC-01 lalu SE-06). HO-133 dicadangkan untuk laporan Gemini PL-15 (sedang berjalan; file tesnya sudah ada di working tree, tidak disentuh dan tidak ikut di-commit).
+Kontrak: `internal/sesi/pelanggaran.go` direvisi (Catat memakai Perangkat, HasilPelanggaran = Diabaikan + Info, aturan 1-11, ErrJenisTidakSah 400); `internal/sesi/layanan.go` BukaKunci aturan 1-8, `ErrTidakTerkunci`, `MaksAlasanBukaKunci`. `go vet ./internal/sesi` bersih; belum ada pemakai tipe lama di luar kontrak (grep).
+Tiket: `docs/tiket/AC-01.md` (10 tes, mutasi a-e), `docs/tiket/SE-06.md` (7 tes, mutasi a-d).
+Keputusan terkait: G-005, G-024, G-057, G-059
+Lanjutan: Codex AC-01 + SE-06 (laporan = HO-135 atau berikutnya). Claude: kontrak RT-01 sesudahnya.

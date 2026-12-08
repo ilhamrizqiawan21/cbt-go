@@ -25,7 +25,12 @@ var (
 	ErrTokenUjianSalah = fmt.Errorf("sesi: token ujian salah: %w", galat.ErrTerlarang)                   // 403; pembatasan percobaan di UJ-06
 	ErrSudahSelesai    = fmt.Errorf("sesi: ujian sudah selesai: %w", galat.ErrKonflik)                   // 409
 	ErrInputTidakSah   = fmt.Errorf("sesi: input tidak sah: %w", galat.ErrTidakValid)                    // 400
+	ErrTidakTerkunci   = fmt.Errorf("sesi: sesi tidak sedang terkunci: %w", galat.ErrKonflik)            // 409, SE-06
 )
+
+// MaksAlasanBukaKunci: panjang alasan buka kunci dalam karakter (rune), sesuai
+// buka_kunci.alasan VARCHAR(255) utf8mb4 (SE-06).
+const MaksAlasanBukaKunci = 255
 
 // Pembatasan token ujian salah (UJ-06, G-044). Dihitung per pasangan (siswa, ujian)
 // di memori proses: MaksSalahToken kegagalan dalam JedaSalahToken sejak kegagalan
@@ -161,6 +166,23 @@ type Layanan interface {
 
 	// BukaKunci (SE-06): keluar_paksa -> sedang_ujian, INSERT buka_kunci.
 	// Waktu selama terkunci TIDAK dikembalikan; pengawas memakai TambahWaktu bila perlu.
+	// Aturan (G-059, pola PaksaSelesai):
+	//  1. sesiID 0 -> ErrInputTidakSah. alasan = strings.TrimSpace; lebih dari
+	//     MaksAlasanBukaKunci rune -> ErrInputTidakSah. Alasan kosong boleh. Tanpa statement.
+	//  2. ujian_id dibaca tanpa kunci (tidak ada -> ErrSesiTidakAda), lalu
+	//     akses.BolehKelolaUjian (guru di luar mapelnya -> 403) SEBELUM transaksi.
+	//  3. db.DalamTx, `SELECT status, batas_waktu <= NOW() FROM sesi_ujian WHERE id=? FOR UPDATE`.
+	//     selesai -> ErrSudahSelesai; sedang_ujian/belum_mulai -> ErrTidakTerkunci;
+	//     keluar_paksa dengan waktu habis -> ErrWaktuHabis (sinkron_kontrak.go; pengawas menambah waktu dulu;
+	//     sesi itu diambil autofinalize sebagai autofinalize_kunci bila dibiarkan).
+	//  4. TransisiSah(keluar_paksa, sedang_ujian); `UPDATE sesi_ujian SET status=? WHERE id=?
+	//     AND status=?` (konstanta Go), RowsAffected harus 1. device_token, batas_waktu,
+	//     tambahan_menit, terakhir_aktif tidak disentuh.
+	//  5. INSERT buka_kunci(sesi_id, oleh, alasan, dibuka_pada = NOW(3)). Pelanggaran lama
+	//     tidak dihapus; hitungan Info mulai dari titik ini (bacaInfo, aturan 7 Catat).
+	//  6. audit.Catat AksiSesiBukaKunci, objek "sesi", detail {ujian_id, alasan} di tx sama.
+	//  7. Info lewat bacaInfo(tx): Status sedang_ujian, Pelanggaran 0.
+	//  8. Bentuk galat seperti PaksaSelesai (sentinel dikembalikan apa adanya).
 	BukaKunci(ctx context.Context, oleh auth.Pelaku, sesiID uint64, alasan string) (Info, error)
 
 	// TambahWaktu (SE-10) menaikkan tambahan_menit dan batas_waktu dalam satu UPDATE.

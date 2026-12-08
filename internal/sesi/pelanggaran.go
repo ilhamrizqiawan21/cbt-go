@@ -1,12 +1,12 @@
 // Package sesi memegang aturan sesi ujian siswa.
 //
-// File ini adalah KONTRAK dari perancang (Claude). Implementasi Catat dikerjakan
-// eksekutor sesuai docs/eksekusi/03-TODO.md item E1.1, test-first.
+// File ini adalah KONTRAK dari perancang (Claude, AC-00, revisi G-059). Implementasi
+// Catat dikerjakan eksekutor di pelanggaran_catat.go (tiket AC-01), test-first.
 package sesi
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"time"
 
 	"cbt-go/internal/galat"
@@ -25,39 +25,57 @@ const (
 const JedaDedup = 3 * time.Second
 
 var (
-	ErrJenisTidakSah  = errors.New("jenis pelanggaran tidak sah") // HTTP 400
-	ErrSesiTidakAktif = galat.ErrSesiTidakAktif                   // HTTP 403 lewat httpx.TulisGalatDomain
-	ErrTokenLama      = galat.ErrTokenLama                        // HTTP 409
+	ErrJenisTidakSah  = fmt.Errorf("sesi: jenis pelanggaran tidak sah: %w", galat.ErrTidakValid) // HTTP 400
+	ErrSesiTidakAktif = galat.ErrSesiTidakAktif                                                  // HTTP 403 lewat httpx.TulisGalatDomain
+	ErrTokenLama      = galat.ErrTokenLama                                                       // HTTP 409
 )
 
-// LaporanPelanggaran adalah masukan dari WebSocket atau POST /api/pelanggaran.
-type LaporanPelanggaran struct {
-	SesiID      uint64
-	DeviceToken string // sesi_login.device_token_hash pelaku (Perangkat.DeviceHash), bukan token mentah
-	Jenis       string
-}
-
-// HasilPelanggaran dikirim balik ke klien dan dipakai untuk event realtime
-// SESUDAH commit.
+// HasilPelanggaran dikembalikan Catat. Info dibaca di transaksi yang sama sesudah
+// penulisan; pemanggil (AC-02 / RT) mengirim respons dan event SESUDAH commit.
+// Terkunci = Info.Status == StatusKeluarPaksa.
 type HasilPelanggaran struct {
-	Diabaikan bool // duplikat dalam JedaDedup, atau fullscreen di HP
-	Jumlah    int
-	Batas     int
-	Terkunci  bool
+	Diabaikan bool `json:"diabaikan"` // tidak ada baris baru (lihat aturan 4-6)
+	Info
 }
 
-// PencatatPelanggaran: satu-satunya jalur pencatatan pelanggaran (A1, A2, A5).
+// PencatatPelanggaran: satu-satunya jalur pencatatan pelanggaran (G-005, A1, A2, A5).
+// Diimplementasikan *LayananDB (AC-01, file pelanggaran_catat.go). Revisi kontrak G-059.
 //
-// Kewajiban implementasi, dalam SATU transaksi:
-//  1. SELECT status, device_token, device_type ... FOR UPDATE.
-//  2. status != 'sedang_ujian' -> ErrSesiTidakAktif; token beda -> ErrTokenLama.
-//  3. keluar_fullscreen dari device_type 'hp' -> Diabaikan.
-//  4. Jenis sama dalam JedaDedup (NOW(3) database) -> Diabaikan.
-//  5. INSERT, hitung, bila >= batas: UPDATE ... SET status='keluar_paksa'
-//     WHERE id=? AND status='sedang_ujian'.
-//  6. Commit, baru caller mengirim event. Error DB dikembalikan, tidak ditelan.
+// Aturan Catat:
+//  1. sesiID 0 atau p.DeviceHash "" -> ErrInputTidakSah; !JenisSah(jenis) -> ErrJenisTidakSah.
+//     Keduanya tanpa statement.
+//  2. db.DalamTx. Kunci HANYA baris sesi (jangan JOIN ujian di query FOR UPDATE: itu
+//     mengunci baris ujian dan menyerialkan seluruh peserta):
+//     `SELECT siswa_id, status, device_token, device_type, batas_waktu <= NOW()
+//     FROM sesi_ujian WHERE id=? FOR UPDATE`.
+//  3. Tidak ada / siswa_id != p.SiswaID -> ErrSesiTidakAda; device_token != p.DeviceHash
+//     -> ErrTokenLama; status != sedang_ujian -> ErrSesiTidakAktif (termasuk selesai dan
+//     keluar_paksa). Urutan cek persis seperti ini (sama dengan Detak).
+//  4. Waktu habis (batas_waktu <= NOW(), termasuk masa grace) -> Diabaikan. Pelanggaran
+//     sesudah waktu habis tidak boleh mengubah cara selesai menjadi autofinalize_kunci.
+//  5. jenis keluar_fullscreen dan sesi_ujian.device_type 'hp' -> Diabaikan (G-024).
+//     device_type NULL dihitung seperti laptop. Jenis perangkat dari DB, bukan dari klien.
+//  6. Dedup A5: ada baris jenis sama untuk sesi ini dengan
+//     `dicatat_pada > NOW(3) - INTERVAL 3 SECOND` (JedaDedup, jam DB) -> Diabaikan.
+//     Aman paralel karena baris sesi terkunci (langkah 2).
+//  7. INSERT pelanggaran(sesi_id, jenis, device_type, dicatat_pada) dengan
+//     dicatat_pada = GREATEST(NOW(3), COALESCE((SELECT MAX(dibuka_pada) FROM buka_kunci
+//     WHERE sesi_id=?) + INTERVAL 1000 MICROSECOND, NOW(3))), yaitu paling cepat 1 ms
+//     SESUDAH buka kunci terakhir. Alasan: hitungan memakai `dicatat_pada > MAX(dibuka_pada)`
+//     (bacaInfo) pada kolom DATETIME(3); tanpa ini pelanggaran pada milidetik yang sama
+//     dengan buka kunci tidak terhitung. Monoton karena pelanggaran dan buka_kunci hanya
+//     ditulis di bawah kunci baris sesi.
+//  8. Hitung pelanggaran sejak buka kunci terakhir dengan ekspresi YANG SAMA dengan
+//     bacaInfo (ekstrak ke satu konstanta/helper tidak diekspor, dipakai keduanya).
+//     Hitungan >= ujian.batas_pelanggaran (baca tanpa kunci) -> TransisiSah(sedang_ujian,
+//     keluar_paksa) lalu `UPDATE sesi_ujian SET status=? WHERE id=? AND status=?`
+//     (konstanta Go sebagai argumen), RowsAffected harus 1.
+//  9. Info lewat bacaInfo(tx) untuk semua hasil sukses (Diabaikan juga).
+//  10. Tanpa log_aktivitas (tabel pelanggaran adalah catatannya). Galat DB dikembalikan
+//     terbungkus %w, tidak ditelan.
+//  11. Statement tetap per panggilan (tidak bergantung jumlah pelanggaran lama).
 type PencatatPelanggaran interface {
-	Catat(ctx context.Context, l LaporanPelanggaran) (HasilPelanggaran, error)
+	Catat(ctx context.Context, p Perangkat, sesiID uint64, jenis string) (HasilPelanggaran, error)
 }
 
 // JenisSah melaporkan apakah jenis termasuk daftar yang diterima.
