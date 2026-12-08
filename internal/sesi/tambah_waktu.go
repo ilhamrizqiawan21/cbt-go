@@ -91,7 +91,7 @@ func sesiTidakAktif(ctx context.Context, q pembacaInfo, ujianID, sesiID uint64) 
 }
 
 func galatSE10(konteks string, err error) error {
-	for _, sentinel := range []error{ErrSesiTidakAda, ErrSudahSelesai, ErrSesiTidakAktif} {
+	for _, sentinel := range []error{ErrSesiTidakAda, ErrSudahSelesai, ErrSesiTidakAktif, ErrTidakTerkunci, ErrWaktuHabis} {
 		if errors.Is(err, sentinel) {
 			return sentinel
 		}

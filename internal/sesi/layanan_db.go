@@ -25,8 +25,7 @@ func bacaInfo(ctx context.Context, q pembacaInfo, sesiID uint64) (Info, error) {
 	var cara sql.NullString
 	err := q.QueryRowContext(ctx, `SELECT s.id,s.ujian_id,s.status,s.cara_selesai,s.batas_waktu,
  GREATEST(0,TIMESTAMPDIFF(SECOND,NOW(),s.batas_waktu)),
- (SELECT COUNT(*) FROM pelanggaran p WHERE p.sesi_id=s.id
- AND p.dicatat_pada>COALESCE((SELECT MAX(b.dibuka_pada) FROM buka_kunci b WHERE b.sesi_id=s.id),'1000-01-01')),
+ `+hitungPelanggaranSQL+`,
  u.batas_pelanggaran
  FROM sesi_ujian s JOIN ujian u ON u.id=s.ujian_id WHERE s.id=?`, sesiID).Scan(&out.SesiID, &out.UjianID, &out.Status, &cara, &out.BatasWaktu, &out.SisaDetik, &out.Pelanggaran, &out.BatasPelanggaran)
 	if err != nil {
@@ -35,3 +34,6 @@ func bacaInfo(ctx context.Context, q pembacaInfo, sesiID uint64) (Info, error) {
 	out.CaraSelesai = CaraSelesai(cara.String)
 	return out, nil
 }
+
+const hitungPelanggaranSQL = `(SELECT COUNT(*) FROM pelanggaran p WHERE p.sesi_id=s.id
+ AND p.dicatat_pada>COALESCE((SELECT MAX(b.dibuka_pada) FROM buka_kunci b WHERE b.sesi_id=s.id),'1000-01-01'))`
