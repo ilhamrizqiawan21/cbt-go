@@ -8,7 +8,7 @@ Versi rinci 2026-12-07 (HO-006): setiap item punya subtugas, file, tes wajib, kr
 ## A. Cara memakai file ini
 
 ### A.1 Alur mengambil item
-1. Pilih item `[ ]` yang semua `Dep`-nya `[x]` dan gerbang owner-nya (`Gerbang`) sudah terpenuhi. Daftar siap ada di bagian C.
+1. Ambil item TERATAS yang belum selesai di bagian C (antrean kerja). Jangan memilih sendiri dari bagian E; bagian E hanya rincian.
 2. Pastikan tiket `docs/tiket/<ID>.md` sudah ada (ditulis Claude). **Tanpa tiket, eksekutor tidak mulai**, kecuali item ber-Eks `Cl` atau `U`.
 3. Ubah status ke `[~] <agen> <tanggal>` di tabel indeks DAN di judul detail.
 4. Kerjakan subtugas berurutan, centang satu per satu di file ini.
@@ -57,27 +57,51 @@ Tambahan untuk item UI (lapisan **[UI]**):
 
 ---
 
-## C. Antrean siap dikerjakan (perbarui setiap ada item `[x]`)
-| Urutan | ID | Eks | Catatan |
-|---|---|---|---|
-| 1 | GV-02 | U | Selesai [x] G-055 (2026-12-08). Gemini: UI-02 Revisi 1 (HO-128). Codex: SE-05 (HO-126). Rincian antrean di HANDOFF HO-130 |
-| 2 | Tiket SE-04, SE-08, SE-09, SE-06, SE-10, SE-05, BS-07, JW-01, RT-01, AU-07, AU-08, UJ-06, MS-03a | Cl | Urutan disarankan di HO-075 |
-| 3 | PL-09 | G | Selesai [x] (HO-016) |
-| 4 | PL-06, PL-04, PL-05, PL-07, PL-12 | G | Selesai [x] (HO-012) |
-| 5 | PL-08, PL-11 | G | Selesai [x] (HO-021, HO-023) |
-| 6 | PL-10 | G | Selesai [x] (HO-028, CI PR #2 hijau) |
-| 7 | DB-06 | G | Selesai [x] (HO-033) |
-| 8 | AU-03 | C | Selesai [x] (HO-039). Codex berikutnya AU-06 setelah kontrak SE-01 |
-| 9 | AU-09 | G | Selesai [x] (HO-038) |
-| 10 | AU-11 | G | Selesai [x] (HO-043) |
-| 11 | BS-01 | C | Selesai [x] (HO-049). Membuka NL-01 |
-| 12 | MS-08a | G | Selesai [x] (HO-050). Membuka AU-05 |
-| 13 | SE-02 | C | Selesai [x] (HO-079, HO-084, review HO-086). Membuka SE-04, SE-08, SE-09 |
-| 14 | AU-07 | G | Selesai [x] (HO-083, review HO-085) |
-| 16 | SE-04 + SE-08 | C | Tiket siap (G-047), satu prompt |
-| 17 | AU-08a | G | Selesai [x] (HO-088, review HO-090). AU-08b menunggu AU-04/AU-12 |
-| 18 | MS-03a | G | Tiket siap (G-049), paralel dengan Codex SE-04/SE-08 |
-| 15 | AU-05, AU-06, SE-03, NL-01, NL-02, UJ-01a, UJ-02a, MS-01a, MS-02a | G/C | Selesai [x] (HO-055..HO-073) |
+## C. Antrean kerja (SATU-SATUNYA urutan kerja; dirapikan HO-177)
+Aturan antrean:
+- Dikerjakan dari atas ke bawah, satu tiket Gemini sekaligus (G-067). Baris berikutnya baru dimulai setelah baris di atasnya `[x]`, kecuali kolom Catatan menyebut boleh paralel (pekerjaan Claude/owner).
+- Claude memperbarui bagian ini setiap review LULUS atau tiket baru ditulis: baris `[x]` dipindah ke "Selesai terakhir", baris berikutnya diberi tiket.
+- Item baru (temuan review/audit) masuk antrean di posisi yang ditetapkan Claude, bukan langsung dikerjakan.
+- Fase disusun agar aplikasi bisa dipakai utuh lebih dulu: admin membuat ujian lewat aplikasi -> siswa mengerjakan -> pengawas memantau -> nilai keluar -> siap dipasang -> diuji.
+
+| No | Fase | ID | Eks | Status | Catatan |
+|---|---|---|---|---|---|
+| 1 | Monitor | PW-02 aksi pengawas | G | tiket siap | [PW-02](tiket/PW-02.md), laporan HO-176 |
+| 2 | Alur admin | MS-06 CRUD guru [UI] [DB] | G | perlu tiket | Akun guru harus ada sebelum ditugaskan ke mapel |
+| 3 | Alur admin | MS-08b halaman mapel + penugasan guru [UI] | G | perlu tiket | Domain MS-08a [x] |
+| 4 | Alur admin | UJ-01b halaman ujian [UI] | G | perlu tiket | Domain UJ-01a [x]; token ujian UJ-06 [x] |
+| 5 | Alur admin | UJ-02b pilih kelas ujian [UI] | G | perlu tiket | Domain UJ-02a [x]; boleh satu tiket dengan UJ-01b |
+| 6 | Alur admin | BS-02b halaman soal PG [UI] | G | perlu tiket | Domain BS-02a [x] |
+| 7 | Alur admin | BS-03 soal menjodohkan [UI] | G | perlu tiket | |
+| 8 | Alur admin | BS-10 soal `essay_kertas` [UI] | G | perlu tiket | |
+| 9 | Alur admin | BS-07 kunci soal saat sesi berjalan + hitung ulang [DB] | G | perlu tiket | Wajib sebelum ujian nyata |
+| 10 | Alur admin | MS-03b halaman impor siswa [UI] | G | perlu tiket | Domain MS-03a [x] |
+| 11 | Klien ujian | AC-03 klien lapor pelanggaran | G | perlu tiket | |
+| 12 | Klien ujian | AC-04, AC-05 deteksi pindah tab, klik kanan, salin | G | perlu tiket | Satu tiket |
+| 13 | Klien ujian | AC-06 layar penuh laptop | G | perlu tiket | |
+| 14 | Klien ujian | UI-06 anggaran aset halaman ujian | G | perlu tiket | |
+| 15 | Klien ujian | UI-08 ukuran teks soal | G | perlu tiket | |
+| 16 | Nilai | NL-04 input nilai essay [UI] [DB] | G | perlu tiket | Butuh BS-10 |
+| 17 | Nilai | LP-01 rekap nilai [UI] | G | perlu tiket | |
+| 18 | Nilai | LP-02 ekspor XLSX/CSV | G | perlu tiket | |
+| 19 | Pemasangan | DB-05 pedoman repository | Cl | belum | Dokumen; boleh paralel kapan saja |
+| 20 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Boleh paralel dengan fase Nilai |
+| 21 | Pemasangan | OP-07 rilis + systemd + `.env.example` final | G | perlu tiket | Butuh OP-02 |
+| 22 | Pemasangan | OP-03 backup + uji restore | G | perlu tiket | Butuh OP-02 |
+| 23 | Pemasangan | OP-06 panduan hari H | Cl | belum | Butuh PW-02 |
+| 24 | Pemasangan | OP-01 memtest, OP-05 jaringan per area | U | belum | Owner; boleh paralel kapan saja |
+| 25 | Uji | QA-01 alat uji beban | G | perlu tiket | |
+| 26 | Uji | QA-05 review keamanan menyeluruh | Cl+G | belum | |
+| 27 | Uji | QA-04 suite E2E Playwright | G | perlu tiket | |
+| 28 | Uji | QA-02 beban LAN, QA-03 gangguan | U+G | belum | Butuh OP-05 |
+| 29 | Uji | AC-07 uji perangkat nyata, QA-06 gladi | U | belum | Keputusan jalan/tidak |
+| 30 | Uji | DB-07 bekukan migrasi 00001 | Cl | belum | Sesudah dipasang di server pertama |
+
+Sesudah P0 (urutan ditetapkan Claude saat antrean di atas habis, kecuali owner memajukan): P1 AU-10, SE-07, UI-09, UJ-03, MS-04, MS-05, MS-09, BS-04, BS-05, BS-06b, PW-04, LP-03, LP-04, UI-05, OP-04, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
+
+Selesai terakhir: PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+
+Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
 ---
 
@@ -88,7 +112,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 |---|---|
 | 0 Platform | PL-01..PL-12 |
 | 1 Database | DB-01..DB-07 |
-| 2 Auth | AU-01..AU-12 |
+| 2 Auth | AU-01..AU-13 |
 | 3 Master | MS-01..MS-09 |
 | 4 Bank soal | BS-01..BS-10 |
 | 5 Ujian | UJ-01..UJ-06 |
@@ -98,7 +122,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | 9 Anti-cheat | AC-00..AC-07 |
 | 10 Realtime | RT-01..RT-05 |
 | 11 Monitor | PW-01..PW-04 |
-| 12 Antarmuka | UI-00..UI-08 |
+| 12 Antarmuka | UI-00..UI-09 |
 | 13 Laporan | LP-01..LP-04 |
 | 14 Operasional | OP-01..OP-07 |
 | 15 QA | QA-01..QA-06 |
@@ -188,7 +212,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 #### PL-12 CSP [x]
 - [x] Header `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`
 - [x] Pindahkan inline script/style yang ada (mis. `tema-awal.js` sudah file terpisah, periksa `index.html`)
-- [ ] `connect-src` mengizinkan `ws:` origin sendiri setelah RT-02
+- [-] `connect-src` mengizinkan `ws:` origin sendiri setelah RT-02 (batal G-066: tanpa WebSocket; `connect-src 'self'` cukup untuk polling)
 - Tes: `TestHeader_CSP`, grep `<script>` tanpa `src` di `web/templates` = 0
 
 
@@ -235,7 +259,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 ### 2. Autentikasi dan otorisasi (`internal/auth`)
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [~] Claude 2026-12-07 AU-01 | Kontrak auth (+ keputusan GV-05) | Cl | – | P0 | `internal/auth/kontrak.go` |
+| [x] AU-01 | Kontrak auth (+ keputusan GV-05) | Cl | – | P0 | `internal/auth/kontrak.go` (dirapikan HO-177) |
 | [x] AU-02 | Hash password/PIN | C | AU-01 | P0 | [AU-02](tiket/AU-02.md) |
 | [x] AU-03 | Sesi login DB + cookie ⚡ [DB] | C | AU-02, PL-09 | P0 | [AU-03](tiket/AU-03.md) |
 | [x] AU-04 | Login/logout admin & guru [UI] | G | AU-03, PL-07, UI-02 | P0 | digabung ke [UI-02](tiket/UI-02.md) (+ AU-08b staf), HO-124, HO-129, review HO-131 |
@@ -249,11 +273,11 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] AU-12 | Halaman login siswa + beranda siswa + rute `POST /siswa/login` [UI] | G/C | AU-06, UJ-06, UI-02 | P0 | dipecah G-062: AU-12a [x] (HO-142, Revisi 1 HO-144; review HO-143, HO-148) API JSON siswa (C, [tiket](tiket/AU-12a.md)); AU-12b [x] langkah A+B (Gemini HO-147, review HO-148), putaran 2 (Gemini HO-155, review HO-156: langkah C pemasangan apisiswa + D1 GET / per peran + D2 zona WIB; G-064, HO-150); login + beranda + mulai + pemasangan main.go (G, [tiket](tiket/AU-12b.md), G-063) |
 | [x] AU-13 | Kunci login per (akun, IP) + buka kunci lewat reset PIN ⚡ [DB] | G | AU-08a, AU-12b, MS-02b | P0 | [AU-13](tiket/AU-13.md) (G-068; HO-167, review HO-168 LULUS) |
 
-#### AU-01 Kontrak auth (Claude) [~]
+#### AU-01 Kontrak auth (Claude) [x]
 - [x] `internal/auth/kontrak.go`: tipe `Peran` (`admin`, `guru`, `siswa`), `Pelaku{ID, Peran, Nama}`, interface `Penyimpan` (buat/cari/hapus sesi), error `ErrKredensialSalah`, `ErrAkunNonaktif`, `ErrSesiKedaluwarsa`, `ErrTerlaluBanyakPercobaan`
 - [x] Nama cookie (`cbt_sesi`), umur sesi (admin/guru 12 jam, siswa sampai akhir hari), helper `PelakuDari(ctx)`
 - [x] Putuskan GV-05 dan tulis di tiket + usulan DECISION (G-026, migrasi 00002)
-- [ ] Tiket AU-02..AU-08 (AU-02, AU-03 selesai; AU-04..AU-08 menyusul)
+- [x] Tiket AU-02..AU-13 ditulis (lihat kolom Tiket); AU-10 (P1) ditulis saat dijadwalkan
 
 #### [x] AU-02 Hash (Codex 2026-12-07, review HO-036)
 - [x] argon2id (parameter tertulis di DECISION) atau bcrypt cost ≥ 12; pilih satu, catat alasan
@@ -297,7 +321,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 #### AU-08 Rate limit
 - [x] Per akun: 5 gagal / 5 menit lalu tunda 5 menit; per IP: ambang tinggi (≥ 600/menit) karena NAT
 - [x] In-memory dengan pembersihan berkala, aman paralel
-- [ ] Respons 429 + pesan Indonesia; login sukses mereset hitungan akun (reset & `GalatTunggu` selesai di AU-08a; respons HTTP 429 & `Retry-After` di AU-08b)
+- [x] Respons 429 + pesan Indonesia; login sukses mereset hitungan akun (reset & `GalatTunggu` di AU-08a; HTTP 429 + `Retry-After`: staf `halaman/masuk.go`, siswa `halaman/siswa_masuk.go`)
 - Tes ⚡: `TestRateLimit_450SiswaSatuIP`, `_BruteForceSatuAkun`, `_Paralel`
 
 #### AU-09 CLI admin [x]
@@ -338,12 +362,12 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 |---|---|---|---|---|---|
 | [x] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b [x] [tiket](tiket/MS-01b.md), G-060, HO-138 |
 | [x] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b [x] [tiket](tiket/MS-02b.md), G-061, HO-141, review HO-145 |
-| [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b UI menunggu GV-02 |
+| [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b UI belum bertiket (antrean C) |
 | [ ] MS-04 | Aksi massal siswa (B7) [UI] | G | MS-02 | P1 | – |
 | [ ] MS-05 | Cetak kartu login siswa [UI] | G | MS-02 | P1 | – |
 | [ ] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | – |
 | [ ] MS-07 | Tahun ajaran dan kenaikan kelas (B4) | G | GV-01 | P2 | Dibekukan G-011 (B4) sampai G3 |
-| [~] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b UI menunggu GV-02 |
+| [~] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b UI belum bertiket (antrean C) |
 | [ ] MS-09 | Pengaturan sekolah (nama, logo, kop) [UI] | G | AU-05 | P1 | – |
 
 #### MS-01 Kelas [x] (MS-01a [x] Gemini HO-065, review HO-068; MS-01b [x] Gemini HO-138, review HO-139)
@@ -376,8 +400,9 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 #### MS-06 Guru
 - [ ] Admin membuat/mengubah/menonaktifkan akun guru; password awal + wajib ganti saat login pertama (opsional, putuskan di tiket)
 
-#### MS-08 Mapel dan guru_mapel (MS-08a [x] HO-050; MS-08b menunggu GV-02)
-- [x] CRUD mapel (kode unik, nama): domain MS-08a; halaman MS-08b belum
+#### MS-08 Mapel dan guru_mapel (MS-08a [x] HO-050; MS-08b UI belum)
+- [x] CRUD mapel (kode unik, nama): domain MS-08a
+- [ ] Halaman mapel + penugasan guru ke mapel (MS-08b)
 - [x] Penugasan guru ke mapel (banyak ke banyak); dipakai AU-05
 - [x] Tes: hapus mapel yang punya ujian ditolak (`TestMapel_HapusDipakaiUjian`)
 
@@ -391,11 +416,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
-| [~] BS-02 | CRUD soal PG [UI] [DB] | G | BS-01, UJ-01 | P0 | BS-02a [x] ([tiket](tiket/BS-02a.md), HO-077, review HO-080); BS-02b UI menunggu GV-02 |
+| [~] BS-02 | CRUD soal PG [UI] [DB] | G | BS-01, UJ-01 | P0 | BS-02a [x] ([tiket](tiket/BS-02a.md), HO-077, review HO-080); BS-02b UI belum bertiket (antrean C) |
 | [ ] BS-03 | Soal menjodohkan [UI] | G | BS-02 | P0 | – |
 | [ ] BS-04 | Gambar soal: upload aman | G | BS-02 | P1 | Hapus berkas hanya bila tidak dirujuk soal lain (G-051) |
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | G | BS-02 | P1 | – |
-| [~] BS-06 | Salin soal antarujian | G | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI menunggu GV-02 |
+| [~] BS-06 | Salin soal antarujian | G | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI belum bertiket (P1) |
 | [ ] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | G | BS-02, NL-02, GV-01 | P0 | – |
 | [ ] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | G | GV-01 | P2 | – |
 | [ ] BS-09 | Essay diketik (B2) | G | GV-01 | P2 | – |
@@ -408,7 +433,8 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] `TanpaKunci(soal)` untuk respons ke siswa
 - [x] Tes tabel lengkap untuk setiap aturan
 
-#### BS-02 Soal PG [~] (BS-02a [x] Gemini 2026-12-08, HO-077, review HO-080; BS-02b menunggu GV-02)
+#### BS-02 Soal PG [~] (BS-02a [x] Gemini 2026-12-08, HO-077, review HO-080; BS-02b UI belum)
+- [ ] Halaman daftar soal per ujian + form soal PG dengan pratinjau (BS-02b)
 - [x] Domain 3 tipe (`pg`, `menjodohkan`, `essay_kertas`), urutan, bobot desimal (BS-02a; form/pratinjau UI di BS-02b)
 - [x] Ubah urutan (`AturUrutan`, `Hapus` merapatkan urutan)
 - [x] Guru hanya pada ujian mapelnya (AU-05)
@@ -446,21 +472,23 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 ### 5. Manajemen ujian (`internal/ujian`)
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [~] UJ-01 | CRUD ujian [UI] [DB] | G | AU-05, MS-08 | P0 | UJ-01a [x] ([tiket](tiket/UJ-01a.md), HO-061, review HO-063); UJ-01b UI menunggu GV-02 |
-| [~] UJ-02 | Penugasan kelas ke ujian [UI] | G | UJ-01, MS-01 | P0 | UJ-02a [x] ([tiket](tiket/UJ-02a.md), HO-066, review HO-068); UJ-02b UI menunggu GV-02 |
+| [~] UJ-01 | CRUD ujian [UI] [DB] | G | AU-05, MS-08 | P0 | UJ-01a [x] ([tiket](tiket/UJ-01a.md), HO-061, review HO-063); UJ-01b UI belum bertiket (antrean C) |
+| [~] UJ-02 | Penugasan kelas ke ujian [UI] | G | UJ-01, MS-01 | P0 | UJ-02a [x] ([tiket](tiket/UJ-02a.md), HO-066, review HO-068); UJ-02b UI belum bertiket (antrean C) |
 | [ ] UJ-03 | Pratinjau ujian sebagai siswa [UI] | G | UJ-01, BS-02, UI-03 | P1 | – |
 | [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
 | [ ] UJ-05 | Susulan per siswa (B6) | G | SE-02, GV-01 | P2 | – |
 | [x] UJ-06 | Verifikasi token ujian saat mulai | G | UJ-04, UJ-01 | P0 | [UJ-06](tiket/UJ-06.md) (pembatasan 5 salah/menit, G-044, HO-078, review HO-081; perbandingan sudah di SE-02) |
 
-#### UJ-01 Ujian [~] (UJ-01a [x] Gemini HO-061, review HO-063; UJ-01b menunggu GV-02)
+#### UJ-01 Ujian [~] (UJ-01a [x] Gemini HO-061, review HO-063; UJ-01b UI belum)
+- [ ] Halaman daftar ujian + form buat/ubah/hapus (UJ-01b)
 - [x] Field: judul, mapel, jadwal mulai/selesai, durasi menit, batas pelanggaran (bawaan sesuai O-2), acak soal, acak opsi, token opsional
 - [x] Validasi: selesai > mulai, durasi 1..480, batas pelanggaran 1..20
 - [x] Ubah jadwal/durasi saat ada sesi berjalan: ditolak 409 (sama dengan BS-07)
 - [x] Hapus hanya bila belum ada sesi
 - Tes: validasi tabel, IDOR guru lain
 
-#### UJ-02 Penugasan kelas [~] (UJ-02a [x] Gemini HO-066, review HO-068; UJ-02b menunggu GV-02)
+#### UJ-02 Penugasan kelas [~] (UJ-02a [x] Gemini HO-066, review HO-068; UJ-02b UI belum)
+- [ ] Pilih kelas di halaman ujian (UJ-02b)
 - [x] Pilih banyak kelas (domain `AturKelas`/`KelasUjian` selesai; beranda siswa di AU-12)
 - [x] Mencabut kelas yang siswanya sudah punya sesi ditolak
 
@@ -495,7 +523,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] `internal/sesi/status.go`: konstanta status, `cara_selesai`, tabel transisi (isi `TransisiSah` di SE-03, G-040)
 - [x] Interface `Layanan`: `Mulai`, `Muat`, `Selesai`, `BukaKunci`, `TambahWaktu`, `PaksaSelesai`, `Detak`; error `ErrDiLuarJadwal`, `ErrSudahSelesai`, `ErrTokenLama`, `ErrSesiTidakAktif`
 - [x] Rumus `batas_waktu = LEAST(mulai_pada + durasi + tambahan, susulan_selesai/ujian.selesai?)`: putuskan apakah durasi dipotong jadwal selesai ujian, tulis di SCHEMA → G-036, SCHEMA diperbarui
-- [ ] Tiket SE-02..SE-10 (SE-02, SE-03 tertulis; SE-04..SE-10 menyusul)
+- [x] Tiket SE-02..SE-06 dan SE-08..SE-10 ditulis; SE-07 (P1) ditulis saat dijadwalkan
 
 #### SE-02 Mulai sesi [x] (HO-079, revisi 2 HO-084, review HO-086)
 - [x] Cek: siswa di kelas yang ditugaskan, `NOW()` dalam jendela ujian, token ujian (UJ-06)
@@ -538,7 +566,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 
 #### [x] SE-09 Muat soal (Gemini HO-105, Revisi 1 HO-107; review HO-106, HO-109)
 - [x] Domain `Muat`: soal terurut seed, opsi teracak, **tanpa kunci**, jawaban tersimpan + versinya, sisa detik (handler `GET /api/sesi/{id}/soal` di AU-12)
-- [ ] Respons dapat dicache di klien untuk lanjut offline (UI-07); ukuran diukur untuk 50 soal PG (12.630 byte)
+- [-] Respons dicache di klien untuk lanjut offline: dipindah ke UI-09 (UI-07 hanya antrean jawaban); ukuran 50 soal PG 12.630 byte
 - Tes: JSON respons tidak memuat field `kunci` maupun `bobot` (cek string), urutan sama di dua panggilan (`muat_test.go`)
 
 #### [x] SE-10 Tambah waktu dan paksa selesai (Codex HO-108; review HO-110; event ke siswa di RT-04/RT-05)
@@ -720,11 +748,12 @@ Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan t
 | [ ] UI-00b | Mockup sisa (daftar di `docs/mockups/README.md`) | Cl | UI-00 | P1 | – |
 | [x] UI-02 | Layout admin/guru + navigasi [UI] | G | GV-02, PL-07 | P0 | [UI-02](tiket/UI-02.md) (bersama AU-04, G-055, G-056, HO-124, HO-129, review HO-131) |
 | [x] UI-03 | Halaman ujian siswa [UI] | G | GV-02, SE-09, JW-02, AU-12b | P0 | [UI-03](tiket/UI-03.md) (G-066; mencakup UI-04 dan antrean dasar UI-07; HO-160, review HO-161 REVISI, Revisi 1 HO-162, review HO-163 LULUS) |
-| [ ] UI-04 | Layar terkunci, peringatan, diambil alih, selesai [UI] | Cl→G | UI-03, GV-03 | P0 | copy final + implementasi di [UI-03](tiket/UI-03.md); peringatan ke-n di AC-03 |
+| [x] UI-04 | Layar terkunci, peringatan, diambil alih, selesai [UI] | Cl→G | UI-03, GV-03 | P0 | copy final + implementasi di [UI-03](tiket/UI-03.md) (review HO-163); peringatan ke-n di AC-03 |
 | [ ] UI-05 | Audit aksesibilitas seluruh halaman | G | UI-02, UI-03 | P1 | – |
 | [ ] UI-06 | Aset lokal, JS halaman ujian < 50 KB | G | UI-03 | P0 | – |
-| [ ] UI-07 | Antrean jawaban offline `localStorage` di klien | G | UI-03, JW-02 | P0 | – |
+| [x] UI-07 | Antrean jawaban offline `localStorage` di klien | G | UI-03, JW-02 | P0 | di [UI-03](tiket/UI-03.md) (HO-162, review HO-163) |
 | [ ] UI-08 | Pengaturan ukuran teks soal oleh siswa (FR-08) [UI] | G | UI-03 | P0 | – |
+| [ ] UI-09 | Cache soal sesi di klien: reload saat offline tetap menampilkan soal | G | UI-07, SE-09 | P1 | – (dari SE-09, HO-177) |
 
 #### [x] UI-02 Layout admin/guru (Gemini, HO-124)
 - [x] Template layout dari `komponen.html`: sidebar (diciutkan, sheet di ponsel), topbar, breadcrumb, toggle tema
@@ -754,6 +783,10 @@ Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan t
 
 #### UI-08 Ukuran teks
 - [ ] Tombol A-/A+ (3 tingkat), tersimpan di `localStorage`, berlaku juga untuk teks Arab
+
+#### UI-09 Cache soal offline (P1)
+- [ ] Simpan muatan soal sesi (tanpa kunci, sudah dijamin SE-09) per sesi di klien; reload saat offline menampilkan soal + jawaban antrean, sinkron saat online
+- [ ] Hapus cache saat sesi selesai/terkirim; tidak berlaku lintas siswa di perangkat sama
 
 ---
 
@@ -872,5 +905,7 @@ Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan t
 | E3.2 | – | QA-03 |
 | E3.3-E3.5 | – | QA-06 |
 
-## G. Urutan kritis P0
+## G. Urutan kritis P0 (riwayat)
+Urutan awal di bawah sudah dijalankan sampai PW-01. Urutan aktif ada di bagian C.
+
 GV-01..05 → kontrak Claude (PL-06, AU-01, SE-01, BS-01, JW-01, RT-01) → PL-09, PL-11, PL-05, PL-07, PL-12 → AU-02, AU-03 → MS-08, AU-05, MS-01..03, MS-06, UJ-01, UJ-02, UJ-06 → BS-02, BS-03, BS-10, NL-01 → SE-02..05, SE-08..10, JW-02..05, NL-02 → AU-06, AU-07, AU-12, AC-01, AC-02, RT-02..05 → UI-02, UI-03, UI-04, UI-06..08, AC-03..06, PW-01, PW-02, BS-07, NL-04 → LP-01, LP-02 → OP + QA.

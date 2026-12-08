@@ -10126,3 +10126,16 @@ Bukti: `gofmt -l internal/apistaf` kosong; `go build ./...` dan `go vet ./intern
 Catatan rancangan: domain SE-06/SE-10 tidak diubah; alasan hanya buka kunci (domain lain tanpa kolom alasan); tambah waktu tidak idempoten -> klien kunci tombol, tanpa retry otomatis; "Tutup ujian" tetap tidak ada (belum ada domain paksa selesai semua).
 Keputusan terkait: G-052, G-059, G-066, G-069, G-070
 Lanjutan: Gemini mengerjakan PW-02 (HO-176) -> review Claude.
+
+### HO-177 | 2026-12-08 | Claude | rapikan TODO: antrean kerja tunggal + status basi
+Status: selesai. Permintaan owner: TODO selesai "loncat sana sini", perlu jelas, sistematis, runut.
+Akar masalah: (1) bagian C (antrean) tidak diperbarui sejak sekitar HO-098, nomor tidak urut dan tidak memuat PW-01/PW-02; (2) urutan kritis G mendahulukan alur hari H, sehingga halaman admin untuk guru, mapel, ujian, dan soal belum ada padahal domainnya selesai; (3) status basi.
+Diubah `docs/TODO.md`:
+- Bagian C ditulis ulang menjadi SATU antrean bernomor (30 baris P0, per fase: Monitor -> Alur admin -> Klien ujian -> Nilai -> Pemasangan -> Uji) + daftar P1/P2 sesudahnya + aturan pemeliharaan (Claude memperbarui setiap review LULUS/tiket baru). A.1 langkah 1: eksekutor mengambil baris teratas bagian C. Bagian G ditandai riwayat.
+- Status diperbaiki dengan bukti: AU-01 [x] (tiket AU-02..AU-13 ada); AU-08 subtugas 429 [x] (`Retry-After` di `halaman/masuk.go`, `siswa_masuk.go`); UI-04 dan UI-07 [x] (subtugas sudah [x], review HO-163); PL-12 subtugas `ws:` [-] (G-066); SE-01 subtugas tiket [x].
+- Subtugas UI yang dicentang padahal halamannya belum ada dipisah menjadi subtugas terbuka: MS-08b, BS-02b, UJ-01b, UJ-02b; catatan "menunggu GV-02" (GV-02 sudah [x] G-055) diganti "belum bertiket".
+- Item baru UI-09 (P1): cache soal di klien untuk reload saat offline. Asal: subtugas SE-09 yang tidak pernah dikerjakan (UI-07 hanya menyimpan antrean jawaban; `ujian.js` tidak menyimpan soal). Dampak saat ini: reload saat offline tidak kehilangan jawaban, tetapi soal baru tampil setelah online.
+- Indeks AU-01..AU-13, UI-00..UI-09.
+`docs/ROADMAP.md`: urutan aktif hanya di TODO bagian C; Codex tidak dipakai (G-067).
+Bukti: skrip cek semua item P0 terbuka di bagian E ada di antrean C (0 hilang); skrip cek baris vs subtugas tidak lagi menemukan [x] dengan subtugas terbuka selain yang dibatalkan [-].
+Lanjutan: antrean no. 1 PW-02 (Gemini, HO-176), lalu no. 2 MS-06.
