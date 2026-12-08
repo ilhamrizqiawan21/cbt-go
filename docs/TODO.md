@@ -664,7 +664,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] RT-01 | Kontrak pembaruan status (G-066: polling HTTP, tanpa WS) | Cl | – | P0 | `internal/sesi/monitor_kontrak.go`, `internal/apistaf/kontrak.go`, [API](API.md), G-066 |
-| [ ] RT-02 | Snapshot monitor: domain `Monitor` + `GET /api/ujian/{id}/monitor` ⚡ [DB] | G | RT-01, SE-06, SE-08 | P0 | [RT-02](tiket/RT-02.md) (G-066) |
+| [x] RT-02 | Snapshot monitor: domain `Monitor` + `GET /api/ujian/{id}/monitor` ⚡ [DB] | G | RT-01, SE-06, SE-08 | P0 | [RT-02](tiket/RT-02.md) (G-066; HO-164, review HO-166 LULUS) |
 | [-] RT-03 | Heartbeat, batas pesan, backpressure (batal G-066: tanpa WS; backoff klien di UI-03) | C | – | – | – |
 | [-] RT-04 | Event WS siswa (batal G-066: jalur HTTP AU-12a sudah memeriksa token) | C | – | – | – |
 | [-] RT-05 | Kanal pengawas WS (batal G-066: digantikan polling RT-02) | C | – | – | – |
@@ -675,11 +675,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Kontrak `sesi.Monitor` (`internal/sesi/monitor_kontrak.go`) dan API staf (`internal/apistaf/kontrak.go`)
 - [x] Autentikasi: cookie sesi yang sama dengan API lain; perangkat dicek tiap request (409 token_lama)
 
-#### RT-02 Snapshot monitor (tiket RT-02)
-- [ ] Domain `Monitor`: jumlah statement tetap, pelanggaran sesudah buka_kunci terakhir, online dari terakhir_aktif
-- [ ] `GET /api/ujian/{id}/monitor` (apistaf), no-store, akses guru per mapel
-- [ ] Pemasangan main.go sesudah AU-12b putaran 2 [x]
-- Tes ⚡: 7 tes di tiket, `-race` bersih, EXPLAIN dan durasi 450 peserta di HANDOFF
+#### RT-02 Snapshot monitor (Gemini, HO-164; review HO-166 LULUS)
+- [x] Domain `Monitor`: jumlah statement tetap, pelanggaran sesudah buka_kunci terakhir, online dari terakhir_aktif
+- [x] `GET /api/ujian/{id}/monitor` (apistaf), no-store, akses guru per mapel
+- [x] Pemasangan main.go sesudah AU-12b putaran 2 [x]
+- [x] Tes ⚡: 7 tes di tiket, `-race` bersih, EXPLAIN dan durasi 450 peserta di HANDOFF (HO-164)
 
 #### RT-03..RT-05 dibatalkan (G-066)
 Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan tanpa WebSocket. Backoff klien masuk UI-03; deteksi online lewat Detak (SE-08); siaran pengawas digantikan polling RT-02. Bila QA-02 membuktikan polling tidak cukup, buka item baru (SSE) dengan keputusan baru.

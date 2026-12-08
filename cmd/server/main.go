@@ -14,6 +14,7 @@ import (
 
 	"cbt-go/internal/akses"
 	"cbt-go/internal/apisiswa"
+	"cbt-go/internal/apistaf"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/batas"
 	"cbt-go/internal/config"
@@ -107,7 +108,7 @@ func run(log *slog.Logger) error {
 			Cfg:      cfg,
 			Renderer: rend,
 			Rute: func(mux *http.ServeMux) {
-				pasangRute(mux, halamanDeps, apisiswa.Deps{Log: log, Sesi: layananSesi})
+				pasangRute(mux, halamanDeps, apisiswa.Deps{Log: log, Sesi: layananSesi}, apistaf.Deps{Log: log, Monitor: layananSesi})
 			},
 			Sesi: auth.Sesi(penyimpan, cfg.CookieSecure, log),
 		}),
@@ -133,9 +134,10 @@ func run(log *slog.Logger) error {
 	return nil
 }
 
-func pasangRute(mux *http.ServeMux, h halaman.Deps, a apisiswa.Deps) {
+func pasangRute(mux *http.ServeMux, h halaman.Deps, a apisiswa.Deps, s apistaf.Deps) {
 	halaman.Pasang(mux, h)
 	apisiswa.Pasang(mux, a)
+	apistaf.Pasang(mux, s)
 }
 
 // siapkanDB membuka koneksi, memeriksa zona waktu +07:00, dan menjalankan migrasi bila aktif.

@@ -9767,3 +9767,99 @@ Bukti: `gofmt -l internal/auth` kosong; `go build ./...` ok (perubahan kode hany
 Belum diverifikasi: implementasi dan tes (tugas Gemini).
 Keputusan terkait: G-048, G-068
 Lanjutan: Gemini RT-02 (HO-164) -> review Claude -> commit -> Gemini AU-13.
+
+
+### HO-164 | 2026-12-08 | Gemini | RT-02 Snapshot monitor ujian (domain + API staf + pemasangan main.go)
+Status: menunggu review (`[r]` untuk RT-02).
+
+File diubah / ditambah:
+- `internal/sesi/monitor.go` (baru): implementasi `(*LayananDB).Monitor(ctx, oleh, ujianID)` + konstanta `KueriMonitor = 2` sesuai kontrak `monitor_kontrak.go` aturan 1-7 (tanpa transaksi/kunci, 1 query kepala + 1 query baris memakai UNION peserta + derived table `GROUP BY` untuk `jawaban` bukan JSON null dan `pelanggaran` sesudah `MAX(buka_kunci.dibuka_pada)`, batas `MaksBarisMonitor+1`).
+- `internal/sesi/monitor_test.go` (baru): Tes 1-6 (`TestMonitor_Peserta`, `TestMonitor_Isi`, `TestMonitor_Akses`, `TestMonitor_JumlahStatement`, `TestMonitor_Batas`, `TestMonitor_ParalelDenganTulis`) + `TestMonitor_Kinerja450` (EXPLAIN + rata-rata 20 panggilan).
+- `internal/apistaf/api.go` (baru): `Pasang(mux, d)` mendaftarkan `GET /api/ujian/{id}/monitor` dengan `Cache-Control: no-store` sebelum `auth.WajibPeran(PeranAdmin, PeranGuru)`, validasi ID > 0 -> 404, dan `httpx.TulisGalatDomain`.
+- `internal/apistaf/api_test.go` (baru): Tes 7 (`TestAPIStaf_Monitor`: 200 JSON + no-store, 401 JSON + no-store, siswa 403, id `0`/`abc` 404 tanpa memanggil domain, galat akses 403, `ErrUjianTidakAda` 404, galat internal 500 tanpa detail SQL, POST 405).
+- `cmd/server/main.go`: memasang `apistaf.Pasang(mux, apistaf.Deps{Log: log, Monitor: layananSesi})` di `pasangRute` memakai instance `layananSesi` yang sama.
+- `cmd/server/main_test.go`: memperluas `TestPasangRute_Lengkap` dengan `GET /api/ujian/1/monitor` tanpa login -> 401 JSON.
+- `docs/TODO.md`, `docs/HANDOFF.md`: status RT-02 `[r]`, subtugas dicentang, entri **HO-164**.
+
+Bukti tes gagal sebelum implementasi:
+```
+# cbt-go/internal/apistaf_test [cbt-go/internal/apistaf.test]
+internal/apistaf/api_test.go:40:12: undefined: apistaf.Pasang
+# cbt-go/internal/sesi_test [cbt-go/internal/sesi.test]
+internal/sesi/monitor_test.go:37:18: f.l.Monitor undefined (type *sesi.LayananDB has no field or method Monitor)
+# cbt-go/cmd/server [cbt-go/cmd/server.test]
+cmd/server/main_test.go:42:34: too many arguments in call to pasangRute
+FAIL
+```
+
+Keluaran `EXPLAIN` & kinerja 450 peserta (`TestMonitor_Kinerja450`):
+```
+EXPLAIN: [id=1 select_type=PRIMARY table=k ... type=index key=uq_kelas_nama Extra=Using index; Using temporary; Using filesort]
+EXPLAIN: [id=1 select_type=PRIMARY table=<derived2> ... type=ref key=<auto_key1> ref=k.id rows=15]
+EXPLAIN: [id=1 select_type=PRIMARY table=su ... type=eq_ref key=uq_sesi ref=const,p.id rows=1 Extra=Using index]
+EXPLAIN: [id=1 select_type=PRIMARY table=<derived5> ... type=ALL rows=2 Extra=Using where; Using join buffer (hash join)]
+EXPLAIN: [id=1 select_type=PRIMARY table=<derived6> ... type=ALL rows=2 Extra=Using where; Using join buffer (hash join)]
+EXPLAIN: [id=6 select_type=DERIVED table=p2 ... type=index key=idx_pelanggaran_dedup Extra=Using index]
+EXPLAIN: [id=6 select_type=DERIVED table=su3 ... type=eq_ref key=PRIMARY ref=p2.sesi_id rows=1]
+EXPLAIN: [id=6 select_type=DERIVED table=<derived7> ... type=ref key=<auto_key0> ref=p2.sesi_id rows=2]
+EXPLAIN: [id=7 select_type=DERIVED table=b ... type=index key=idx_bk_sesi Extra=Using index]
+EXPLAIN: [id=7 select_type=DERIVED table=su4 ... type=eq_ref key=PRIMARY ref=b.sesi_id rows=1]
+EXPLAIN: [id=5 select_type=DERIVED table=j ... type=index key=PRIMARY Extra=Using where]
+EXPLAIN: [id=5 select_type=DERIVED table=su2 ... type=eq_ref key=PRIMARY ref=j.sesi_id rows=1]
+EXPLAIN: [id=2 select_type=DERIVED table=uk ... type=ref key=PRIMARY ref=const rows=1 Extra=Using index]
+EXPLAIN: [id=2 select_type=DERIVED table=s ... type=ALL rows=450 Extra=Using where; Using join buffer (hash join)]
+EXPLAIN: [id=3 select_type=UNION table=s ... type=ALL rows=450]
+EXPLAIN: [id=3 select_type=UNION table=su0 ... type=eq_ref key=uq_sesi ref=const,s.id rows=1 Extra=Using index]
+EXPLAIN: [id=4 select_type=UNION RESULT table=<union2,3> ... Extra=Using temporary]
+Rata-rata 20 panggilan Monitor (450 peserta): 28.06799ms (total 561.359813ms)
+```
+Tidak ada full scan per baris pada `jawaban` maupun `pelanggaran`; tidak diperlukan indeks migrasi baru.
+
+Bukti mutasi (gagal lalu dikembalikan):
+- Mutasi a (hapus `WHERE p2.dicatat_pada > COALESCE(bk.maks_buka, '1000-01-01')` di `internal/sesi/monitor.go`): `TestMonitor_Isi` FAIL (`b1.Pelanggaran = 3, Info = 1, harap 1`). Dikembalikan.
+- Mutasi b (lewati `l.akses.BolehKelolaUjian` di `internal/sesi/monitor.go`): `TestMonitor_Akses` FAIL (`guru lain got <nil>, harap ErrTidakBerwenang`). Dikembalikan.
+- Mutasi c (hitung `Dijawab` per sesi di loop Go): `TestMonitor_JumlahStatement` FAIL (`Monitor statement: 1=3, 300=302`, harap `2`). Dikembalikan.
+
+Bukti verifikasi Go sesudah implementasi:
+- `gofmt -l cmd internal`: kosong (exit 0).
+- `go vet ./...`: bersih (exit 0).
+- `CBT_WAJIB_DB=1 go test -race -count=3 -run "Monitor" ./internal/sesi && go test -race -count=3 ./internal/apistaf ./cmd/server`:
+  - `ok cbt-go/internal/sesi 32.955s`
+  - `ok cbt-go/internal/apistaf 1.063s`
+  - `ok cbt-go/cmd/server 7.947s`
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make check`: exit 0, seluruh 18 paket tes LULUS (`cmd/server` 6.822s, `internal/apistaf` 0.014s, `internal/sesi` 130.008s).
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make test-race`: exit 0, seluruh 18 paket tes LULUS (`cmd/server` 7.492s, `internal/apistaf` 1.126s, `internal/sesi` 146.315s).
+
+## Definition of Done (TODO A.2)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau (item ⚡, menyentuh `internal/sesi`)
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Baca-saja tanpa transaksi/kunci; waktu dari `NOW()` database
+- [x] Otorisasi dicek di lapisan domain (`akses.BolehKelolaUjian`) sebelum query data
+- [x] Baca-saja tanpa mutasi sehingga tidak menulis `log_aktivitas`
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Risiko & Belum diverifikasi:
+- Halaman UI pengawas (`PW-01`, `PW-02`) yang mengonsumsi `GET /api/ujian/{id}/monitor` belum dibuat sehingga integrasi UI-ke-API pengawas belum diverifikasi di browser.
+
+Konsep Go yang dipakai: `database/sql` dengan placeholder `?` dan derived table `GROUP BY`, `sync.WaitGroup` + channel error untuk uji paralel `-race`, `http.ServeMux` method+path routing dengan middleware `auth.WajibPeran` dan `Cache-Control: no-store`, serta interface `apistaf.PembacaMonitor` untuk pemalsuan di unit test.
+Keputusan terkait: G-066, G-067.
+Lanjutan: review Claude untuk RT-02 (`HO-164`), lalu commit dan lanjut PW-01/AU-13.
+
+### HO-166 | 2026-12-08 | Claude | review RT-02 (HO-164)
+Status: LULUS. RT-02 [x].
+Bukti kode:
+- `internal/sesi/monitor.go`: ujianID 0 -> ErrInputTidakSah tanpa statement; `akses.BolehKelolaUjian` sebelum kueri data; kepala tanpa baris -> ErrUjianTidakAda; tanpa transaksi/kunci; 2 statement tetap (`KueriMonitor`). Peserta = UNION siswa aktif kelas ditugaskan + siswa bersesi; urutan kelas, nama, id; LIMIT MaksBarisMonitor+1 lalu ErrInputTidakSah. Tanpa PIN/device_token di hasil.
+- Pelanggaran: derived table `p2.dicatat_pada > COALESCE(MAX(buka_kunci.dibuka_pada),'1000-01-01')` setara `hitungPelanggaranSQL` (`layanan_db.go:38`); tes 2 membandingkan langsung dengan `Info`. Potongan SQL tidak bisa dipakai ulang verbatim karena berkorelasi; diterima.
+- `internal/apistaf/api.go`: no-store sebelum `WajibPeran(admin, guru)`; id rusak -> 404 tanpa domain; galat lewat `TulisGalatDomain`; tanpa log per request. `cmd/server/main.go` memakai instance `layananSesi` yang sama; tes perakitan 401 JSON.
+- Cakupan file sesuai tiket; kontrak tidak berubah.
+Bukti Claude: `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=2 -run Monitor ./internal/sesi` ok (7 tes PASS; Kinerja450 rata-rata 34 ms); `go test -race -count=2 ./internal/apistaf ./cmd/server` ok.
+Eksperimen Claude (DB `cbt_test_audit_rt02`, sudah dihapus): EXPLAIN di tes memperlihatkan `jawaban`/`pelanggaran` `type=index` karena data tes hanya satu ujian dan statistik kosong. Diuji ulang dengan 41 ujian x 450 siswa (922.500 jawaban, 36.900 pelanggaran) + ANALYZE TABLE: `EXPLAIN ANALYZE` memulai dari `sesi_ujian` (idx_sesi_status, ujian_id=41) lalu lookup jawaban per sesi (22.500 baris), tanpa pindai penuh; 450 baris dalam ±115 ms di server. Tidak perlu indeks baru.
+Temuan:
+- MINOR (kontrak Claude, bukan Gemini): `Online` berkedip. Klien detak tiap 15 detik, `Detak` hanya menulis bila `terakhir_aktif < NOW()-15s` (detik bulat, strict), jadi detak ke-2 sering dilewati dan umur `terakhir_aktif` mencapai 30 detik; ambang `> NOW()-2*JedaDetak` = 30 detik menandai siswa offline sesaat tiap ±30 detik. Diperbaiki di kontrak PW-01 (ambang 3*JedaDetak) sebelum UI monitor dibangun.
+- MINOR: klaim HO-164 "tidak ada full scan" berdasar EXPLAIN data tes yang tidak representatif; hasil akhir tetap aman (eksperimen di atas). Tes kinerja berikutnya sebaiknya memakai data latar + ANALYZE.
+Keputusan terkait: G-066, G-067
+Lanjutan: commit; Gemini AU-13 dengan nomor HO-167. Claude menulis kontrak PW-01 (termasuk ambang Online) sesudah AU-13.

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"cbt-go/internal/apisiswa"
+	"cbt-go/internal/apistaf"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/halaman"
 	"cbt-go/internal/httpx"
@@ -30,12 +31,15 @@ func TestPasangRute_Lengkap(t *testing.T) {
 	aDeps := apisiswa.Deps{
 		Log: logger,
 	}
+	sDeps := apistaf.Deps{
+		Log: logger,
+	}
 
 	router := httpx.NewRouter(httpx.Deps{
 		Log:      logger,
 		Renderer: rend,
 		Rute: func(mux *http.ServeMux) {
-			pasangRute(mux, hDeps, aDeps)
+			pasangRute(mux, hDeps, aDeps, sDeps)
 		},
 		Sesi: auth.Sesi(nil, false, logger),
 	})
@@ -70,6 +74,17 @@ func TestPasangRute_Lengkap(t *testing.T) {
 		router.ServeHTTP(rec, httptest.NewRequest(http.MethodDelete, "/api/sesi/1/soal", nil))
 		if rec.Code != http.StatusMethodNotAllowed {
 			t.Fatalf("status = %d, harap 405", rec.Code)
+		}
+	})
+
+	t.Run("GET api monitor tanpa login -> 401 JSON", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/ujian/1/monitor", nil))
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("status = %d, harap 401", rec.Code)
+		}
+		if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
+			t.Fatalf("Content-Type = %q, harap application/json", ct)
 		}
 	})
 }
