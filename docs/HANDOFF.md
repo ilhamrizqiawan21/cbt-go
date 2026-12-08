@@ -4892,3 +4892,612 @@ Administrasi: dua entri HO-088 (Gemini AU-08a dan Codex RAM/GRUB); entri Codex d
 Bukti Claude: `gofmt -l` kosong; `go vet` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -v -run 'Laju|RateLimit|GalatTunggu' ./internal/batas ./internal/auth` 12/12 PASS; `git diff --quiet HEAD` pada kontrak.go, batas.go, siswa.go, sesi.go.
 Keputusan terkait: G-044, G-048
 Lanjutan: Codex SE-04 + SE-08 (prompt sudah diberikan; belum ada file di working tree saat review ini).
+
+
+### HO-091 | 2026-12-08 | Gemini | MS-03a
+Status: menunggu review (`[r]`)
+Dikerjakan:
+- Memeriksa kontrak `internal/master/impor_kontrak.go`, `audit.AksiSiswaImpor`, dan helper `normalisasiSiswa`, `polaPIN`, `bangkitkanPIN`, `nomorMySQL` di `internal/master/siswa.go` / `mapel.go`; semua cocok dengan tiket `docs/tiket/MS-03a.md`.
+- Menambahkan dependensi `github.com/xuri/excelize/v2 v2.11.1` (beserta dependensi transitifnya).
+- Membuat `internal/master/impor_baca.go`: `BacaImpor` (batas 5 MB via `io.LimitReader`, CSV pemisah `,` lalu fallback `;` dan buang BOM UTF-8, XLSX `excelize.OpenReader` dengan `UnzipSizeLimit`/`UnzipXMLSizeLimit` = `MaksUnzipImpor` pada sheet pertama lewat `Rows`, skip baris kosong, batas `MaksBarisImpor`), `TulisTemplateImpor` (CSV dan XLSX sheet `Siswa` format teks untuk kolom `nis`/`pin`).
+- Membuat `internal/master/impor.go`: `PratinjauImpor` (maks 2 query: `SELECT id, nama FROM kelas` dan `SELECT nis FROM siswa WHERE nis IN (...)`, cek duplikat di file, normalisasi NIS/nama, PIN 6 digit, urut galat Baris lalu Kolom), `SimpanImpor` (bangkitkan PIN kosong, hash paralel `PekerjaHashImpor` = 4 pekerja dengan `sync.WaitGroup` + channel sebelum tx, `db.DalamTx` insert batch maks 500 baris + `SELECT id, nis` + satu `audit.Catat` `AksiSiswaImpor` tanpa NIS/nama/PIN).
+- Membuat `internal/master/impor_baca_test.go` dan `internal/master/impor_test.go` (test-first).
+
+File:
+- `go.mod`, `go.sum` (`github.com/xuri/excelize/v2 v2.11.1`)
+- `internal/master/impor_baca.go` (baru)
+- `internal/master/impor_baca_test.go` (baru)
+- `internal/master/impor.go` (baru)
+- `internal/master/impor_test.go` (baru)
+- `docs/TODO.md` (hanya baris MS-03)
+- `docs/HANDOFF.md`
+
+Bukti:
+1. Tes gagal dulu (`go test ./internal/master`):
+```
+internal/master/impor_test.go:41:24: layanan.PratinjauImpor undefined (type *Layanan has no field or method PratinjauImpor)
+...
+FAIL	cbt-go/internal/master [build failed]
+```
+2. `gofmt -l internal/master`: kosong (exit 0).
+3. `go vet ./...`: bersih (exit 0).
+4. `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/master`:
+```
+ok  	cbt-go/internal/master	138.839s
+```
+5. `make check`:
+- `internal/master` LULUS (`ok cbt-go/internal/master 125.174s`), `internal/sesi` LULUS (`35.994s`), semua paket lain LULUS KECUALI `internal/auth` (`TestRateLimit_450SiswaSatuIP` gagal intermiten saat paket-paket jalan paralel: `terbatas_test.go:90: massal-041: auth: kredensial salah`, `exit 2`). Tidak disentuh karena di luar scope MS-03a.
+6. `go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...`:
+```
+No vulnerabilities found.
+Your code is affected by 0 vulnerabilities.
+This scan also found 1 vulnerability in packages you import and 0
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+```
+
+Belum diverifikasi:
+- `make check` hijau penuh (tertahan oleh `TestRateLimit_450SiswaSatuIP` di `internal/auth`).
+- `TestImpor_KueriTidakNPlusSatu` mengukur waktu eksekusi 500 baris (< 60 detik), tidak mematok penghitung query SQL karena tidak ada helper counter.
+- Halaman/handler unggah & unduh template (`MS-03b`) dan kartu login (`MS-05`).
+- `bash docs/eksekusi/scripts/verifikasi.sh`.
+
+Definition of Done (A.2):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [ ] `make check` hijau (`internal/master` hijau; `internal/auth` gagal di `TestRateLimit_450SiswaSatuIP`)
+- [x] `make test-race` hijau pada `./internal/master` dengan `CBT_WAJIB_DB=1`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (N/A untuk MS-03a)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis (`audit.Catat` memakai waktu DB; `TestImpor_KueriTidakNPlusSatu` hanya mengukur durasi tes)
+- [x] Otorisasi dicek di lapisan domain, bukan hanya di router (N/A untuk MS-03a; otorisasi peran di lapisan handler MS-03b)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (`AksiSiswaImpor`, tanpa password/PIN/token/NIS)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION (`G-049`)
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Keputusan terkait: G-043, G-049.
+Lanjutan: Review Claude untuk MS-03a (dan penyelidikan `TestRateLimit_450SiswaSatuIP` di `internal/auth` saat paralel); MS-03b menyusul setelah GV-02.
+
+### HO-092 | 2026-12-08 | Claude | review MS-03a (HO-091)
+Status: REVISI, MS-03a [~] (tiket "Revisi 1")
+Bagus: kontrak `impor_kontrak.go` tidak diubah; `BacaImpor` memakai `io.LimitReader` + batas unzip excelize; header tidak peka huruf/urutan, kolom asing dan duplikat ditolak; pratinjau tepat dua query (`impor.go:148,187`); hash argon2 sebelum tx dengan 4 pekerja + WaitGroup/channel, batal mengikuti ctx (`impor.go:287-333`); INSERT berkelompok 500 baris, ID diambil lewat `SELECT id, nis` di tx, duplikat -> ErrNISDipakai, FK -> ErrInputSiswa; satu audit tanpa NIS/nama/PIN.
+Temuan:
+- MAJOR `internal/master/impor_baca.go:64-70`: nomor Baris CSV bergeser bila ada baris yang benar-benar kosong (dibuang `encoding/csv`) atau sel berkutip multi-baris. Dibuktikan dengan program kecil: data di baris fisik 5 dilaporkan sebagai baris 3. Tes "baris kosong dilewati" hanya memakai baris berisi spasi sehingga tidak menangkapnya. Admin akan membetulkan baris yang salah.
+- MAJOR `internal/master/impor_test.go:326`: batas 60 s gagal di `go test -race` (73,5 s); kriteria terima tiket tidak terpenuhi. Tanpa race 13 s untuk 500 baris.
+- MINOR `go.mod`: excelize bertanda `// indirect`, `go.sum` kurang (`go mod tidy -diff` tidak kosong).
+- MINOR `internal/master/impor.go:47,106,135`: variabel `barisGagal` mati.
+- MINOR `internal/master/impor.go:119-134`: galat "NIS sudah terdaftar" tidak dilaporkan untuk baris yang juga punya galat lain.
+Catatan untuk MS-03b (bukan temuan eksekutor): 2000 baris = ±52 s hashing di mesin ini (8 inti). Handler unggah butuh timeout tulis yang cukup atau mode latar; diputuskan saat tiket MS-03b.
+`TestRateLimit_450SiswaSatuIP` (laporan HO-091): dijalankan terpisah `-count=5` -> 5/5 PASS (11-20 s). Gagal `kredensial salah` dengan NIS dan PIN benar di DB terisolasi (testdb membuat DB per tes) hanya mungkin bila `Cocok` menghasilkan false. Dugaan kuat: RAM rusak di mesin dev (HO-089: Memtest >1000 error); tes ini mengalokasikan ±19 MiB x 8 slot argon2 berulang. Belum terbukti; bukan blokir MS-03a. Bila berulang di mesin lain/CI, buka tiket auth.
+Bukti Claude: `gofmt -l internal/master` kosong; `go vet ./internal/master` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/master` -> FAIL hanya `TestImpor_KueriTidakNPlusSatu` (`terlalu lambat: 1m13.519408956s`), tes lain PASS; tanpa race `-run TestImpor_KueriTidakNPlusSatu` PASS 13.00 s; `go mod tidy -diff` menampilkan pemindahan excelize ke require langsung. `make check` penuh dan govulncheck tidak dijalankan ulang (menunggu revisi).
+Lingkungan: `go` tidak ada di PATH shell non-interaktif (`~/.local/go/bin`, go1.26.11); MySQL tes perlu `make db-up` lebih dulu.
+Keputusan terkait: G-043, G-049
+Lanjutan: Gemini MS-03a Revisi 1. Codex belum menulis HANDOFF untuk SE-04/SE-08 (kode sudah ada di commit b6fb031); review ditahan sampai ada.
+
+### HO-093 | 2026-12-08 | Gemini | MS-03a Revisi 1
+Dikerjakan:
+- Memeriksa 5 temuan review `HO-092` pada kode saat ini (`impor_baca.go`, `impor.go`, `impor_test.go`, `go.mod`, `go.sum`); semua cocok dengan laporan Claude.
+- Menulis tes lebih dulu sebelum perbaikan di `internal/master/impor_baca_test.go` (CSV baris kosong asli -> baris 2 dan 5, sel berkutip multi-baris -> baris 2 dan 4, XLSX baris kosong di tengah lembar -> baris 2 dan 5) dan `internal/master/impor_test.go` (NIS terdaftar + kelas tidak ada -> dua galat `nis` dan `kelas`).
+- Perbaikan `internal/master/impor_baca.go`: memakai `cr.FieldPos(0)` pada `bacaImporCSV` (dan `csv.ParseError.StartLine` saat galat parse) agar `BarisImpor.Baris` selalu mencerminkan nomor baris fisik awal rekaman di file.
+- Perbaikan `internal/master/impor.go`: menghapus variabel mati `barisGagal`; melaporkan galat `"NIS sudah terdaftar"` untuk semua baris yang NIS-nya sah dan bukan duplikat file (termasuk yang memiliki galat kolom lain), tetap dalam satu query `cekNISAdaDiDB` dan terurut menurut `Baris` lalu `Kolom`.
+- Perbaikan `internal/master/impor_test.go` + `race_aktif_test.go` (`//go:build race`) + `race_mati_test.go` (`//go:build !race`): mencatat durasi via `t.Logf` dan hanya membatasi `< 60s` ketika `!raceAktif`.
+- Menjalankan `go mod tidy`: `github.com/xuri/excelize/v2` dipindahkan ke require langsung di `go.mod`, `go.sum` dilengkapi, dan `go mod tidy -diff` kosong.
+
+File diubah:
+- `internal/master/impor_baca.go`
+- `internal/master/impor_baca_test.go`
+- `internal/master/impor.go`
+- `internal/master/impor_test.go`
+- `internal/master/race_aktif_test.go` (baru)
+- `internal/master/race_mati_test.go` (baru)
+- `go.mod`
+- `go.sum`
+- `docs/TODO.md` (status MS-03 -> `[r]`)
+- `docs/HANDOFF.md`
+
+Bukti tes gagal sebelum perbaikan:
+- `TestBacaImpor_CSV/baris_kosong_asli`: `impor_baca_test.go:134: nomor baris salah: dapat 2 dan 3, harap 2 dan 5`
+- `TestBacaImpor_CSV/sel_berkutip_multi-baris`: `impor_baca_test.go:145: nomor baris salah: dapat 2 dan 3, harap 2 dan 4`
+- `TestImpor_NISSudahAdaDiDB`: `impor_test.go:92: galat ganda = [{Baris:2 Kolom:kelas Pesan:kelas tidak ditemukan}], harap 2 galat (nis, kelas)`
+
+Bukti sesudah perbaikan:
+- `go mod tidy -diff`: kosong (exit 0)
+- `gofmt -l .`: kosong (exit 0)
+- `go vet ./...`: bersih (exit 0)
+- `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/master`: `ok cbt-go/internal/master 131.840s` (PASS)
+- `CBT_WAJIB_DB=1 go test -v -count=1 -run "^TestImpor_KueriTidakNPlusSatu$" ./internal/master`: `durasi SimpanImpor 500 baris (race=false): 26.569051118s`, `PASS` (`ok cbt-go/internal/master 29.836s`)
+- `make check` (`gofmt -l .`, `go vet ./...`, `go test -count=1 ./...`): seluruh paket LULUS (exit 0)
+
+Risiko & belum diverifikasi:
+- `make vuln` / `govulncheck` tidak dijalankan ulang pada revisi ini (terakhir dilaporkan pada HO-091; versi `excelize/v2` tetap `v2.11.1`).
+- `make test-race` seluruh paket (selain `./internal/master` yang sudah diuji dengan `-race` + DB) tidak dijalankan penuh pada revisi ini.
+- Halaman/handler unggah & unduh template (`MS-03b`) masih menunggu `GV-02`.
+
+Konsep Go yang dipakai:
+- `encoding/csv.Reader.FieldPos(0)` untuk memperoleh baris fisik 1-berbasis awal field pertama tiap rekaman CSV.
+- Build tag `//go:build race` dan `//go:build !race` untuk membedakan konstanta `raceAktif` saat kompilasi tes dengan/tanpa race detector.
+
+Definition of Done (A.2):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel di atas; seluruh paket `ok`)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE` (`CBT_WAJIB_DB=1 go test -race -count=1 ./internal/master` hijau)
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (N/A untuk MS-03a)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router (N/A untuk MS-03a; otorisasi peran di MS-03b)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION (`G-049`)
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Keputusan terkait: G-043, G-049.
+Lanjutan: Review ulang Claude untuk MS-03a Revisi 1; MS-03b menyusul setelah GV-02.
+
+### HO-094 | 2026-12-08 | Claude | review MS-03a Revisi 1 (HO-093)
+Status: REVISI, MS-03a [~] (tiket "Revisi 2")
+Bagus: kelima temuan HO-092 ditangani sesuai tiket. Nomor baris CSV memakai `FieldPos` (tes baris kosong asli 2/5 dan sel multi-baris 2/4), build tag race (`race_aktif_test.go`, `race_mati_test.go`), `go mod tidy -diff` kosong, `barisGagal` dihapus, galat DB dilaporkan untuk baris pertama setiap NIS sah walau ada galat lain (`impor.go:122-136`, tetap satu query).
+Temuan:
+- BLOCKER `internal/master/impor_baca.go:70`: `cr.FieldPos(0)` dipanggil sebelum `err` dicek. Pada galat parse CSV, fungsi ini panik. Dibuktikan dengan program kecil: 4/4 kasus (kutip liar, kutip tak tertutup, teks sesudah kutip, header rusak) -> `PANIC out of range index passed to FieldPos`. Regresi Revisi 1, dan tes CSV rusak belum ada. Middleware recover `internal/httpx/recover.go` mencegah server mati, tetapi admin mendapat 500, bukan galat 400 yang jelas.
+- MINOR (bukti): `make check` di HO-093 berjalan tanpa DSN, sehingga tes [DB] dilewati (master 0.124s). Bukti DB yang sah hanya dari `go test -race ./internal/master`.
+Bukti Claude: `go mod tidy -diff` kosong; `gofmt -l internal/master` kosong; `go vet ./internal/master` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -run 'TestBacaImpor|TestTulisTemplate|TestImpor_NISSudahAdaDiDB|TestImpor_NISDuplikatDiFile|TestImpor_SimpanSukses' ./internal/master` ok 6.880s. Paket master penuh dengan race tidak diulang Claude (HO-093: ok 131.840s).
+Keputusan terkait: G-049
+Lanjutan: Gemini MS-03a Revisi 2. Codex SE-04/SE-08 HANDOFF (prompt sudah diberikan ke owner).
+
+### HO-097 | 2026-12-08 | Gemini | MS-03a Revisi 2
+Dikerjakan:
+- Memeriksa temuan `HO-094` pada `internal/master/impor_baca.go:70`: `cr.FieldPos(0)` memang dipanggil sebelum pengecekan `err != nil`, sehingga panik saat `cr.Read()` mengembalikan `*csv.ParseError`.
+- Menulis `TestBacaImpor_CSVRusak` lebih dulu di `internal/master/impor_baca_test.go` (kutip liar di sel pertama, kutip tak tertutup, teks sesudah kutip pada baris 2, serta header rusak `"a"x,b`), membuktikan tes panik (`panic: out of range index passed to FieldPos`).
+- Memperbaiki `internal/master/impor_baca.go`: memanggil `cr.FieldPos(0)` hanya saat `err == nil`; saat `err != nil`, mengambil baris dari `csv.ParseError.StartLine` (atau `Line` bila `StartLine == 0`) dan membungkus galat dengan `ErrFileImpor`.
+- Menjalankan verifikasi penuh dengan `TEST_DATABASE_DSN` dari `.env.example` (via `grep`, tanpa `source .env`) dan `CBT_WAJIB_DB=1`.
+
+File diubah:
+- `internal/master/impor_baca.go`
+- `internal/master/impor_baca_test.go`
+- `docs/TODO.md` (status MS-03 -> `[r]`)
+- `docs/HANDOFF.md`
+
+Bukti tes gagal sebelum perbaikan:
+```
+=== RUN   TestBacaImpor_CSVRusak
+=== RUN   TestBacaImpor_CSVRusak/kutip_liar_di_sel_pertama
+--- FAIL: TestBacaImpor_CSVRusak (0.00s)
+    --- FAIL: TestBacaImpor_CSVRusak/kutip_liar_di_sel_pertama (0.00s)
+panic: out of range index passed to FieldPos [recovered, repanicked]
+...
+cbt-go/internal/master.bacaImporCSV(...)
+	/home/ilhamzp/Projects/cbt-go/internal/master/impor_baca.go:70 +0xb91
+```
+
+Bukti sesudah perbaikan:
+- `gofmt -l .`: kosong (exit 0)
+- `go vet ./...`: bersih (exit 0)
+- `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/master`: `ok cbt-go/internal/master 121.765s`
+- `make check` (dengan `TEST_DATABASE_DSN` dari `.env.example` dan `CBT_WAJIB_DB=1`):
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	2.498s
+ok  	cbt-go/internal/akses	6.637s
+ok  	cbt-go/internal/audit	18.311s
+ok  	cbt-go/internal/auth	96.435s
+ok  	cbt-go/internal/bank	37.606s
+ok  	cbt-go/internal/batas	0.038s
+ok  	cbt-go/internal/config	0.065s
+ok  	cbt-go/internal/db	37.916s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.059s
+ok  	cbt-go/internal/master	95.756s
+ok  	cbt-go/internal/penilaian	24.793s
+ok  	cbt-go/internal/perangkat	0.014s
+ok  	cbt-go/internal/sesi	38.275s
+ok  	cbt-go/internal/tampilan	0.023s
+ok  	cbt-go/internal/testdb	11.901s
+ok  	cbt-go/internal/ujian	38.381s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+- `make vuln`:
+```
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+=== Symbol Results ===
+
+No vulnerabilities found.
+
+Your code is affected by 0 vulnerabilities.
+This scan also found 1 vulnerability in packages you import and 0
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+```
+
+Risiko & belum diverifikasi:
+- `make vuln` mencatat 1 kerentanan di paket yang diimpor tetapi tidak dipanggil oleh kode (`Your code is affected by 0 vulnerabilities`).
+- `make test-race` seluruh paket (di luar `./internal/master` yang sudah diuji dengan `-race` + DB) tidak dijalankan pada revisi ini.
+- Halaman/handler unggah & unduh template (`MS-03b`) masih menunggu `GV-02`.
+
+Konsep Go yang dipakai:
+- `errors.As` untuk mengekstrak `*csv.ParseError` (`StartLine` dan `Line`) saat `csv.Reader.Read()` gagal tanpa memanggil `FieldPos` pada state galat.
+- `encoding/csv.Reader.FieldPos(0)` hanya dipanggil ketika `err == nil` agar aman dari panic indeks di luar jangkauan.
+
+Definition of Done (A.2):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel; dijalankan dengan `TEST_DATABASE_DSN` dan `CBT_WAJIB_DB=1`)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE` (`CBT_WAJIB_DB=1 go test -race -count=1 ./internal/master` hijau)
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (N/A untuk MS-03a)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router (N/A untuk MS-03a; otorisasi peran di MS-03b)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION (`G-049`)
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Keputusan terkait: G-043, G-049.
+Lanjutan: Review ulang Claude untuk MS-03a Revisi 2; MS-03b menyusul setelah GV-02.
+
+### HO-095 | 2026-12-08 | Claude | audit N+1 seluruh kode non-tes (permintaan owner)
+Status: selesai, tidak ada N+1 baca. Tidak ada kode yang diubah.
+Cara: pemindai AST (scratchpad, di luar repo) atas `./internal` dan `./cmd`: (a) Query/Exec/QueryRow/Prepare di dalam for/range; (b) fungsi yang menerima `ctx`/`tx`/`conn`/`q` dipanggil di dalam loop.
+Hasil:
+- Wajar (by design): `internal/auth/bersih.go:23` DELETE berkelompok LIMIT 1000; `internal/db/db.go:55,68,72` migrasi per file saat start; `internal/master/impor.go:250` INSERT per kelompok 500 baris (maks 4 statement untuk 2000 baris).
+- `internal/penilaian/simpan.go:81` (HitungUlangUjian): semua data dibaca dengan 4 query borongan, lalu 1 UPDATE prepared per sesi di satu tx (±450 sesi). Ini N tulis, bukan N+1 baca; diterima (aksi admin, bukan jalur ujian).
+- MINOR `internal/bank/soal.go:385-392` (AturUrutan): 1 UPDATE per soal di tx. Aksi guru, N = jumlah soal (puluhan); diterima, kandidat satu `UPDATE ... CASE` bila nanti lambat.
+- Jalur panas ujian (`internal/sesi`, `internal/auth`): tidak ada query di dalam loop.
+Batasan: pemindaian leksikal; tidak menangkap rantai panggilan yang nama argumennya bukan ctx/tx/conn/q, dan belum mencakup handler UI yang belum ditulis.
+Usulan (butuh persetujuan owner): helper `testdb.HitungQuery` dari `performance_schema.events_statements_summary_by_digest` per DB tes (DB per tes sudah terisolasi). User `cbt` saat ini ditolak (ERROR 1142), jadi butuh `GRANT SELECT ON performance_schema.*` di init MySQL docker. Dengan itu, tes N+1 (mis. `TestImpor_KueriTidakNPlusSatu`) bisa mematok jumlah query, bukan waktu.
+
+### HO-096 | 2026-12-08 | Claude | tiket PL-13 + kontrak penghitung statement (G-050)
+Status: tiket siap untuk Codex.
+Dikerjakan: owner menyetujui penghitung query untuk tes N+1 (usulan HO-095). Saat dicek, mekanisme `performance_schema` dibatalkan: `@@performance_schema_digests_size` = 10000 dan `Performance_schema_digest_lost` = 8969 di container dev, jadi hitungan DB tes baru akan hilang diam-diam. Diganti dengan pembungkus driver di sisi Go. Kode `go-sql-driver/mysql` v1.9.3 diperiksa: `NewConnector` ada; conn mengembalikan `driver.ErrSkip` untuk query berargumen (fallback prepare), sehingga hitungan diletakkan pada eksekusi stmt.
+File: `internal/testdb/hitung_kontrak.go` (kontrak), `docs/tiket/PL-13.md`, `docs/DECISION.md` (G-050), `docs/TODO.md` (PL-13).
+Bukti: `go vet ./internal/testdb` bersih; `gofmt -l internal/testdb` kosong.
+Keputusan terkait: G-050
+Lanjutan: Codex PL-13 (setelah atau bersamaan dengan HANDOFF SE-04/SE-08; tidak ada file yang bertabrakan). Sesudah MS-03a [x]: tiket kecil Gemini untuk memindahkan `TestImpor_KueriTidakNPlusSatu` ke `BaruHitung`.
+
+### HO-098 | 2026-12-08 | Claude | review MS-03a Revisi 2 (HO-097)
+Status: LULUS, MS-03a [x] (MS-03 induk [~], MS-03b menunggu GV-02)
+Bagus: `internal/master/impor_baca.go:65-84`: `FieldPos(0)` hanya dipanggil bila `err == nil`; galat parse memakai `csv.ParseError.StartLine`/`Line` dan dibungkus ErrFileImpor. `TestBacaImpor_CSVRusak` mencakup keempat kasus HO-094 dan bukti panik sebelum perbaikan ditempel. `make check` kali ini dijalankan DENGAN DSN (waktu paket master 95 s, auth 96 s = tes [DB] benar-benar berjalan); `make vuln` 0 kerentanan yang terpanggil.
+Temuan: tidak ada BLOCKER/MAJOR/MINOR baru. Catatan: jalur galat non-ParseError akan menulis "baris 0"; tidak bisa terjadi karena pembacanya `bytes.Reader`. Diterima.
+Administrasi: entri Gemini ditulis sebagai HO-095, bentrok dengan HO-095 Claude (audit N+1, sudah dirujuk PL-13/TODO). Entri Gemini dinomori ulang menjadi HO-097 (pola HO-090).
+Bukti Claude: `gofmt -l internal/master` kosong; `go vet ./internal/master` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -v -run 'TestBacaImpor|TestTulisTemplate' ./internal/master` -> semua PASS termasuk 4 subtes CSVRusak. Paket master penuh dengan race tidak diulang Claude (HO-097: ok 121.765s; HO-093: ok 131.840s).
+Keputusan terkait: G-049, G-050
+Lanjutan: setelah PL-13 [x], tiket kecil Gemini: `TestImpor_KueriTidakNPlusSatu` memakai `testdb.BaruHitung` (statement 10 baris == 500 baris). Codex: HANDOFF SE-04/SE-08, lalu PL-13.
+
+### HO-099 | 2026-12-08 | Claude | tiket BS-06a + kontrak salin soal (G-051)
+Status: tiket siap untuk Gemini.
+Dikerjakan: BS-06 dipecah (pola G-043). Kontrak `internal/bank/salin_kontrak.go` (ErrSalinBedaMapel, tanda tangan `LayananSoal.Salin`, aturan 1-5 termasuk query berjumlah tetap) dan `audit.AksiSoalSalin` di `internal/audit/audit.go`. Catatan untuk BS-04 di TODO: path gambar dipakai bersama sesudah salin.
+File: `internal/bank/salin_kontrak.go`, `internal/audit/audit.go` (1 konstanta), `docs/tiket/BS-06a.md`, `docs/DECISION.md` (G-051), `docs/TODO.md` (BS-06, BS-04).
+Bukti: `gofmt -l internal/bank internal/audit` kosong; `go vet ./internal/bank ./internal/audit` bersih; `go build ./...` ok.
+Keputusan terkait: G-043, G-050, G-051
+Lanjutan: Gemini BS-06a. Codex: HANDOFF SE-04/SE-08, lalu PL-13.
+
+### HO-100 | 2026-12-08 | Gemini | BS-06a
+Dikerjakan:
+- Mencocokkan kontrak `internal/bank/salin_kontrak.go` dan `audit.AksiSoalSalin` dengan `LayananSoal`, `kunciUjianDanCekBerjalan`, `formatBobot`, `akses.BolehKelolaUjian`, dan skema tabel `soal` di `migrations/00001_init.sql`; seluruhnya cocok.
+- Menulis 8 tes wajib lebih dulu di `internal/bank/salin_test.go` (`TestSalin_Sukses`, `TestSalin_BedaMapel`, `TestSalin_SoalBukanMilikAsal`, `TestSalin_MasukanTidakSah`, `TestSalin_MelebihiBatasTujuan`, `TestSalin_TujuanBerjalan`, `TestSalin_Akses`, `TestSalin_UjianTidakAda`), membuktikan gagal kompilasi (`ls.Salin undefined`).
+- Mengimplementasikan `LayananSoal.Salin` di `internal/bank/salin.go` sesuai aturan 1-5 kontrak: validasi masukan, cek akses asal & tujuan, cek satu mapel dalam 1 query, transaksi `db.DalamTx` (kunci tujuan saja via `kunciUjianDanCekBerjalan`, baca soal asal urut `urutan, id`, cek kapasitas `MaksSoalPerUjian`, 1 `INSERT` banyak baris mempertahankan `NULL` pada `gambar`/`opsi`/`kunci` dan `bobot` eksak, ambil ID baru via `SELECT ... WHERE urutan > ?`, dan 1 `audit.Catat` `soal.salin` tanpa pertanyaan/kunci).
+
+Jumlah query `Salin` per panggilan (tetap, tidak bergantung `len(soalID)`):
+- Admin: **8 query** (0 akses + 1 cek mapel + 2 `kunciUjianDanCekBerjalan` + 1 baca soal asal + 1 `COUNT/MAX` tujuan + 1 `INSERT` massal + 1 baca soal baru + 1 `audit.Catat`).
+- Guru: **10 query** (2 `BolehKelolaUjian` + 8 query yang sama).
+
+File diubah:
+- `internal/bank/salin.go` (baru)
+- `internal/bank/salin_test.go` (baru)
+- `docs/TODO.md` (`BS-06` -> `[~]` dengan `BS-06a [r]`)
+- `docs/HANDOFF.md`
+
+Bukti tes gagal sebelum implementasi:
+```
+internal/bank/salin_test.go:86:21: ls.Salin undefined (type *bank.LayananSoal has no field or method Salin)
+...
+FAIL	cbt-go/internal/bank [build failed]
+```
+
+Bukti sesudah implementasi:
+- `gofmt -l .`: kosong (exit 0)
+- `go vet ./...`: bersih (exit 0)
+- `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/bank`: `ok cbt-go/internal/bank 25.895s`
+- `make check` (dengan `TEST_DATABASE_DSN` dari `.env.example` dan `CBT_WAJIB_DB=1`):
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	2.128s
+ok  	cbt-go/internal/akses	6.193s
+ok  	cbt-go/internal/audit	16.475s
+ok  	cbt-go/internal/auth	104.176s
+ok  	cbt-go/internal/bank	61.288s
+ok  	cbt-go/internal/batas	0.122s
+ok  	cbt-go/internal/config	0.040s
+ok  	cbt-go/internal/db	39.793s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.091s
+ok  	cbt-go/internal/master	101.277s
+ok  	cbt-go/internal/penilaian	21.784s
+ok  	cbt-go/internal/perangkat	0.008s
+ok  	cbt-go/internal/sesi	39.179s
+ok  	cbt-go/internal/tampilan	0.024s
+ok  	cbt-go/internal/testdb	12.207s
+ok  	cbt-go/internal/ujian	47.056s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+Risiko & belum diverifikasi:
+- Pembuktian jumlah statement konstan via `testdb.BaruHitung` (PL-13) belum dijalankan karena PL-13 sedang dikerjakan paralel oleh Codex.
+- `make test-race` penuh di luar `./internal/bank` tidak dijalankan pada tiket ini.
+- Halaman pemilih soal (`BS-06b`) menunggu `GV-02`, dan hitung ulang nilai bila tujuan sudah punya sesi `selesai` (`BS-07` butir `NL-02`) di luar scope.
+
+Konsep Go yang dipakai:
+- `strings.Builder` dan slice `[]any` untuk menyusun placeholder `IN (?, ...)` serta `VALUES (...), ...` berparameter `?` tanpa interpolasi nilai.
+- `sql.NullString` untuk mempertahankan kolom `NULL` (`gambar`, `opsi`, `kunci`) saat menyalin baris lintas `SELECT` dan `INSERT`.
+- `db.DalamTx` untuk menjaga atomisitas penguncian `FOR UPDATE`, penyisipan massal, pembacaan ulang ID baru, dan audit log.
+
+Definition of Done (A.2):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel; dijalankan dengan `TEST_DATABASE_DSN` dan `CBT_WAJIB_DB=1`)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE` (`CBT_WAJIB_DB=1 go test -race -count=1 ./internal/bank` hijau)
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (N/A untuk BS-06a)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis (N/A untuk BS-06a)
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router (`l.akses.BolehKelolaUjian` untuk asal dan tujuan)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token (`audit.AksiSoalSalin`, detail hanya `asal_id` dan `jumlah`)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Keputusan terkait: G-043, G-051.
+Lanjutan: Review Claude untuk BS-06a; BS-06b menyusul setelah GV-02.
+
+
+### HO-101 | 2026-12-08 | Codex | SE-04, SE-08 laporan dan verifikasi
+Status: menunggu review ([r]); PARTIAL terhadap DoD karena bukti gagal-dulu historis tidak tersedia. Seluruh perintah verifikasi akhir lulus.
+## Ringkasan
+- Audit baris demi baris empat file terhadap SE-04/SE-08 dan kontrak layanan/status: tidak ditemukan penyimpangan implementasi; tidak mengubah kode atau tes dari b6fb031.
+- SE-04/SE-08 diserahkan untuk review Claude, bukan dinyatakan [x]. Bukti gagal-dulu historis tidak tersedia.
+
+## Pencocokan kontrak dan tes
+| Klausul tiket | Baris implementasi / tes | Hasil inspeksi |
+|---|---|---|
+| SE-04 tanda tangan, hash kosong tanpa query | selesai.go:13-16; selesai_test.go:147-152 (DB nil) | Sesuai |
+| Satu DalamTx; hanya sesi dikunci | selesai.go:18-28 | SELECT FOR UPDATE hanya sesi; tidak mengunci siswa/ujian |
+| Tidak ada/pemilik lain, selesai, token NULL/beda, status tidak aktif | selesai.go:24-43; selesai_test.go:98-136 | Urutan sentinel sesuai tiket; subtes TokenLama, SiswaLain, TidakAda, KeluarPaksa, BelumMulai, SudahSelesai; errors.Is sentinel dan galat |
+| NOW >= batas_waktu, CaraSah | selesai.go:23,38-43; selesai_test.go:137-146 | CaraWaktuHabis atau CaraSiswa; juga memakai TransisiSah |
+| UPDATE asal sedang_ujian dan RowsAffected wajib 1 | selesai.go:45-55 | Sesuai |
+| HitungSesi lalu bacaInfo di tx sama, respons setelah commit | selesai.go:56-70 | Sesuai; DalamTx commit sebelum fungsi mengembalikan Info |
+| Sentinel utuh, error DB %w | selesai.go:62-68 | Sesuai |
+| Tidak menerima jawaban/log/event | selesai.go:13-71 | Sesuai; batch terakhir di handler JW-02/AU-12 di luar scope |
+| Mulai lalu selesai, PG benar bernilai 100 | selesai_test.go:14-41 | Seed satu soal PG dan jawaban benar; cek status, cara, selesai_pada, nilai_akhir |
+| 10 goroutine satu pemenang | selesai_test.go:42-72 | Barrier; 1 nil + 9 ErrSudahSelesai; nilai akhir 100; timeout 20 s |
+| Paralel Mulai x20 tanpa deadlock | selesai_test.go:73-97 | Barrier per putaran; setiap error selain nil/ErrSudahSelesai menggagalkan tes, termasuk 1213; Mulai sesudahnya ErrSudahSelesai |
+| Rollback penilaian gagal (tambahan lama) | selesai_test.go:154-173 | Status, selesai_pada, nilai_akhir kembali seperti semula |
+| SE-08 tanda tangan, hash kosong tanpa query | detak.go:10-13; detak_test.go:80-84 | Sesuai; tes menggunakan DB nil |
+| Satu UPDATE tanpa tx, interval JedaDetak | detak.go:14-26 | Placeholder id/siswa/token/interval; NOW DB; RowsAffected 1 langsung nil |
+| RowsAffected 0: SELECT biasa dan klasifikasi | detak.go:27-45 | Tidak ada/pemilik lain -> token -> status -> nil dibatasi jeda, tanpa FOR UPDATE |
+| Error DB %w | detak.go:17-22,30-34 | Sesuai |
+| Menulis pertama, tahan 5 s, tulis lagi 20 s | detak_test.go:20-42 | Bandingkan timestamp tersimpan sebelum/sesudah |
+| Token lama, siswa lain, selesai, keluar paksa, tidak ada | detak_test.go:43-79 | Subtes Penolakan; errors.Is dan timestamp tidak berubah |
+| 20 goroutine Detak | detak_test.go:85-112 | Barrier, seluruh hasil nil, timestamp terisi, timeout 20 s |
+
+## File
+- docs/TODO.md: hanya status/detail SE-04 dan SE-08 pada sesi ini.
+- docs/HANDOFF.md: satu entri bersama beserta keluaran verifikasi asli.
+- Tidak mengubah empat file kode/tes, file terlarang, paket master, dependensi, kontrak, atau DECISION; tidak commit/push. Perubahan agen lain tetap dipertahankan.
+
+## Keputusan & asumsi
+- Mengikuti G-047, G-043, G-036, G-038; tidak ada keputusan arsitektur baru.
+- Nama tes penolakan diwujudkan sebagai subtes TestSelesai_Penolakan/* dan TestDetak_Penolakan/*; perintah regex yang diminta mencakup semuanya.
+- TEST_DATABASE_DSN diperoleh lewat grep dari .env.example, tanpa source atau membaca .env. Go1.26.11 dari ~/.local/go/bin. MySQL sudah berjalan; helper testdb memakai database sementara dan data sintetis.
+
+## Konsep Go yang dipakai
+- Pointer receiver LayananDB, context dan timeout, closure transaksi db.DalamTx dengan *sql.Tx, database/sql NullString/NullBool/NullTime, placeholder dan RowsAffected.
+- errors.Is dan wrapping %w mempertahankan identitas galat; sentinel domain dipetakan ke galat HTTP oleh pemanggil.
+- Goroutine, channel buffered, barrier melalui close(channel), t.Parallel dan race detector; waktu bisnis dari NOW() DB.
+
+## Risiko / Belum diverifikasi
+- Bukti tes gagal-dulu implementasi commit b6fb031 tidak tersedia dan tidak direkonstruksi. Tidak menambah tes atau memperbaiki kode karena audit tidak menemukan penyimpangan implementasi.
+- Tes satu pemenang membuktikan satu sukses dan nilai akhir benar; jumlah eksekusi UPDATE nilai tidak diinstrumentasi langsung. Satu jalur penilaian didukung inspeksi kunci baris dan penolakan status selesai sebelum HitungSesi.
+- Tes TokenLama memakai NULL, bukan hash berbeda; cabang hash berbeda diverifikasi dari kondisi kode, tanpa menambah klaim cakupan tes.
+- Injeksi kegagalan driver/commit, hitungan query Detak secara instrumentasi, integrasi handler batch terakhir, ping WS, monitor online, serta performa LAN 450 siswa tidak diuji di tiket ini.
+- Hasil gerbang penuh adalah snapshot working tree bersama ketika Gemini sedang mengubah internal/master; bukan validasi final diff Gemini. Riwayat RAM gagal HO-089 tetap merupakan risiko lingkungan, bukan kesimpulan penyebab kegagalan tes tanpa bukti.
+- UI tidak berubah: Design Gate/Playwright tidak berlaku. Antislop active: during (session override); filter komentar tidak menghasilkan perubahan.
+
+## Verifikasi
+Keluaran di bawah ditempel dari log asli, bukan direkonstruksi. Semua perintah memakai PATH ~/.local/go/bin, TEST_DATABASE_DSN hasil grep .env.example, CBT_WAJIB_DB=1. Percobaan ulang skrip memakai GOCACHE=/tmp/cbt-se0408/go-build dan GOMODCACHE=/tmp/cbt-se0408/modcache. Tes memakai paralelisme runner bawaan; test-db -p 4, tes verbose -p 1 mengikuti skrip yang diminta.
+
+`gofmt -l internal/sesi` -> exit 0.
+Keluaran kosong (tidak ada nama file).
+
+`go vet ./...` -> exit 0.
+
+```text
+go: writing stat cache: open /home/ilhamzp/go/pkg/mod/cache/download/golang.org/x/term/@v/v0.48.0.info872462523.tmp: read-only file system
+```
+
+`CBT_WAJIB_DB=1 go test -race -count=5 -run 'TestSelesai|TestDetak' ./internal/sesi` -> exit 0.
+
+```text
+ok  	cbt-go/internal/sesi	71.588s
+```
+
+`make check` -> exit 0.
+
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	4.526s
+ok  	cbt-go/internal/akses	8.379s
+ok  	cbt-go/internal/audit	19.492s
+ok  	cbt-go/internal/auth	94.956s
+ok  	cbt-go/internal/bank	37.459s
+ok  	cbt-go/internal/batas	0.034s
+ok  	cbt-go/internal/config	0.024s
+ok  	cbt-go/internal/db	37.470s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.035s
+ok  	cbt-go/internal/master	92.403s
+ok  	cbt-go/internal/penilaian	21.486s
+ok  	cbt-go/internal/perangkat	0.007s
+ok  	cbt-go/internal/sesi	33.419s
+ok  	cbt-go/internal/tampilan	0.041s
+ok  	cbt-go/internal/testdb	11.808s
+ok  	cbt-go/internal/ujian	35.792s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+`make test-race` -> exit 0.
+
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	3.989s
+ok  	cbt-go/internal/akses	8.576s
+ok  	cbt-go/internal/audit	21.139s
+ok  	cbt-go/internal/auth	120.017s
+ok  	cbt-go/internal/bank	38.664s
+ok  	cbt-go/internal/batas	1.284s
+ok  	cbt-go/internal/config	1.068s
+ok  	cbt-go/internal/db	36.976s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.234s
+ok  	cbt-go/internal/master	121.650s
+ok  	cbt-go/internal/penilaian	27.721s
+ok  	cbt-go/internal/perangkat	1.091s
+ok  	cbt-go/internal/sesi	38.022s
+ok  	cbt-go/internal/tampilan	1.113s
+ok  	cbt-go/internal/testdb	13.354s
+ok  	cbt-go/internal/ujian	37.714s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+`bash docs/eksekusi/scripts/verifikasi.sh (percobaan pertama)` -> exit 1.
+
+```text
+== check
+LULUS
+== race
+LULUS
+== test-db
+GAGAL (lihat /tmp/cbt-verif/test-db.log)
+FAIL	cbt-go/internal/penilaian [setup failed]
+# cbt-go/internal/sesi
+cmd/server/admin_test.go:10:2: open /home/ilhamzp/.cache/go-build/0c/0c8a5e399aaee6c0b6a9bef9c22448cffe9f5732d245c4bf3491f75044253dc2-d: read-only file system
+FAIL	cbt-go/internal/sesi [setup failed]
+# cbt-go/internal/ujian
+cmd/server/admin_test.go:10:2: open /home/ilhamzp/.cache/go-build/0c/0c8a5e399aaee6c0b6a9bef9c22448cffe9f5732d245c4bf3491f75044253dc2-d: read-only file system
+FAIL	cbt-go/internal/ujian [setup failed]
+# ./...
+pattern ./...: open /home/ilhamzp/.cache/go-build/0c/0c8a5e399aaee6c0b6a9bef9c22448cffe9f5732d245c4bf3491f75044253dc2-d: read-only file system
+FAIL	./... [setup failed]
+ok  	cbt-go/internal/batas	0.012s
+ok  	cbt-go/internal/config	0.007s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.024s
+ok  	cbt-go/internal/perangkat	0.005s
+ok  	cbt-go/internal/tampilan	0.010s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+FAIL
+make: *** [Makefile:23: test-db] Error 1
+== build
+LULUS
+== vuln
+GAGAL (lihat /tmp/cbt-verif/vuln.log)
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+govulncheck: loading packages: 
+There are errors with the provided package patterns:
+
+-: loading compiled Go files from cache: reading srcfiles list: cache entry not found: open /home/ilhamzp/.cache/go-build/11/111b4a9f92022e003cb07cf6ba3f5a021e82314db3a7381f6d4e8c291f0ab907-a: no such file or directory
+
+For details on package patterns, see https://pkg.go.dev/cmd/go#hdr-Package_lists_and_patterns.
+
+exit status 1
+make: *** [Makefile:29: vuln] Error 1
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI GAGAL
+```
+
+`bash docs/eksekusi/scripts/verifikasi.sh (ulang dengan cache /tmp)` -> exit 0.
+
+```text
+== check
+LULUS
+== race
+LULUS
+== test-db
+LULUS
+== build
+LULUS
+== vuln
+LULUS
+== tes yang di-skip
+tidak ada baris SKIP
+VERIFIKASI LULUS
+```
+
+Keluaran vuln percobaan kedua (asli):
+
+```text
+go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+=== Symbol Results ===
+
+No vulnerabilities found.
+
+Your code is affected by 0 vulnerabilities.
+This scan also found 1 vulnerability in packages you import and 0
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
+```
+
+Bukti tambahan: log lengkap setiap tahap dan verbose disimpan di /tmp/cbt-se0408/verification-first/ dan /tmp/cbt-se0408/verification-second/. Tidak ada kegagalan TestRateLimit_450SiswaSatuIP pada rangkaian ini. Percobaan pertama gagal karena cache build read-only/entri cache hilang; satu percobaan ulang setelah memindahkan cache berhasil. Peringatan cache modul pada go vet awal dicantumkan apa adanya meskipun exit 0.
+
+## Definition of Done A.2 (disalin)
+Kotak pertama sengaja kosong: bukti gagal-dulu tidak tersedia. Checklist lain dinilai dari kode empat file dan verifikasi nyata sesi ini. Aksi staf/event tidak berlaku untuk method siswa ini; tidak ada log/event yang perlu dikirim. Daftar tambahan UI disalin untuk kelengkapan dan tidak berlaku (tidak ada perubahan UI).
+
+Salin daftar ini ke laporan dan centang. Satu baris kosong = item belum selesai.
+- [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Tambahan untuk item UI (lapisan **[UI]**):
+- [ ] Mengikuti mockup yang disetujui (`docs/mockups/`) dan `docs/DESIGN.md`; token dari `web/static/css/token.css`, tanpa warna baru
+- [ ] State kosong, memuat (skeleton), dan galat tersedia untuk setiap tampilan data
+- [ ] Playwright: 360 px dan 1280 px, tema terang dan gelap, navigasi keyboard, klik per elemen; screenshot dilampirkan
+- [ ] Kontras AA diukur kedua tema; target sentuh siswa ≥ 44 px; tanpa overflow horizontal di 360 px
+- [ ] Copy bahasa Indonesia, tanpa em dash, tanpa kata `contoh`/`dummy`/`sample`
+- [ ] Laporan Delivery Gate antislop (PASS/FAIL per aturan) di HANDOFF
+- [ ] Tanpa inline script/style (CSP), aset lokal saja
+
+Keputusan terkait: G-036, G-038, G-043, G-047. Tidak ada keputusan baru.
+Lanjutan: Claude mereview SE-04/SE-08 beserta keterbatasan bukti gagal-dulu; hanya Claude boleh memberi [x]. Tidak commit/push.
+
+Pemeriksaan dokumen akhir: `git diff --check -- docs/TODO.md docs/HANDOFF.md` melaporkan satu trailing whitespace pada baris keluaran asli `govulncheck: loading packages: ` (HO-101); spasi log dipertahankan agar bukti verbatim. `git diff b6fb031 -- internal/sesi/selesai.go internal/sesi/selesai_test.go internal/sesi/detak.go internal/sesi/detak_test.go` kosong. Status/subtugas SE-04 dan SE-08 diperiksa ulang: [r], seluruh subtugas [x].
+
+### HO-102 | 2026-12-08 | Claude | review BS-06a (HO-100)
+Status: LULUS, BS-06a [x] (BS-06 induk [~], BS-06b menunggu GV-02)
+Bagus: `internal/bank/salin.go` mengikuti aturan 1-5 kontrak secara berurutan; hanya tujuan yang dikunci (`salin.go:45`); soal asal dibaca dengan satu query `IN` urut menurut urutan asal (`:144-179`); satu INSERT banyak baris (`:181-206`); ID diambil dengan `urutan > MAX lama` di tx (aman karena semua penulis soal mengunci baris ujian lebih dulu, BS-02a); NULL tetap NULL; satu audit tanpa isi soal. Query tetap: 8 (admin) / 10 (guru), tanpa query di dalam loop. Salin A->B dan B->A bersamaan tidak deadlock karena masing-masing hanya mengunci tujuannya. Tes: urutan argumen diacak, bobot/gambar/NULL dibandingkan, sesi berjalan di asal dibuktikan boleh.
+Temuan: tidak ada BLOCKER/MAJOR. MINOR (diterima): `TestSalin_TujuanBerjalan` tidak memeriksa jumlah soal tujuan tetap sesudah 409; rollback sudah dibuktikan tes lain (BedaMapel, SoalBukanMilikAsal, MelebihiBatas).
+Bukti Claude: `gofmt -l internal/bank` kosong; `go vet ./internal/bank` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 -v -run TestSalin ./internal/bank` 8/8 PASS; `go test -race -count=1 ./internal/bank` ok 17.467s; `git diff --quiet HEAD` pada soal.go, tipe.go, validasi.go; salin_kontrak.go tidak berubah.
+Keputusan terkait: G-050, G-051
+Lanjutan: setelah PL-13 [x], `Salin` ikut dipatok dengan `testdb.BaruHitung` (bersama tes impor MS-03a).
+
+### HO-103 | 2026-12-08 | Claude | review SE-04 + SE-08 (HO-101)
+Status: LULUS, SE-04 [x], SE-08 [x]
+Bagus: `internal/sesi/selesai.go:18-61` satu tx, hanya baris sesi yang dikunci (tidak ada siklus dengan Mulai), urutan cek sesuai tiket, `TransisiSah` + `CaraSah` dipakai (tidak menulis ulang aturan), UPDATE bersyarat + RowsAffected, `HitungSesi` dan `bacaInfo` di tx yang sama, sentinel utuh. `internal/sesi/detak.go:10-46` satu UPDATE tanpa tx dengan jeda `JedaDetak`, SELECT hanya bila 0 baris. HO-101 jujur bahwa bukti gagal-dulu tidak ada.
+Pengganti bukti gagal-dulu (dijalankan Claude): uji mutasi di git worktree sementara (scratchpad, sudah dihapus; repo kerja tidak tersentuh). 6/6 mutasi tertangkap: M1 hapus `FOR UPDATE` -> `TestSelesai_ParalelSatuPemenang` FAIL; M2 tanpa cek pemilik -> `TestSelesai_Penolakan` FAIL; M3 cara selalu siswa -> `TestSelesai_SetelahBatasWaktu` FAIL; M4 tanpa `HitungSesi` -> `TestSelesai_Sukses` + `_PenilaianGagalRollback` FAIL; M5 Detak tanpa jeda -> `TestDetak_MenulisLaluDibatasi` FAIL; M6 Detak tanpa cek token -> `TestDetak_Penolakan` FAIL.
+Temuan: tidak ada BLOCKER/MAJOR/MINOR. Catatan: method ekspor tanpa komentar doc; kontraknya terdokumentasi di `layanan.go`, diterima.
+Administrasi: commit b6fb031 ("Stopped task") mencampur pekerjaan Gemini (MS-03a) dan Codex (SE-04/SE-08); untuk ke depan satu commit per tiket yang sudah direview.
+Bukti Claude: `gofmt -l internal/sesi` kosong; `go vet ./internal/sesi` bersih; `CBT_WAJIB_DB=1 go test -race -count=5 -run 'TestSelesai|TestDetak' ./internal/sesi` ok 43.423s.
+Keputusan terkait: G-036, G-038, G-047
+Lanjutan: Codex PL-13 (prompt sudah diberikan). Gemini kosong; kandidat berikut menunggu tiket.

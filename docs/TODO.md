@@ -122,6 +122,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] PL-10 | `govulncheck` + `verifikasi.sh` lulus | G | PL-08, PL-09 | P0 | [PL-10](tiket/PL-10.md) |
 | [x] PL-11 | Helper transaksi `db.DalamTx` + pencatat `log_aktivitas` [DB] | Cl→G | PL-09 | P0 | [PL-11](tiket/PL-11.md) |
 | [x] PL-12 | Header CSP ketat + uji tanpa inline script | G | PL-02, PL-07 | P0 | [PL-12](tiket/PL-12.md) |
+| [ ] PL-13 | Penghitung statement SQL untuk tes anti N+1 (`testdb.BaruHitung`) [DB] | C | PL-09 | P1 | [PL-13](tiket/PL-13.md), G-050, HO-095 |
 
 #### PL-04 Logger dan request log [x]
 - [x] `log/slog` JSON ke stdout, level dari config (`LOG_LEVEL`, bawaan `info`)
@@ -188,6 +189,13 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [ ] `connect-src` mengizinkan `ws:` origin sendiri setelah RT-02
 - Tes: `TestHeader_CSP`, grep `<script>` tanpa `src` di `web/templates` = 0
 
+
+#### PL-13 Penghitung statement (anti N+1)
+- [ ] `db.OpenConnector` (perilaku `db.Open` tetap)
+- [ ] `testdb.BaruHitung` + `Hitung.Ukur`/`Jumlah` sesuai kontrak `hitung_kontrak.go`
+- [ ] Tes kalibrasi angka persis (args/tanpa args, tx, prepared, galat duplikat, paralel)
+- [ ] Lanjutan: `TestImpor_KueriTidakNPlusSatu` memakai hitungan (setelah MS-03a [x])
+- Tes: `TestHitung_*` di `internal/testdb`
 ---
 
 ### 1. Database dan skema
@@ -310,7 +318,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 |---|---|---|---|---|---|
 | [~] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b UI menunggu GV-02 |
 | [~] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b UI menunggu GV-02 |
-| [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [tiket](tiket/MS-03a.md) (domain, G-049); MS-03b UI menunggu GV-02 |
+| [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b UI menunggu GV-02 |
 | [ ] MS-04 | Aksi massal siswa (B7) [UI] | G | MS-02 | P1 | – |
 | [ ] MS-05 | Cetak kartu login siswa [UI] | G | MS-02 | P1 | – |
 | [ ] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | – |
@@ -331,11 +339,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - Tes: CRUD, NIS duplikat, hapus siswa bersesi 409, cari
 
 #### MS-03 Impor siswa
-- [ ] Template CSV dan XLSX bisa diunduh dari halaman
-- [ ] Validasi per baris (NIS kosong/duplikat di file/duplikat di DB, kelas tidak ada); laporan galat per baris
-- [ ] Mode "pratinjau lalu simpan"; simpan dalam satu transaksi (semua atau tidak)
-- [ ] Batas ukuran file 5 MB, maks 2000 baris
-- [ ] Dependensi XLSX dicatat di DECISION
+- [ ] Template CSV dan XLSX bisa diunduh dari halaman (`TulisTemplateImpor` selesai di MS-03a; halaman/rute unduh di MS-03b)
+- [x] Validasi per baris (NIS kosong/duplikat di file/duplikat di DB, kelas tidak ada); laporan galat per baris
+- [x] Mode "pratinjau lalu simpan"; simpan dalam satu transaksi (semua atau tidak)
+- [x] Batas ukuran file 5 MB, maks 2000 baris
+- [x] Dependensi XLSX dicatat di DECISION (`G-049`, `github.com/xuri/excelize/v2 v2.11.1`)
 - Tes: file rusak, NIS duplikat, kelas tidak ada, 2001 baris ditolak
 
 #### MS-04 Aksi massal
@@ -365,9 +373,9 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
 | [~] BS-02 | CRUD soal PG [UI] [DB] | G | BS-01, UJ-01 | P0 | BS-02a [x] ([tiket](tiket/BS-02a.md), HO-077, review HO-080); BS-02b UI menunggu GV-02 |
 | [ ] BS-03 | Soal menjodohkan [UI] | G | BS-02 | P0 | – |
-| [ ] BS-04 | Gambar soal: upload aman | C | BS-02 | P1 | – |
+| [ ] BS-04 | Gambar soal: upload aman | C | BS-02 | P1 | Hapus berkas hanya bila tidak dirujuk soal lain (G-051) |
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | G | BS-02 | P1 | – |
-| [ ] BS-06 | Salin soal antarujian | G | BS-02 | P1 | – |
+| [~] BS-06 | Salin soal antarujian | G | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI menunggu GV-02 |
 | [ ] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | C | BS-02, NL-02, GV-01 | P0 | – |
 | [ ] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | G | GV-01 | P2 | – |
 | [ ] BS-09 | Essay diketik (B2) | C | GV-01 | P2 | – |
@@ -455,11 +463,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] SE-01 | Kontrak siklus status (+ GV-05) | Cl | – | P0 | `internal/sesi/layanan.go` (HO-051) |
 | [x] SE-02 | Mulai sesi idempoten ⚡ [DB] | C | SE-01, AU-06, UJ-02 | P0 | [SE-02](tiket/SE-02.md) |
 | [x] SE-03 | Acak soal/opsi deterministik + TransisiSah | C | SE-01 | P0 | [SE-03](tiket/SE-03.md) |
-| [~] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | [SE-04](tiket/SE-04.md) |
+| [x] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | [SE-04](tiket/SE-04.md), HO-101, review HO-103 |
 | [ ] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | – |
 | [ ] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | – |
 | [ ] SE-07 | Reset sesi siswa oleh admin [UI] | G | SE-02 | P1 | – |
-| [~] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | [SE-08](tiket/SE-08.md) |
+| [x] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | [SE-08](tiket/SE-08.md), HO-101, review HO-103 |
 | [ ] SE-09 | API muat soal sesi (tanpa kunci, terurut seed) [DB] | C | SE-02, SE-03, BS-01 | P0 | – |
 | [ ] SE-10 | Tambah waktu + paksa selesai (domain) ⚡ [DB] | C | SE-04 | P0 | – |
 
@@ -484,7 +492,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] `TransisiSah` dan `CaraSah` mengikuti seluruh tabel `status.go`, termasuk penolakan nilai asing
 - Tes: urutan stabil, berbeda antarseed/soalID, permutasi lengkap, input tidak dimutasi, acak=false, kosong/nil, golden seed 42
 
-#### [~] SE-04 Selesai manual (Codex 2026-12-08)
+#### [r] SE-04 Selesai manual (Codex 2026-12-08, HO-101; menunggu review)
 - [x] Hanya dari `sedang_ujian`, pemilik dan token dicek; set `selesai`, `selesai_pada`, cara `siswa` atau `waktu_habis` sesuai G-047; hitung nilai (NL-02) dalam transaksi yang sama
 - [x] Kontrak urutan batch terakhir ditetapkan di tiket SE-04: JW-02/AU-12 menyinkronkan jawaban lalu memanggil Selesai; integrasi handler di luar scope, belum diverifikasi
 - Tes ⚡: dua kali selesai paralel = satu nilai, token lama 409
@@ -504,7 +512,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [ ] Admin menghapus sesi siswa (jawaban ikut) dengan dialog konfirmasi ketik NIS; log aktivitas
 - [ ] Hanya untuk sesi yang bukan `sedang_ujian`, atau putuskan di tiket
 
-#### [~] SE-08 Detak (Codex 2026-12-08)
+#### [r] SE-08 Detak (Codex 2026-12-08, HO-101; menunggu review)
 - [x] Domain Detak memperbarui `terakhir_aktif` maks sekali per 15 detik per sesi (hemat tulis); integrasi sinkron jawaban/WS ping di JW-02/RT-02, di luar scope
 - [x] Kontrak monitor online bila `terakhir_aktif > NOW() - 2*JedaDetak` (30 detik) tersedia di layanan.go; implementasi monitor di PW-01, di luar scope
 
