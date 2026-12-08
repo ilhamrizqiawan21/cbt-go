@@ -10497,3 +10497,18 @@ Dokumen: `docs/DECISION.md` G-074, `docs/tiket/MS-03b.md`, dan di TODO antrean n
 Bukti: `gofmt -l internal` kosong, `go build ./...` ok. `master.Layanan` memenuhi `PengimporSiswa` (tanda tangan sama dengan `impor.go`). Kelas `angka`, `kartu`, `tombol`, ikon `i-file-spreadsheet` dicek ada. Nama `tombol-sekunder` sempat tertulis di kontrak lalu dikoreksi karena kelas itu tidak ada.
 Keputusan terkait: G-049, G-073, G-074
 Lanjutan: Gemini MS-03b (HO-192) -> review Claude.
+
+### HO-193 | 2026-12-09 | Claude | audit TODO bagian 3 Data master
+Status: tidak ada item yang berubah status. Rincian MS-04, MS-05, dan MS-09 dilengkapi agar siap dijadikan tiket saat gilirannya.
+Hasil audit:
+- MS-01, MS-02, MS-06, MS-08 `[x]`: klaim dicocokkan dengan kode. Hapus kelas ditolak bila punya siswa ATAU `ujian_kelas` (`kelas.go:149`). Login siswa nonaktif ditolak (`auth/siswa.go:44`).
+- Baris MS-08 tidak menyebut review HO-189 (diperbaiki).
+- MS-03 `[~]`: hanya halaman (MS-03b, antrean no. 1) yang tersisa.
+- MS-04, MS-05, MS-09 (P1) sebelumnya hanya 1-2 baris tanpa aturan. Sekarang memuat domain, batas, aturan keamanan, halaman, dan tes. Keputusan rinci (Claude):
+  - MS-04 maksimal 50 id per aksi. Satu id asing menolak semua. Nonaktifkan ditolak bila ada siswa yang sedang ujian/terkunci.
+  - MS-05: PIN tersimpan hash, jadi cetak ulang per kelas = PIN baru (ditolak saat ujian berjalan). Kartu juga bisa dicetak dari hasil impor tanpa mengubah PIN.
+  - MS-09: tabel `pengaturan` belum dibaca kode mana pun ("CBT Sekolah" tertulis tetap). Logo PNG/JPEG maksimal 512 KB, tipe diperiksa dari isi file.
+- Urutan P1 diperbaiki: MS-05 butuh nama sekolah dari MS-09, jadi MS-05 dipindah sesudah MS-09. Dep di tabel diperbarui (MS-05: MS-03b + MS-09; MS-09: BS-04 untuk logo).
+Untuk owner: PRD menyebut "mencetak kartu login" di alur persiapan dan FR-17 berlabel Must/Should. Bila kartu cetak wajib untuk ujian pertama, MS-05 (dan MS-09) perlu naik ke P0. Tanpa kartu, admin mencatat PIN dari tabel hasil impor (bisa dicetak Ctrl+P).
+Keputusan terkait: G-073, G-074
+Lanjutan: menunggu jawaban owner soal prioritas MS-05; Gemini MS-03b (HO-192) tetap jalan.

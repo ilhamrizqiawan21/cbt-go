@@ -112,7 +112,7 @@ Aturan antrean:
 | 24 | Uji | AC-07 uji perangkat nyata, QA-06 gladi | U | belum | Keputusan jalan/tidak |
 | 25 | Uji | DB-07 bekukan migrasi 00001 | Cl | belum | Sesudah dipasang di server pertama |
 
-Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04, MS-05; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
+Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09, lalu MS-05 kartu login (butuh nama sekolah MS-09 dan hasil MS-03b/MS-04); laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
 Selesai terakhir: MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
@@ -388,12 +388,12 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b [x] [tiket](tiket/MS-01b.md), G-060, HO-138 |
 | [x] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b [x] [tiket](tiket/MS-02b.md), G-061, HO-141, review HO-145 |
 | [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b [tiket](tiket/MS-03b.md) (G-074; HO-192) |
-| [ ] MS-04 | Aksi massal siswa (B7) [UI] | G | MS-02 | P1 | – |
-| [ ] MS-05 | Cetak kartu login siswa [UI] | G | MS-02 | P1 | – |
+| [ ] MS-04 | Aksi massal siswa [UI] [DB] | G | MS-02 | P1 | – (tiket ditulis saat giliran, G-073) |
+| [ ] MS-05 | Cetak kartu login siswa [UI] [DB] | G | MS-03b, MS-09 | P1 | – (tiket ditulis saat giliran; prioritas lihat catatan audit HO-193) |
 | [x] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | [MS-06](tiket/MS-06.md) (G-071; HO-181, Revisi 1 HO-183; review HO-184) |
 | [ ] MS-07 | Tahun ajaran dan kenaikan kelas (B4) | G | GV-01 | P2 | Dibekukan G-011 (B4) sampai G3 |
-| [x] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b [tiket](tiket/MS-08b.md) (G-072; HO-186, Revisi 1 HO-188) |
-| [ ] MS-09 | Pengaturan sekolah (nama, logo, kop) [UI] | G | AU-05 | P1 | – |
+| [x] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b [tiket](tiket/MS-08b.md) (G-072; HO-186, Revisi 1 HO-188; review HO-189) |
+| [ ] MS-09 | Pengaturan sekolah (nama, logo, kop) [UI] [DB] | G | AU-05, BS-04 (logo) | P1 | – (tiket ditulis saat giliran, G-073) |
 
 #### MS-01 Kelas
 Riwayat: MS-01a Gemini HO-065, review HO-068; MS-01b Gemini HO-138, review HO-139.
@@ -419,11 +419,21 @@ Riwayat: MS-02a Gemini HO-072, review HO-073; MS-02b Gemini HO-141, review HO-14
 - Tes: file rusak, NIS duplikat, kelas tidak ada, 2001 baris ditolak
 
 #### MS-04 Aksi massal
-- [ ] Pilih banyak siswa: reset PIN, nonaktifkan/aktifkan, pindah kelas; satu transaksi, satu baris log
+PRD FR-17 (Should). Dep MS-02b.
+- [ ] Domain `master`: `AksiMassalSiswa(ctx, pelakuID, ids []uint64, aksi, kelasID)` dengan aksi `aktifkan | nonaktifkan | pindah_kelas | reset_pin`; maks 50 id (satu halaman daftar); satu `db.DalamTx`, satu baris audit (`siswa.massal`, detail aksi + jumlah + id); satu id tidak ada -> seluruh aksi ditolak tanpa perubahan
+- [ ] `nonaktifkan` ditolak untuk SELURUH aksi bila ada siswa terpilih yang sesinya `sedang_ujian`/`terkunci` (siswa nonaktif tidak bisa login lagi dan kehilangan ujiannya); galat menyebut nama siswa itu
+- [ ] `nonaktifkan` dan `reset_pin` menghapus `sesi_login` siswa terpilih di tx yang sama (pola `ResetPIN`); `reset_pin` juga `PembatasMasuk.BukaSiswa` per NIS sesudah commit
+- [ ] `reset_pin`: PIN baru dibangkitkan, hash sebelum tx (pola `SimpanImpor`, pekerja paralel), tampil SEKALI sebagai tabel hasil (pola hasil impor MS-03b, no-store)
+- [ ] Halaman `/admin/siswa`: checkbox per baris + "pilih semua di halaman ini", bilah aksi muncul bila ada pilihan, dialog konfirmasi menyebut jumlah; `pindah_kelas` memilih kelas tujuan
+- Tes: [DB] tiap aksi, batas 50, id asing -> tolak semua, nonaktif saat ujian -> tolak, audit satu baris, tanpa N+1 (`testdb.BaruHitung`); halaman: PIN hanya di respons hasil
 
 #### MS-05 Kartu login
-- [ ] Halaman cetak (CSS print) per kelas: nama sekolah, nama, NIS, kelas, PIN; 8 kartu per A4
-- [ ] PIN dibangkitkan ulang saat cetak bila admin memilih (karena hash tidak bisa dibaca)
+PRD FR-17 (Should) dan alur persiapan PRD ("admin ... mencetak kartu login"). Dep MS-03b (hasil impor berisi PIN mentah), MS-09 (nama sekolah; sebelum MS-09 ada, pakai "CBT Sekolah").
+- [ ] Kartu: nama sekolah, nama, NIS, kelas, PIN, alamat login siswa (`<host>/siswa/login`); 8 kartu per A4 (2 x 4), `@media print` tanpa sidebar/header, tanpa JS selain `window.print` dari file JS statis
+- [ ] Sumber 1, tanpa ubah PIN: tombol "Cetak kartu" di halaman hasil impor MS-03b dan hasil reset PIN massal MS-04 (PIN mentah sudah ada di respons itu)
+- [ ] Sumber 2, cetak ulang per kelas `/admin/siswa/kartu?kelas=`: PIN tersimpan sebagai hash sehingga TIDAK bisa dibaca; cetak ulang = bangkitkan PIN baru untuk semua siswa aktif kelas itu, sesudah dialog konfirmasi "PIN lama siswa kelas ini tidak berlaku". Ditolak bila ada siswa kelas itu yang sesinya `sedang_ujian`/`terkunci`. Satu tx, satu audit, hapus `sesi_login`, `BukaSiswa`
+- [ ] Halaman cetak `Cache-Control: no-store`; PIN tidak masuk URL/log
+- Tes: [DB] regenerasi per kelas + tolak saat ujian berjalan; halaman: 8 kartu per lembar (16 siswa -> 2 `.lembar`), no-store; Playwright pratinjau cetak (`playwright-cli pdf`) A4
 
 #### MS-06 Guru
 Riwayat: Gemini HO-181, Revisi 1 HO-183; review HO-182, HO-184 LULUS.
@@ -439,8 +449,13 @@ Riwayat: MS-08a HO-050; MS-08b Gemini HO-186, Revisi 1 HO-188, review HO-189.
 - [x] Tes: hapus mapel yang punya ujian ditolak (`TestMapel_HapusDipakaiUjian`)
 
 #### MS-09 Pengaturan sekolah
-- [ ] Ubah `nama_sekolah`, `kop_laporan`, unggah `logo` (validasi seperti BS-04)
-- [ ] Dipakai header, kartu login, laporan
+PRD O-5 (nama/kop di tabel `pengaturan`). Tabel ada sejak DB-04, tetapi BELUM dibaca kode mana pun: nama "CBT Sekolah" masih tertulis tetap di layout.
+- [ ] Domain `master`: kunci tetap `nama_sekolah` (1..150 rune), `kop_laporan` (0..500 rune, teks), `logo` (lihat bawah); baca semua dalam satu query; ubah dalam satu tx + audit `pengaturan.ubah`; kunci tak dikenal ditolak
+- [ ] Logo: PNG/JPEG, maks 512 KB, tipe dari isi file (`http.DetectContentType`), disimpan memakai mekanisme BS-04 (nama acak, di luar web root); disajikan lewat rute khusus dengan `Content-Type` dari server
+- [ ] Nilai bawaan bila kosong: nama "CBT Sekolah", tanpa kop, tanpa logo; dibaca sekali per request lewat cache proses yang dibuang saat diubah (bukan query per elemen)
+- [ ] Halaman `/admin/pengaturan` + menu "Pengaturan" (ikon `i-settings`)
+- [ ] Dipakai: nama di sidebar/judul tab, kartu MS-05, kop laporan LP-01/LP-03
+- Tes: [DB] baca/ubah/default, logo palsu (teks berekstensi .png) ditolak, audit; halaman: nama tampil di layout
 
 ---
 
