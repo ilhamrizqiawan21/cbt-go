@@ -5501,3 +5501,11 @@ Administrasi: commit b6fb031 ("Stopped task") mencampur pekerjaan Gemini (MS-03a
 Bukti Claude: `gofmt -l internal/sesi` kosong; `go vet ./internal/sesi` bersih; `CBT_WAJIB_DB=1 go test -race -count=5 -run 'TestSelesai|TestDetak' ./internal/sesi` ok 43.423s.
 Keputusan terkait: G-036, G-038, G-047
 Lanjutan: Codex PL-13 (prompt sudah diberikan). Gemini kosong; kandidat berikut menunggu tiket.
+
+### HO-104 | 2026-12-08 | Claude | tiket SE-10 (Codex) dan SE-09 (Gemini), G-052, G-053
+Status: tiket siap.
+Dikerjakan: commit per tiket untuk MS-03a, BS-06a, PL-13 (tiket), dan dokumen review (685be81..b51bf0d). MS-07 batal dipilih: item B4 dibekukan G-011 (usulan Claude di sesi ini keliru dan sudah dikoreksi). SE-09 dialihkan ke Gemini (G-053). SE-10: analisis kunci, yaitu `idx_sesi_status (ujian_id, status)` dan `idx_sesi_batas (status, batas_waktu)`; Selesai mengunci PK lalu mengubah indeks status, sehingga TambahWaktu wajib mengunci lewat PK urut id (G-052); `db.DalamTx` tidak mengulang 1213.
+File: `internal/audit/audit.go` (AksiSesiTambahWaktu, AksiSesiPaksaSelesai), `docs/tiket/SE-10.md`, `docs/tiket/SE-09.md`, `docs/DECISION.md` (G-052, G-053), `docs/TODO.md` (SE-09 C->G, SE-10, MS-07).
+Bukti: `gofmt -l internal/audit` kosong; `go vet ./internal/audit` bersih; `go build ./...` ok.
+Keputusan terkait: G-011, G-046, G-047, G-050, G-052, G-053
+Lanjutan: Codex PL-13 lalu SE-10. Gemini SE-09. File keduanya terpisah di `internal/sesi` (muat* vs tambah_waktu*/paksa_selesai*).

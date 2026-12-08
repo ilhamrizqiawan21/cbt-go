@@ -20,31 +20,33 @@ type Eksekutor interface {
 type Aksi string
 
 const (
-	AksiSoalBuat       Aksi = "soal.buat"
-	AksiSoalUbah       Aksi = "soal.ubah"
-	AksiSoalHapus      Aksi = "soal.hapus"
-	AksiSoalAturUrutan Aksi = "soal.atur_urutan"
-	AksiSoalSalin      Aksi = "soal.salin" // BS-06a: satu baris per salin, objek ujian tujuan, detail {asal_id, jumlah}
-	AksiSesiBukaKunci  Aksi = "sesi.buka_kunci"
-	AksiSiswaResetPIN  Aksi = "siswa.reset_pin"
-	AksiPenggunaMasuk  Aksi = "pengguna.masuk"
-	AksiAdminDibuat    Aksi = "admin.dibuat"
-	AksiMapelBuat      Aksi = "mapel.buat"
-	AksiMapelUbah      Aksi = "mapel.ubah"
-	AksiMapelHapus     Aksi = "mapel.hapus"
-	AksiMapelAturGuru  Aksi = "mapel.atur_guru"
-	AksiUjianBuat      Aksi = "ujian.buat"
-	AksiUjianUbah      Aksi = "ujian.ubah"
-	AksiUjianHapus     Aksi = "ujian.hapus"
-	AksiUjianAturToken Aksi = "ujian.atur_token"
-	AksiUjianAturKelas Aksi = "ujian.atur_kelas"
-	AksiKelasBuat      Aksi = "kelas.buat"
-	AksiKelasUbah      Aksi = "kelas.ubah"
-	AksiKelasHapus     Aksi = "kelas.hapus"
-	AksiSiswaBuat      Aksi = "siswa.buat"
-	AksiSiswaUbah      Aksi = "siswa.ubah"
-	AksiSiswaHapus     Aksi = "siswa.hapus"
-	AksiSiswaImpor     Aksi = "siswa.impor" // MS-03a: satu baris per impor, detail {jumlah, format}; tanpa NIS/PIN per siswa
+	AksiSoalBuat         Aksi = "soal.buat"
+	AksiSoalUbah         Aksi = "soal.ubah"
+	AksiSoalHapus        Aksi = "soal.hapus"
+	AksiSoalAturUrutan   Aksi = "soal.atur_urutan"
+	AksiSoalSalin        Aksi = "soal.salin" // BS-06a: satu baris per salin, objek ujian tujuan, detail {asal_id, jumlah}
+	AksiSesiBukaKunci    Aksi = "sesi.buka_kunci"
+	AksiSesiTambahWaktu  Aksi = "sesi.tambah_waktu"  // SE-10: satu baris per panggilan, objek ujian, detail {sesi_id (0 = semua), menit, jumlah}
+	AksiSesiPaksaSelesai Aksi = "sesi.paksa_selesai" // SE-10: objek sesi, detail {ujian_id, status_asal}
+	AksiSiswaResetPIN    Aksi = "siswa.reset_pin"
+	AksiPenggunaMasuk    Aksi = "pengguna.masuk"
+	AksiAdminDibuat      Aksi = "admin.dibuat"
+	AksiMapelBuat        Aksi = "mapel.buat"
+	AksiMapelUbah        Aksi = "mapel.ubah"
+	AksiMapelHapus       Aksi = "mapel.hapus"
+	AksiMapelAturGuru    Aksi = "mapel.atur_guru"
+	AksiUjianBuat        Aksi = "ujian.buat"
+	AksiUjianUbah        Aksi = "ujian.ubah"
+	AksiUjianHapus       Aksi = "ujian.hapus"
+	AksiUjianAturToken   Aksi = "ujian.atur_token"
+	AksiUjianAturKelas   Aksi = "ujian.atur_kelas"
+	AksiKelasBuat        Aksi = "kelas.buat"
+	AksiKelasUbah        Aksi = "kelas.ubah"
+	AksiKelasHapus       Aksi = "kelas.hapus"
+	AksiSiswaBuat        Aksi = "siswa.buat"
+	AksiSiswaUbah        Aksi = "siswa.ubah"
+	AksiSiswaHapus       Aksi = "siswa.hapus"
+	AksiSiswaImpor       Aksi = "siswa.impor" // MS-03a: satu baris per impor, detail {jumlah, format}; tanpa NIS/PIN per siswa
 )
 
 // Entri berisi data satu baris log_aktivitas yang akan dicatat.
