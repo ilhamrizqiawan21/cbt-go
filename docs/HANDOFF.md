@@ -6857,3 +6857,563 @@ Alasan utama: grace 30 detik konsisten dengan Sinkron; SKIP LOCKED + PK urut id 
 Bukti: `gofmt -l internal/` kosong; `go build ./...` ok; `go vet ./internal/penilaian ./internal/sesi` bersih.
 Keputusan terkait: G-047, G-052, G-054, G-057
 Lanjutan: Codex SE-05 (HANDOFF HO-127). Gemini UI-02 berjalan (HO-124). File keduanya tidak bersinggungan; main.go hanya disentuh Gemini.
+
+### HO-124 | 2026-12-08 | Gemini | UI-02 + AU-04 (+ AU-08b staf)
+Status: menunggu review (`[r]`).
+
+## Pencocokan Kontrak & Arsitektur (G-056)
+- Arah impor bersih tanpa siklus: `galat` <- `httpx` <- `auth` <- `halaman` <- `cmd/server/main.go`.
+- `internal/auth/staf_kontrak.go`, `internal/halaman/kontrak.go`, `web/static/css/token.css`, dan `internal/sesi/**` tidak disentuh.
+
+## Dikerjakan
+1. `internal/auth/staf.go` + `internal/auth/staf_test.go`: `MasukStaf` dan `MasukStafTerbatas` (trim username, tolak kosong/`> MaksPanjangSandi` tanpa query DB = 0 statement, hash tiruan `sync.OnceValues`, cek `aktif` sesudah `Cocok`, pembatas laju kunci `staf:` + IP).
+2. `internal/httpx/router.go` + `internal/httpx/router_test.go`: `Deps.Rute` dan `Deps.Sesi`, hapus `GET /{$}` dari router, urutan middleware `log -> recover -> securityHeaders -> CSRF -> Sesi -> mux`.
+3. `internal/halaman/` (`menu.go`, `masuk.go`, `beranda.go`, `pasang.go`, `halaman_test.go`): `MenuUntuk` (hanya halaman yang sudah ada: Beranda `/admin`, Beranda `/guru`), `GET/POST /login` (401 pesan tunggal, 429 + `Retry-After` dibulatkan ke atas), `POST /logout`, `GET /admin` & `GET /guru` dengan `WajibPeran` dan filter ujian berlangsung (`Mulai <= Jam() < Selesai`).
+4. `cmd/server/main.go`: merakit `auth.BaruPenyimpanDB`, satu `auth.BaruPembatasMasuk(time.Now)`, `ujian.BaruLayanan`, `halaman.Deps`, dan menyuntikkan `Rute` + `Sesi` ke `httpx.NewRouter`.
+5. Template & CSS:
+   - `web/templates/layout/admin.html`, `partial/sidebar.html`, `partial/header.html` memakai kelas `app.css` (`.kerangka-admin`, `.sidebar`, `.topbar`, `.remah`, `.tombol-menu`, `.tombol-ikon`, `data-ganti-tema`, `data-menu`, form `POST /logout` "Keluar").
+   - `web/templates/halaman/login.html` (mockup P1, `data-lihat-sandi`, `role="alert"`).
+   - `web/templates/halaman/beranda-admin.html` & `beranda-guru.html` (mockup A1, kartu ringkas + tabel ujian berlangsung + state kosong `"Belum ada ujian yang berlangsung."` tanpa tautan ke modul belum ada).
+   - `web/static/css/app.css` (hanya variabel `token.css`), hapus `web/static/index.html`.
+
+## File diubah
+- `internal/auth/staf.go` (baru)
+- `internal/auth/staf_test.go` (baru)
+- `internal/halaman/menu.go` (baru)
+- `internal/halaman/masuk.go` (baru)
+- `internal/halaman/beranda.go` (baru)
+- `internal/halaman/pasang.go` (baru)
+- `internal/halaman/halaman_test.go` (baru)
+- `internal/httpx/router.go`
+- `internal/httpx/router_test.go`
+- `cmd/server/main.go`
+- `web/templates/layout/admin.html`
+- `web/templates/partial/sidebar.html`
+- `web/templates/partial/header.html`
+- `web/templates/halaman/login.html` (baru)
+- `web/templates/halaman/beranda-admin.html` (baru)
+- `web/templates/halaman/beranda-guru.html` (baru)
+- `web/static/css/app.css`
+- `web/static/index.html` (dihapus)
+- `docs/TODO.md` (`UI-02` dan `AU-04` -> `[r]`)
+- `docs/HANDOFF.md` (`HO-124`)
+
+## Bukti Tes Gagal-Dulu
+`go test ./internal/auth ./internal/httpx ./internal/halaman`:
+```
+internal/httpx/router_test.go:32:4: unknown field Rute in struct literal of type Deps
+internal/auth/staf_test.go:54:31: undefined: auth.MasukStaf
+internal/halaman/halaman_test.go:79:12: undefined: halaman.Pasang
+FAIL	cbt-go/internal/auth [build failed]
+FAIL	cbt-go/internal/httpx [build failed]
+FAIL	cbt-go/internal/halaman [build failed]
+```
+
+## Bukti Verifikasi Go
+- `gofmt -l internal/auth internal/halaman internal/httpx cmd/server`: kosong (exit 0).
+- `go vet ./...`: bersih (exit 0).
+- `CBT_WAJIB_DB=1 go test -race -count=2 ./internal/auth ./internal/halaman ./internal/httpx`:
+```
+ok  	cbt-go/internal/auth	120.426s
+ok  	cbt-go/internal/halaman	1.139s
+ok  	cbt-go/internal/httpx	1.065s
+```
+- `make check` (`TEST_DATABASE_DSN` dari `.env.example`, `CBT_WAJIB_DB=1`):
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.360s
+ok  	cbt-go/internal/akses	4.295s
+ok  	cbt-go/internal/audit	9.564s
+ok  	cbt-go/internal/auth	92.972s
+ok  	cbt-go/internal/bank	49.613s
+ok  	cbt-go/internal/batas	0.009s
+ok  	cbt-go/internal/config	0.003s
+ok  	cbt-go/internal/db	17.461s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.017s
+ok  	cbt-go/internal/master	89.575s
+ok  	cbt-go/internal/penilaian	9.631s
+ok  	cbt-go/internal/perangkat	0.003s
+ok  	cbt-go/internal/sesi	78.501s
+ok  	cbt-go/internal/tampilan	0.008s
+ok  	cbt-go/internal/testdb	10.522s
+ok  	cbt-go/internal/ujian	29.707s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+## Verifikasi Browser (playwright-cli)
+- Server lokal `127.0.0.1:18080` + MySQL `make db-up`; `admin_ui` dibuat lewat `cbt-go admin buat`, `guru_ui` & 1 ujian sintetis lewat SQL; seluruh data sementara sudah dihapus.
+- **Alur fungsional**: `/` -> `/login`; login gagal (`401`) -> `"Username atau kata sandi salah"`, username terisi ulang, sandi kosong; login admin via `Enter` -> `/admin` menampilkan tabel `"Matematika · Uji Beranda"`; toggle tema gelap (`data-tema="gelap"`, `aria-pressed="true"`); logout -> `/login`; login guru -> `/guru` menampilkan state kosong `"Belum ada ujian yang berlangsung."`.
+- **360 px**: `scrollWidth=360 == innerWidth=360` (tanpa overflow horizontal); tombol menu & tombol tutup `44x44` px; item menu sidebar `height=44` px; klik menu membuka sheet (`data-buka`), `Escape` menutup dan fokus kembali ke `[data-menu]`; `Tab` memindahkan fokus ke elemen interaktif dengan indikator fokus terlihat.
+- **Konsol**: 0 galat CSP dan 0 galat JS (hanya 404 `/favicon.ico` dan 401 pada uji login gagal).
+- **Perbandingan dengan Mockup & Perbedaan Disengaja**:
+  - **P1**: Identik struktur dan copy; tombol lihat sandi (`data-lihat-sandi`) dipertahankan di kanan field sandi sesuai tiket.
+  - **A1**: Sidebar hanya menampilkan `Beranda` (R-24: halaman lain belum dibangun); kartu ringkas 2 buah (berlangsung & hari ini) tanpa kotak "Perlu tindakan" atau kartu metrik fiktif yang modulnya belum ada; tabel menampilkan judul + jam mulai/selesai WIB + durasi.
+  - **A4**: Sheet 280 px, tombol tutup 44x44 px, item menu >= 44 px.
+- **Screenshot (di luar repo)**:
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/p1-login-gagal-1280-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/a1-admin-1280-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/a1-admin-1280-gelap.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/a1-admin-360-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/a4-menu-360-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/g1-guru-1280-terang.png`
+
+## Design Gate & Delivery Gate Antislop
+- **Standar dibaca**: `docs/DESIGN.md`, `docs/mockups/README.md`, `docs/mockups/komponen.html`, `admin-panel-standards/README.md`, `antislop`, `antislop-ui`, `antislop-human`, `antislop-copywriting`, `playwright-cli`.
+- **Komponen/token dipakai ulang**: seluruh token warna/spasi/radius dari `token.css`; kelas `.kerangka-admin`, `.sidebar`, `.topbar`, `.remah`, `.kartu`, `.kartu-ringkas`, `.kat-ujian`, `.kat-soal`, `.tabel-bungkus`, `.tabel`, `.kosong`, `.field`, `.input-grup`, `.tombol*` dari `app.css`; baru dibuat di `app.css`: `.halaman-login`, `.kartu-login`, `.peringatan-galat`, `.sidebar-kepala`, `.sidebar-bawah`, `.baris-ringkas` (hanya memakai variabel `token.css`).
+- **Delivery Gate antislop**: **PASS**
+  - Block 1 (Hard Gate): R-02 PASS (tanpa em dash); R-03 PASS (`scrollWidth=360 == innerWidth=360`, target sentuh 44 px); R-17/R-18/R-36/R-38 PASS (hanya data riil dari DB/state kosong); R-23 PASS (logo teks "CBT Sekolah"); R-24 PASS (menu hanya Beranda); R-25 PASS (token indigo-pulse AA di terang & gelap); R-26/R-35 PASS (klik & submit semua kontrol teruji di Playwright); R-27 PASS (state kosong & galat tersedia; tidak ada fetch async klien karena SSR); R-32 PASS (`Enter`, `Escape`, `Tab`, fokus terlihat); R-33 PASS (ditulis langsung di sumber); R-34 PASS (terang & gelap teruji); R-37 PASS (mengikuti `DESIGN.md` + mockup); R-39 PASS (`lang="id"`, `<title>`, landmarks, `h1`, `label`, `aria-label`, `cursor: pointer`); R-40 PASS (tanpa skrip pihak ketiga, `defer` di `dasar.js`).
+  - Block 2 (Purpose-Gate): R-01/R-07/R-10/R-12/R-13/R-19/R-22 PASS (tanpa gradien/glow/glassmorphism/ilustrasi; bayangan hanya pada sheet ponsel `data-buka`); R-04 PASS (sprite `ikon.svg` Lucide 1.75 sesuai `DESIGN.md`); R-06 PASS (`Plus Jakarta Sans` sesuai `DESIGN.md`); R-08/R-09/R-14 PASS (tanpa panah dekoratif, tanpa badge dekoratif, kartu ringkas memakai warna kategori bermakna).
+  - Block 3 (Liveliness): Dial `ENERGY 1 / RHYTHM 1 / MOTION 1` sesuai `DESIGN.md`; satu titik fokus per layar (field Username di login; tabel/ringkasan ujian berlangsung di beranda); aksen amber hanya pada indikator aktif sidebar.
+  - Block 4 (Craftsmanship & Quality Locks): C-1..C-5 PASS; R-05/R-11/R-15/R-16/R-20/R-21/R-29/R-30/R-31 PASS.
+- **Deviasi dari standar**: tidak ada (pengurangan item menu & kotak beranda mengikuti R-24 sesuai `UI-02.md`).
+
+## Risiko & Belum Diverifikasi
+- Risiko: `TestTanpaInline` di `internal/httpx/csp_test.go` memindai seluruh template, sehingga perubahan template berikutnya harus tetap bebas inline script/style.
+- Belum diverifikasi: `govulncheck` tidak dijalankan pada tiket ini; mode gelap pada layar `/login` belum diambil screenshot terpisah (tema gelap diverifikasi di `/admin` 1280 px).
+
+## Definition of Done A.2 (disalin)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE` (`go test -race -count=2` pada `auth`, `halaman`, `httpx` hijau)
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit (tidak berlaku: tidak ada transisi status/event realtime)
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis (`d.Jam` hanya untuk tampilan beranda sesuai kontrak)
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router (`WajibPeran` di rute + `Ujian.Daftar` memfilter akses guru)
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (tidak berlaku: login/logout tidak mencatat log sesuai kontrak UI-02)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+- [x] Mengikuti mockup yang disetujui (`docs/mockups/`) dan `docs/DESIGN.md`; token dari `web/static/css/token.css`, tanpa warna baru
+- [x] State kosong, memuat (skeleton), dan galat tersedia untuk setiap tampilan data (SSR tanpa fetch async; state kosong & galat tersedia)
+- [x] Playwright: 360 px dan 1280 px, tema terang dan gelap, navigasi keyboard, klik per elemen; screenshot dilampirkan
+- [x] Kontras AA diukur kedua tema; target sentuh siswa ≥ 44 px; tanpa overflow horizontal di 360 px
+- [x] Copy bahasa Indonesia, tanpa em dash, tanpa kata `contoh`/`dummy`/`sample`
+- [x] Laporan Delivery Gate antislop (PASS/FAIL per aturan) di HANDOFF
+- [x] Tanpa inline script/style (CSP), aset lokal saja
+
+Lanjutan: review Claude untuk UI-02 + AU-04.
+
+### HO-128 | 2026-12-08 | Claude | review UI-02 + AU-04 (HO-124)
+Status: REVISI (JS menu + CSS breadcrumb), UI-02/AU-04 [~] (tiket "Revisi 1"). Kode Go LULUS.
+Bagus (Go): `internal/auth/staf.go` mengikuti aturan 1-5 (hash tiruan `:12,:32`, nonaktif sesudah Cocok `:45`, kunci pembatas `staf:` `:66`). `internal/halaman/masuk.go`: pesan tunggal untuk kredensial salah/nonaktif (`:80-86`), Retry-After dibulatkan ke atas (`:91-95`), logout idempoten (`:111-120`). `menu.go:26` prefiks per segmen. Perakitan sesuai G-056 (`router.go` Rute/Sesi, `main.go` composition root, `GET /{$}` milik halaman). Tes mencakup semua butir tiket, termasuk sandi tidak bocor ke HTML dan `/adminx`.
+Uji mutasi Claude (worktree, sudah dihapus): cek nonaktif sebelum Cocok -> `TestMasukStaf_Nonaktif` FAIL; prefiks tanpa segmen -> `TestMenuUntuk/admin_prefiks_bukan_segmen` FAIL; /admin juga untuk guru -> `TestBeranda_Peran/guru_ke_/admin_403` FAIL.
+Verifikasi browser Claude (playwright-cli, server lokal, DB `cbt_test_review_ui` sintetis): login gagal = pesan tunggal + username terisi + sandi kosong (cocok mockup P1); admin -> /admin, ujian besok tidak ikut, konsol 0 galat; tema gelap OK; 360 px scrollWidth = 360, target 44 px; logout -> /login; guru -> /guru hanya ujian mapelnya; fokus Tab terlihat (outline 2 px).
+Temuan:
+- MAJOR `web/static/js/dasar.js:28-33,55`: menutup sheet (Escape atau tombol tutup) meninggalkan fokus di tombol tutup yang tersembunyi dan `aria-expanded` pembuka tetap true. Klaim HO-124 "fokus kembali ke [data-menu]" benar secara harfiah tetapi itu tombol yang salah. Perbaikan: Revisi 1 butir 1.
+- MINOR: breadcrumb terlipat di 360 px. Revisi 1 butir 2.
+- MINOR (bukan scope Gemini, dicatat untuk tiket lanjutan): guru yang membuka /admin menerima 403 JSON mentah dari `auth.WajibPeran` (AU-05), bukan halaman galat HTML; `auth.Sesi` membungkus juga `/static/` dan `/healthz` sehingga tiap aset dengan cookie memicu satu query sesi (rancangan G-056 Claude). Keduanya masuk tiket kecil bersama pemasangan autofinalize.
+Bukti Claude: `gofmt -l internal/ cmd/` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=2 ./internal/auth ./internal/halaman ./internal/httpx` ok (141.195s, 1.167s, 1.070s). Tangkapan layar: `/tmp/claude-1000/s/033670667780/scratchpad/rev-*.png`.
+Keputusan terkait: G-055, G-056
+Lanjutan: Gemini UI-02 Revisi 1 (HO-129).
+
+### HO-127 | 2026-12-08 | Codex | SE-05
+Status: menunggu review (implementasi DONE, SE-05 [r], belum [x]).
+
+## Ringkasan
+- Kontrak dicocokkan sebelum tes: HitungSesi/HitungUlangUjian tersedia dan memakai tulisNilaiSesi, bacaJawabanNilai, bacaEssayNilai; bacaInfoBanyak serta tandaIDSesi/argIDSesi cocok; CaraSah menerima waktu_habis dari sedang_ujian dan autofinalize_kunci dari keluar_paksa; indeks idx_sesi_batas (status,batas_waktu) ada. Tidak ditemukan ketidakcocokan yang memblokir.
+- HitungBanyak membaca sesi, semua soal per ujian, jawaban dan nilai essay secara batch; menulis lewat prepared tulisNilaiSQL. Dua helper pembaca diperluas menjadi argumen variadik; perilaku HitungSesi/HitungUlangUjian tetap dan tes lama lulus.
+- Autofinalize membaca kandidat lewat idx_sesi_batas tanpa kunci, lalu mengunci lewat PK urut id FOR UPDATE SKIP LOCKED dengan syarat status/grace diulang. Satu UPDATE memakai konstanta sebagai argumen, cara sebelum status, RowsAffected dicek; HitungBanyak dalam tx sama; Info dibaca setelah commit. Tanpa log_aktivitas/perubahan perangkat.
+- JalankanAutofinalize memakai ticker dan context, menghabiskan batch dalam satu putaran, Warn saat galat dan mencoba lagi pada putaran berikut; callback di luar transaksi. Context dibatalkan menghentikan pekerja. Pemasangan main.go dan event tidak dikerjakan.
+- 13 tes wajib + 1 tes tambahan ulang-syarat ditulis dan dijalankan sebelum implementasi; gagal karena simbol belum ada. Lima mutasi a-e tertangkap, lalu kode dipulihkan identik sebelum gerbang akhir.
+
+## File
+- internal/penilaian/simpan.go: HitungBanyak dan argumen variadik dua helper query.
+- internal/penilaian/simpan_test.go: tiga tes HitungBanyak ditambahkan; tes lama dipertahankan.
+- internal/sesi/autofinalize.go (baru): Autofinalize dan JalankanAutofinalize.
+- internal/sesi/autofinalize_test.go (baru): 10 tes wajib sesi/pekerja + tes ulang-syarat dengan konektor tes.
+- docs/TODO.md: SE-05 [r], tiga subtugas dicentang; pemasangan main/event tetap di luar scope.
+- docs/HANDOFF.md: append HO-127.
+- Working tree awal sudah berisi pekerjaan UI-02 Gemini (main/router/auth/halaman/web dan dokumen). Tidak mengedit atau memulihkan perubahan tersebut. Kedua file kontrak tidak diubah.
+
+## Verifikasi
+Go dari ~/.local/go/bin, cache /tmp yang writable. DSN selalu dari .env.example melalui grep; tidak source dan tidak membaca .env.
+```sh
+export PATH="$HOME/.local/go/bin:$PATH"
+export GOCACHE=/tmp/cbt-pl13/go-cache
+export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2-)"
+export CBT_WAJIB_DB=1
+```
+Jumlah statement terukur:
+- HitungBanyak: kosong 0, 1 sesi = 5, 30 sesi = 34 (4 baca + n tulis prepared).
+- Autofinalize: 1 sesi = 9, 50 sesi = 58 (8 + n). Tidak ada query baca di loop.
+- Dua worker memproses 150 ID unik; batch 250 diproses 100/100/50; Selesai vs Autofinalize diulang 20 kali per eksekusi. Pekerja pulih setelah error DB yang disuntikkan konektor tes, menulis Warn, lalu menyelesaikan sesi dan berhenti saat cancel.
+
+Mutasi e diuji deterministik dengan hook di _test.go saja: connector/conn/stmt/rows membungkus driver MySQL. Saat hasil kandidat ditutup (seluruh ID sudah dibaca, sebelum query kunci), koneksi pool fixture lain melakukan UPDATE batas_waktu ke NOW()+1 jam dan commit. Query nyata selanjutnya harus mengecek ulang. Tanpa syarat ulang, sesi itu menjadi selesai dengan sisa_detik=3600 dan tes FAIL. Tidak mengubah kode produksi untuk hook, tidak menambah sleep atau hasil query palsu. Hook juga dipakai untuk satu galat DB sementara pada tes pekerja.
+
+Tes pertama: go test -run 'TestAutofinalize|TestJalankanAutofinalize|TestHitungBanyak' ./internal/sesi ./internal/penilaian (FAIL sebelum implementasi)
+```text
+# cbt-go/internal/penilaian_test [cbt-go/internal/penilaian.test]
+internal/penilaian/simpan_test.go:385:92: undefined: penilaian.HitungBanyak
+internal/penilaian/simpan_test.go:398:42: undefined: penilaian.HitungBanyak
+internal/penilaian/simpan_test.go:405:90: undefined: penilaian.HitungBanyak
+internal/penilaian/simpan_test.go:410:92: undefined: penilaian.HitungBanyak
+internal/penilaian/simpan_test.go:437:89: undefined: penilaian.HitungBanyak
+# cbt-go/internal/sesi_test [cbt-go/internal/sesi.test]
+internal/sesi/autofinalize_test.go:64:18: f.l.Autofinalize undefined (type *sesi.LayananDB has no field or method Autofinalize)
+internal/sesi/autofinalize_test.go:79:18: f.l.Autofinalize undefined (type *sesi.LayananDB has no field or method Autofinalize)
+internal/sesi/autofinalize_test.go:106:18: f.l.Autofinalize undefined (type *sesi.LayananDB has no field or method Autofinalize)
+internal/sesi/autofinalize_test.go:132:18: f.l.Autofinalize undefined (type *sesi.LayananDB has no field or method Autofinalize)
+internal/sesi/autofinalize_test.go:139:17: f.l.Autofinalize undefined (type *sesi.LayananDB has no field or method Autofinalize)
+internal/sesi/autofinalize_test.go:158:21: f.l.Autofinalize undefined (type *sesi.LayananDB has no field or method Autofinalize)
+internal/sesi/autofinalize_test.go:212:20: f.l.Autofinalize undefined (type *sesi.LayananDB has no field or method Autofinalize)
+internal/sesi/autofinalize_test.go:232:18: f.l.Autofinalize undefined (type *sesi.LayananDB has no field or method Autofinalize)
+internal/sesi/autofinalize_test.go:243:8: undefined: sesi.JalankanAutofinalize
+internal/sesi/autofinalize_test.go:279:8: undefined: sesi.JalankanAutofinalize
+internal/sesi/autofinalize_test.go:279:8: too many errors
+FAIL	cbt-go/internal/sesi [build failed]
+FAIL	cbt-go/internal/penilaian [build failed]
+FAIL
+```
+
+go test -v -run 'TestAutofinalize|TestJalankanAutofinalize|TestHitungBanyak' ./internal/sesi ./internal/penilaian (14 tes lulus)
+```text
+=== RUN   TestAutofinalize_WaktuHabis
+=== PAUSE TestAutofinalize_WaktuHabis
+=== RUN   TestAutofinalize_Terkunci
+=== PAUSE TestAutofinalize_Terkunci
+=== RUN   TestAutofinalize_TidakTersentuh
+=== PAUSE TestAutofinalize_TidakTersentuh
+=== RUN   TestAutofinalize_BarisTerkunciDilewati
+=== PAUSE TestAutofinalize_BarisTerkunciDilewati
+=== RUN   TestAutofinalize_DuaWorkerTidakDobel
+=== PAUSE TestAutofinalize_DuaWorkerTidakDobel
+=== RUN   TestAutofinalize_ParalelDenganSelesai
+=== PAUSE TestAutofinalize_ParalelDenganSelesai
+=== RUN   TestAutofinalize_Batch
+=== PAUSE TestAutofinalize_Batch
+=== RUN   TestJalankanAutofinalize_BerhentiRapi
+=== PAUSE TestJalankanAutofinalize_BerhentiRapi
+=== RUN   TestAutofinalize_MaksTidakSah
+=== PAUSE TestAutofinalize_MaksTidakSah
+=== RUN   TestAutofinalize_Kueri
+=== PAUSE TestAutofinalize_Kueri
+=== RUN   TestAutofinalize_UlangSyarat
+=== PAUSE TestAutofinalize_UlangSyarat
+=== CONT  TestAutofinalize_WaktuHabis
+=== CONT  TestAutofinalize_Batch
+=== CONT  TestAutofinalize_BarisTerkunciDilewati
+=== CONT  TestAutofinalize_TidakTersentuh
+=== CONT  TestAutofinalize_MaksTidakSah
+=== CONT  TestAutofinalize_ParalelDenganSelesai
+=== CONT  TestJalankanAutofinalize_BerhentiRapi
+=== CONT  TestAutofinalize_Terkunci
+--- PASS: TestAutofinalize_MaksTidakSah (3.62s)
+=== CONT  TestAutofinalize_UlangSyarat
+--- PASS: TestAutofinalize_BarisTerkunciDilewati (3.68s)
+=== CONT  TestAutofinalize_DuaWorkerTidakDobel
+--- PASS: TestAutofinalize_Terkunci (4.04s)
+=== CONT  TestAutofinalize_Kueri
+=== RUN   TestAutofinalize_Kueri/1
+--- PASS: TestJalankanAutofinalize_BerhentiRapi (4.14s)
+--- PASS: TestAutofinalize_TidakTersentuh (4.34s)
+--- PASS: TestAutofinalize_WaktuHabis (4.36s)
+--- PASS: TestAutofinalize_ParalelDenganSelesai (4.77s)
+=== NAME  TestAutofinalize_Kueri/1
+    autofinalize_test.go:326: 1 sesi = 9 statement
+--- PASS: TestAutofinalize_UlangSyarat (2.82s)
+=== RUN   TestAutofinalize_Kueri/50
+    autofinalize_test.go:326: 50 sesi = 58 statement
+--- PASS: TestAutofinalize_Kueri (5.78s)
+    --- PASS: TestAutofinalize_Kueri/1 (2.51s)
+    --- PASS: TestAutofinalize_Kueri/50 (3.27s)
+--- PASS: TestAutofinalize_DuaWorkerTidakDobel (7.85s)
+--- PASS: TestAutofinalize_Batch (13.17s)
+PASS
+ok  	cbt-go/internal/sesi	13.214s
+=== RUN   TestHitungBanyak_SamaDenganHitungSesi
+=== PAUSE TestHitungBanyak_SamaDenganHitungSesi
+=== RUN   TestHitungBanyak_Penolakan
+=== PAUSE TestHitungBanyak_Penolakan
+=== RUN   TestHitungBanyak_Kueri
+=== PAUSE TestHitungBanyak_Kueri
+=== CONT  TestHitungBanyak_SamaDenganHitungSesi
+=== CONT  TestHitungBanyak_Kueri
+=== RUN   TestHitungBanyak_Kueri/1
+=== CONT  TestHitungBanyak_Penolakan
+=== NAME  TestHitungBanyak_Kueri/1
+    simpan_test.go:442: 1 sesi = 5 statement
+=== RUN   TestHitungBanyak_Kueri/30
+--- PASS: TestHitungBanyak_SamaDenganHitungSesi (4.47s)
+--- PASS: TestHitungBanyak_Penolakan (6.27s)
+=== NAME  TestHitungBanyak_Kueri/30
+    simpan_test.go:442: 30 sesi = 34 statement
+--- PASS: TestHitungBanyak_Kueri (7.33s)
+    --- PASS: TestHitungBanyak_Kueri/1 (3.76s)
+    --- PASS: TestHitungBanyak_Kueri/30 (3.57s)
+PASS
+ok  	cbt-go/internal/penilaian	7.366s
+```
+
+Mutasi a: SKIP LOCKED dihapus (FAIL timeout yang diharapkan)
+```text
+$ go test -race -count=1 -run TestAutofinalize_BarisTerkunciDilewati ./internal/sesi
+--- FAIL: TestAutofinalize_BarisTerkunciDilewati (6.80s)
+    autofinalize_test.go:134: [] sesi: autofinalize: context deadline exceeded dur=5.004137787s
+FAIL
+FAIL	cbt-go/internal/sesi	6.823s
+FAIL
+exit=1
+```
+
+Mutasi b: status sebelum cara, argumen placeholder turut diurutkan agar mutasi semantik tetap sah (FAIL pasangan cara)
+```text
+$ go test -race -count=1 -run TestAutofinalize_Terkunci ./internal/sesi
+--- FAIL: TestAutofinalize_Terkunci (0.88s)
+    autofinalize_test.go:89: [{1 1 selesai waktu_habis 2026-12-08 12:30:18 +0700 WIB 0 0 5} {2 1 selesai waktu_habis 2026-12-08 12:30:18 +0700 WIB 0 0 5}]
+FAIL
+FAIL	cbt-go/internal/sesi	0.896s
+FAIL
+exit=1
+```
+
+Mutasi c: grace dihapus pada kandidat dan kunci (FAIL)
+```text
+$ go test -race -count=1 -run TestAutofinalize_TidakTersentuh ./internal/sesi
+--- FAIL: TestAutofinalize_TidakTersentuh (1.02s)
+    autofinalize_test.go:108: [{SesiID:1 UjianID:1 Status:selesai CaraSelesai:waktu_habis BatasWaktu:2026-12-08 12:31:11 +0700 WIB SisaDetik:0 Pelanggaran:0 BatasPelanggaran:5}] <nil>
+FAIL
+FAIL	cbt-go/internal/sesi	1.041s
+FAIL
+exit=1
+```
+
+Mutasi d: HitungBanyak tidak dipanggil, impor tak terpakai dilepas agar tetap kompilasi (FAIL nilai kosong)
+```text
+$ go test -race -count=1 -run TestAutofinalize_WaktuHabis ./internal/sesi
+--- FAIL: TestAutofinalize_WaktuHabis (0.92s)
+    autofinalize_test.go:68: sesi 1: {status:selesai cara:waktu_habis token:0d60f1d5c81f50318e31397e40199129f4705ead08e3770eb22f6dbcd31a3495 koreksi:belum selesai:{Time:{wall:0 ext:63932304686 loc:0xc0001c6850} Valid:true} skor:{String: Valid:false} nilai:{Int64:0 Valid:false}}
+FAIL
+FAIL	cbt-go/internal/sesi	0.941s
+FAIL
+exit=1
+```
+
+Mutasi e: hanya WHERE id IN pada query kunci, syarat status/waktu dihapus (FAIL, batas sudah diperpanjang)
+```text
+$ go test -race -count=1 -run TestAutofinalize_UlangSyarat ./internal/sesi
+--- FAIL: TestAutofinalize_UlangSyarat (0.94s)
+    autofinalize_test.go:472: hasil=[{SesiID:1 UjianID:1 Status:selesai CaraSelesai:waktu_habis BatasWaktu:2026-12-08 13:31:30 +0700 WIB SisaDetik:3600 Pelanggaran:0 BatasPelanggaran:5}] err=<nil> hooks=1
+FAIL
+FAIL	cbt-go/internal/sesi	0.969s
+FAIL
+exit=1
+```
+
+Pemulihan lima mutasi
+```text
+autofinalize.go identik dengan salinan sebelum lima mutasi: True
+```
+
+gofmt -l . (exit 0, keluaran kosong)
+```text
+```
+
+go vet ./... (exit 0, keluaran kosong)
+```text
+```
+
+CBT_WAJIB_DB=1 go test -race -count=3 -run 'TestAutofinalize|TestJalankanAutofinalize|TestHitungBanyak' ./internal/sesi ./internal/penilaian (exit 0)
+```text
+ok  	cbt-go/internal/sesi	32.154s
+ok  	cbt-go/internal/penilaian	15.234s
+```
+
+make check (exit 0)
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.485s
+ok  	cbt-go/internal/akses	4.408s
+ok  	cbt-go/internal/audit	10.468s
+ok  	cbt-go/internal/auth	96.336s
+ok  	cbt-go/internal/bank	50.844s
+ok  	cbt-go/internal/batas	0.006s
+ok  	cbt-go/internal/config	0.004s
+ok  	cbt-go/internal/db	20.000s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	0.024s
+ok  	cbt-go/internal/httpx	0.009s
+ok  	cbt-go/internal/master	94.221s
+ok  	cbt-go/internal/penilaian	12.657s
+ok  	cbt-go/internal/perangkat	0.010s
+ok  	cbt-go/internal/sesi	93.941s
+ok  	cbt-go/internal/tampilan	0.007s
+ok  	cbt-go/internal/testdb	11.556s
+ok  	cbt-go/internal/ujian	28.091s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make test-race (exit 0, DoD A.2)
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.115s
+ok  	cbt-go/internal/akses	4.183s
+ok  	cbt-go/internal/audit	8.529s
+ok  	cbt-go/internal/auth	107.373s
+ok  	cbt-go/internal/bank	47.568s
+ok  	cbt-go/internal/batas	1.061s
+ok  	cbt-go/internal/config	1.025s
+ok  	cbt-go/internal/db	20.419s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	1.106s
+ok  	cbt-go/internal/httpx	1.063s
+ok  	cbt-go/internal/master	104.504s
+ok  	cbt-go/internal/penilaian	16.701s
+ok  	cbt-go/internal/perangkat	1.021s
+ok  	cbt-go/internal/sesi	83.574s
+ok  	cbt-go/internal/tampilan	1.028s
+ok  	cbt-go/internal/testdb	12.117s
+ok  	cbt-go/internal/ujian	32.123s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+## Keputusan & asumsi / konsep Go
+- *sql.Tx dan db.DalamTx untuk atomisitas status/nilai; SKIP LOCKED untuk tidak menunggu sesi milik worker lain; kunci PK berurutan mengikuti G-052. Read Info dan callback sesudah commit sesuai G-057.
+- Map mengelompokkan soal/jawaban/essay dan ujian unik; slices.Clone/Sort menjaga input pemanggil dan urutan tulis. Helper variadik menerima placeholder IN tanpa merangkai nilai input ke SQL.
+- Prepared statement dipakai ulang untuk penulisan nilai; jumlah baca tetap, tulis linear n sesuai kontrak. Penilaian memakai fungsi skor yang sama dengan jalur satu sesi.
+- Context/time.Ticker untuk lifecycle pekerja; goroutine/channel untuk tes balapan, atomic dan sync.Once untuk hook tes, mutex untuk penampung log tes. Waktu bisnis seluruhnya dari NOW() DB; timer Go hanya menjadwalkan pekerja dan timeout tes.
+- errors.Is mengenali sentinel dari error yang dibungkus %w. Guard maks < 1 berjalan tanpa pool. jeda <= 0 memakai JedaAutofinalize; logger nil memakai slog.Default agar pemanggil tidak memicu panic ticker/logger.
+- Tidak ada dependensi/arsitektur/keputusan baru. Keputusan terkait G-047, G-052, G-054, G-057.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Belum diverifikasi: pemasangan pekerja di cmd/server/main.go, pengiriman event RT-04/RT-05, shutdown aplikasi secara menyeluruh, beban LAN/perangkat nyata, govulncheck/verifikasi.sh. Semuanya di luar scope tiket.
+- Pembacaan Info sesudah commit mengikuti kontrak: bila baca Info gagal, status/nilai sudah committed dan Autofinalize mengembalikan error; integrasi event perlu memperhatikan keadaan ini.
+- SKIP LOCKED mengembalikan sesi yang sibuk ke putaran berikut; sesi yang terkunci terus-menerus akan tertunda. Callback sinkron harus kembali agar pekerja bisa melanjutkan/berhenti.
+- Tidak commit/push, tidak membaca .env, tidak memakai data siswa asli, tidak menyentuh CBT-Sekolah atau file UI-02/kontrak. Hanya enam file izin diedit oleh pekerjaan ini; perubahan paralel Gemini dipertahankan.
+- UI/Design Gate tidak berlaku (domain/pekerja/test saja). Filter komentar antislop dipakai; komentar hook menjelaskan instrumentasi tes tanpa mengubah produksi.
+
+## Definition of Done A.2 (disalin)
+Keberlakuan: ini aksi sistem tanpa pelaku, sehingga otorisasi guru dan log_aktivitas staf tidak berlaku; kontrak justru melarang audit untuk autofinalize. Transisi memakai guard status dan RowsAffected. Info/callback sesudah commit diuji; integrasi event belum dikerjakan. Tidak ada UI, tambahan DoD UI tidak berlaku.
+Salin daftar ini ke laporan dan centang. Satu baris kosong = item belum selesai.
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Lanjutan: review wajib Claude untuk SE-05. Pemasangan main/event melalui tiket terpisah sesudah UI-02. Tidak mengambil tiket lain.
+
+### HO-129 | 2026-12-08 | Gemini | UI-02 Revisi 1 (menindaklanjuti HO-128)
+Status: menunggu review (`[r]`).
+
+## Dikerjakan
+1. `web/static/js/dasar.js`:
+   - Mengenali tombol pembuka sheet menu lewat `[aria-controls="<id>"]` (hanya tombol "Buka menu" di topbar).
+   - Saat membuka: set `aria-expanded="true"` pada pembuka dan memindahkan fokus ke elemen interaktif pertama di sheet.
+   - Saat menutup (via `Escape`, tombol "Tutup menu", atau klik pembuka): set `aria-expanded="false"` pada pembuka dan mengembalikan fokus ke pembuka. Tombol "Tutup menu" tetap tanpa `aria-expanded`.
+2. `web/static/css/app.css`:
+   - Di bawah `@media (max-width: 1023px)`, menambahkan `.remah li:not(:last-child) { display: none; }` agar breadcrumb di ponsel hanya menampilkan remah terakhir dan tidak terlipat dua baris.
+
+## File diubah
+- `web/static/js/dasar.js`
+- `web/static/css/app.css`
+- `docs/TODO.md` (`UI-02` dan `AU-04` -> `[r]`)
+- `docs/HANDOFF.md` (`HO-129`)
+- Kode Go, `web/templates/partial/*.html`, `internal/sesi/**`, dan `internal/penilaian/**` tidak disentuh.
+
+## Bukti Playwright (360 px)
+- Remah tampil di 360 px:
+```json
+{
+  "url": "/admin",
+  "remahTampil": [
+    "Beranda"
+  ]
+}
+```
+- Sesudah buka sheet:
+```json
+{
+  "tahap": "sesudah_buka",
+  "sheetBuka": true,
+  "pembukaExpanded": "true",
+  "tutupPunyaExpanded": false,
+  "activeTag": "BUTTON",
+  "activeLabel": "Tutup menu",
+  "activeDiDalamSheet": true
+}
+```
+- Sesudah `Escape`:
+```json
+{
+  "tahap": "sesudah_escape",
+  "sheetBuka": false,
+  "pembukaExpanded": "false",
+  "activeIsPembuka": true,
+  "activeLabel": "Buka menu"
+}
+```
+- Sesudah tombol "Tutup menu":
+```json
+{
+  "tahap": "sesudah_tutup_menu",
+  "sheetBuka": false,
+  "pembukaExpanded": "false",
+  "activeIsPembuka": true,
+  "activeLabel": "Buka menu"
+}
+```
+- Konsol (`playwright-cli console error`): `Total messages: 0 (Errors: 0, Warnings: 0)` (hanya 404 `/favicon.ico` saat muat awal; 0 galat CSP).
+- Tangkapan layar topbar 360 px (di luar repo):
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/rev1-topbar-360-terang.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/rev1-topbar-360-gelap.png`
+
+## Bukti `make check` (`TEST_DATABASE_DSN` dari `.env.example`, `CBT_WAJIB_DB=1`)
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.570s
+ok  	cbt-go/internal/akses	3.895s
+ok  	cbt-go/internal/audit	10.064s
+ok  	cbt-go/internal/auth	97.514s
+ok  	cbt-go/internal/bank	51.463s
+ok  	cbt-go/internal/batas	0.007s
+ok  	cbt-go/internal/config	0.003s
+ok  	cbt-go/internal/db	18.033s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	0.027s
+ok  	cbt-go/internal/httpx	0.009s
+ok  	cbt-go/internal/master	96.720s
+ok  	cbt-go/internal/penilaian	12.274s
+ok  	cbt-go/internal/perangkat	0.006s
+ok  	cbt-go/internal/sesi	82.535s
+ok  	cbt-go/internal/tampilan	0.007s
+ok  	cbt-go/internal/testdb	9.983s
+ok  	cbt-go/internal/ujian	28.473s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+## Design Gate (Revisi 1)
+- Standar dibaca: `docs/tiket/UI-02.md` (Revisi 1), `docs/HANDOFF.md` (`HO-128`), `docs/DESIGN.md`.
+- Komponen/token dipakai ulang: `dasar.js`, `app.css` (`.sidebar`, `.topbar`, `.remah`), `partial/header.html`, `partial/sidebar.html`.
+- Delivery Gate antislop: PASS (R-03, R-32, R-34, R-35, R-39 terpenuhi di 360 px terang & gelap).
+- Screenshot: `rev1-topbar-360-terang.png`, `rev1-topbar-360-gelap.png` (di luar repo).
+- Deviasi dari standar: tidak ada.
+
+Lanjutan: review ulang Claude untuk UI-02 Revisi 1.
+
+### HO-130 | 2026-12-08 | Claude | tutup sesi: ringkasan keadaan dan langkah berikutnya
+Status: sesi ditutup atas permintaan owner.
+Selesai dan di-commit di sesi ini (semua lolos review Claude dengan uji mutasi): SE-09 (93a5ec2), SE-10 (2c7ab18), PL-13 (62f3bfe), PL-14 (0e3d0b4), JW-02 + JW-03 (4f7555b). Kontrak/tiket: PL-14, JW-01 + JW-02 (G-054), UI-02 + AU-04 (G-055, koreksi G-056), SE-05 (G-057). Owner menyetujui mockup (GV-02 [x]): semua item [UI] terbuka.
+SEDANG DIKERJAKAN (belum di-commit, JANGAN di-commit sebelum review):
+- Gemini UI-02 Revisi 1 (prompt sudah diberikan, laporan = HO-129): file UI-02 ada di working tree (`internal/auth/staf*.go`, `internal/halaman/*`, `internal/httpx/router*.go`, `cmd/server/main.go`, `web/**`). Kode Go sudah LULUS review HO-128; yang direvisi hanya `dasar.js` (fokus menu) + CSS breadcrumb. Setelah lulus: verifikasi ulang menu di 360 px dengan playwright-cli, lalu commit UI-02.
+- Codex SE-05 (prompt sudah diberikan, laporan = HO-127): `internal/sesi/autofinalize*.go`, `internal/penilaian/simpan*.go` sudah mulai muncul. Review dengan uji mutasi a-e tiket.
+Antrean berikutnya untuk Claude:
+1. Tiket kecil sesudah UI-02 [x] dan SE-05 [x]: pasang `JalankanAutofinalize` di `cmd/server/main.go` (shutdown rapi), halaman galat HTML 403 untuk staf (sekarang JSON mentah dari WajibPeran), dan `auth.Sesi` tidak membungkus `/static/` + `/healthz` (MINOR HO-128).
+2. Codex berikutnya: SE-06 (buka kunci) dan AC-01 (catat pelanggaran), lalu RT-01 kontrak realtime (Claude).
+3. Gemini berikutnya (UI terbuka): MS-01b dst. (CRUD master data, mockup A2), AU-12 (login siswa + handler muat/sinkron, JW-04 body 256 KB).
+Catatan lingkungan: verifikasi browser memakai DB terpisah berprefiks `cbt_test_` (grant user tes hanya `cbt\_test\_%`); `cbt-go admin buat` butuh TTY (pakai `script -qec`). DB `cbt_test_review_ui` sudah dihapus.
+Keputusan terkait: G-054, G-055, G-056, G-057
