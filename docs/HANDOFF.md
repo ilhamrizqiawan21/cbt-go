@@ -10340,3 +10340,13 @@ Gemini menjalankan `make check` penuh dengan DSN uji sesudah edit terakhir: semu
 Catatan: di 360 px, kolom Status/Aksi tabel guru perlu digeser karena `.tabel-bungkus` memakai overflow-x auto. Pola ini sama dengan siswa dan bukan cacat MS-06.
 Keputusan terkait: G-071
 Lanjutan: antrean C no. 1 = MS-08b (perlu tiket).
+
+### HO-185 | 2026-12-09 | Claude | kontrak dan tiket MS-08b (G-072)
+Status: kontrak siap. MS-08b `[ ]` menunggu Gemini dengan nomor laporan HO-186. MS-06 sudah di-push (`d3d36b5`).
+Kontrak:
+- `internal/master/mapel_kontrak.go`: `MaksRuneNamaMapel`, `Pengampu`, tanda tangan `KodeMapelSah` + `PengampuSemua`.
+- `internal/halaman/kontrak.go`: `PengelolaMapel`, `Deps.Mapel`, bagian "Rute MS-08b mapel".
+- `docs/DECISION.md` G-072, `docs/tiket/MS-08b.md`, TODO antrean C no. 1 + baris MS-08.
+Bukti: `gofmt -l internal` kosong, `go build ./...` ok. Yang disebut tiket sudah dicek ada di kode: ikon `i-file-text`, `.cek`, `kodeDuplikat`/`kodeFKDirujuk`, `AksiMapel*` (audit sudah ditulis MS-08a), FK `guru_mapel` ON DELETE CASCADE, FK `ujian.mapel_id` RESTRICT.
+Keputusan terkait: G-031, G-060, G-071, G-072
+Lanjutan: Gemini MS-08b (HO-186) -> review Claude.

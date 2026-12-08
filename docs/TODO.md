@@ -66,7 +66,7 @@ Aturan antrean:
 
 | No | Fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 1 | Alur admin | MS-08b halaman mapel + penugasan guru [UI] | G | perlu tiket | Domain MS-08a [x] |
+| 1 | Alur admin | MS-08b halaman mapel + penugasan guru [UI] | G | tiket siap | [MS-08b](tiket/MS-08b.md) (G-072), laporan HO-186 |
 | 2 | Alur admin | UJ-01b halaman ujian [UI] | G | perlu tiket | Domain UJ-01a [x]; token ujian UJ-06 [x] |
 | 3 | Alur admin | UJ-02b pilih kelas ujian [UI] | G | perlu tiket | Domain UJ-02a [x]; boleh satu tiket dengan UJ-01b |
 | 4 | Alur admin | BS-02b halaman soal PG [UI] | G | perlu tiket | Domain BS-02a [x] |
@@ -365,7 +365,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [ ] MS-05 | Cetak kartu login siswa [UI] | G | MS-02 | P1 | – |
 | [x] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | [MS-06](tiket/MS-06.md) (G-071; HO-181, Revisi 1 HO-183; review HO-184) |
 | [ ] MS-07 | Tahun ajaran dan kenaikan kelas (B4) | G | GV-01 | P2 | Dibekukan G-011 (B4) sampai G3 |
-| [~] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b UI belum bertiket (antrean C) |
+| [~] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b [tiket](tiket/MS-08b.md) (G-072; HO-186) |
 | [ ] MS-09 | Pengaturan sekolah (nama, logo, kop) [UI] | G | AU-05 | P1 | – |
 
 #### MS-01 Kelas [x] (MS-01a [x] Gemini HO-065, review HO-068; MS-01b [x] Gemini HO-138, review HO-139)
@@ -402,7 +402,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 
 #### MS-08 Mapel dan guru_mapel (MS-08a [x] HO-050; MS-08b UI belum)
 - [x] CRUD mapel (kode unik, nama): domain MS-08a
-- [ ] Halaman mapel + penugasan guru ke mapel (MS-08b)
+- [ ] Halaman mapel + penugasan guru ke mapel (MS-08b): [tiket](tiket/MS-08b.md), G-072, laporan HO-186
 - [x] Penugasan guru ke mapel (banyak ke banyak); dipakai AU-05
 - [x] Tes: hapus mapel yang punya ujian ditolak (`TestMapel_HapusDipakaiUjian`)
 

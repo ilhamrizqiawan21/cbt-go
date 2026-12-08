@@ -47,6 +47,7 @@ type Deps struct {
 	Kelas PengelolaKelas // MS-01b
 	Siswa PengelolaSiswa // MS-02b
 	Guru  PengelolaGuru  // MS-06 (G-071)
+	Mapel PengelolaMapel // MS-08b (G-072)
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)
@@ -76,6 +77,19 @@ type PembacaUjianSiswa interface {
 // AmbilSesiSiswa diimplementasikan.
 type PembacaSesiSiswa interface {
 	AmbilSesiSiswa(ctx context.Context, siswaID, sesiID uint64) (sesi.UjianSiswa, error)
+}
+
+// PengelolaMapel adalah bagian master.Layanan untuk halaman mapel (MS-08b, G-072).
+// Daftar guru untuk dialog penugasan diambil lewat Deps.Guru.DaftarGuru.
+type PengelolaMapel interface {
+	Daftar(ctx context.Context) ([]master.Mapel, error)
+	Ambil(ctx context.Context, id uint64) (master.Mapel, error)
+	Buat(ctx context.Context, pelakuID uint64, kode, nama string) (master.Mapel, error)
+	Ubah(ctx context.Context, pelakuID, id uint64, kode, nama string) (master.Mapel, error)
+	Hapus(ctx context.Context, pelakuID, id uint64) error
+	AturGuru(ctx context.Context, pelakuID, mapelID uint64, guruIDs []uint64) error
+	GuruMapel(ctx context.Context, mapelID uint64) ([]uint64, error)
+	PengampuSemua(ctx context.Context) (map[uint64][]master.Pengampu, error)
 }
 
 // PengelolaGuru adalah bagian master.Layanan untuk halaman guru (MS-06, G-071).
@@ -281,6 +295,43 @@ type Layout struct {
 //     master.ErrUsernameDipakai -> 409 inline di Username "Username sudah dipakai.".
 //     Nilai field yang dikirim ulang saat galat: nama dan username saja (sandi TIDAK).
 //   - Menu admin: item "Guru" (Href /admin/guru, ikon i-users) sesudah "Siswa".
+//
+// Rute MS-08b mapel (G-072; semua auth.WajibPeranHalaman(terlarang, PeranAdmin)). Pola
+// CRUD MS-01b berlaku PENUH (termasuk 404 untuk ?ubah/?hapus/?guru id tidak ada), dengan:
+//   - GET /admin/mapel -> Daftar + PengampuSemua (dua query, tanpa paginasi/filter).
+//     Kolom: No, Kode, Nama mapel (kiri), Guru pengampu (nama dipisah koma; guru nonaktif
+//     diberi akhiran " (nonaktif)"; "Belum ada" bila kosong), Aksi (Ubah, Atur guru,
+//     Hapus). Kosong -> state kosong "Belum ada mapel" + tombol tambah.
+//   - Dialog ?tambah=1 / ?ubah=<id>: field Kode (maxlength 20, petunjuk "Huruf besar,
+//     angka, atau tanda hubung. Contoh: MTK, B-IND") dan Nama mapel (maxlength 100).
+//   - POST /admin/mapel -> Buat; 303 ?pesan=mapel-dibuat. POST /admin/mapel/{id} -> Ubah;
+//     303 ?pesan=mapel-diubah. POST /admin/mapel/{id}/hapus -> Hapus; 303
+//     ?pesan=mapel-dihapus. master.ErrMapelDipakai -> 409, dialog hapus terbuka: "Mapel
+//     ini sudah dipakai ujian, jadi tidak bisa dihapus." Dialog hapus menyebut bahwa
+//     penugasan guru ke mapel ini ikut terhapus.
+//   - Galat inline: kode tidak master.KodeMapelSah -> "Kode 1-20 karakter: huruf besar,
+//     angka, atau tanda hubung."; nama kosong / > master.MaksRuneNamaMapel rune -> "Nama
+//     wajib diisi, maksimal 100 karakter."; master.ErrKodeMapelDipakai -> 409 inline di
+//     Kode "Kode sudah dipakai mapel lain.".
+//   - Dialog ?guru=<id> "Atur guru <nama mapel>": form POST /admin/mapel/{id}/guru berisi
+//     fieldset (legend "Guru pengampu") dengan satu checkbox name="guru_id" value=<id> per
+//     guru AKTIF dari Deps.Guru.DaftarGuru (urut nama; label nama + username), tercentang
+//     bila id ada di GuruMapel. Pengampu nonaktif TIDAK dijadikan checkbox; bila ada,
+//     tampil teks "Guru nonaktif berikut akan dilepas saat disimpan: <nama>, ..." (karena
+//     AturGuru hanya menerima guru aktif). Tanpa guru aktif sama sekali: teks "Belum ada
+//     guru aktif." + tautan ke /admin/guru?tambah=1, tombol simpan tidak dirender.
+//     Mengosongkan semua centang SAH (mapel tanpa pengampu).
+//   - POST /admin/mapel/{id}/guru -> AturGuru(r.Form["guru_id"]); setiap nilai harus
+//     bilangan > 0 (selain itu 400 halaman galat, AturGuru tidak dipanggil); maksimal 500
+//     nilai (lebih -> 400). Sukses 303 ?pesan=mapel-guru-diatur. master.ErrBukanGuru
+//     (guru dinonaktifkan/dihapus di antara buka dialog dan simpan) -> 409, dialog guru
+//     dirender ulang dengan data TERBARU + galat "Daftar guru berubah. Periksa lagi lalu
+//     simpan." ErrMapelTidakAda -> 404.
+//   - Peta pesan: mapel-dibuat -> "Mapel ditambahkan", mapel-diubah -> "Mapel
+//     diperbarui", mapel-dihapus -> "Mapel dihapus", mapel-guru-diatur -> "Guru pengampu
+//     disimpan".
+//   - Menu admin: item "Mapel" (Href /admin/mapel, ikon i-file-text) sesudah "Guru".
+//     Remah: {Label: "Data master", Grup: true}, {Label: "Mapel"}.
 //
 // Rute AU-12b siswa (G-063). Layout "siswa" (web/templates/layout/siswa.html), tanpa
 // sidebar; target sentuh 44 px; mockup S1 (masuk) dan S2 (konfirmasi + token).
