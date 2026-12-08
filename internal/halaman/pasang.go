@@ -30,4 +30,11 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.Handle("POST /admin/siswa/{id}", hanyaAdmin(tanganiSiswaUbah(d)))
 	mux.Handle("POST /admin/siswa/{id}/reset-pin", hanyaAdmin(tanganiSiswaResetPIN(d)))
 	mux.Handle("POST /admin/siswa/{id}/hapus", hanyaAdmin(tanganiSiswaHapus(d)))
+
+	mux.HandleFunc("GET /siswa/login", tanganiSiswaLoginGet(d))
+	mux.HandleFunc("POST /siswa/login", tanganiSiswaLoginPost(d))
+	hanyaSiswa := auth.WajibPeranHalaman(terlarang, auth.PeranSiswa)
+	mux.Handle("GET /siswa", hanyaSiswa(tanganiSiswaBeranda(d)))
+	mux.Handle("GET /siswa/ujian/{id}", hanyaSiswa(tanganiSiswaKonfirmasi(d)))
+	mux.Handle("POST /siswa/ujian/{id}/mulai", hanyaSiswa(tanganiSiswaMulai(d)))
 }

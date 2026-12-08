@@ -243,6 +243,19 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .layar-blokir { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: var(--s-4); padding: var(--s-6); text-align: center; font-size: var(--text-base); line-height: var(--lh-base); max-width: 420px; margin: 0 auto; }
 .layar-blokir .lencana-ikon { width: 56px; height: 56px; border-radius: 50%; }
 
+/* Beranda dan konfirmasi siswa (44 px) */
+.kerangka-siswa { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+.ujian-atas .dorong { display: flex; gap: var(--s-2); align-items: center; }
+.isi-siswa { max-width: 680px; width: 100%; margin: 0 auto; padding: var(--s-5) var(--s-4); display: grid; gap: var(--s-5); align-content: start; }
+.daftar-ujian-siswa { display: grid; gap: var(--s-4); }
+.kartu-ujian-siswa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.ujian-siswa-info { display: grid; gap: var(--s-1); }
+.kartu-konfirmasi { display: grid; gap: var(--s-3); }
+.input-sentuh { height: var(--touch); font-size: var(--text-base); }
+.tombol-sentuh-ikon { width: var(--touch); height: var(--touch); }
+.input-grup .tombol-sentuh-ikon { width: var(--touch); height: var(--touch); }
+.input-grup:has(.tombol-sentuh-ikon) .input { padding-right: var(--touch); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

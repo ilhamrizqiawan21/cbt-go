@@ -110,12 +110,16 @@ func tanganiLoginPost(d Deps) http.HandlerFunc {
 
 func tanganiLogoutPost(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		tujuan := "/login"
+		if pelaku, ok := auth.PelakuDari(r.Context()); ok && pelaku.Peran == auth.PeranSiswa {
+			tujuan = "/siswa/login"
+		}
 		if c, err := r.Cookie(auth.NamaCookie); err == nil && c.Value != "" && d.Penyimpan != nil {
 			if err := d.Penyimpan.Hapus(r.Context(), c.Value); err != nil && d.Log != nil {
 				d.Log.Error("hapus sesi logout", "err", err)
 			}
 		}
 		auth.HapusCookie(w, d.CookieAman)
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		http.Redirect(w, r, tujuan, http.StatusSeeOther)
 	}
 }

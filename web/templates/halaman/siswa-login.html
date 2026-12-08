@@ -1,0 +1,31 @@
+{{define "layout"}}dasar{{end}}
+{{define "konten"}}
+<main class="halaman-login">
+  <section class="kartu kartu-login" aria-labelledby="judul-masuk-siswa">
+    <header class="login-kepala">
+      <h1 id="judul-masuk-siswa" class="judul-halaman">CBT Sekolah</h1>
+      <p class="meta">Masuk dengan NIS dan PIN dari kartu ujian.</p>
+    </header>
+    {{if .Galat}}
+    <div class="peringatan-galat" role="alert">{{.Galat}}</div>
+    {{end}}
+    <form method="post" action="/siswa/login" class="form-login">
+      <div class="field">
+        <label class="label" for="nis">NIS</label>
+        <input id="nis" name="nis" type="text" class="input input-sentuh" value="{{.NIS}}" autocomplete="username" required autofocus>
+      </div>
+      <div class="field">
+        <label class="label" for="pin">PIN</label>
+        <div class="input-grup">
+          <input id="pin" name="pin" type="password" inputmode="numeric" maxlength="6" class="input input-sentuh" autocomplete="current-password" required>
+          <button type="button" class="tombol tombol-ikon tombol-sentuh-ikon" data-lihat-sandi="pin" aria-label="Tampilkan PIN" aria-pressed="false">
+            <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="tombol tombol-utama tombol-sentuh tombol-penuh" data-kirim>Masuk</button>
+    </form>
+    <p class="meta">Lupa PIN? Minta pengawas ruangan untuk mengatur ulang.</p>
+  </section>
+</main>
+{{end}}

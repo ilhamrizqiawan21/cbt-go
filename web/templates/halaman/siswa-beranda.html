@@ -1,0 +1,33 @@
+{{define "layout"}}siswa{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Ujian hari ini</h1>
+</div>
+
+{{if .Ujian}}
+<div class="daftar-ujian-siswa">
+  {{range .Ujian}}
+  <article class="kartu kartu-ujian-siswa">
+    <div class="ujian-siswa-info">
+      <h2 class="judul-kartu">{{.Judul}}</h2>
+      <p class="meta">{{.Mapel}} · <span class="angka">{{.JumlahSoal}} soal · {{.DurasiMenit}} menit · {{.RentangJam}}</span></p>
+    </div>
+    <div class="ujian-siswa-aksi">
+      {{if .HrefAksi}}
+      <a class="tombol tombol-utama tombol-sentuh" href="{{.HrefAksi}}">{{.LabelAksi}}</a>
+      {{else}}
+      <p class="meta">{{.TeksStatus}}</p>
+      {{end}}
+    </div>
+  </article>
+  {{end}}
+</div>
+{{else}}
+<div class="kartu kosong kat-ujian">
+  <div class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg>
+  </div>
+  <p>Belum ada ujian untuk kelasmu hari ini.</p>
+</div>
+{{end}}
+{{end}}

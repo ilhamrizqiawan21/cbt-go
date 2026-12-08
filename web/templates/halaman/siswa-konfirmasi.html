@@ -1,0 +1,35 @@
+{{define "layout"}}siswa{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">{{.Ujian.Judul}}</h1>
+  <p class="meta">{{.Ujian.Mapel}}</p>
+</div>
+
+<section class="kartu kartu-konfirmasi" aria-label="Aturan ujian">
+  <p class="judul-kartu angka">{{.Ujian.JumlahSoal}} soal · {{.Ujian.DurasiMenit}} menit · {{.RentangJam}}</p>
+  <p>{{.TeksPerangkat}}</p>
+  <p class="meta">Jika koneksi terputus, jawaban tetap tersimpan di perangkat ini dan terkirim otomatis saat tersambung lagi.</p>
+</section>
+
+<section class="kartu kartu-konfirmasi" aria-label="Mulai ujian">
+  {{if .GalatUmum}}
+  <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
+  {{end}}
+  <form method="post" action="/siswa/ujian/{{.Ujian.UjianID}}/mulai" class="form-login">
+    {{if .Ujian.PerluToken}}
+    <div class="field"{{if .GalatToken}} data-galat{{end}}>
+      <label class="label" for="token">Token dari pengawas</label>
+      <input class="input input-sentuh" id="token" name="token" autocomplete="off" autocapitalize="characters" required{{if .GalatToken}} aria-invalid="true" aria-describedby="g-token" autofocus{{end}}>
+      {{if .GalatToken}}<p class="galat" id="g-token">{{.GalatToken}}</p>{{end}}
+    </div>
+    {{end}}
+    {{if .BolehMulai}}
+    <button class="tombol tombol-utama tombol-sentuh tombol-penuh" type="submit" data-kirim>Mulai ujian</button>
+    {{else}}
+    <button class="tombol tombol-utama tombol-sentuh tombol-penuh" type="button" disabled>Mulai ujian</button>
+    <p class="meta">{{.TeksJendela}}</p>
+    {{end}}
+  </form>
+  <a class="tombol tombol-hantu tombol-sentuh" href="/siswa">Kembali ke daftar ujian</a>
+</section>
+{{end}}

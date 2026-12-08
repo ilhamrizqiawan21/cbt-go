@@ -14,11 +14,13 @@ import (
 
 	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
+	"cbt-go/internal/batas"
 	"cbt-go/internal/config"
 	"cbt-go/internal/db"
 	"cbt-go/internal/halaman"
 	"cbt-go/internal/httpx"
 	"cbt-go/internal/master"
+	"cbt-go/internal/sesi"
 	"cbt-go/internal/tampilan"
 	"cbt-go/internal/ujian"
 	"cbt-go/web"
@@ -73,6 +75,8 @@ func run(log *slog.Logger) error {
 	pembatas := auth.BaruPembatasMasuk(time.Now)
 	ujianLayanan := ujian.BaruLayanan(conn, akses.Baru(conn))
 	masterLayanan := master.BaruLayanan(conn)
+	layananSesi := sesi.BaruLayananDB(conn, akses.Baru(conn))
+	pemulai := sesi.BaruMulaiTerbatas(layananSesi, batas.Baru(sesi.MaksSalahToken, sesi.JedaSalahToken, time.Now))
 	halamanDeps := halaman.Deps{
 		Log:        log,
 		Renderer:   rend,
@@ -86,6 +90,11 @@ func run(log *slog.Logger) error {
 		},
 		Kelas: masterLayanan,
 		Siswa: masterLayanan,
+		MasukSiswa: func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error) {
+			return auth.MasukSiswaTerbatas(ctx, conn, penyimpan, pembatas, in)
+		},
+		UjianSiswa: layananSesi,
+		Pemulai:    pemulai,
 	}
 
 	srv := &http.Server{

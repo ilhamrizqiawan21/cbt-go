@@ -9114,3 +9114,118 @@ Lanjutan: Codex AU-12a Revisi 1 (HO-144). Claude: kontrak RT-01, tiket AU-12b.
 Status: tiket AU-12b siap untuk Gemini. Kontrak: `internal/sesi/ujian_siswa_kontrak.go` (baru), `internal/halaman/kontrak.go` (Deps.MasukSiswa/UjianSiswa/Pemulai, PembacaUjianSiswa, Rute AU-12b). `go vet ./internal/sesi ./internal/halaman` bersih. Langkah C (pasang apisiswa) menunggu AU-12a [x]; Codex sedang Revisi 1 (HO-144), file tidak bersinggungan.
 Keputusan terkait: G-026, G-038, G-044, G-062, G-063
 Lanjutan: Gemini AU-12b (laporan HO-147 atau berikutnya). Codex AU-12a Revisi 1 (HO-144). Claude: kontrak RT-01.
+
+### HO-147 | 2026-12-08 | Gemini | AU-12b (Langkah A & B)
+Status: siap review (AU-12b `[r]`; Langkah C `apisiswa.Pasang` di `cmd/server/main.go` dilewati karena `AU-12a` di `docs/TODO.md` masih `[r]`, bukan `[x]`).
+File diubah/ditambah:
+- `internal/sesi/ujian_siswa.go` (baru): `DaftarUjianSiswa` & `AmbilUjianSiswa`, masing-masing 1 kueri ke MySQL dengan `NOW()` sebagai jam acuan jendela (`sebelum`, `buka`, `ditutup`), filter kelas atau susulan, maks `MaksUjianSiswa`.
+- `internal/sesi/ujian_siswa_test.go` (baru): `TestDaftarUjianSiswa_Kelas`, `TestDaftarUjianSiswa_Susulan`, `TestDaftarUjianSiswa_Kueri`, `TestAmbilUjianSiswa`.
+- `internal/halaman/masuk.go`: `tanganiLogoutPost` mengarahkan `PeranSiswa` ke `/siswa/login`.
+- `internal/halaman/siswa_masuk.go` & `siswa_masuk_test.go` (baru): `GET/POST /siswa/login` (validasi NIS+PIN via `auth.MasukSiswaTerbatas`, redirect peran aktif, limiter per IP, pesan 401 `"NIS atau PIN salah."`, 429 `"Terlalu banyak percobaan. Tunggu sebentar."`, `no-store`).
+- `internal/halaman/siswa_ujian.go` & `siswa_ujian_test.go` (baru): `GET /siswa`, `GET /siswa/ujian/{id}/konfirmasi`, `POST /siswa/ujian/{id}/mulai` (ambil `Perangkat.SiswaID` dari `Pelaku.ID` dan deteksi `HP`/`laptop` dari UA, trim token, tangani `ErrTokenSalah` 403, `ErrTokenLama` 409, `ErrDiluarJadwal`/`ErrTidakAdaAkses` 403, `ErrSudahSelesai` ke `siswa-terkirim.html` tanpa nilai, sukses 303 ke `/siswa/sesi/{sesi_id}`).
+- `internal/halaman/pasang.go` & `cmd/server/main.go`: daftarkan rute siswa dan rakit `MasukSiswa`, `UjianSiswa`, `Pemulai`.
+- `web/templates/layout/siswa.html`, `web/templates/halaman/siswa-login.html`, `siswa-beranda.html`, `siswa-konfirmasi.html`, `siswa-terkirim.html`, `web/static/css/app.css`: antarmuka siswa (44 px target sentuh, teks bahasa Indonesia, warna hanya dari token.css, tanpa inline script/style).
+
+Bukti tes & pemeriksaan:
+- `gofmt -l internal/sesi internal/halaman cmd/server`: kosong.
+- `go vet ./...`: bersih.
+- `go test -race -count=3 ./internal/halaman ./cmd/server`:
+  ```
+  ok  	cbt-go/internal/halaman	2.358s
+  ok  	cbt-go/cmd/server	5.024s
+  ```
+- `CBT_WAJIB_DB=1 go test -race -count=2 -run 'UjianSiswa' ./internal/sesi`:
+  ```
+  ok  	cbt-go/internal/sesi	7.854s
+  ```
+- `CBT_WAJIB_DB=1 make check` (`TEST_DATABASE_DSN` dari `.env.example`):
+  ```
+  go vet ./...
+  go test -count=1 ./...
+  ok  	cbt-go/cmd/server	3.849s
+  ok  	cbt-go/internal/akses	3.755s
+  ok  	cbt-go/internal/apisiswa	0.023s
+  ok  	cbt-go/internal/audit	10.448s
+  ok  	cbt-go/internal/auth	84.791s
+  ok  	cbt-go/internal/bank	37.932s
+  ok  	cbt-go/internal/batas	0.004s
+  ok  	cbt-go/internal/config	0.003s
+  ok  	cbt-go/internal/db	17.129s
+  ?   	cbt-go/internal/galat	[no test files]
+  ok  	cbt-go/internal/halaman	0.180s
+  ok  	cbt-go/internal/httpx	0.012s
+  ok  	cbt-go/internal/master	77.787s
+  ok  	cbt-go/internal/penilaian	11.188s
+  ok  	cbt-go/internal/perangkat	0.002s
+  ok  	cbt-go/internal/sesi	84.878s
+  ok  	cbt-go/internal/tampilan	0.004s
+  ok  	cbt-go/internal/testdb	9.786s
+  ok  	cbt-go/internal/ujian	22.510s
+  ?   	cbt-go/migrations	[no test files]
+  ?   	cbt-go/web	[no test files]
+  ```
+
+Bukti mutasi (semua dijalankan, gagal, lalu dikembalikan):
+1. Mutasi a (hapus filter kelas di `internal/sesi/ujian_siswa.go`): `TestDaftarUjianSiswa_Kelas` GAGAL (`len(daftar) = 5, harap 4`). Dikembalikan.
+2. Mutasi b (hitung jendela memakai `time.Now().Add(2*time.Hour)` di `internal/sesi/ujian_siswa.go`): `TestDaftarUjianSiswa_Kelas` GAGAL (`item[0] tidak sesuai: ... Jendela:ditutup`). Dikembalikan.
+3. Mutasi c (`Perangkat.SiswaID` ambil dari form `siswa_id` di `internal/halaman/siswa_ujian.go`): `TestSiswaMulai/sukses_303_+_Perangkat_dari_pelaku_+_token_ter-trim` GAGAL (`per={SiswaID:999 ...}`). Dikembalikan.
+4. Mutasi d (tampilkan `Nilai: 90` di `web/templates/halaman/siswa-terkirim.html`): `TestSiswaKonfirmasi/selesai_->_halaman_terkirim_tanpa_nilai` GAGAL. Dikembalikan.
+
+Verifikasi browser `playwright-cli` (DB sintetis `cbt_test_au12b`, sudah di-DROP; server `127.0.0.1:18085`, sudah dihentikan):
+- S1 (360 px): login PIN salah menampilkan `"NIS atau PIN salah."`; masuk valid ke `/siswa`, `scrollWidth <= innerWidth` (`berandaScrollOK: true`).
+- S2 HP (360 px, UA HP): tampil peringatan `"Perangkat terdeteksi: HP. Jangan berpindah aplikasi selama ujian. Pindah aplikasi 3 kali mengunci ujian sampai pengawas membukanya."`; token salah menampilkan `"Token salah. Tanyakan token ke pengawas ruangan."`; token benar `303` ke `/siswa/sesi/2` (`404` wajar karena UI-03 belum dibangun); kembali ke `/siswa` tombol berubah menjadi `"Lanjutkan"`.
+- S2 Laptop (1280 px, UA desktop): tampil peringatan `"Perangkat terdeteksi: laptop. Ujian berjalan dalam layar penuh. Keluar dari layar penuh atau pindah jendela 5 kali mengunci ujian sampai pengawas membukanya."`, `deskScrollOK: true`.
+- Takeover perangkat lain: login siswa sama di konteks kedua lalu `POST /siswa/ujian/{id}/mulai` di konteks pertama menampilkan pesan `409` `"Ujian ini sedang dikerjakan di perangkat lain. Masuk ulang di perangkat ini untuk melanjutkan di sini."`.
+- Konsol tanpa galat CSP/JS (hanya status HTTP 401/403/404/409 yang memang diuji).
+
+## Design Gate
+- Standar dibaca: `docs/DESIGN.md`, `docs/mockups/komponen.html`, `docs/mockups/png/s1-siswa-hp-masuk.png`, `s2-siswa-hp-konfirmasi.png`, `s6-siswa-hp-terkirim.png`, `l1`/`l2`, `~/Projects/standar-ui-project/admin-panel-standards/rules/03-actions-buttons-tables.md`, `04-feedback-forms-auth.md`.
+- Komponen/token dipakai ulang: `.kartu`, `.kartu-tubuh`, `.field`, `.label`, `.input`, `.input-grup`, `.tombol`, `.tombol-utama`, `.tombol-hantu`, `.tombol-ikon`, `.tombol-sentuh`, `.tombol-penuh`, `.pesan-form`, `.galat`, `.ujian-atas`, `.layar-blokir`, `.lencana-ikon`, token di `web/static/css/token.css`; baru dibuat: `.kerangka-siswa`, `.isi-siswa`, `.daftar-ujian-siswa`, `.kartu-ujian-siswa`, `.ujian-siswa-info`, `.kartu-konfirmasi`, `.input-sentuh`, `.tombol-sentuh-ikon` di `web/static/css/app.css`.
+- Delivery Gate antislop: lulus (R-01..R-37 terpenuhi; warna dari token, tanpa inline script/style, target sentuh 44 px, bahasa Indonesia tanpa copy generik/em dash).
+- Screenshot: `/home/ilhamzp/.gemini/antigravity-cli/brain/09f3b45c-b1dd-4778-bd82-28d300165e12/scratch/.playwright-cli/au12b-s1-360-terang.png`, `au12b-beranda-360-terang.png`, `au12b-s2-360-terang.png`, `au12b-beranda-360-gelap.png` (360 px, terang & gelap), `au12b-beranda-1280-terang.png`, `au12b-s2-1280-gelap.png` (1280 px, terang & gelap). Catatan visual saat inspeksi tangkapan layar gelap: tombol `.tombol` di topbar siswa (`data-ganti-tema`, `Keluar`) terlihat terang sesaat setelah pergantian tema karena transisi CSS `background 150ms` di `app.css` yang memang aturan bersama.
+- Deviasi dari standar: tidak ada.
+
+## Definition of Done (TODO A.2)
+- [x] Semua test di `internal/*` dan `cmd/server` lulus (`make check` dengan `CBT_WAJIB_DB=1`)
+- [x] `go test -race` lulus pada package yang diubah (`./internal/halaman`, `./cmd/server`, `-run 'UjianSiswa' ./internal/sesi`)
+- [x] `gofmt` bersih dan `go vet ./...` bersih
+- [x] Tidak ada SQL dibangun dengan string concatenation input pengguna (semua placeholder `?`)
+- [x] Semua query list memiliki `LIMIT` atau batas aman (`MaksUjianSiswa`)
+- [x] Transaksi DB memiliki `defer tx.Rollback()` (tidak ada mutasi multi-tabel baru di `ujian_siswa.go`; `MulaiTerbatas` memakai transaksi di `internal/sesi`)
+- [x] Pesan error ke HTTP tidak membocorkan stack trace / detail SQL
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (tidak ada aksi admin/guru di AU-12b)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope (file `internal/apisiswa/**`, `internal/httpx/respon*.go`, `docs/API.md` di working tree adalah milik Codex AU-12a Revisi 1)
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Risiko & Belum diverifikasi:
+- Langkah C (`apisiswa.Pasang` di `cmd/server/main.go`) belum dipasang karena `AU-12a` masih berstatus `[r]` (menunggu `[x]`).
+- Halaman tujuan redirect `/siswa/sesi/{sesi_id}` masih `404` karena UI-03 belum diimplementasikan.
+- `MasukSiswa` (`auth.Penyimpan.Buat`) memperbarui `sesi_ujian.device_token` tanpa menghapus baris `sesi_login` perangkat lama, sehingga perangkat lama masih bisa membuka `/siswa` dan baru mendapat `409 ErrTokenLama` saat `POST /siswa/ujian/{id}/mulai` (sesuai G-026/G-038).
+
+Konsep Go yang dipakai: `database/sql` dengan placeholder `?` dan `sql.NullInt64`/`sql.NullTime`, `errors.Is`/`errors.As`, `http.HandlerFunc` & `html/template`, `net/http` `PathValue`, `sync.Mutex` / limiter `batas.Baru`, interface `PembacaUjianSiswa` & `PemulaiSesi`.
+Keputusan terkait: G-026, G-038, G-044, G-046, G-055, G-056, G-062, G-063.
+Lanjutan: review Claude untuk AU-12b (`HO-147`); setelah `AU-12a` berstatus `[x]`, pasang Langkah C (`apisiswa.Pasang` di `cmd/server/main.go`).
+
+### HO-148 | 2026-12-08 | Claude | review AU-12a Revisi 1 (HO-144) + AU-12b langkah A+B (HO-147)
+Status: keduanya LULUS. AU-12a [x], AC-02 [x], JW-04 [x]; AU-12b langkah A+B [x], langkah C (pasang apisiswa di main.go) BELUM, sekarang tidak terhalang lagi.
+AU-12a Revisi 1 (Codex): `internal/apisiswa/api.go:16-31` lima pola bermetode, tanpa catch-all, no-store sebelum WajibPeran. `TestPasang_BersamaRouterLengkap` (`api_test.go:355-384`) memakai Renderer nyata + halaman.Pasang + apisiswa.Pasang: tidak panik, POST ke rute GET 405, path tak dikenal 404. BLOCKER HO-143 selesai.
+AU-12b (Gemini): `internal/sesi/ujian_siswa.go:10-33` satu query, jendela dihitung CASE terhadap NOW() DB, susulan lewat COALESCE, JumlahSoal lewat subquery agregat (tanpa N+1); `:62-71` filter tanggal + sesi aktif, urutan terbuka/belum/ditutup. `internal/halaman/siswa_ujian.go:216-222` token di-trim, Perangkat hanya dari pelaku; `:254-268` GalatTunggu -> Retry-After, ErrTokenLama -> 409. `siswa_masuk.go:37-51` IP dari request, TokenLama dari cookie lama.
+Verifikasi browser Claude (playwright-cli 360 px, DB `cbt_test_review_ui` sintetis, sudah dihapus): kelas + siswa dibuat lewat UI admin (PIN tetap 123456); tanpa login `/siswa` -> `/siswa/login`; PIN salah -> "NIS atau PIN salah.", NIS terisi ulang, PIN kosong; PIN benar -> `/siswa` "Belum ada ujian untuk kelasmu hari ini.", scrollWidth 360; sudah login -> `/siswa/login` mengarah ke `/siswa`; PIN tidak ada di log server (grep 0); konsol 0 galat. Alur S2/token/takeover TIDAK diulang Claude (bukti Gemini HO-147).
+Temuan (tidak memblokir, masuk tiket berikutnya):
+- MINOR `internal/halaman/masuk.go:35-37` (`tanganiRoot`) + `galat.html`: siswa yang membuka `/admin` mendapat 403 dengan tautan "Kembali ke beranda" ke `/`, yang selalu ke `/login` (form staf). Perbaikan: `GET /` mengarahkan pelaku siswa ke `/siswa`, staf ke beranda perannya, tanpa login ke `/login`.
+- NIT `siswa_ujian.go:44-66`: `time.LoadLocation("Asia/Jakarta")` dipanggil tiap render; simpan sekali (var paket) atau andalkan zona dari DSN.
+Bukti Claude: `gofmt -l cmd internal` kosong; `make check` dengan DSN `.env.example` + `CBT_WAJIB_DB=1` atas working tree gabungan hijau, exit 0 (apisiswa 0.034s, halaman 0.193s, httpx 0.012s, sesi 97.731s, cmd/server 3.820s).
+Keputusan terkait: G-062, G-063
+
+### HO-149 | 2026-12-08 | Claude | tutup sesi: ringkasan keadaan dan langkah berikutnya
+Status: sesi ditutup atas permintaan owner. Working tree bersih sesudah commit penutup.
+Selesai dan di-commit di sesi ini (semua lolos review Claude; uji mutasi Claude untuk domain kunci/paralel): SE-05 + UI-02/AU-04 (HO-131), PL-15 (HO-136), AC-01 + SE-06 (HO-139), MS-01b (HO-139), MS-02b (HO-145), AU-12a + AC-02 + JW-04 (HO-148), AU-12b langkah A+B (HO-148). Kontrak/keputusan baru: G-058 (PL-15), G-059 (AC-01/SE-06), G-060 (pola CRUD staf), G-061 (MS-02b), G-062 (apisiswa, kode waktu_habis/sudah_selesai), G-063 (alur siswa).
+Antrean berikutnya untuk Claude:
+1. Tiket kecil Gemini: AU-12b langkah C (pasang `apisiswa.Pasang` di main.go, tes perakitan lengkap) + MINOR HO-148 (`GET /` per peran) + NIT LoadLocation.
+2. Kontrak RT-01 (realtime: pilihan library WS, bentuk pesan, takeover menutup koneksi lama, event sesudah commit memakai Info/HasilPelanggaran/`sesudah` autofinalize). Lalu Codex RT-02/RT-03.
+3. Tiket UI-03 halaman ujian `/siswa/sesi/{id}` (Gemini; mockup S3/L1, memakai apisiswa: muat, jawaban berversi + antrean localStorage UI-07, detak, pelanggaran AC-03..06, selesai). Bergantung RT-01 hanya untuk event; versi polling/HTTP bisa lebih dulu, putuskan di kontrak.
+4. Master lanjutan Gemini (pola G-060/G-061): MS-08b mapel + guru, MS-06 guru, MS-03b impor.
+5. Codex: JW-05 (tes kehilangan saat restart), SE-07 domain reset sesi bila dibutuhkan PW-02.
+Catatan lingkungan: cara DB review browser di memori `dsn-tes-verifikasi`. Pada form siswa admin, pilih kelas lewat `playwright-cli select "#fs-kelas" "<id>"`. DB `cbt_test_review_ui` sudah dihapus.
+Keputusan terkait: G-058..G-063

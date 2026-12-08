@@ -1,0 +1,11 @@
+{{define "layout"}}siswa{{end}}
+{{define "konten"}}
+<div class="layar-blokir">
+  <span class="lencana-ikon st-selesai" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
+  </span>
+  <h1 class="judul-halaman">Jawaban terkirim</h1>
+  <p>Jawaban untuk {{.JudulUjian}} sudah diterima server. Kamu boleh menutup aplikasi. Nilai diumumkan oleh guru.</p>
+  <a class="tombol tombol-sentuh" href="/siswa">Kembali ke beranda</a>
+</div>
+{{end}}
