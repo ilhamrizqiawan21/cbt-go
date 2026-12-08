@@ -9109,3 +9109,8 @@ Verifikasi browser Claude (playwright-cli 360 px, DB `cbt_test_review_ui` sintet
 Bukti Claude: `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `go test -race -count=2 ./internal/halaman ./cmd/server` ok (1.640s, 3.710s); `go test -run 'NISSah|PINSah' ./internal/master` ok.
 Keputusan terkait: G-060, G-061
 Lanjutan: Codex AU-12a Revisi 1 (HO-144). Claude: kontrak RT-01, tiket AU-12b.
+
+### HO-146 | 2026-12-08 | Claude | kontrak + tiket AU-12b (G-063)
+Status: tiket AU-12b siap untuk Gemini. Kontrak: `internal/sesi/ujian_siswa_kontrak.go` (baru), `internal/halaman/kontrak.go` (Deps.MasukSiswa/UjianSiswa/Pemulai, PembacaUjianSiswa, Rute AU-12b). `go vet ./internal/sesi ./internal/halaman` bersih. Langkah C (pasang apisiswa) menunggu AU-12a [x]; Codex sedang Revisi 1 (HO-144), file tidak bersinggungan.
+Keputusan terkait: G-026, G-038, G-044, G-062, G-063
+Lanjutan: Gemini AU-12b (laporan HO-147 atau berikutnya). Codex AU-12a Revisi 1 (HO-144). Claude: kontrak RT-01.

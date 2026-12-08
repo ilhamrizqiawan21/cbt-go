@@ -246,7 +246,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
 | [ ] AU-10 | Ganti password sendiri, reset oleh admin [UI] | G | AU-05 | P1 | – |
 | [x] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
-| [~] AU-12 | Halaman login siswa + beranda siswa + rute `POST /siswa/login` [UI] | G/C | AU-06, UJ-06, UI-02 | P0 | dipecah G-062: AU-12a [r] Revisi 1 (HO-144; review HO-143) API JSON siswa (C, [tiket](tiket/AU-12a.md)); AU-12b login + beranda + mulai + pemasangan main.go (G, belum ada tiket) |
+| [~] AU-12 | Halaman login siswa + beranda siswa + rute `POST /siswa/login` [UI] | G/C | AU-06, UJ-06, UI-02 | P0 | dipecah G-062: AU-12a [r] Revisi 1 (HO-144; review HO-143) API JSON siswa (C, [tiket](tiket/AU-12a.md)); AU-12b [ ] login + beranda + mulai + pemasangan main.go (G, [tiket](tiket/AU-12b.md), G-063) |
 
 #### AU-01 Kontrak auth (Claude) [~]
 - [x] `internal/auth/kontrak.go`: tipe `Peran` (`admin`, `guru`, `siswa`), `Pelaku{ID, Peran, Nama}`, interface `Penyimpan` (buat/cari/hapus sesi), error `ErrKredensialSalah`, `ErrAkunNonaktif`, `ErrSesiKedaluwarsa`, `ErrTerlaluBanyakPercobaan`

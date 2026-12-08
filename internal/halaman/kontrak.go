@@ -12,6 +12,7 @@ import (
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/master"
+	"cbt-go/internal/sesi"
 	"cbt-go/internal/tampilan"
 	"cbt-go/internal/ujian"
 )
@@ -45,6 +46,17 @@ type Deps struct {
 	Masuk func(ctx context.Context, in auth.MasukStafInput) (auth.SesiTerbit, auth.Peran, error)
 	Kelas PengelolaKelas // MS-01b
 	Siswa PengelolaSiswa // MS-02b
+
+	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
+	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)
+	UjianSiswa PembacaUjianSiswa
+	Pemulai    sesi.Pemulai // *sesi.MulaiTerbatas (pembatas token UJ-06)
+}
+
+// PembacaUjianSiswa adalah bagian *sesi.LayananDB untuk beranda dan konfirmasi siswa.
+type PembacaUjianSiswa interface {
+	DaftarUjianSiswa(ctx context.Context, siswaID uint64) ([]sesi.UjianSiswa, error)
+	AmbilUjianSiswa(ctx context.Context, siswaID, ujianID uint64) (sesi.UjianSiswa, error)
 }
 
 // PengelolaSiswa adalah bagian master.Layanan untuk halaman siswa (MS-02b, G-061).
@@ -201,3 +213,43 @@ type Layout struct {
 //	func NISSah(nis string) bool
 //	// PINSah melaporkan apakah PIN cocok polaPIN (6 angka).
 //	func PINSah(pin string) bool
+//
+// Rute AU-12b siswa (G-063). Layout "siswa" (web/templates/layout/siswa.html), tanpa
+// sidebar; target sentuh 44 px; mockup S1 (masuk) dan S2 (konfirmasi + token).
+// Perangkat = sesi.Perangkat{SiswaID: Pelaku.ID, DeviceHash: Pelaku.DeviceHash,
+// Jenis: Pelaku.Jenis}.
+//   - GET  /siswa/login  -> form NIS + PIN (S1). Sudah login sebagai siswa -> 303 /siswa.
+//     Login staf yang masih aktif tidak menghalangi (form tetap tampil).
+//   - POST /siswa/login  -> Deps.MasukSiswa (IP = host r.RemoteAddr, UserAgent, TokenLama =
+//     cookie lama). Sukses: auth.TulisCookie, 303 /siswa. ErrKredensialSalah/ErrAkunNonaktif
+//     -> 401, SATU pesan "NIS atau PIN salah.", NIS diisi ulang, PIN tidak.
+//     *auth.GalatTunggu -> 429 + Retry-After (detik ke atas) + "Terlalu banyak percobaan.
+//     Coba lagi dalam N detik." Galat lain 500.
+//   - POST /logout (sudah ada): pelaku siswa -> 303 /siswa/login; selain itu /login.
+//   - GET  /siswa  (WajibPeranHalaman(terlarang, PeranSiswa); belum masuk -> /siswa/login)
+//     -> DaftarUjianSiswa. Kartu per ujian: judul, mapel, jam Mulai-Selesai (format
+//     "07.30-09.00", tanggal bila bukan hari ini), durasi, jumlah soal, dan satu aksi:
+//     terbuka + belum ada sesi/belum_mulai -> "Mulai" (<a> ke /siswa/ujian/{id});
+//     sedang_ujian/keluar_paksa -> "Lanjutkan" (<a> ke /siswa/sesi/{sesi_id});
+//     selesai -> teks "Jawaban terkirim" tanpa tombol; belum_dibuka -> "Dibuka pukul 07.30"
+//     tanpa tombol; ditutup tanpa sesi -> "Sudah ditutup". Kosong -> "Belum ada ujian untuk
+//     kelasmu hari ini." Tanpa auto-refresh (realtime di RT).
+//   - GET  /siswa/ujian/{id} -> AmbilUjianSiswa (ErrBukanPeserta / id rusak -> 404).
+//     sedang_ujian/keluar_paksa -> 303 /siswa/sesi/{sesi_id}. selesai -> halaman "Jawaban
+//     terkirim" (S6, tanpa nilai: G-030 O-1). Selain itu konfirmasi S2: "{n} soal · {durasi}
+//     menit · {mulai}-{selesai}", teks perangkat dari Pelaku.Jenis (hp: "Perangkat
+//     terdeteksi: HP. Jangan berpindah aplikasi selama ujian. Pindah aplikasi {batas} kali
+//     mengunci ujian sampai pengawas membukanya."; laptop/kosong: "Perangkat terdeteksi:
+//     laptop. Ujian berjalan dalam layar penuh. Keluar dari layar penuh atau pindah jendela
+//     {batas} kali mengunci ujian sampai pengawas membukanya."), paragraf offline S2, field
+//     "Token dari pengawas" HANYA bila PerluToken (autocomplete off, autocapitalize
+//     characters), tombol "Mulai ujian" (nonaktif + teks jendela bila bukan terbuka).
+//   - POST /siswa/ujian/{id}/mulai (field token) -> Deps.Pemulai.Mulai. Sukses 303
+//     /siswa/sesi/{Info.SesiID} (halaman ujian UI-03). Galat -> render ulang S2:
+//     ErrTokenUjianSalah 403 inline "Token salah. Tanyakan token ke pengawas ruangan.";
+//     *sesi.GalatTunggu 429 + Retry-After + "Terlalu banyak token salah. Coba lagi dalam N
+//     detik."; ErrDiLuarJadwal 403 "Ujian ini belum dibuka atau sudah ditutup.";
+//     ErrTokenLama 409 halaman "Ujian ini sedang dikerjakan di perangkat lain. Masuk ulang
+//     di perangkat ini untuk melanjutkan di sini."; ErrSudahSelesai -> 303 /siswa/ujian/{id};
+//     ErrBukanPeserta -> 404; galat lain 500.
+//   - /siswa/sesi/{id} BELUM ada di AU-12b (UI-03). Tes memeriksa header Location saja.
