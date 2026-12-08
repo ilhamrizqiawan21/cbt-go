@@ -1,0 +1,115 @@
+package apisiswa
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+
+	"cbt-go/internal/auth"
+	"cbt-go/internal/galat"
+	"cbt-go/internal/httpx"
+	"cbt-go/internal/sesi"
+)
+
+type api struct{ Deps }
+
+func Pasang(mux *http.ServeMux, d Deps) {
+	a := api{d}
+	pasang := func(pola string, handler http.HandlerFunc) {
+		dilindungi := auth.WajibPeran(auth.PeranSiswa)(handler)
+		mux.Handle(pola, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// Header dipasang sebelum otorisasi agar galat 401/403 juga tidak disimpan.
+			w.Header().Set("Cache-Control", "no-store")
+			dilindungi.ServeHTTP(w, r)
+		}))
+	}
+	pasang("GET /api/sesi/{id}/soal", a.handler(a.muat))
+	pasang("POST /api/sesi/{id}/jawaban", a.handler(a.jawaban))
+	pasang("POST /api/sesi/{id}/selesai", a.handler(a.selesai))
+	pasang("POST /api/sesi/{id}/detak", a.handler(a.detak))
+	pasang("POST /api/sesi/{id}/pelanggaran", a.handler(a.pelanggaran))
+}
+
+func (a api) handler(next func(http.ResponseWriter, *http.Request, sesi.Perangkat, uint64)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.ParseUint(r.PathValue("id"), 10, 64)
+		if err != nil || id == 0 {
+			a.galat(w, r, galat.ErrTidakDitemukan)
+			return
+		}
+		pelaku, _ := auth.PelakuDari(r.Context())
+		p := sesi.Perangkat{SiswaID: pelaku.ID, DeviceHash: pelaku.DeviceHash, Jenis: pelaku.Jenis}
+		next(w, r, p, id)
+	}
+}
+
+func (a api) galat(w http.ResponseWriter, r *http.Request, err error) {
+	var baca *httpx.GalatBaca
+	if errors.As(err, &baca) {
+		httpx.TulisGalat(w, baca.Status, baca.Kode, baca.Pesan)
+		return
+	}
+	httpx.TulisGalatDomain(w, r, a.Log, err)
+}
+
+func (a api) muat(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, id uint64) {
+	out, err := a.Sesi.Muat(r.Context(), p, id)
+	if err != nil {
+		a.galat(w, r, err)
+		return
+	}
+	httpx.TulisJSON(w, http.StatusOK, out)
+}
+
+func (a api) jawaban(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, id uint64) {
+	var in struct {
+		Item []sesi.ItemJawaban `json:"item"`
+	}
+	if err := httpx.BacaJSON(w, r, &in, BatasBodyJawaban); err != nil {
+		a.galat(w, r, err)
+		return
+	}
+	if in.Item == nil {
+		a.galat(w, r, &httpx.GalatBaca{Status: http.StatusBadRequest, Kode: httpx.KodeTidakValid, Pesan: "Field item wajib berupa daftar"})
+		return
+	}
+	out, err := a.Sesi.Sinkron(r.Context(), p, id, in.Item)
+	if err != nil {
+		a.galat(w, r, err)
+		return
+	}
+	httpx.TulisJSON(w, http.StatusOK, out)
+}
+
+func (a api) selesai(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, id uint64) {
+	out, err := a.Sesi.Selesai(r.Context(), p, id)
+	if err != nil {
+		a.galat(w, r, err)
+		return
+	}
+	httpx.TulisJSON(w, http.StatusOK, out)
+}
+
+func (a api) detak(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, id uint64) {
+	if err := a.Sesi.Detak(r.Context(), p, id); err != nil {
+		a.galat(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a api) pelanggaran(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, id uint64) {
+	var in struct {
+		Jenis string `json:"jenis"`
+	}
+	if err := httpx.BacaJSON(w, r, &in, BatasBodyPelanggaran); err != nil {
+		a.galat(w, r, err)
+		return
+	}
+	out, err := a.Sesi.Catat(r.Context(), p, id, in.Jenis)
+	if err != nil {
+		a.galat(w, r, err)
+		return
+	}
+	httpx.TulisJSON(w, http.StatusOK, out)
+}

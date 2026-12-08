@@ -12,6 +12,8 @@ import (
 )
 
 const (
+	KodeWaktuHabis     = "waktu_habis"
+	KodeSudahSelesai   = "sudah_selesai"
 	KodeTidakDitemukan = "tidak_ditemukan"  // 404
 	KodeBelumMasuk     = "belum_masuk"      // 401
 	KodeTerlarang      = "terlarang"        // 403
@@ -69,6 +71,8 @@ var petaGalatDomain = []struct {
 	pesan  string
 }{
 	{galat.ErrTidakDitemukan, http.StatusNotFound, KodeTidakDitemukan, "Data tidak ditemukan"},
+	{galat.ErrWaktuHabis, http.StatusForbidden, KodeWaktuHabis, "Waktu ujian sudah habis"},
+	{galat.ErrSudahSelesai, http.StatusConflict, KodeSudahSelesai, "Ujian ini sudah selesai"},
 	{galat.ErrTerlarang, http.StatusForbidden, KodeTerlarang, "Akses ditolak"},
 	{galat.ErrKonflik, http.StatusConflict, KodeKonflik, "Terjadi konflik data"},
 	{galat.ErrSesiTidakAktif, http.StatusForbidden, KodeSesiTidakAktif, "Sesi ujian tidak aktif"},

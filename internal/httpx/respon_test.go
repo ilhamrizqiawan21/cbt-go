@@ -236,3 +236,32 @@ func TestBacaJSON_Sukses(t *testing.T) {
 		t.Fatalf("mau budi, dapat %q", dst.Nama)
 	}
 }
+
+func TestTulisGalatDomain_KodeUjian(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		nama        string
+		err         error
+		status      int
+		kode, pesan string
+	}{
+		{"waktu", fmt.Errorf("lapis: %w", galat.ErrWaktuHabis), 403, "waktu_habis", "Waktu ujian sudah habis"},
+		{"selesai", fmt.Errorf("lapis: %w", galat.ErrSudahSelesai), 409, "sudah_selesai", "Ujian ini sudah selesai"},
+		{"tidak_aktif", galat.ErrSesiTidakAktif, 403, "sesi_tidak_aktif", "Sesi ujian tidak aktif"},
+		{"token", galat.ErrTokenLama, 409, "token_lama", "Sesi telah berpindah ke perangkat lain"},
+		{"konflik", galat.ErrKonflik, 409, "konflik", "Terjadi konflik data"},
+		{"terlarang", galat.ErrTerlarang, 403, "terlarang", "Akses ditolak"},
+	} {
+		t.Run(tc.nama, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			TulisGalatDomain(w, httptest.NewRequest("GET", "/api/sesi/1/soal", nil), nil, tc.err)
+			var v responGalat
+			if err := json.Unmarshal(w.Body.Bytes(), &v); err != nil {
+				t.Fatal(err)
+			}
+			if w.Code != tc.status || v.Error.Kode != tc.kode || v.Error.Pesan != tc.pesan {
+				t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+			}
+		})
+	}
+}
