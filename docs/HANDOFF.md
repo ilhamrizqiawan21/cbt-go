@@ -10460,3 +10460,28 @@ Catatan:
 - `make check` penuh dijalankan Gemini sesudah edit terakhir.
 Keputusan terkait: G-072
 Lanjutan: antrean C no. 1 = UJ-01b halaman ujian (perlu tiket; boleh digabung UJ-02b).
+
+### HO-190 | 2026-12-09 | Claude | rapikan TODO per skema (G-073) + DB-05 pedoman akses data
+Status: DB-05 `[x]`. Antrean C disusun ulang mengikuti urutan tabel skema. No. 1 sekarang MS-03b (impor siswa, tabel `siswa`), menggantikan UJ-01b.
+Yang diubah:
+- `docs/TODO.md` C:
+  - aturan baru;
+  - C.1 peta skema: 14 tabel -> item domain/halaman -> sisa P0;
+  - C.2 antrean 25 baris;
+  - urutan P1 putaran kedua per tabel.
+- Status hanya di tabel bagian E. Semua judul `####` dibersihkan dari penanda status, dan riwayat dipindah ke baris `Riwayat:`. A.1 langkah 3 disesuaikan.
+- Status basi diperbaiki, dicek terhadap HANDOFF:
+  - SE-04 dan SE-08 judul `[r]` -> review HO-103 LULUS;
+  - AU-04 judul `[r]` -> HO-131 LULUS;
+  - MS-08 "MS-08b UI belum" -> HO-189;
+  - riwayat MS-06 dan PW-02 ditambahkan;
+  - SE-10 tidak lagi merujuk RT-04/RT-05 yang batal.
+- `docs/ARCHITECTURE.md`:
+  - bagian baru "Akses data (DB-05)", 9 aturan dari pola kode yang ada;
+  - Prinsip 3 tidak lagi menyebut WebSocket (G-066);
+  - letak handler diperbaiki (`halaman`/`apistaf`/`apisiswa`, bukan `<domain>/http.go`).
+- `docs/DECISION.md` G-073.
+Bukti: pemeriksaan skrip, judul vs tabel: tidak ada lagi status judul yang berbeda dari tabel; tidak ada subtugas `- [ ]` di item `[x]`.
+Temuan (tidak dikerjakan, dicatat): galat `master` lama (`ErrMapel*`, `ErrBukanGuru` di `mapel.go`) memakai `errors.New` tanpa `galat.*`, sehingga melanggar aturan 5 DB-05. Dampak saat ini nol karena hanya `halaman` (memakai `errors.Is`) yang memanggilnya. Diperbaiki bila mapel kelak punya API JSON.
+Keputusan terkait: G-066, G-067, G-073
+Lanjutan: Claude menulis kontrak + tiket MS-03b (antrean no. 1).

@@ -23,7 +23,7 @@
 ## Prinsip
 1. **Database adalah sumber kebenaran.** Status sesi, timer, pelanggaran, dan sesi login semuanya di MySQL. Proses server boleh restart kapan saja (NFR-02).
 2. **Jam database.** Semua keputusan berbasis waktu memakai `NOW()` MySQL dalam transaksi.
-3. **Satu jalur per aturan.** Contoh: pelanggaran hanya lewat `sesi.PencatatPelanggaran`, dipakai bersama oleh WebSocket dan HTTP.
+3. **Satu jalur per aturan.** Contoh: pelanggaran hanya lewat `sesi.PencatatPelanggaran`; handler mana pun memanggil jalur yang sama.
 4. **Transaksi dulu, respons kemudian.** Klien hanya melihat keadaan yang sudah commit. v1 tanpa event realtime: klien polling (G-066).
 5. **Kontrak sebelum kode.** Claude menulis interface, tipe, error, dan migrasi. Eksekutor mengisi implementasi.
 6. **Stdlib dulu.** Dependensi luar hanya untuk driver MySQL, hash password, dan Excel. Setiap dependensi baru dicatat di DECISION.
@@ -40,7 +40,20 @@
 | `internal/apisiswa`, `internal/apistaf` | handler JSON siswa / staf | `sesi` lewat interface |
 | `web` | aset ter-embed | – |
 
-Aturan dependensi: paket domain tidak mengimpor `httpx`. Handler HTTP tinggal di `internal/<domain>/http.go` dan hanya menerjemahkan HTTP ke panggilan domain.
+Aturan dependensi: paket domain tidak mengimpor `httpx`. Handler HTTP tinggal di `internal/halaman` (HTML), `internal/apistaf` dan `internal/apisiswa` (JSON); semuanya hanya menerjemahkan HTTP ke panggilan domain lewat interface yang dirakit di `cmd/server/main.go`.
+
+## Akses data (DB-05)
+Pedoman ini berlaku untuk setiap tiket domain; review menolak kode yang melanggarnya.
+
+1. **Layanan per paket, tanpa ORM.** Setiap paket domain punya satu struct layanan yang memegang `*sql.DB` (mis. `master.Layanan`, `ujian.Layanan`, `bank.LayananSoal`, `sesi.LayananDB`), dibuat oleh `BaruLayanan...(conn, ...)` di `cmd/server/main.go`. SQL ditulis langsung di method layanan dengan placeholder `?`; tidak ada penyusunan SQL dari input pengguna selain daftar `?` untuk `IN (...)`.
+2. **Mutasi = satu transaksi.** Setiap perubahan data memakai `db.DalamTx`, dan `audit.Catat` dipanggil di transaksi yang SAMA sehingga data dan jejak audit commit atau batal bersama. Kerja mahal tanpa DB (hash argon2id, baca file impor) dilakukan SEBELUM transaksi.
+3. **Kunci baris yang akan diputuskan.** Aturan yang membaca lalu menulis (status sesi, hapus bila tidak dirujuk, penugasan) mengunci barisnya dengan `SELECT ... FOR UPDATE` (atau `FOR SHARE` bila hanya perlu dijaga tidak berubah). Pekerja latar memakai `FOR UPDATE SKIP LOCKED`. Urutan kunci konsisten (urut id) agar tidak deadlock.
+4. **Jam database.** Keputusan waktu memakai `NOW()` di SQL, bukan `time.Now()` Go (lihat Prinsip 2; zona dijaga DB-06).
+5. **Galat MySQL diterjemahkan di domain.** 1062 (duplikat) dan 1451 (masih dirujuk) dipetakan ke galat sentinel paket (`ErrXDipakai`, `ErrKodeDipakai`), dibungkus `galat.*` agar `httpx.TulisGalatDomain` memberi status yang benar. Handler tidak pernah membaca nomor galat MySQL.
+6. **Tanpa N+1.** Daftar memakai satu query dengan JOIN, atau paling banyak satu query tambahan `IN (?)` untuk semua id sekaligus. Query di dalam loop ditolak review. Jalur panas dibuktikan dengan `testdb.BaruHitung` (PL-13/PL-14).
+7. **Batas hasil.** Daftar yang bisa tumbuh tanpa batas (siswa, sesi, log) memakai `LIMIT ? OFFSET ?` dengan ukuran halaman tetap dari konstanta paket (mis. `master.UkuranHalaman = 50`) dan maksimum 200 per permintaan. Daftar kecil yang terbatas oleh sifat sekolah (kelas, guru, mapel) boleh tanpa paginasi; tiketnya wajib menyebut alasan itu.
+8. **Peran di dalam query.** Data yang dibatasi peran (`pengguna.peran`, kepemilikan guru↔mapel lewat `akses.Pemeriksa`) disaring di SQL, bukan sesudah dibaca.
+9. **Tes [DB].** Setiap aturan SQL diuji terhadap MySQL nyata lewat `testdb` (DB terpisah per tes). `CBT_WAJIB_DB=1` membuat tes gagal, bukan lewat, bila DSN uji tidak ada.
 
 ## Alur kritis
 **Sinkron jawaban:** klien mengirim batch `[{soal_id, isi, versi}]` → server memeriksa sesi (status, token, `batas_waktu > NOW()`) → upsert `WHERE versi_baru > versi_lama` → membalas ACK per item → klien menghapus item ber-ACK dari antrean.
