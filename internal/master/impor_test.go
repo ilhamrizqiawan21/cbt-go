@@ -79,6 +79,18 @@ func TestImpor_NISSudahAdaDiDB(t *testing.T) {
 	if len(hasil.Galat) != 1 || hasil.Galat[0].Kolom != "nis" || hasil.Galat[0].Pesan != "NIS sudah terdaftar" {
 		t.Fatalf("galat = %+v", hasil.Galat)
 	}
+
+	hasilGanda, err := layanan.PratinjauImpor(ctx, []BarisImpor{
+		{Baris: 2, NIS: "2026001", Nama: "Baru", Kelas: "9Z"},
+	})
+	if err != nil {
+		t.Fatalf("PratinjauImpor ganda: %v", err)
+	}
+	if len(hasilGanda.Galat) != 2 ||
+		hasilGanda.Galat[0].Baris != 2 || hasilGanda.Galat[0].Kolom != "nis" || hasilGanda.Galat[0].Pesan != "NIS sudah terdaftar" ||
+		hasilGanda.Galat[1].Baris != 2 || hasilGanda.Galat[1].Kolom != "kelas" {
+		t.Fatalf("galat ganda = %+v, harap 2 galat (nis, kelas)", hasilGanda.Galat)
+	}
 }
 
 func TestImpor_KelasTidakAda(t *testing.T) {
@@ -323,7 +335,8 @@ func TestImpor_KueriTidakNPlusSatu(t *testing.T) {
 	if len(terimpor) != n {
 		t.Fatalf("len(terimpor) = %d, harap %d", len(terimpor), n)
 	}
-	if durasi >= 60*time.Second {
+	t.Logf("durasi SimpanImpor 500 baris (race=%v): %v", raceAktif, durasi)
+	if !raceAktif && durasi >= 60*time.Second {
 		t.Fatalf("terlalu lambat: %v", durasi)
 	}
 }

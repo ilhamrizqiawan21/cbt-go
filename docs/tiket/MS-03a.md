@@ -42,3 +42,18 @@ File boleh diubah: `internal/master/impor_baca.go`, `impor_baca_test.go`, `impor
 DILARANG: `internal/master/impor_kontrak.go`, `siswa.go` (hanya dipakai, tidak diubah), `internal/audit/**`, `internal/sesi/**` (Codex paralel), paket lain.
 Kriteria terima: tes gagal dulu (tempel), `gofmt -l` kosong, `go vet ./...`, `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/master`, `make check`, dan `make vuln` (atau govulncheck dalam verifikasi.sh) hijau; keluaran asli ditempel.
 Di luar scope: halaman/handler unggah dan unduh template (MS-03b), kartu login (MS-05), memperbarui siswa yang sudah ada lewat impor (ditolak sebagai galat NIS sudah terdaftar).
+
+## Revisi 1 (review HO-092)
+Ubah HANYA yang di bawah; file boleh diubah sama dengan di atas.
+1. MAJOR `impor_baca.go:64-70`: nomor `Baris` CSV harus nomor baris FISIK di file (kontrak `BarisImpor.Baris`). `encoding/csv` membuang baris yang benar-benar kosong dan sel berkutip bisa memuat baris baru, jadi penghitung `barisKe++` bergeser. Pakai `cr.FieldPos(0)` sesudah setiap `Read` (baris fisik awal rekaman). Tes baru: CSV `"nis,nama,kelas\n001,A,7A\n\n\n002,B,7B\n"` -> Baris 2 dan 5; satu sel berkutip berisi baris baru -> baris rekaman sesudahnya ikut benar. XLSX tetap memakai nomor baris lembar (periksa: baris kosong di tengah lembar tidak menggeser nomor; tambahkan tes bila belum ada).
+2. MAJOR `impor_test.go:326`: `TestImpor_KueriTidakNPlusSatu` gagal di `go test -race` (73,5 s, batas 60 s; tanpa -race 13 s). Batas waktu hanya berlaku TANPA race detector: tambah `internal/master/race_aktif_test.go` (`//go:build race`, `const raceAktif = true`) dan `race_mati_test.go` (`//go:build !race`, `const raceAktif = false`); di tes, `t.Logf` durasi dan `t.Fatalf` hanya bila `!raceAktif`. Fungsi tetap wajib selesai untuk 500 baris di kedua mode.
+3. MINOR `go.mod`: `excelize/v2` dipakai langsung tetapi bertanda `// indirect`, dan `go.sum` belum lengkap. Jalankan `go mod tidy`; tempel `go mod tidy -diff` kosong.
+4. MINOR `impor.go:47,106,135`: `barisGagal` tidak dipakai (`_ = barisGagal`). Hapus.
+5. MINOR `impor.go:119-134`: baris yang punya galat lain (mis. kelas tidak ada) tidak diberi galat "NIS sudah terdaftar" walau NIS-nya ada di DB (NIS-nya sudah ikut di query). Laporkan galat DB untuk SEMUA baris yang NIS-nya sah dan bukan duplikat file, tetap satu query, tetap urut Baris lalu Kolom. Tes: satu baris dengan NIS terdaftar + kelas tidak ada -> dua galat (nis, kelas).
+Kriteria terima: sama dengan di atas, ditambah `go mod tidy -diff` kosong dan `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/master` hijau.
+
+## Revisi 2 (review HO-094)
+1. BLOCKER `impor_baca.go:70` (`barisKe, _ := cr.FieldPos(0)` sebelum cek `err`): bila `Read` mengembalikan galat parse, `FieldPos(0)` PANIK (`out of range index passed to FieldPos`), dibuktikan untuk kutip liar di sel pertama, kutip tak tertutup, teks sesudah kutip, dan galat di baris header. Kontrak `BacaImpor` mewajibkan ErrFileImpor, bukan panik. Perbaikan: panggil `FieldPos(0)` HANYA bila `err == nil`; pada galat pakai `csv.ParseError.StartLine` (atau `Line` bila StartLine 0).
+2. Tes wajib (gagal dulu = panik): `TestBacaImpor_CSVRusak` tabel minimal 3 kasus di atas, data di baris 2 -> `errors.Is(err, ErrFileImpor)`, pesan memuat "baris 2", tanpa panik. Header rusak (`"a"x,b`) -> ErrFileImpor.
+3. Bukti `make check` di HO-093 berjalan TANPA `TEST_DATABASE_DSN` (master 0.124s, auth 3.892s = tes [DB] dilewati). Ulangi dengan `TEST_DATABASE_DSN` dari `.env.example` (grep, jangan source) dan `CBT_WAJIB_DB=1`, lalu tempel keluarannya.
+Kriteria terima: tes Revisi 2 gagal dulu (tempel), `gofmt -l` kosong, `go vet ./...`, `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/master`, `make check` dengan DB, `make vuln`.

@@ -6,6 +6,7 @@ toolchain go1.26.11
 
 require (
 	github.com/go-sql-driver/mysql v1.9.3
+	github.com/xuri/excelize/v2 v2.11.1
 	golang.org/x/crypto v0.60.0
 	golang.org/x/term v0.48.0
 )
@@ -16,7 +17,6 @@ require (
 	github.com/richardlehane/msoleps v1.0.6 // indirect
 	github.com/tiendc/go-deepcopy v1.7.2 // indirect
 	github.com/xuri/efp v0.0.3-0.20260924042702-217b81952dec // indirect
-	github.com/xuri/excelize/v2 v2.11.1 // indirect
 	github.com/xuri/nfp v0.0.2-0.20250530014748-2ddeb826f9a9 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect

@@ -3,6 +3,7 @@ package master
 import (
 	"bytes"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -61,16 +62,23 @@ func bacaImporCSV(data []byte) ([]BarisImpor, error) {
 	}
 
 	var hasil []BarisImpor
-	barisKe := 1
 	for {
 		rec, err := cr.Read()
 		if err == io.EOF {
 			break
 		}
-		barisKe++
 		if err != nil {
-			return nil, fmt.Errorf("%w: baris %d CSV tidak sah: %v", ErrFileImpor, barisKe, err)
+			barisErr := 0
+			var pe *csv.ParseError
+			if errors.As(err, &pe) {
+				barisErr = pe.StartLine
+				if barisErr == 0 {
+					barisErr = pe.Line
+				}
+			}
+			return nil, fmt.Errorf("%w: baris %d CSV tidak sah: %v", ErrFileImpor, barisErr, err)
 		}
+		barisKe, _ := cr.FieldPos(0)
 		item, kosong := susunBarisImpor(barisKe, rec, peta)
 		if kosong {
 			continue

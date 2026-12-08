@@ -123,6 +123,28 @@ func TestBacaImpor_CSV(t *testing.T) {
 			t.Fatalf("nomor baris salah: %d, %d", baris[0].Baris, baris[1].Baris)
 		}
 	})
+
+	t.Run("baris kosong asli", func(t *testing.T) {
+		csv := "nis,nama,kelas\n001,A,7A\n\n\n002,B,7B\n"
+		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
+		if err != nil || len(baris) != 2 {
+			t.Fatalf("got len=%d err=%v", len(baris), err)
+		}
+		if baris[0].Baris != 2 || baris[1].Baris != 5 {
+			t.Fatalf("nomor baris salah: dapat %d dan %d, harap 2 dan 5", baris[0].Baris, baris[1].Baris)
+		}
+	})
+
+	t.Run("sel berkutip multi-baris", func(t *testing.T) {
+		csv := "nis,nama,kelas\n001,\"Budi\nSantoso\",7A\n002,Siti,7B\n"
+		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
+		if err != nil || len(baris) != 2 {
+			t.Fatalf("got len=%d err=%v", len(baris), err)
+		}
+		if baris[0].Baris != 2 || baris[1].Baris != 4 {
+			t.Fatalf("nomor baris salah: dapat %d dan %d, harap 2 dan 4", baris[0].Baris, baris[1].Baris)
+		}
+	})
 }
 
 func TestBacaImpor_GalatHeaderDanBatas(t *testing.T) {
@@ -171,6 +193,44 @@ func TestBacaImpor_GalatHeaderDanBatas(t *testing.T) {
 	})
 }
 
+func TestBacaImpor_CSVRusak(t *testing.T) {
+	kasusBaris2 := []struct {
+		nama string
+		csv  string
+	}{
+		{
+			nama: "kutip liar di sel pertama",
+			csv:  "nis,nama,kelas\na\"b,A,7A\n",
+		},
+		{
+			nama: "kutip tak tertutup",
+			csv:  "nis,nama,kelas\n\"001,A,7A\n",
+		},
+		{
+			nama: "teks sesudah kutip",
+			csv:  "nis,nama,kelas\n\"001\"x,A,7A\n",
+		},
+	}
+	for _, tc := range kasusBaris2 {
+		t.Run(tc.nama, func(t *testing.T) {
+			_, err := master.BacaImpor(strings.NewReader(tc.csv), master.FormatCSV)
+			if !errors.Is(err, master.ErrFileImpor) {
+				t.Fatalf("got %v, harap ErrFileImpor", err)
+			}
+			if !strings.Contains(err.Error(), "baris 2") {
+				t.Fatalf("pesan galat = %q, harap memuat %q", err.Error(), "baris 2")
+			}
+		})
+	}
+
+	t.Run("header rusak", func(t *testing.T) {
+		_, err := master.BacaImpor(strings.NewReader("\"a\"x,b\n"), master.FormatCSV)
+		if !errors.Is(err, master.ErrFileImpor) {
+			t.Fatalf("got %v, harap ErrFileImpor", err)
+		}
+	})
+}
+
 func TestBacaImpor_XLSX(t *testing.T) {
 	t.Run("NIS teks 00123 utuh", func(t *testing.T) {
 		data := buatXLSX(t, map[string][][]string{
@@ -194,6 +254,25 @@ func TestBacaImpor_XLSX(t *testing.T) {
 	t.Run("XLSX rusak", func(t *testing.T) {
 		if _, err := master.BacaImpor(bytes.NewReader([]byte("bukan-zip-xlsx-acak")), master.FormatXLSX); !errors.Is(err, master.ErrFileImpor) {
 			t.Fatalf("got %v, harap ErrFileImpor", err)
+		}
+	})
+
+	t.Run("baris kosong di tengah lembar", func(t *testing.T) {
+		data := buatXLSX(t, map[string][][]string{
+			"Siswa": {
+				{"nis", "nama", "kelas"},
+				{"001", "Ani", "7A"},
+				{"", "", ""},
+				{},
+				{"002", "Budi", "7B"},
+			},
+		}, "A")
+		baris, err := master.BacaImpor(bytes.NewReader(data), master.FormatXLSX)
+		if err != nil || len(baris) != 2 {
+			t.Fatalf("got len=%d err=%v", len(baris), err)
+		}
+		if baris[0].Baris != 2 || baris[1].Baris != 5 {
+			t.Fatalf("nomor baris XLSX salah: dapat %d dan %d, harap 2 dan 5", baris[0].Baris, baris[1].Baris)
 		}
 	})
 }

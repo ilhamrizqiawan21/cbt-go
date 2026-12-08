@@ -44,11 +44,10 @@ func (l *Layanan) PratinjauImpor(ctx context.Context, baris []BarisImpor) (Hasil
 
 	var hasil HasilImpor
 	kandidat := make([]SiswaImpor, 0, len(baris))
-	barisGagal := make(map[int]bool)
 	pertamaNIS := make(map[string]int, len(baris))
 	daftarNIS := make([]string, 0, len(baris))
 
-	for idx, b := range baris {
+	for _, b := range baris {
 		adaGalat := false
 
 		nis, _, errNIS := normalisasiSiswa(MasukanSiswa{NIS: b.NIS, Nama: "x", KelasID: 1})
@@ -103,7 +102,6 @@ func (l *Layanan) PratinjauImpor(ctx context.Context, baris []BarisImpor) (Hasil
 		}
 
 		if adaGalat {
-			barisGagal[idx] = true
 			continue
 		}
 		kandidat = append(kandidat, SiswaImpor{
@@ -121,18 +119,21 @@ func (l *Layanan) PratinjauImpor(ctx context.Context, baris []BarisImpor) (Hasil
 		return HasilImpor{}, err
 	}
 
-	for _, s := range kandidat {
-		if nisAdaDB[s.NIS] {
+	for _, nis := range daftarNIS {
+		if nisAdaDB[nis] {
 			hasil.Galat = append(hasil.Galat, GalatBaris{
-				Baris: s.Baris,
+				Baris: pertamaNIS[nis],
 				Kolom: "nis",
 				Pesan: "NIS sudah terdaftar",
 			})
+		}
+	}
+	for _, s := range kandidat {
+		if nisAdaDB[s.NIS] {
 			continue
 		}
 		hasil.Valid = append(hasil.Valid, s)
 	}
-	_ = barisGagal
 
 	sort.Slice(hasil.Galat, func(i, j int) bool {
 		if hasil.Galat[i].Baris != hasil.Galat[j].Baris {
