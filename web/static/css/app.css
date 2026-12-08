@@ -184,6 +184,7 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
 .input-grup-cari { width: min(100%, 240px); }
 .select-auto { width: auto; max-width: 100%; }
 .pin-tampil { display: block; padding: var(--s-4); border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary); font-size: var(--text-3xl); line-height: var(--lh-3xl); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.25em; text-align: center; }
+.pin-tampil.sandi-tampil { font-size: var(--text-xl); line-height: var(--lh-xl); letter-spacing: 0.08em; overflow-wrap: anywhere; }
 dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%); z-index: var(--z-dialog); margin: 0; }
 
 /* Halaman login publik */

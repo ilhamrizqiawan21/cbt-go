@@ -86,13 +86,15 @@ func TestMenuUntuk(t *testing.T) {
 		jumlah    int
 		hrefAktif string
 	}{
-		{"admin beranda pas", auth.PeranAdmin, "/admin", 3, "/admin"},
-		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 3, "/admin/kelas"},
-		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 3, "/admin/kelas"},
-		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 3, "/admin"},
-		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 3, "/admin/siswa"},
-		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 3, "/admin/siswa"},
-		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 3, ""},
+		{"admin beranda pas", auth.PeranAdmin, "/admin", 4, "/admin"},
+		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 4, "/admin/kelas"},
+		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 4, "/admin/kelas"},
+		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 4, "/admin"},
+		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 4, "/admin/siswa"},
+		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 4, "/admin/siswa"},
+		{"admin guru pas", auth.PeranAdmin, "/admin/guru", 4, "/admin/guru"},
+		{"admin guru subrute", auth.PeranAdmin, "/admin/guru/5", 4, "/admin/guru"},
+		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 4, ""},
 		{"guru beranda pas", auth.PeranGuru, "/guru", 1, "/guru"},
 		{"guru prefiks bukan segmen", auth.PeranGuru, "/gurux", 1, ""},
 		{"siswa kosong", auth.PeranSiswa, "/ujian", 0, ""},

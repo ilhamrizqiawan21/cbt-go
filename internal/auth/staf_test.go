@@ -251,3 +251,68 @@ func TestMasukStafTerbatas_AkunBedaIP(t *testing.T) {
 		t.Fatalf("IP B seharusnya tetap sukses: %v", err)
 	}
 }
+
+func TestBukaStaf(t *testing.T) {
+	conn := testdb.Baru(t)
+	p := auth.BaruPenyimpanDB(conn)
+	ctx := context.Background()
+	seedStaf(t, conn, "guru_buka", "sandi-tepat", auth.PeranGuru, true)
+	seedStaf(t, conn, "guru_lain", "sandi-tepat", auth.PeranGuru, true)
+
+	jam := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	b := auth.BaruPembatasMasuk(func() time.Time { return jam })
+
+	for _, ip := range []string{"10.0.0.1", "10.0.0.2"} {
+		for i := 0; i < auth.MaksGagalAkun; i++ {
+			_, _, _ = auth.MasukStafTerbatas(ctx, conn, p, b, auth.MasukStafInput{
+				Username: "guru_buka",
+				Sandi:    "salah",
+				IP:       ip,
+			})
+		}
+	}
+	for i := 0; i < auth.MaksGagalAkun; i++ {
+		_, _, _ = auth.MasukStafTerbatas(ctx, conn, p, b, auth.MasukStafInput{
+			Username: "guru_lain",
+			Sandi:    "salah",
+			IP:       "10.0.0.1",
+		})
+		_, _ = auth.MasukSiswaTerbatas(ctx, conn, p, b, auth.MasukSiswaInput{
+			NIS: "guru_buka",
+			PIN: "000000",
+			IP:  "10.0.0.1",
+		})
+	}
+
+	b.BukaStaf(" GURU_BUKA ")
+
+	for _, ip := range []string{"10.0.0.1", "10.0.0.2"} {
+		res, _, err := auth.MasukStafTerbatas(ctx, conn, p, b, auth.MasukStafInput{
+			Username: "guru_buka",
+			Sandi:    "sandi-tepat",
+			IP:       ip,
+		})
+		if err != nil || res.Token == "" {
+			t.Fatalf("setelah BukaStaf dari IP %s gagal login: %v", ip, err)
+		}
+	}
+
+	_, _, errLain := auth.MasukStafTerbatas(ctx, conn, p, b, auth.MasukStafInput{
+		Username: "guru_lain",
+		Sandi:    "sandi-tepat",
+		IP:       "10.0.0.1",
+	})
+	var gt *auth.GalatTunggu
+	if !errors.As(errLain, &gt) {
+		t.Fatalf("guru_lain seharusnya tetap terkunci, got %v", errLain)
+	}
+
+	_, errSiswa := auth.MasukSiswaTerbatas(ctx, conn, p, b, auth.MasukSiswaInput{
+		NIS: "guru_buka",
+		PIN: "000000",
+		IP:  "10.0.0.1",
+	})
+	if !errors.As(errSiswa, &gt) {
+		t.Fatalf("siswa NIS sama seharusnya tetap terkunci, got %v", errSiswa)
+	}
+}

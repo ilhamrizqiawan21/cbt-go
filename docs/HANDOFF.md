@@ -10224,3 +10224,119 @@ Bukti: `gofmt -l internal` kosong; `go build ./...` ok; `go vet ./internal/maste
 Temuan saat menyiapkan data: format opsi/kunci PG (`[{"id":"A","teks":..}]`, kunci `"A"`..`"D"`) hanya terdokumentasi di `internal/bank/tipe.go`; data SQL dengan format lain membuat autofinalize gagal untuk seluruh batch (sudah dicatat HO-179).
 Keputusan terkait: G-028, G-048, G-061, G-068, G-071
 Lanjutan: Gemini MS-06 (HO-181) -> review Claude.
+
+### HO-181 | 2026-12-08 | Gemini | MS-06: akun guru oleh admin (domain + halaman)
+Status: menunggu review (`[r]`). Tiket: `docs/tiket/MS-06.md`, keputusan: G-028, G-048, G-061, G-068, G-071.
+
+#### Ringkasan Perubahan
+- `internal/master/guru.go` (baru): `UsernameSah`, normalisasi masukan, `bangkitkanSandi` (`crypto/rand.Int` dari `AbjadSandi` 10 karakter), `DaftarGuru` (maks 2 query: `pengguna` + `guru_mapel JOIN mapel`, `[]string{}` bila kosong), `AmbilGuru`, `BuatGuru` (`auth.Hash` sebelum `DalamTx`, audit tanpa sandi/hash), `UbahGuru` (nonaktif `true -> false` hapus `sesi_login` di tx yang sama), `ResetSandiGuru` (sandi baru, hapus `sesi_login` di tx yang sama), `HapusGuru` (`FOR UPDATE`, MySQL 1451 -> `ErrGuruDipakai`). Semua query memakai `peran = 'guru'` (id admin -> `ErrGuruTidakAda`, bentrok username -> `ErrUsernameDipakai`).
+- `internal/auth/terbatas.go`: menambah `BukaStaf(username)` memakai helper bersama `awalanKunciStaf` agar sinkron dengan `kunciStaf`.
+- `internal/halaman/guru.go` (baru) & `web/templates/halaman/guru.html` (baru): `GET /admin/guru`, `POST /admin/guru` (200 + `Cache-Control: no-store` + dialog sandi sekali), `POST /admin/guru/{id}` (303 `?pesan=guru-diubah`), `POST /admin/guru/{id}/reset-sandi` (200 + `no-store` + `Pembatas.BukaStaf(g.Username)` sesudah sukses), `POST /admin/guru/{id}/hapus` (303 `?pesan=guru-dihapus` / 409 dialog hapus). Validasi inline per field tanpa mengirim ulang sandi.
+- `internal/halaman/pasang.go`, `internal/halaman/menu.go`, `cmd/server/main.go`: memasang 5 rute admin guru, item menu `"Guru"` sesudah `"Siswa"`, dan `Guru: masterLayanan` di `halamanDeps`.
+- Tes baru: `internal/master/guru_test.go` (tes 1-8), `internal/auth/staf_test.go` (`TestBukaStaf`), `internal/halaman/guru_test.go` (tes 9-12), `internal/halaman/halaman_test.go` (`TestMenuUntuk`), `cmd/server/main_test.go` (`GET /admin/guru`).
+
+#### Bukti Tes Gagal Sebelum Implementasi
+- `internal/master`: gagal kompilasi (`layanan.BuatGuru`, `UsernameSah` belum ada).
+- `internal/auth`: gagal kompilasi (`b.BukaStaf undefined`).
+- `internal/halaman`: `TestGuru_*` gagal (`status=404`/`405`), `TestMenuUntuk` gagal (`len(MenuUntuk) = 3, harap 4`).
+- `cmd/server`: `GET /admin/guru tanpa login -> 303 /login` gagal (`status = 404`).
+
+#### Bukti Verifikasi Terbaru
+- `gofmt -l cmd internal`: keluaran kosong.
+- `go vet ./...`: exit `0`.
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 go test -race -count=2 ./internal/master ./internal/auth ./internal/halaman ./cmd/server`:
+  - `ok cbt-go/internal/master 156.980s`
+  - `ok cbt-go/internal/auth 150.623s`
+  - `ok cbt-go/internal/halaman 3.424s`
+  - `ok cbt-go/cmd/server 5.985s`
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make check`: exit `0`, semua paket ber-test `ok` (`cmd/server`, `internal/akses`, `internal/apisiswa`, `internal/apistaf`, `internal/audit`, `internal/auth`, `internal/bank`, `internal/batas`, `internal/config`, `internal/db`, `internal/halaman`, `internal/httpx`, `internal/master`, `internal/penilaian`, `internal/perangkat`, `internal/sesi`, `internal/tampilan`, `internal/testdb`, `internal/ujian`).
+- Playwright (`playwright-cli`, DB sintetis `cbt_test_ms06`, sudah di-DROP sesudahnya):
+  - Tes 14: Admin buat `"Ibu Sari"` (`bu.sari`) tanpa sandi -> dialog tampil `sandi1="e7sag39qjz"`; tab guru login berhasil ke `http://127.0.0.1:18083/guru`.
+  - Tes 15: Admin reset sandi (`sandi2="m7gf9hz3aa"`) -> tab guru di request `/guru` berikutnya diarahkan ke `http://127.0.0.1:18083/login`; sandi lama gagal (`"Username atau kata sandi salah"`), sandi baru berhasil ke `/guru`.
+  - Tes 16: Kunci login 6 percobaan gagal -> `"Terlalu banyak percobaan. Coba lagi dalam 300 detik."` (HTTP 429) -> admin reset sandi (`sandi3="qn9c3ya87r"`) -> guru langsung login berhasil ke `/guru` dari IP sama.
+  - Tes 17: Nonaktifkan `"Ibu Sari"` -> toast `"Data guru diperbarui"`; tab guru di `/guru` langsung diarahkan ke `/login`; login dengan `qn9c3ya87r` ditolak dengan pesan umum `"Username atau kata sandi salah"` (HTTP 401).
+  - Tes 18: Hapus `"Guru Punya Ujian"` -> 409 `"Guru ini sudah dipakai di ujian atau penilaian, jadi tidak bisa dihapus. Nonaktifkan saja lewat Ubah."`; hapus `"Ibu Sari"` -> 303 `?pesan=guru-dihapus`, toast `"Guru dihapus"`, baris hilang.
+  - Tes 19: 1280px & 360px terang/gelap tanpa overflow (`docOverflow: false`, `dark1280Overflow: false`, `dark360Overflow: false`, `light360Overflow: false`), keyboard Enter pada tombol `Ubah` membuka `#dlg-guru-form`, Escape menutup (`dlgClosedOnEsc: true`).
+
+#### Bukti Mutasi (Gagal, lalu Dikembalikan)
+- Mutasi a (hapus `peran='guru'` dari query `UbahGuru`): `TestGuru_AdminTidakTersentuh` FAIL (`guru_test.go:258: baris admin ikut berubah`). Dikembalikan.
+- Mutasi b (tidak hapus `sesi_login` saat `ResetSandiGuru`): `TestGuru_ResetSandi` FAIL (`guru_test.go:334: sesi_login g1 = 1, harap 0`). Dikembalikan.
+- Mutasi c (panggil `BukaStaf` sebelum cek galat `ResetSandiGuru`): `TestGuru_ResetSandiBukaStaf` FAIL (`guru_test.go:314: pak.budi seharusnya tetap terkunci setelah reset gagal`). Dikembalikan.
+
+#### Design Gate & Delivery Gate Antislop
+- Standar dibaca: `docs/DESIGN.md`, `web/static/css/app.css`, `web/templates/halaman/siswa.html`, `docs/tiket/MS-06.md`.
+- Komponen/token dipakai ulang: `.kepala-halaman`, `.judul-halaman`, `.bilah-alat`, `.tabel-bungkus`, `.tabel`, `.badge.st-selesai`, `.badge.st-netral`, `.tombol*`, `.kartu.kosong.kat-siswa`, `.wilayah-toast`, `.toast.st-selesai`, `.dialog`, `.dialog-konfirmasi`, `.field`, `.label`, `.input`, `.galat`, `.peringatan-galat`, `.cek`, `.pin-tampil`. Baru dibuat: tidak ada.
+- Delivery Gate antislop (`during`): PASS (`getComputedStyle` terang 1280px: `.badge.st-selesai` `bg=oklab(0.937 -0.0145492 0.0084)`, `color=oklch(0.45 0.12 150)`; `#dlg-guru-form` `bg=oklch(1 0 0)`, `width=560px`).
+- Screenshot (sesudah transisi selesai, di luar repo):
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/guru-1280-light-dialog.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/guru-1280-dark.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/guru-360-dark.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/guru-360-light.png`
+- Deviasi dari standar: tidak ada.
+
+#### Definition of Done (A.2) & Catatan
+- File diubah/dibuat: `internal/master/guru.go`, `internal/master/guru_test.go`, `internal/auth/terbatas.go`, `internal/auth/staf_test.go`, `internal/halaman/guru.go`, `internal/halaman/guru_test.go`, `internal/halaman/pasang.go`, `internal/halaman/menu.go`, `internal/halaman/halaman_test.go`, `web/templates/halaman/guru.html`, `cmd/server/main.go`, `cmd/server/main_test.go`, `docs/TODO.md`, `docs/HANDOFF.md`.
+- Risiko: penugasan mapel belum bisa diubah dari UI sampai MS-08b selesai (kolom Mapel menampilkan `-` untuk guru baru).
+- Belum diverifikasi: `bash docs/eksekusi/scripts/verifikasi.sh` tidak dijalankan terpisah; skrip `make check` dijalankan sebelum penyesuaian kecil `TestGuru_ResetSandiBukaStaf` (sedangkan `go test -race -count=2` dijalankan ulang penuh sesudah edit kode terakhir).
+- Konsep Go dipakai: `crypto/rand.Int` untuk pembangkitan sandi bebas bias modulo, transaksi `db.DalamTx` + `FOR UPDATE` + `audit.Catat` atomik, dan pemisahan interface `halaman.PengelolaGuru` dengan pembatas login `auth.PembatasMasuk.BukaStaf`.
+
+### HO-182 | 2026-12-09 | Claude | review MS-06 (HO-181): Revisi 1
+Status: MS-06 `[~]`, Revisi 1 ditulis di `docs/tiket/MS-06.md`, laporan Gemini HO-183. Kode Gemini belum di-commit.
+Diterima:
+- `master/guru.go`: semua query `peran='guru'`; hash dihitung sebelum tx; sesi_login dihapus di tx yang sama; audit tanpa sandi; `rand.Int` tanpa bias; dua query daftar.
+- `BukaStaf` memakai awalan bersama `kunciStaf`.
+- Handler memanggil `BukaStaf` hanya sesudah reset sukses; no-store; sandi tidak dikirim ulang ke input.
+- Lima rute admin dan menu.
+Diulang Claude: `gofmt -l cmd internal` kosong, `go vet ./...` ok, `go test -race -run 'Guru|BukaStaf|Menu|PasangRute'` master/auth/halaman/cmd/server ok dengan DSN uji dan `CBT_WAJIB_DB=1` (15 tes Guru master PASS).
+Temuan:
+- MAJOR: `.pin-tampil` (gaya PIN 6 angka) untuk sandi 10 karakter lebarnya 384 px dan meluber keluar dialog di 360 px. Diukur Playwright dengan `token.css` + `app.css` asli dan isi `mmmmmmmmmm`/`wwwwwwwwww`/`e7sag39qjz`. Screenshot 360 px Gemini hanya daftar, tanpa dialog sandi, jadi cacat ini tidak terlihat.
+- MINOR: remah `Beranda / Guru` tidak sesuai pola siswa (`Data master` grup).
+- MINOR: penugasan URL ganda di `muatDaftarGuru`.
+Keputusan terkait: G-071
+Lanjutan: Gemini Revisi 1 (HO-183) -> review Claude -> commit.
+
+### HO-183 | 2026-12-09 | Gemini | MS-06 Revisi 1: kotak sandi 360px, remah, dan penugasan ganda
+Status: menunggu review (`[r]`). Tiket: `docs/tiket/MS-06.md` ("Revisi 1"), review sebelumnya: HO-182.
+
+#### Perubahan
+1. `web/static/css/app.css`: menambah pengubah `.pin-tampil.sandi-tampil { font-size: var(--text-xl); line-height: var(--lh-xl); letter-spacing: 0.08em; overflow-wrap: anywhere; }` memakai token yang sudah ada (tanpa `--font-mono`, tanpa warna baru; `.pin-tampil` siswa tidak diubah).
+2. `web/templates/halaman/guru.html`: dialog sandi `#dlg-guru-sandi` memakai `<output class="pin-tampil sandi-tampil">`.
+3. `internal/halaman/guru.go`:
+   - `renderHalamanGuru`: remah disamakan dengan pola siswa (`{Label: "Data master", Grup: true}, {Label: "Guru"}`).
+   - `muatDaftarGuru`: menghapus penugasan ganda `URLReset` dan `URLHapus` sehingga langsung diisi `?reset=%d` dan `?hapus=%d`.
+4. `internal/halaman/guru_test.go`: menambah cek `"Data master"` pada daftar guru, `class="pin-tampil sandi-tampil"` pada dialog sandi, dan subtes `"halaman siswa tidak memakai sandi-tampil"`.
+
+#### Bukti Tes Gagal Sebelum Perbaikan
+- `go test -v -run TestGuru_ ./internal/halaman`:
+  - `TestGuru_AksesDanDaftar/GET_daftar_berisi_kolom_dan_mapel`: `guru_test.go:179: body tidak memuat "Data master"` (FAIL)
+  - `TestGuru_BuatDanValidasi/POST_buat_sukses_200_no-store_sandi_sekali`: `guru_test.go:208: body tidak memuat "class=\"pin-tampil sandi-tampil\""` (FAIL)
+
+#### Bukti Verifikasi Terbaru (Sesudah Edit Terakhir)
+- `gofmt -l cmd internal`: keluaran kosong.
+- `go vet ./...`: exit `0`.
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make check`: exit `0`, semua paket ber-test `ok` (`cmd/server` 4.364s, `internal/akses` 4.522s, `internal/apisiswa` 12.229s, `internal/apistaf` 0.013s, `internal/audit` 9.085s, `internal/auth` 109.610s, `internal/bank` 46.992s, `internal/batas` 0.009s, `internal/config` 0.004s, `internal/db` 19.269s, `internal/halaman` 0.569s, `internal/httpx` 0.022s, `internal/master` 115.143s, `internal/penilaian` 13.162s, `internal/perangkat` 0.006s, `internal/sesi` 113.889s, `internal/tampilan` 0.009s, `internal/testdb` 12.919s, `internal/ujian` 29.491s).
+- Playwright (`playwright-cli`, DB sintetis `cbt_test_ms06_rev1` sudah di-DROP, lewat respons POST asli `Tambah guru` untuk sandi `mmmmmmmmmm` & `wwwwwwwwww`):
+  - Remah terukur di DOM: `"Data master / Guru"`.
+  - `mmmmmmmmmm` (360 px terang): `scrollWidth=278`, `clientWidth=278` (`scrollWidth <= clientWidth` true), `outRect={left:41,right:319,width:278}` di dalam `dlgRect={left:17,right:343,width:326}` (`insideDialog: true`), `fontSize=20px`, `letterSpacing=1.6px`, `overflowWrap=anywhere`.
+  - `mmmmmmmmmm` (360 px gelap): `scrollWidth=278`, `clientWidth=278`, `insideDialog: true`.
+  - `wwwwwwwwww` (360 px terang): `scrollWidth=278`, `clientWidth=278`, `outRect={left:41,right:319,width:278}` di dalam `dlgRect={left:17,right:343,width:326}` (`insideDialog: true`).
+  - `wwwwwwwwww` (1280 px terang): `scrollWidth=392`, `clientWidth=392`, `outRect={left:444,right:836,width:392}` di dalam `dlgRect={left:420,right:860,width:440}` (`insideDialog: true`).
+
+#### Design Gate
+- Standar dibaca: `web/static/css/app.css`, `internal/halaman/siswa.go`, `docs/tiket/MS-06.md`.
+- Komponen/token dipakai ulang: `.pin-tampil`, `--text-xl`, `--lh-xl`. Pengubah baru: `.pin-tampil.sandi-tampil` (tanpa font baru, tanpa warna baru).
+- Delivery Gate antislop (`during`): PASS (kotak sandi muat penuh di dalam dialog 360px dan 1280px untuk `mmmmmmmmmm` dan `wwwwwwwwww`).
+- Screenshot (sesudah transisi selesai, di luar repo):
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/guru-sandi-m-360-light.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/guru-sandi-m-360-dark.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/guru-sandi-w-360-light.png`
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/guru-sandi-w-1280-light.png`
+- Deviasi dari standar: tidak ada.
+
+### HO-184 | 2026-12-09 | Claude | review MS-06 Revisi 1 (HO-183): LULUS
+Status: MS-06 `[x]`. Ketiga temuan HO-182 sudah diperbaiki. `.pin-tampil.sandi-tampil` hanya memakai token yang ada, dan `.pin-tampil` siswa tidak berubah. Remah sekarang "Data master / Guru". Penugasan URL ganda sudah dihapus.
+Diulang Claude: `gofmt -l cmd internal` kosong; `go test ./internal/halaman` ok. Screenshot 360 px Gemini dengan sandi `wwwwwwwwww` (terang) dan `mmmmmmmmmm` (gelap) dilihat: sandi utuh dalam satu baris di dalam dialog. Angka Gemini (278 <= 278, kotak di dalam dialog) konsisten dengan gambar.
+Gemini menjalankan `make check` penuh dengan DSN uji sesudah edit terakhir: semua paket ok.
+Catatan: di 360 px, kolom Status/Aksi tabel guru perlu digeser karena `.tabel-bungkus` memakai overflow-x auto. Pola ini sama dengan siswa dan bukan cacat MS-06.
+Keputusan terkait: G-071
+Lanjutan: antrean C no. 1 = MS-08b (perlu tiket).

@@ -50,13 +50,22 @@ func kunciSiswa(nis, ip string) string {
 	return awalanKunciSiswa(nis) + ip
 }
 
+func awalanKunciStaf(username string) string {
+	return "staf:" + strings.ToLower(strings.TrimSpace(username)) + "|"
+}
+
 func kunciStaf(username, ip string) string {
-	return "staf:" + strings.ToLower(strings.TrimSpace(username)) + "|" + ip
+	return awalanKunciStaf(username) + ip
 }
 
 // BukaSiswa menghapus hitungan gagal NIS itu dari semua IP tanpa menyentuh batas per IP.
 func (b *PembatasMasuk) BukaSiswa(nis string) {
 	b.akun.LupakanAwalan(awalanKunciSiswa(nis))
+}
+
+// BukaStaf menghapus hitungan gagal username itu dari semua IP tanpa menyentuh batas per IP.
+func (b *PembatasMasuk) BukaStaf(username string) {
+	b.akun.LupakanAwalan(awalanKunciStaf(username))
 }
 
 // MasukSiswaTerbatas membungkus MasukSiswa dengan pembatas per IP dan per akun.

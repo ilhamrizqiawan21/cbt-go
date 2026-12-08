@@ -1,0 +1,176 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Guru</h1>
+  {{if .Total}}
+  <p class="meta"><span class="angka">{{.Total}}</span> guru</p>
+  {{end}}
+</div>
+
+<div class="bilah-alat">
+  {{if .GalatUmum}}
+  <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
+  {{end}}
+  <div class="dorong">
+    <a class="tombol tombol-utama" href="{{.URLTambah}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+      <span>Tambah guru</span>
+    </a>
+  </div>
+</div>
+
+{{if .Daftar}}
+<div class="tabel-bungkus">
+  <table class="tabel">
+    <thead>
+      <tr>
+        <th scope="col">No</th>
+        <th scope="col" class="kiri">Nama guru</th>
+        <th scope="col">Username</th>
+        <th scope="col">Mapel</th>
+        <th scope="col">Status</th>
+        <th scope="col">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Daftar}}
+      <tr>
+        <td>{{.Nomor}}</td>
+        <td class="kiri">{{.Nama}}</td>
+        <td>{{.Username}}</td>
+        <td>{{.MapelTeks}}</td>
+        <td>
+          {{if .Aktif}}
+          <span class="badge st-selesai">Aktif</span>
+          {{else}}
+          <span class="badge st-netral">Nonaktif</span>
+          {{end}}
+        </td>
+        <td>
+          <span class="aksi">
+            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLUbah}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
+            </a>
+            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLReset}}" aria-label="Reset kata sandi {{.Nama}}" title="Reset kata sandi {{.Nama}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-lock"></use></svg>
+            </a>
+            <a class="tombol tombol-ikon tombol-kecil hapus" href="{{.URLHapus}}" aria-label="Hapus {{.Nama}}" title="Hapus {{.Nama}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
+            </a>
+          </span>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}
+<div class="kartu kosong kat-siswa">
+  <div class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
+  </div>
+  <p>Belum ada guru</p>
+  <a class="tombol tombol-utama" href="{{.URLTambah}}">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+    <span>Tambah guru</span>
+  </a>
+</div>
+{{end}}
+
+{{if .PesanSukses}}
+<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
+  <div class="toast st-selesai" role="status">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
+    <div><strong>{{.PesanSukses}}</strong></div>
+    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
+    </button>
+  </div>
+</div>
+{{end}}
+
+<dialog class="dialog" id="dlg-guru-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="dfg-judul">
+  <form method="post" action="{{.FormAction}}">
+    <div class="isi">
+      <h2 class="judul-kartu" id="dfg-judul">{{if .FormModeTambah}}Tambah guru{{else}}Ubah guru{{end}}</h2>
+      {{if .GalatUmum}}
+      <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
+      {{end}}
+      <div class="field"{{if .GalatNama}} data-galat{{end}}>
+        <label class="label wajib" for="fg-nama">Nama lengkap</label>
+        <input class="input" id="fg-nama" name="nama" maxlength="150" autocomplete="off" required value="{{.FormNama}}"{{if .GalatNama}} aria-invalid="true" aria-describedby="g-nama-guru" autofocus{{else if and (not .GalatUsername) (not .GalatSandi)}} autofocus{{end}}>
+        {{if .GalatNama}}<p class="galat" id="g-nama-guru">{{.GalatNama}}</p>{{end}}
+      </div>
+      <div class="field"{{if .GalatUsername}} data-galat{{end}}>
+        <label class="label wajib" for="fg-username">Username</label>
+        <input class="input" id="fg-username" name="username" maxlength="64" autocomplete="off" required value="{{.FormUsername}}"{{if .GalatUsername}} aria-invalid="true" aria-describedby="g-username-guru" autofocus{{end}}>
+        {{if .GalatUsername}}<p class="galat" id="g-username-guru">{{.GalatUsername}}</p>{{end}}
+      </div>
+      {{if .FormModeTambah}}
+      <div class="field"{{if .GalatSandi}} data-galat{{end}}>
+        <label class="label" for="fg-sandi">Kata sandi (opsional)</label>
+        <input class="input" id="fg-sandi" name="sandi" type="password" autocomplete="new-password"{{if .GalatSandi}} aria-invalid="true" aria-describedby="g-sandi-guru" autofocus{{else}} aria-describedby="b-sandi-guru"{{end}}>
+        <p class="meta" id="b-sandi-guru">Kosongkan agar dibuat otomatis</p>
+        {{if .GalatSandi}}<p class="galat" id="g-sandi-guru">{{.GalatSandi}}</p>{{end}}
+      </div>
+      {{else}}
+      <div class="field">
+        <label class="cek">
+          <input type="checkbox" name="aktif" value="1"{{if .FormAktif}} checked{{end}}>
+          <span>Guru aktif</span>
+        </label>
+        <p class="meta">Menonaktifkan membuat guru ini langsung keluar.</p>
+      </div>
+      {{end}}
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan guru</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-guru-sandi"{{if .DialogSandiBuka}} open data-buka-otomatis{{end}} aria-labelledby="dgs-judul">
+  <div class="isi">
+    <h2 class="judul-kartu" id="dgs-judul">Akun guru</h2>
+    <p><strong>{{.SandiGuruNama}}</strong> ({{.SandiGuruUsername}})</p>
+    <output class="pin-tampil sandi-tampil">{{.SandiMentah}}</output>
+    <p class="meta">Catat kata sandi ini sekarang. Kata sandi tidak bisa dilihat lagi; bila lupa, reset kata sandi.</p>
+    {{if .SandiReset}}
+    <p class="meta">Guru ini keluar dari semua perangkat yang sedang login.</p>
+    {{end}}
+  </div>
+  <div class="kaki">
+    <a class="tombol tombol-utama" href="/admin/guru" autofocus>Selesai</a>
+  </div>
+</dialog>
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-guru-reset"{{if .DialogResetBuka}} open data-buka-otomatis{{end}} aria-labelledby="dgr-judul">
+  <div class="isi">
+    <h2 class="judul-kartu" id="dgr-judul">Reset kata sandi {{.ResetNama}}?</h2>
+    <p>Kata sandi lama tidak berlaku lagi dan guru akan keluar dari semua perangkat yang sedang login.</p>
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
+    <form method="post" action="/admin/guru/{{.ResetID}}/reset-sandi">
+      <button class="tombol tombol-aksen" type="submit" data-kirim>Reset kata sandi</button>
+    </form>
+  </div>
+</dialog>
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-guru-hapus"{{if .DialogHapusBuka}} open data-buka-otomatis{{end}} aria-labelledby="dgh-judul">
+  <div class="isi">
+    <h2 class="judul-kartu" id="dgh-judul">Hapus guru {{.HapusNama}}?</h2>
+    <p>Data login guru akan dihapus permanen.</p>
+    {{if .GalatHapus}}
+    <div class="peringatan-galat" role="alert">{{.GalatHapus}}</div>
+    {{end}}
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
+    <form method="post" action="/admin/guru/{{.HapusID}}/hapus">
+      <button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus guru</button>
+    </form>
+  </div>
+</dialog>
+{{end}}

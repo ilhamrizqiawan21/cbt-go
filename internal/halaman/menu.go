@@ -11,6 +11,7 @@ var menuPerPeran = map[auth.Peran][]ItemMenu{
 		{Label: "Beranda", Href: "/admin", Ikon: "i-house"},
 		{Label: "Kelas", Href: "/admin/kelas", Ikon: "i-school"},
 		{Label: "Siswa", Href: "/admin/siswa", Ikon: "i-users"},
+		{Label: "Guru", Href: "/admin/guru", Ikon: "i-users"},
 	},
 	auth.PeranGuru: {
 		{Label: "Beranda", Href: "/guru", Ikon: "i-house"},
