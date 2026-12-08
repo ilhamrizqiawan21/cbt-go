@@ -2,7 +2,7 @@
 
 Sumber: `cbt-go.figcraft` (FigCraft). PNG di `png/` adalah ekspor untuk dibaca tanpa FigCraft.
 Semua nama dan angka di mockup adalah ilustrasi, bukan data nyata.
-Status: **menunggu persetujuan owner**. Kode per halaman dikerjakan Gemini mengikuti mockup ini (G-023).
+Status: **disetujui owner (GV-02, G-055, 2026-12-08)**. Kode per halaman dikerjakan Gemini mengikuti mockup ini (G-023).
 
 ## Sistem di dalam file
 - Variabel `Tema` (mode Terang/Gelap) berisi semua token indigo-pulse. Frame mana pun bisa diganti mode lewat variabel, tidak ada warna lepas.

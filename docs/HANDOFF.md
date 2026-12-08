@@ -6240,3 +6240,335 @@ Alasan desain utama: kunci baris sesi FOR UPDATE menyerikan batch per sesi (tanp
 Bukti: `gofmt -l internal/sesi` kosong; `go build ./...` ok; `go vet ./internal/sesi` bersih.
 Keputusan terkait: G-047, G-052, G-054
 Lanjutan: Codex JW-02. Gemini: tidak ada item non-UI yang terbuka; semua [UI] menunggu owner menyetujui mockup UI-00/UI-01 (status [r], GV-02).
+
+### HO-118 | 2026-12-08 | Codex | JW-02 (termasuk JW-03 dan domain JW-04)
+Status: menunggu review (implementasi DONE; JW-02/JW-03 [r], belum [x]; JW-04 body HTTP tetap terbuka).
+
+## Ringkasan
+- Kontrak dicocokkan sebelum tes: bacaInfo menerima *sql.Tx; Muat membaca isi/versi; Selesai mengunci sesi PK FOR UPDATE dan menghitung nilai sebelum commit; bank.ValidasiJawaban menerima null dan jodoh sebagian; jawaban ber-PK (sesi_id,soal_id), versi uint32, timestamp otomatis; BaruHitung tersedia. Tidak ditemukan ketidakcocokan yang memblokir.
+- Sinkron memeriksa guard tanpa DB, lalu otorisasi siswa/perangkat/status/grace berurutan di transaksi dengan kunci baris sesi. Info dibaca sebelum commit, hasil hanya dikembalikan setelah commit.
+- Validasi struktur dan tipe per item, pemilihan versi terbesar/seri pertama, baca versi sekali, satu INSERT batch urut soal_id. Versi sama tidak ditulis; versi lama AckBasi; galat item tidak membatalkan item lain.
+- Upsert memakai alias baris MySQL, isi sebelum versi. Tidak memilih kunci/bobot; tidak menulis terakhir_aktif atau log_aktivitas. Query soal memakai subquery ujian_id dari sesi agar query kunci tetap persis empat kolom kontrak tanpa SELECT tambahan.
+- Sebelas tes wajib ditulis dan dijalankan sebelum implementasi. Keempat mutasi ditangkap (termasuk b, semua 5 eksekusi gagal); kode dikembalikan identik sebelum verifikasi final.
+
+## File
+- internal/sesi/sinkron.go (baru): Sinkron dan dua helper query batch.
+- internal/sesi/sinkron_test.go (baru): 11 tes wajib, memakai fixture/helper lama tanpa mengubahnya.
+- docs/TODO.md: JW-02/JW-03 menunggu review; subtugas domain dicentang; batas body JW-04 tetap AU-12.
+- docs/HANDOFF.md: HO-118.
+
+## Verifikasi
+Lingkungan final:
+```sh
+export PATH="$HOME/.local/go/bin:$PATH"
+export GOCACHE=/tmp/cbt-pl13/go-cache
+export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2-)"
+export CBT_WAJIB_DB=1
+```
+Cache /tmp dipakai karena cache default read-only pada pekerjaan PL-13. DSN diambil dengan grep, tidak source dan tidak membaca .env.
+Jumlah terukur: batch 1 item = 5, batch 100 item = 5 (semua ditulis), batch kosong = 2. Kunci, soal, versi, insert, info; tanpa query di loop.
+
+Tes pertama: go test -run TestSinkron ./internal/sesi (FAIL, sebelum implementasi)
+```text
+# cbt-go/internal/sesi_test [cbt-go/internal/sesi.test]
+internal/sesi/sinkron_test.go:43:18: f.l.Sinkron undefined (type *sesi.LayananDB has no field or method Sinkron)
+internal/sesi/sinkron_test.go:245:20: f.l.Sinkron undefined (type *sesi.LayananDB has no field or method Sinkron)
+internal/sesi/sinkron_test.go:268:17: l.Sinkron undefined (type *sesi.LayananDB has no field or method Sinkron)
+internal/sesi/sinkron_test.go:271:17: l.Sinkron undefined (type *sesi.LayananDB has no field or method Sinkron)
+internal/sesi/sinkron_test.go:282:20: f.l.Sinkron undefined (type *sesi.LayananDB has no field or method Sinkron)
+internal/sesi/sinkron_test.go:342:21: f.l.Sinkron undefined (type *sesi.LayananDB has no field or method Sinkron)
+internal/sesi/sinkron_test.go:386:20: f.l.Sinkron undefined (type *sesi.LayananDB has no field or method Sinkron)
+internal/sesi/sinkron_test.go:429:44: f.l.Sinkron undefined (type *sesi.LayananDB has no field or method Sinkron)
+FAIL	cbt-go/internal/sesi [build failed]
+FAIL
+```
+
+go test -v -run TestSinkron ./internal/sesi (11 tes lulus; keluaran asli)
+```text
+=== RUN   TestSinkron_SimpanDanMuat
+=== PAUSE TestSinkron_SimpanDanMuat
+=== RUN   TestSinkron_UrutanTerbalikTidakMenimpa
+=== PAUSE TestSinkron_UrutanTerbalikTidakMenimpa
+=== RUN   TestSinkron_VersiSamaIdempoten
+=== PAUSE TestSinkron_VersiSamaIdempoten
+=== RUN   TestSinkron_ValidasiPerItem
+=== PAUSE TestSinkron_ValidasiPerItem
+=== RUN   TestSinkron_DuplikatDalamBatch
+=== PAUSE TestSinkron_DuplikatDalamBatch
+=== RUN   TestSinkron_Penolakan
+=== PAUSE TestSinkron_Penolakan
+=== RUN   TestSinkron_Grace
+=== PAUSE TestSinkron_Grace
+=== RUN   TestSinkron_Kosong
+=== PAUSE TestSinkron_Kosong
+=== RUN   TestSinkron_Paralel
+=== PAUSE TestSinkron_Paralel
+=== RUN   TestSinkron_ParalelDenganSelesai
+=== PAUSE TestSinkron_ParalelDenganSelesai
+=== RUN   TestSinkron_KueriTetap
+=== PAUSE TestSinkron_KueriTetap
+=== CONT  TestSinkron_SimpanDanMuat
+=== CONT  TestSinkron_Grace
+=== CONT  TestSinkron_ValidasiPerItem
+=== RUN   TestSinkron_Grace/10
+=== CONT  TestSinkron_ParalelDenganSelesai
+=== CONT  TestSinkron_Penolakan
+=== CONT  TestSinkron_VersiSamaIdempoten
+=== RUN   TestSinkron_Penolakan/hash_kosong
+=== CONT  TestSinkron_KueriTetap
+=== CONT  TestSinkron_Paralel
+=== RUN   TestSinkron_ValidasiPerItem/pg_E
+=== RUN   TestSinkron_ValidasiPerItem/pg_angka
+=== RUN   TestSinkron_ValidasiPerItem/kiri_asing
+=== RUN   TestSinkron_ValidasiPerItem/kanan_asing
+=== RUN   TestSinkron_ValidasiPerItem/essay_isi
+=== RUN   TestSinkron_ValidasiPerItem/essay_null
+=== RUN   TestSinkron_ValidasiPerItem/ujian_lain
+=== RUN   TestSinkron_ValidasiPerItem/tidak_ada
+=== RUN   TestSinkron_ValidasiPerItem/id_nol
+=== RUN   TestSinkron_ValidasiPerItem/versi_nol
+=== RUN   TestSinkron_ValidasiPerItem/isi_hilang
+=== RUN   TestSinkron_ValidasiPerItem/isi_besar
+=== RUN   TestSinkron_ValidasiPerItem/json_rusak
+=== RUN   TestSinkron_ValidasiPerItem/sah
+=== RUN   TestSinkron_Penolakan/101_item
+=== RUN   TestSinkron_Grace/60
+--- PASS: TestSinkron_ValidasiPerItem (2.49s)
+    --- PASS: TestSinkron_ValidasiPerItem/pg_E (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/pg_angka (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/kiri_asing (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/kanan_asing (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/essay_isi (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/essay_null (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/ujian_lain (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/tidak_ada (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/id_nol (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/versi_nol (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/isi_hilang (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/isi_besar (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/json_rusak (0.00s)
+    --- PASS: TestSinkron_ValidasiPerItem/sah (0.00s)
+=== CONT  TestSinkron_Kosong
+=== NAME  TestSinkron_KueriTetap
+    sinkron_test.go:445: batch 1 = 5 statement
+    sinkron_test.go:445: batch 100 = 5 statement
+    sinkron_test.go:445: batch 0 = 2 statement
+--- PASS: TestSinkron_VersiSamaIdempoten (2.55s)
+=== CONT  TestSinkron_DuplikatDalamBatch
+--- PASS: TestSinkron_SimpanDanMuat (2.55s)
+=== CONT  TestSinkron_UrutanTerbalikTidakMenimpa
+--- PASS: TestSinkron_Paralel (3.12s)
+--- PASS: TestSinkron_KueriTetap (3.14s)
+--- PASS: TestSinkron_ParalelDenganSelesai (3.35s)
+=== RUN   TestSinkron_Penolakan/tidak_ada
+--- PASS: TestSinkron_Grace (4.37s)
+    --- PASS: TestSinkron_Grace/10 (2.34s)
+    --- PASS: TestSinkron_Grace/60 (2.03s)
+--- PASS: TestSinkron_UrutanTerbalikTidakMenimpa (2.04s)
+--- PASS: TestSinkron_DuplikatDalamBatch (2.06s)
+--- PASS: TestSinkron_Kosong (2.13s)
+=== RUN   TestSinkron_Penolakan/siswa_lain
+=== RUN   TestSinkron_Penolakan/device_beda
+=== RUN   TestSinkron_Penolakan/device_null
+=== RUN   TestSinkron_Penolakan/selesai
+=== RUN   TestSinkron_Penolakan/belum_mulai
+=== RUN   TestSinkron_Penolakan/keluar_paksa
+=== RUN   TestSinkron_Penolakan/urutan_device
+=== RUN   TestSinkron_Penolakan/100_item
+--- PASS: TestSinkron_Penolakan (15.41s)
+    --- PASS: TestSinkron_Penolakan/hash_kosong (2.28s)
+    --- PASS: TestSinkron_Penolakan/101_item (2.05s)
+    --- PASS: TestSinkron_Penolakan/tidak_ada (1.09s)
+    --- PASS: TestSinkron_Penolakan/siswa_lain (1.05s)
+    --- PASS: TestSinkron_Penolakan/device_beda (1.14s)
+    --- PASS: TestSinkron_Penolakan/device_null (1.24s)
+    --- PASS: TestSinkron_Penolakan/selesai (1.18s)
+    --- PASS: TestSinkron_Penolakan/belum_mulai (1.20s)
+    --- PASS: TestSinkron_Penolakan/keluar_paksa (1.32s)
+    --- PASS: TestSinkron_Penolakan/urutan_device (1.07s)
+    --- PASS: TestSinkron_Penolakan/100_item (1.77s)
+PASS
+ok  	cbt-go/internal/sesi	15.419s
+```
+
+Mutasi a: assignment versi sebelum isi (FAIL yang diharapkan)
+```text
+$ go test -race -count=1 -run TestSinkron_UrutanTerbalikTidakMenimpa|TestSinkron_Paralel$ ./internal/sesi
+--- FAIL: TestSinkron_UrutanTerbalikTidakMenimpa (1.31s)
+    sinkron_test.go:136: tersimpan v2 "A", ingin v2 "B"
+FAIL
+FAIL	cbt-go/internal/sesi	2.189s
+FAIL
+exit=1
+```
+
+Mutasi b: tanpa FOR UPDATE, -count=5 (FAIL pada kelima eksekusi; tidak mengakali tes)
+```text
+$ go test -race -count=5 -run TestSinkron_ParalelDenganSelesai ./internal/sesi
+--- FAIL: TestSinkron_ParalelDenganSelesai (1.08s)
+    sinkron_test.go:409: ACK tetapi skor=0
+--- FAIL: TestSinkron_ParalelDenganSelesai (1.22s)
+    sinkron_test.go:409: ACK tetapi skor=0
+--- FAIL: TestSinkron_ParalelDenganSelesai (1.15s)
+    sinkron_test.go:409: ACK tetapi skor=0
+--- FAIL: TestSinkron_ParalelDenganSelesai (1.00s)
+    sinkron_test.go:409: ACK tetapi skor=0
+--- FAIL: TestSinkron_ParalelDenganSelesai (0.90s)
+    sinkron_test.go:409: ACK tetapi skor=0
+FAIL
+FAIL	cbt-go/internal/sesi	5.365s
+FAIL
+exit=1
+```
+
+Mutasi c: grace dihapus (FAIL yang diharapkan)
+```text
+$ go test -race -count=1 -run TestSinkron_Grace ./internal/sesi
+--- FAIL: TestSinkron_Grace (2.19s)
+    --- FAIL: TestSinkron_Grace/10 (0.99s)
+        sinkron_test.go:289: {Ack:[] Sesi:{SesiID:0 UjianID:0 Status: CaraSelesai: BatasWaktu:0001-01-01 00:00:00 +0000 UTC SisaDetik:0 Pelanggaran:0 BatasPelanggaran:0}} sesi: sinkron: sesi: waktu ujian habis: terlarang
+FAIL
+FAIL	cbt-go/internal/sesi	2.221s
+FAIL
+exit=1
+```
+
+Mutasi d: panggilan bank.ValidasiJawaban dihapus (FAIL yang diharapkan; binding s menjadi _ agar tetap kompilasi)
+```text
+$ go test -race -count=1 -run TestSinkron_ValidasiPerItem ./internal/sesi
+--- FAIL: TestSinkron_ValidasiPerItem (0.95s)
+    --- FAIL: TestSinkron_ValidasiPerItem/pg_E (0.00s)
+        sinkron_test.go:195: ack[0]={SoalID:1 Versi:1 Status:basi}, ingin tidak_sah
+    --- FAIL: TestSinkron_ValidasiPerItem/pg_angka (0.00s)
+        sinkron_test.go:195: ack[0]={SoalID:1 Versi:2 Status:basi}, ingin tidak_sah
+    --- FAIL: TestSinkron_ValidasiPerItem/kiri_asing (0.00s)
+        sinkron_test.go:195: ack[0]={SoalID:2 Versi:1 Status:basi}, ingin tidak_sah
+    --- FAIL: TestSinkron_ValidasiPerItem/kanan_asing (0.00s)
+        sinkron_test.go:195: ack[0]={SoalID:2 Versi:2 Status:ok}, ingin tidak_sah
+    --- FAIL: TestSinkron_ValidasiPerItem/essay_isi (0.00s)
+        sinkron_test.go:195: ack[0]={SoalID:3 Versi:1 Status:basi}, ingin tidak_sah
+    sinkron_test.go:197: baris=3 ingin 2
+FAIL
+FAIL	cbt-go/internal/sesi	0.975s
+FAIL
+exit=1
+```
+
+Pemulihan sesudah mutasi
+```text
+sinkron.go identik dengan salinan sebelum empat mutasi: True
+```
+
+gofmt -l . (exit 0, keluaran kosong)
+```text
+```
+
+go vet ./... (exit 0, keluaran kosong)
+```text
+```
+
+CBT_WAJIB_DB=1 go test -race -count=3 -run TestSinkron ./internal/sesi (exit 0)
+```text
+ok  	cbt-go/internal/sesi	49.953s
+```
+
+make check (exit 0)
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.359s
+ok  	cbt-go/internal/akses	4.206s
+ok  	cbt-go/internal/audit	10.538s
+ok  	cbt-go/internal/auth	85.365s
+ok  	cbt-go/internal/bank	51.185s
+ok  	cbt-go/internal/batas	0.007s
+ok  	cbt-go/internal/config	0.003s
+ok  	cbt-go/internal/db	18.084s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.012s
+ok  	cbt-go/internal/master	90.176s
+ok  	cbt-go/internal/penilaian	9.884s
+ok  	cbt-go/internal/perangkat	0.005s
+ok  	cbt-go/internal/sesi	76.520s
+ok  	cbt-go/internal/tampilan	0.012s
+ok  	cbt-go/internal/testdb	10.022s
+ok  	cbt-go/internal/ujian	31.073s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make test-race (exit 0, DoD A.2)
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.208s
+ok  	cbt-go/internal/akses	4.430s
+ok  	cbt-go/internal/audit	8.324s
+ok  	cbt-go/internal/auth	95.244s
+ok  	cbt-go/internal/bank	46.997s
+ok  	cbt-go/internal/batas	1.073s
+ok  	cbt-go/internal/config	1.020s
+ok  	cbt-go/internal/db	19.465s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.061s
+ok  	cbt-go/internal/master	101.530s
+ok  	cbt-go/internal/penilaian	11.837s
+ok  	cbt-go/internal/perangkat	1.019s
+ok  	cbt-go/internal/sesi	76.140s
+ok  	cbt-go/internal/tampilan	1.063s
+ok  	cbt-go/internal/testdb	11.242s
+ok  	cbt-go/internal/ujian	30.055s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+## Keputusan & asumsi / konsep Go
+- *sql.Tx dan db.DalamTx menjaga atomisitas serta rollback; FOR UPDATE lewat PK menyerikan batch satu sesi dengan Selesai (G-047/G-052/G-054). Tidak menambah kontrak atau arsitektur.
+- Map memilih item per soal dan versi tersimpan; slice Ack mempertahankan urutan input; slices.Sort menentukan urutan INSERT. Placeholder SQL dibangun hanya dari banyaknya ID, seluruh nilai memakai ?.
+- json.RawMessage membedakan isi hilang dari null; json.Valid memeriksa struktur, bank.ValidasiJawaban memeriksa tipe.
+- errors.Is mengenali sentinel yang dibungkus fmt.Errorf(... %w); context diteruskan ke SQL. Map/slice lokal per panggilan sehingga tidak ada mutable state bersama.
+- Goroutine, channel barrier, WaitGroup, seeded rand untuk tes balapan terulang; tidak menambah sleep, trigger, atau hook untuk memaksa mutasi b gagal.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Belum diverifikasi: handler HTTP, body 256 KB/413, antrean offline, kehilangan lintas restart (JW-05), beban LAN/perangkat nyata, govulncheck/verifikasi.sh. Semuanya di luar tiket ini.
+- Upsert memerlukan MySQL 8.0.19+ seperti kontrak; verifikasi memakai MySQL dev proyek. Serialisasi per sesi disengaja; tes bukan bukti kapasitas 450 siswa di LAN.
+- Grace menggunakan NOW() pada query kunci sesuai kontrak. Tidak mengubah timer atau finalisasi sesi.
+- Tidak ada perubahan paket bank/penilaian, kontrak, migrasi, dependensi, atau file di luar empat file izin. Tidak commit/push. CBT-Sekolah tidak diubah; hanya data sintetis fixture.
+- UI/Design Gate tidak berlaku (domain murni). Pemeriksaan komentar antislop lulus; komentar menjelaskan urutan assignment MySQL dan guard tanpa DB.
+- Keputusan terkait: G-047, G-052, G-054. Tidak ada keputusan baru.
+
+## Definition of Done A.2 (disalin)
+Catatan keberlakuan: Sinkron tidak mengubah status, tidak mengirim event, dan bukan aksi staf sehingga butir transisi/event/log tidak memerlukan tambahan kode. Otorisasi domain siswa/perangkat diuji. Ketentuan waktu memakai NOW() DB. Daftar UI A.2 tidak berlaku.
+Salin daftar ini ke laporan dan centang. Satu baris kosong = item belum selesai.
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Lanjutan: review wajib Claude untuk JW-02/JW-03 dan domain JW-04; handler/batas body tetap AU-12. Tidak mengambil tiket berikutnya.
+
+### HO-119 | 2026-12-08 | Claude | review JW-02 (HO-118)
+Status: REVISI (tes + rapikan helper), JW-02/JW-03 [~] (tiket "Revisi 1").
+Bagus: `internal/sesi/sinkron.go` mengikuti aturan 1-9 kontrak. Cek tanpa DB (`:17`); kunci baris sesi FOR UPDATE sebagai query pertama dengan grace di SQL (`:26-27`); urutan galat sama dengan Muat (`:28-45`); validasi item tanpa DB lalu satu query soal terfilter ujian sesi tanpa kunci/bobot (`:136-137`); pemenang duplikat versi terbesar, seri = pertama (`:73-80`); versi < tersimpan basi, == ok tanpa tulis (`:96-102`); satu INSERT urut soal_id dengan alias baris, `isi` sebelum `versi` (`:109-111`); Ack batch kosong `[]` bukan nil. Query soal memakai subquery ujian_id: jumlah statement tetap 5/2, diterima. Mutasi b Codex (tanpa FOR UPDATE) gagal 5/5 dengan ACK tetapi skor 0: kunci terbukti perlu.
+Uji mutasi Claude (git worktree sementara, sudah dihapus): seri menang terakhir -> `_DuplikatDalamBatch` FAIL; versi sama jadi basi -> `_VersiSamaIdempoten` FAIL; tanpa filter ujian -> `_ValidasiPerItem/ujian_lain` FAIL; cek selesai dihapus -> `_Penolakan/selesai` + `_ParalelDenganSelesai` FAIL; keluar_paksa diterima -> `_Penolakan/keluar_paksa` FAIL. **Hapus cek `len(it.Isi) > MaksIsiJawaban` -> semua LULUS.** Hapus cek isi kosong di loop pertama -> LULUS (ditutupi predikat duplikat `:65` dan `json.Valid("")`=false; ekuivalen, bukan celah).
+Temuan:
+- MAJOR (celah tes): batas isi 30 KB tidak terbukti; kasus `isi_besar` juga gagal validasi PG. Perbaikan: Revisi 1 butir 1.
+- MINOR: predikat validasi dasar duplikat (`:51`, `:65`). Perbaikan: Revisi 1 butir 2.
+- MINOR (diterima): method ekspor tanpa komentar doc (kontrak di `sinkron_kontrak.go`), seperti HO-103.
+Bukti Claude: `gofmt -l internal/` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=3 -run TestSinkron ./internal/sesi` ok 51.148s.
+Keputusan terkait: G-054
+Lanjutan: Codex JW-02 Revisi 1.
+
+### HO-121 | 2026-12-08 | Claude | GV-02 disetujui, kontrak + tiket UI-02/AU-04
+Dikerjakan: owner menyetujui mockup UI-00 dan lembar komponen UI-01 (GV-02 [x], UI-00/UI-01 [x], G-055). Kontrak `internal/auth/staf_kontrak.go` (MasukStafInput, MaksPanjangSandi, aturan MasukStaf/MasukStafTerbatas) dan `internal/halaman/kontrak.go` (paket baru: Deps, Layout, ItemMenu, Remah, PendaftarUjian, rute /login, /logout, /admin, /guru). Tiket `docs/tiket/UI-02.md` untuk Gemini (UI-02 + AU-04 + AU-08b staf): 1 fungsi auth, 4 file halaman, perbaikan layout ke kelas `app.css` yang ada, 3 template halaman, 15+ tes, verifikasi Playwright 360/1280 terang/gelap, Delivery Gate antislop. DESIGN.md dan README mockup diperbarui statusnya.
+Temuan saat survei: layout admin memakai kelas `.tata-admin/.bilah-sisi/.bilah-atas` yang tidak ada di `app.css` (yang ada `.kerangka-admin/.sidebar/.topbar`); auth.Sesi belum dipasang di router; belum ada login staf. Semua masuk tiket.
+Bukti: `gofmt -l internal/` kosong; `go build ./...` ok; `go vet ./internal/halaman ./internal/auth` bersih.
+Keputusan terkait: G-048, G-055
+Lanjutan: Gemini UI-02 (HANDOFF HO-122). Codex JW-02 Revisi 1 (HO-120) berjalan paralel; file tidak bersinggungan.

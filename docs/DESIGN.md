@@ -1,6 +1,6 @@
 # DESIGN.md: arah UI cbt-go
 
-Status: **ditetapkan Claude (UI-01), menunggu persetujuan owner atas lembar komponen** (`docs/mockups/komponen.html`).
+Status: **disetujui owner (GV-02, G-055, 2026-12-08)** bersama lembar komponen (`docs/mockups/komponen.html`) dan mockup UI-00.
 
 ## Sumber aturan (urutan prioritas)
 1. Standar global `~/Projects/standar-ui-project/admin-panel-standards/` (aturan 01–11). Tidak disalin ke sini.

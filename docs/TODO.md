@@ -50,7 +50,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | ID | Keputusan yang ditunggu | Memblokir | Status |
 |---|---|---|---|
 | GV-01 | Centang G-031..G-035 di `eksekusi/02-KEPUTUSAN.md` (dicatat sebagai G-007..G-011) | AC-02 (G-033 rute baru), BS-07 (G-034), OP-02 (G-032), semua P2 (G-035) | [x] G-007..G-011 |
-| GV-02 | Setujui lembar komponen UI-01 dan mockup UI-00 | UI-02, UI-03, semua item [UI] | [ ] |
+| GV-02 | Setujui lembar komponen UI-01 dan mockup UI-00 | UI-02, UI-03, semua item [UI] | [x] G-055 |
 | GV-03 | Jawab pertanyaan terbuka PRD §9 (O-1, O-2, O-3, O-5) | AU-06 (O-3 PIN), UJ-01 (O-2), UI-04 (O-1), LP-03 (O-5) | [x] G-030 |
 | GV-04 | Konflik G-006 vs PRD: G-006 menyatakan essay belum didukung, PRD v1 + G-018 + skema memuat `essay_kertas`. Usulan Claude: entri baru "menggantikan G-006: `essay_kertas` didukung di v1, essay diketik (B2) tetap tidak" | BS-01, BS-10, NL-01, NL-04 | [x] G-027 |
 | GV-05 | Lokasi `device_token` sebelum `sesi_ujian` ada. `sesi_login` tidak punya kolom token perangkat, sedangkan `sesi_ujian` baru dibuat saat mulai. Claude memutuskan di kontrak AU-01/SE-01 (opsi: buat `sesi_ujian` saat login, atau migrasi 00002 menambah kolom ke `sesi_login`) lalu minta persetujuan | AU-06, SE-02, RT-02 | [x] G-026 |
@@ -60,7 +60,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 ## C. Antrean siap dikerjakan (perbarui setiap ada item `[x]`)
 | Urutan | ID | Eks | Catatan |
 |---|---|---|---|
-| 1 | GV-02 | U | Owner meninjau mockup UI-00/UI-01; membuka semua item [UI]. GV-01, GV-03..05 selesai |
+| 1 | GV-02 | U | Selesai [x] G-055 (2026-12-08). Gemini: UI-02 + AU-04 ([tiket](tiket/UI-02.md)) |
 | 2 | Tiket SE-04, SE-08, SE-09, SE-06, SE-10, SE-05, BS-07, JW-01, RT-01, AU-07, AU-08, UJ-06, MS-03a | Cl | Urutan disarankan di HO-075 |
 | 3 | PL-09 | G | Selesai [x] (HO-016) |
 | 4 | PL-06, PL-04, PL-05, PL-07, PL-12 | G | Selesai [x] (HO-012) |
@@ -237,7 +237,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [~] Claude 2026-12-07 AU-01 | Kontrak auth (+ keputusan GV-05) | Cl | – | P0 | `internal/auth/kontrak.go` |
 | [x] AU-02 | Hash password/PIN | C | AU-01 | P0 | [AU-02](tiket/AU-02.md) |
 | [x] AU-03 | Sesi login DB + cookie ⚡ [DB] | C | AU-02, PL-09 | P0 | [AU-03](tiket/AU-03.md) |
-| [ ] AU-04 | Login/logout admin & guru [UI] | G | AU-03, PL-07, UI-02 | P0 | – |
+| [ ] AU-04 | Login/logout admin & guru [UI] | G | AU-03, PL-07, UI-02 | P0 | digabung ke [UI-02](tiket/UI-02.md) (+ AU-08b staf) |
 | [x] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08a | P0 | [AU-05](tiket/AU-05.md) |
 | [x] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | [AU-06](tiket/AU-06.md) (domain; rute HTTP di AU-12; konflik HO-052 diselesaikan HO-053) |
 | [x] AU-07 | `device_type` dari User-Agent (A7) | G | AU-06 | P0 | [AU-07](tiket/AU-07.md) |
@@ -541,8 +541,8 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] JW-01 | Kontrak API sinkron jawaban | Cl | BS-01 | P0 | `internal/sesi/sinkron_kontrak.go`, [API](API.md), G-054 |
-| [ ] JW-02 | Endpoint sinkron berversi ⚡ [DB] | C | JW-01, SE-02 | P0 | [JW-02](tiket/JW-02.md) (domain + JW-03 + domain JW-04, G-054; handler AU-12) |
-| [ ] JW-03 | Validasi per tipe, respons per item (A8) | C | JW-02 | P0 | digabung ke [JW-02](tiket/JW-02.md) |
+| [~] JW-02 | Endpoint sinkron berversi ⚡ [DB] | C | JW-01, SE-02 | P0 | [JW-02](tiket/JW-02.md) (domain + JW-03 + domain JW-04, G-054; handler AU-12) |
+| [~] JW-03 | Validasi per tipe, respons per item (A8) | C | JW-02 | P0 | digabung ke [JW-02](tiket/JW-02.md) |
 | [ ] JW-04 | Batas body dan jumlah item | C | JW-02 | P0 | item/isi di [JW-02](tiket/JW-02.md); body 256 KB di AU-12 |
 | [ ] JW-05 | Tes kehilangan saat restart [DB] | C | JW-02 | P0 | – |
 
@@ -554,17 +554,18 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Dokumen di `docs/API.md` (baru)
 
 #### JW-02 Sinkron
-- [ ] Cek sesi: status, token, `NOW() <= batas_waktu + 30 detik` (grace, G-054), baris sesi FOR UPDATE
-- [ ] Upsert `ON DUPLICATE KEY UPDATE isi=IF(VALUES(versi)>versi, ...)` atau setara, satu query per batch
+- [x] Cek sesi: status, token, `NOW() <= batas_waktu + 30 detik` (grace, G-054), baris sesi FOR UPDATE
+- [x] Upsert `ON DUPLICATE KEY UPDATE isi=IF(VALUES(versi)>versi, ...)` atau setara, satu query per batch
 - Tes ⚡: 11 tes di tiket JW-02 (urutan terbalik, penolakan, grace, paralel, paralel dengan Selesai, hitungan statement)
 
 #### JW-03 Validasi
-- [ ] Memakai `bank.ValidasiJawaban` (satu jalur); soal dari ujian lain = `tidak_sah`; essay_kertas = `tidak_sah`
+- [x] Memakai `bank.ValidasiJawaban` (satu jalur); soal dari ujian lain = `tidak_sah`; essay_kertas non-null = `tidak_sah`, null diterima (G-054)
 - Tes: tabel per tipe, satu item rusak tidak menggagalkan item lain
 
 #### JW-04 Batas
-- [ ] Body maks 256 KB, maks 100 item per batch, `isi` maks 30 KB → 413/400
-- Tes: `TestSinkron_413`, `_TerlaluBanyakItem`
+- [x] Domain: maks 100 item per batch → ErrInputTidakSah; `isi` maks 30 KB per item → AckTidakSah (JW-02, menunggu review)
+- [ ] Handler: body maks 256 KB → 413 (AU-12)
+- Tes domain: `TestSinkron_Penolakan`, `TestSinkron_ValidasiPerItem`; tes 413 menunggu handler AU-12
 
 #### JW-05 Tes kehilangan
 - [ ] Tes integrasi: kirim 1000 jawaban ber-ACK, tutup dan buka ulang koneksi DB/handler, semua ada dengan versi benar
@@ -702,10 +703,10 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 ### 12. Antarmuka (`web/`)
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [r] UI-01 | DESIGN.md, token, komponen dasar, lembar komponen | Cl | – | P0 | – |
-| [r] UI-00 | Mockup FigCraft utama | Cl | UI-01 | P0 | – |
+| [x] UI-01 | DESIGN.md, token, komponen dasar, lembar komponen | Cl | – | P0 | disetujui G-055 |
+| [x] UI-00 | Mockup FigCraft utama | Cl | UI-01 | P0 | disetujui G-055 |
 | [ ] UI-00b | Mockup sisa (daftar di `docs/mockups/README.md`) | Cl | UI-00 | P1 | – |
-| [ ] UI-02 | Layout admin/guru + navigasi [UI] | G | GV-02, PL-07 | P0 | – |
+| [ ] UI-02 | Layout admin/guru + navigasi [UI] | G | GV-02, PL-07 | P0 | [UI-02](tiket/UI-02.md) (bersama AU-04, G-055) |
 | [ ] UI-03 | Halaman ujian siswa [UI] | G | GV-02, SE-09, JW-02 | P0 | – |
 | [ ] UI-04 | Layar terkunci, peringatan, diambil alih, selesai [UI] | Cl→G | UI-03, GV-03 | P0 | – |
 | [ ] UI-05 | Audit aksesibilitas seluruh halaman | G | UI-02, UI-03 | P1 | – |
