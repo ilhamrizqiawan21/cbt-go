@@ -10590,3 +10590,18 @@ Catatan MINOR (dibawa ke tiket MS-05, yang mengubah halaman hasil impor):
 Pesan galat domain bercampur huruf awal ("NIS duplikat..." vs "kelas tidak ditemukan") berasal dari MS-03a; dicatat, tidak diubah.
 Keputusan terkait: G-049, G-074, G-075
 Lanjutan: kontrak + tiket MS-09 (antrean no. 1).
+
+### HO-196 | 2026-12-09 | Claude | kontrak MS-09 (G-076); sesi ditutup owner sebelum tiket
+Status: kontrak MS-09 selesai dan ter-build. Tiket `docs/tiket/MS-09.md` BELUM ditulis, sehingga Gemini belum boleh mulai.
+Kontrak:
+- `internal/master/pengaturan_kontrak.go`: kunci, bawaan, batas, `ErrInputPengaturan`, `Pengaturan`, `AmbilPengaturan`/`UbahPengaturan`.
+- `internal/tampilan/sekolah_kontrak.go`: `AturSumberNamaSekolah` + fungsi template `namaSekolah`.
+- `internal/audit/audit.go`: `AksiPengaturanUbah`.
+- `internal/halaman/kontrak.go`: `PengelolaPengaturan`, `SumberSekolah` + konstruktor/method, `Deps.Pengaturan`/`Deps.Sekolah`, bagian "Rute MS-09 pengaturan sekolah".
+Bukti: `gofmt -l internal` kosong, `go build ./...` ok, `go vet` halaman/master/tampilan ok.
+Literal "CBT Sekolah" yang harus diganti: `partial/sidebar.html:6`, `layout/admin.html:6`, `layout/dasar.html:6`, `layout/siswa.html:6,17`, `halaman/login.html:6`, `halaman/siswa-login.html:6`, `beranda.go:59`, `monitor.go:84`.
+Push: commit `215d927`..sekarang belum di-push (izin push ditolak otomatis; owner yang menjalankan `git push`).
+Keputusan terkait: G-073, G-075, G-076
+Lanjutan sesi berikut:
+1. Claude menulis `docs/tiket/MS-09.md` (tes: bawaan saat tabel kosong, satu query, CRLF, batas rune, audit, `namaSekolah` berubah tanpa restart dengan -race, semua literal hilang; Playwright ubah nama -> sidebar/judul/login berubah, 360/1280 terang/gelap) + prompt Gemini HO-197.
+2. Sesudah MS-09: MS-05 kartu login, membawa 3 catatan MINOR HO-195.

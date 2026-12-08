@@ -33,6 +33,7 @@ const (
 	AksiGuruUbah         Aksi = "guru.ubah"        // MS-06: detail {username, nama, aktif}
 	AksiGuruResetSandi   Aksi = "guru.reset_sandi" // MS-06: detail {username}
 	AksiGuruHapus        Aksi = "guru.hapus"       // MS-06: detail {username}
+	AksiPengaturanUbah   Aksi = "pengaturan.ubah"  // MS-09: objek pengaturan, detail {nama_sekolah, panjang_kop}
 	AksiPenggunaMasuk    Aksi = "pengguna.masuk"
 	AksiAdminDibuat      Aksi = "admin.dibuat"
 	AksiMapelBuat        Aksi = "mapel.buat"

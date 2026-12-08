@@ -8,6 +8,7 @@ package halaman
 import (
 	"context"
 	"log/slog"
+	"sync/atomic"
 	"time"
 
 	"cbt-go/internal/auth"
@@ -52,6 +53,10 @@ type Deps struct {
 	// Pratinjau menyimpan baris impor yang sudah lolos pratinjau sampai disimpan (MS-03b).
 	// cmd/server memakai BaruPratinjauMemori(UmurPratinjauImpor, MaksPratinjauImpor, time.Now).
 	Pratinjau PenyimpanPratinjau
+	// MS-09 (G-076). Sekolah dibuat di cmd/server dari AmbilPengaturan saat start (galat ->
+	// server gagal start) lalu dipasang ke Renderer.AturSumberNamaSekolah(Sekolah.Nama).
+	Pengaturan PengelolaPengaturan
+	Sekolah    *SumberSekolah
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)
@@ -126,6 +131,25 @@ const (
 // (sync.Mutex), jam disuntikkan agar kedaluwarsa bisa diuji tanpa tidur.
 //
 //	func BaruPratinjauMemori(umur time.Duration, maks int, jam func() time.Time) PenyimpanPratinjau
+
+// PengelolaPengaturan adalah bagian master.Layanan untuk halaman pengaturan (MS-09, G-076).
+type PengelolaPengaturan interface {
+	AmbilPengaturan(ctx context.Context) (master.Pengaturan, error)
+	UbahPengaturan(ctx context.Context, pelakuID uint64, p master.Pengaturan) (master.Pengaturan, error)
+}
+
+// SumberSekolah menahan pengaturan sekolah terakhir di memori proses agar setiap render
+// tidak menanyai DB. Satu server, satu proses (G-032): pembaruan hanya lewat
+// /admin/pengaturan, yang memanggil Simpan sesudah UbahPengaturan sukses.
+// Implementasi (eksekutor, internal/halaman/sekolah.go), atomic.Pointer[master.Pengaturan]:
+//
+//	func BaruSumberSekolah(awal master.Pengaturan) *SumberSekolah
+//	func (s *SumberSekolah) Ambil() master.Pengaturan   // salinan nilai
+//	func (s *SumberSekolah) Nama() string               // Ambil().NamaSekolah
+//	func (s *SumberSekolah) Simpan(p master.Pengaturan)
+type SumberSekolah struct {
+	p atomic.Pointer[master.Pengaturan]
+}
 
 // PengelolaGuru adalah bagian master.Layanan untuk halaman guru (MS-06, G-071).
 // Sandi mentah dari BuatGuru/ResetSandiGuru hanya ditampilkan sekali di respons POST itu.
@@ -409,6 +433,26 @@ type Layout struct {
 //         (Ctrl+P). PIN tidak bisa dilihat lagi; bila lupa, reset PIN per siswa." +
 //         tautan "Ke daftar siswa". PIN tidak masuk URL, log, atau atribut.
 //   - Semua galat lain -> 500 halaman galat + log (tanpa isi file dan tanpa PIN).
+//
+// Rute MS-09 pengaturan sekolah (G-076; auth.WajibPeranHalaman(terlarang, PeranAdmin)):
+//   - GET /admin/pengaturan -> form dalam .kartu (bukan dialog): "Nama sekolah" (input,
+//     maxlength 150, required, petunjuk "Tampil di judul halaman, layar login, dan kartu
+//     login siswa.") dan "Kop laporan" (textarea .textarea, maxlength 500, rows 4,
+//     petunjuk "Opsional. Baris teks di atas laporan nilai, misalnya nama yayasan dan
+//     alamat."). Nilai awal dari d.Sekolah.Ambil() (tanpa query).
+//   - POST /admin/pengaturan -> validasi di handler dengan konstanta master (galat inline:
+//     nama kosong/> 150 rune -> "Nama sekolah wajib diisi, maksimal 150 karakter."; kop >
+//     500 rune -> "Kop laporan maksimal 500 karakter."; 400, nilai dipertahankan) lalu
+//     UbahPengaturan; sukses -> d.Sekolah.Simpan(hasil) lalu 303
+//     /admin/pengaturan?pesan=pengaturan-disimpan -> toast "Pengaturan disimpan".
+//     ErrInputPengaturan yang lolos validasi handler -> galat umum 400.
+//   - Menu admin: item terakhir "Pengaturan" (Href /admin/pengaturan, ikon i-settings).
+//     Remah: {Label: "Pengaturan"}.
+//   - Semua literal "CBT Sekolah" di web/templates (layout admin/dasar/siswa: <title> dan
+//     nama di sidebar/kepala; login staf dan login siswa: <h1>) diganti {{namaSekolah}}.
+//     Remah "CBT Sekolah" di beranda.go dan monitor.go diganti d.Sekolah.Nama() (bila
+//     d.Sekolah nil: master.NamaSekolahBawaan). Kop laporan BELUM ditampilkan di mana pun
+//     (dipakai LP-01/LP-03).
 //
 // Rute AU-12b siswa (G-063). Layout "siswa" (web/templates/layout/siswa.html), tanpa
 // sidebar; target sentuh 44 px; mockup S1 (masuk) dan S2 (konfirmasi + token).

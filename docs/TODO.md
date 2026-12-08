@@ -86,7 +86,7 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 1 | 14 `pengaturan` | MS-09 pengaturan sekolah: nama + kop [UI] [DB] | G | perlu tiket | Dimajukan G-075 (owner): kartu login butuh nama sekolah; logo tetap P1 (MS-09b) |
+| 1 | 14 `pengaturan` | MS-09 pengaturan sekolah: nama + kop [UI] [DB] | G | kontrak siap, tiket belum | Dimajukan G-075 (owner): kartu login butuh nama sekolah; logo tetap P1 (MS-09b) |
 | 2 | 3 `siswa` | MS-05 cetak kartu login [UI] [DB] | G | perlu tiket | Dimajukan G-075 (owner); butuh MS-03b + MS-09 |
 | 3 | 6 `ujian` | UJ-01b + UJ-02b halaman ujian + pilih kelas [UI] | G | perlu tiket | Satu tiket; domain UJ-01a/UJ-02a [x] |
 | 4 | 7 `soal` | BS-02b halaman soal PG [UI] | G | perlu tiket | Domain BS-02a [x]; butuh no. 3 |
