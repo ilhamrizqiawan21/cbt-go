@@ -448,3 +448,62 @@ func TestLogin_CSRF(t *testing.T) {
 		t.Fatalf("CSRF cross-site status=%d, harap 403", rec.Code)
 	}
 }
+
+func TestRoot_Peran(t *testing.T) {
+	penyimpan := &penyimpanPalsu{
+		sesiByToken: map[string]auth.Pelaku{
+			"tok-admin":   {ID: 1, Nama: "Admin", Peran: auth.PeranAdmin},
+			"tok-guru":    {ID: 2, Nama: "Guru", Peran: auth.PeranGuru},
+			"tok-siswa":   {ID: 3, Nama: "Siswa", Peran: auth.PeranSiswa},
+			"tok-lainnya": {ID: 4, Nama: "Lain", Peran: auth.Peran("tamu")},
+		},
+	}
+	h := siapkanRouter(t, halaman.Deps{Penyimpan: penyimpan})
+
+	kasus := []struct {
+		nama   string
+		token  string
+		tujuan string
+	}{
+		{"tanpa pelaku", "", "/login"},
+		{"admin", "tok-admin", "/admin"},
+		{"guru", "tok-guru", "/guru"},
+		{"siswa", "tok-siswa", "/siswa"},
+		{"peran tak dikenal", "tok-lainnya", "/login"},
+	}
+
+	for _, tc := range kasus {
+		t.Run(tc.nama, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			if tc.token != "" {
+				req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: tc.token})
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusSeeOther {
+				t.Fatalf("status = %d, harap 303", rec.Code)
+			}
+			if loc := rec.Header().Get("Location"); loc != tc.tujuan {
+				t.Fatalf("Location = %q, harap %q", loc, tc.tujuan)
+			}
+		})
+	}
+
+	t.Run("siswa buka /admin 403 lalu GET / ke /siswa", func(t *testing.T) {
+		reqAdmin := httptest.NewRequest(http.MethodGet, "/admin", nil)
+		reqAdmin.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-siswa"})
+		recAdmin := httptest.NewRecorder()
+		h.ServeHTTP(recAdmin, reqAdmin)
+		if recAdmin.Code != http.StatusForbidden {
+			t.Fatalf("GET /admin status = %d, harap 403", recAdmin.Code)
+		}
+
+		reqRoot := httptest.NewRequest(http.MethodGet, "/", nil)
+		reqRoot.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-siswa"})
+		recRoot := httptest.NewRecorder()
+		h.ServeHTTP(recRoot, reqRoot)
+		if recRoot.Code != http.StatusSeeOther || recRoot.Header().Get("Location") != "/siswa" {
+			t.Fatalf("GET / status = %d loc = %q, harap 303 /siswa", recRoot.Code, recRoot.Header().Get("Location"))
+		}
+	})
+}

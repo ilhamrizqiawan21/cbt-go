@@ -33,7 +33,18 @@ func ipDariRequest(r *http.Request) string {
 }
 
 func tanganiRoot(w http.ResponseWriter, r *http.Request) {
-	http.Redirect(w, r, "/login", http.StatusSeeOther)
+	tujuan := "/login"
+	if pelaku, ok := auth.PelakuDari(r.Context()); ok {
+		switch pelaku.Peran {
+		case auth.PeranAdmin:
+			tujuan = "/admin"
+		case auth.PeranGuru:
+			tujuan = "/guru"
+		case auth.PeranSiswa:
+			tujuan = "/siswa"
+		}
+	}
+	http.Redirect(w, r, tujuan, http.StatusSeeOther)
 }
 
 func tanganiLoginGet(d Deps) http.HandlerFunc {

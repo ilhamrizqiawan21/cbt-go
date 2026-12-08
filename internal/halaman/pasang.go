@@ -37,4 +37,5 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.Handle("GET /siswa", hanyaSiswa(tanganiSiswaBeranda(d)))
 	mux.Handle("GET /siswa/ujian/{id}", hanyaSiswa(tanganiSiswaKonfirmasi(d)))
 	mux.Handle("POST /siswa/ujian/{id}/mulai", hanyaSiswa(tanganiSiswaMulai(d)))
+	mux.Handle("GET /siswa/sesi/{id}", hanyaSiswa(tanganiSiswaSesi(d)))
 }

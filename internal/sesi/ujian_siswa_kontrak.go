@@ -51,5 +51,12 @@ type UjianSiswa struct {
 //	// ErrBukanPeserta (404). Satu query.
 //	func (l *LayananDB) AmbilUjianSiswa(ctx context.Context, siswaID, ujianID uint64) (UjianSiswa, error)
 //
-// Keduanya baca-saja, tanpa transaksi dan tanpa kunci; keputusan bisnis (boleh mulai,
+//	// AmbilSesiSiswa (UI-03, G-066): baris yang sama dengan AmbilUjianSiswa, dicari
+//	// lewat sesi_ujian.id milik siswa itu, untuk kepala halaman /siswa/sesi/{id}.
+//	// sesiID 0, sesi tidak ada, atau milik siswa lain -> ErrBukanPeserta (404). TANPA
+//	// cek device token: halaman kerangka tidak memuat soal/jawaban; Muat (API) yang
+//	// memeriksa perangkat. Satu query.
+//	func (l *LayananDB) AmbilSesiSiswa(ctx context.Context, siswaID, sesiID uint64) (UjianSiswa, error)
+//
+// Ketiganya baca-saja, tanpa transaksi dan tanpa kunci; keputusan bisnis (boleh mulai,
 // token) tetap di Mulai. Waktu dari NOW()/CURDATE() DB (+07:00), bukan time.Now().

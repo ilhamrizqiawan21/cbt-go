@@ -156,3 +156,29 @@ func TestAmbilUjianSiswa(t *testing.T) {
 		t.Fatalf("sesi tidak terisi: %+v", got)
 	}
 }
+
+func TestAmbilSesiSiswa(t *testing.T) {
+	f := mulaiBaru(t)
+	ctx := context.Background()
+
+	info := f.mulai(t)
+
+	got, err := f.l.AmbilSesiSiswa(ctx, f.p.SiswaID, info.SesiID)
+	if err != nil {
+		t.Fatalf("AmbilSesiSiswa milik sendiri: %v", err)
+	}
+	if got.SesiID != info.SesiID || got.UjianID != f.u || got.StatusSesi != sesi.StatusSedangUjian {
+		t.Fatalf("baris tidak sesuai: %+v", got)
+	}
+
+	sLain := mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, ?, TRUE)`, "999002", "Siswa Lain", f.k, "hash")
+	if _, err := f.l.AmbilSesiSiswa(ctx, uint64(sLain), info.SesiID); !errors.Is(err, sesi.ErrBukanPeserta) {
+		t.Fatalf("milik siswa lain got %v, harap ErrBukanPeserta", err)
+	}
+	if _, err := f.l.AmbilSesiSiswa(ctx, f.p.SiswaID, 999999); !errors.Is(err, sesi.ErrBukanPeserta) {
+		t.Fatalf("tidak ada got %v, harap ErrBukanPeserta", err)
+	}
+	if _, err := f.l.AmbilSesiSiswa(ctx, f.p.SiswaID, 0); !errors.Is(err, sesi.ErrBukanPeserta) {
+		t.Fatalf("sesi 0 got %v, harap ErrBukanPeserta", err)
+	}
+}

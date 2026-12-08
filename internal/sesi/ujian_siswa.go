@@ -100,3 +100,19 @@ WHERE u.id = ?`, siswaID, ujianID).Scan)
 	}
 	return u, nil
 }
+
+// AmbilSesiSiswa mengembalikan satu baris ujian berdasarkan sesi_ujian.id milik siswa.
+func (l *LayananDB) AmbilSesiSiswa(ctx context.Context, siswaID, sesiID uint64) (UjianSiswa, error) {
+	if sesiID == 0 {
+		return UjianSiswa{}, ErrBukanPeserta
+	}
+	u, err := scanUjianSiswa(l.conn.QueryRowContext(ctx, kueriUjianSiswaDasar+`
+WHERE su.id = ?`, siswaID, sesiID).Scan)
+	if errors.Is(err, sql.ErrNoRows) {
+		return UjianSiswa{}, ErrBukanPeserta
+	}
+	if err != nil {
+		return UjianSiswa{}, fmt.Errorf("sesi: ambil sesi siswa: %w", err)
+	}
+	return u, nil
+}

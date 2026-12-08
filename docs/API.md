@@ -150,3 +150,47 @@ Jenis yang sah: `pindah_tab`, `blur`, `keluar_fullscreen`, `copy_paste`. Respons
 | 500 | `internal` | Galat internal |
 
 Method selain yang terdaftar mendapat 405 dari ServeMux. Pemasangan rute ke main.go menjadi bagian AU-12b; event realtime ditambahkan pada tiket RT.
+
+## Pembaruan status tanpa realtime (RT-01, G-066)
+
+v1 tidak memakai WebSocket atau SSE. Semua pembaruan lewat polling HTTP ke rute yang sudah ada; database tetap satu-satunya sumber keadaan.
+
+### Siklus klien halaman ujian siswa (UI-03)
+| Kapan | Panggilan | Catatan |
+|---|---|---|
+| Halaman dibuka | `GET /api/sesi/{id}/soal` | Status `keluar_paksa` -> layar terkunci, `soal:null` |
+| Jawaban berubah | `POST /api/sesi/{id}/jawaban` setelah debounce 1 detik | Maks 100 item per batch, satu request berjalan sekaligus |
+| Setiap 5 detik (`sesi.JedaSinkronKlien`) | `POST /api/sesi/{id}/jawaban` | Batch kosong `{"item":[]}` boleh: dipakai untuk menyelaraskan timer dan mendeteksi perubahan status |
+| Setiap 15 detik (`sesi.JedaDetak`) | `POST /api/sesi/{id}/detak` | Menandai online di monitor |
+| Saat terkunci | `GET /api/sesi/{id}/soal` setiap 5 detik | Sinkron ditolak `sesi_tidak_aktif` selama terkunci; jawaban tetap di antrean |
+| Selesai | antrean dikosongkan dulu (semua item ber-ACK), lalu `POST /api/sesi/{id}/selesai` | |
+
+Reaksi klien terhadap respons (berlaku untuk semua rute di atas):
+| Respons | Reaksi |
+|---|---|
+| 200 dengan `status:"sedang_ujian"` | Perbarui timer dari `sisa_detik`; tutup layar terkunci bila sedang tampil (lalu muat ulang soal) |
+| 200 dengan `status:"keluar_paksa"` | Layar terkunci |
+| 200 dengan `status:"selesai"`, atau 409 `sudah_selesai` | Hapus data lokal sesi, pindah ke `/siswa/ujian/{ujian_id}` (halaman terkirim) |
+| 409 `token_lama` | Layar diambil alih; hentikan semua polling |
+| 403 `waktu_habis` | Layar waktu habis; panggil `selesai` sekali, lalu ke halaman terkirim |
+| 403 `sesi_tidak_aktif` pada sinkron | Panggil `GET .../soal` untuk tahu status sebenarnya |
+| 401 `belum_masuk` | Pindah ke `/siswa/login` |
+| Galat jaringan / 5xx | Layar offline (tidak menutup soal), coba lagi dengan jeda 2, 4, 8, ... maks 30 detik + jitter acak 0-1 detik |
+
+### Monitor ujian (RT-02)
+
+`GET /api/ujian/{id}/monitor`
+
+Hanya admin dan guru pengampu mapel ujian. Request tanpa body. Respons 200 `sesi.Monitor`, header `Cache-Control: no-store`. Halaman monitor (PW-01) memanggil setiap 2 detik (`sesi.JedaMonitorKlien`).
+
+```json
+{"ujian_id":2,"judul":"Matematika PAS Ganjil","token_ujian":"KX7P2","jumlah_soal":40,"batas_pelanggaran":3,"kini":"2026-12-08T08:15:02+07:00","baris":[{"siswa_id":7,"nis":"3029","nama":"Nama Siswa","kelas":"IX-A","sesi_id":15,"status":"sedang_ujian","perangkat":"laptop","dijawab":11,"sisa_detik":4360,"pelanggaran":1,"online":true,"detik_tak_aktif":4},{"siswa_id":8,"nis":"3030","nama":"Nama Siswa","kelas":"IX-A","sesi_id":0,"status":"belum_mulai","perangkat":"","dijawab":0,"sisa_detik":0,"pelanggaran":0,"online":false,"detik_tak_aktif":-1}]}
+```
+
+| HTTP | Kode | Kapan |
+|---|---|---|
+| 400 | `tidak_valid` | Peserta lebih dari 1000 |
+| 401 | `belum_masuk` | Tidak login |
+| 403 | `terlarang` | Pelaku siswa, atau guru di luar mapelnya |
+| 404 | `tidak_ditemukan` | ID tidak sah atau ujian tidak ada |
+| 500 | `internal` | Galat internal |

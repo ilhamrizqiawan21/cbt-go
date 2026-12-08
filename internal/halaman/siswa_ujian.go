@@ -41,23 +41,24 @@ type dataSiswaTerkirim struct {
 	JudulUjian string
 }
 
-func formatJamWIB(t time.Time) string {
-	loc := time.FixedZone("WIB", 7*3600)
+var zonaWIB = muatZonaWIB()
+
+func muatZonaWIB() *time.Location {
 	if wib, err := time.LoadLocation("Asia/Jakarta"); err == nil {
-		loc = wib
+		return wib
 	}
-	w := t.In(loc)
+	return time.FixedZone("WIB", 7*3600)
+}
+
+func formatJamWIB(t time.Time) string {
+	w := t.In(zonaWIB)
 	return fmt.Sprintf("%02d.%02d", w.Hour(), w.Minute())
 }
 
 func formatRentangUjian(u sesi.UjianSiswa, kini time.Time) string {
-	loc := time.FixedZone("WIB", 7*3600)
-	if wib, err := time.LoadLocation("Asia/Jakarta"); err == nil {
-		loc = wib
-	}
-	m := u.Mulai.In(loc)
-	s := u.Selesai.In(loc)
-	k := kini.In(loc)
+	m := u.Mulai.In(zonaWIB)
+	s := u.Selesai.In(zonaWIB)
+	k := kini.In(zonaWIB)
 	rentang := formatJamWIB(m) + "-" + formatJamWIB(s)
 	if m.Year() == k.Year() && m.Month() == k.Month() && m.Day() == k.Day() {
 		return rentang

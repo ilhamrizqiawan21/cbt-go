@@ -242,11 +242,11 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08a | P0 | [AU-05](tiket/AU-05.md) |
 | [x] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | [AU-06](tiket/AU-06.md) (domain; rute HTTP di AU-12; konflik HO-052 diselesaikan HO-053) |
 | [x] AU-07 | `device_type` dari User-Agent (A7) | G | AU-06 | P0 | [AU-07](tiket/AU-07.md) |
-| [~] AU-08 | Rate limit login sadar NAT ⚡ | G | AU-06 | P0 | AU-08a [x] ([tiket](tiket/AU-08a.md), HO-088, review HO-090, G-048); AU-08b handler bersama AU-04/AU-12 |
+| [x] AU-08 | Rate limit login sadar NAT ⚡ | G | AU-06 | P0 | AU-08a [x] ([tiket](tiket/AU-08a.md), HO-088, review HO-090, G-048); AU-08b staf di AU-04, siswa di AU-12b (review HO-156) |
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
 | [ ] AU-10 | Ganti password sendiri, reset oleh admin [UI] | G | AU-05 | P1 | – |
 | [x] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
-| [~] AU-12 | Halaman login siswa + beranda siswa + rute `POST /siswa/login` [UI] | G/C | AU-06, UJ-06, UI-02 | P0 | dipecah G-062: AU-12a [x] (HO-142, Revisi 1 HO-144; review HO-143, HO-148) API JSON siswa (C, [tiket](tiket/AU-12a.md)); AU-12b [~] langkah A+B [x] (Gemini HO-147, review HO-148), langkah C pemasangan apisiswa belum login + beranda + mulai + pemasangan main.go (G, [tiket](tiket/AU-12b.md), G-063) |
+| [x] AU-12 | Halaman login siswa + beranda siswa + rute `POST /siswa/login` [UI] | G/C | AU-06, UJ-06, UI-02 | P0 | dipecah G-062: AU-12a [x] (HO-142, Revisi 1 HO-144; review HO-143, HO-148) API JSON siswa (C, [tiket](tiket/AU-12a.md)); AU-12b [x] langkah A+B (Gemini HO-147, review HO-148), putaran 2 (Gemini HO-155, review HO-156: langkah C pemasangan apisiswa + D1 GET / per peran + D2 zona WIB; G-064, HO-150); login + beranda + mulai + pemasangan main.go (G, [tiket](tiket/AU-12b.md), G-063) |
 
 #### AU-01 Kontrak auth (Claude) [~]
 - [x] `internal/auth/kontrak.go`: tipe `Peran` (`admin`, `guru`, `siswa`), `Pelaku{ID, Peran, Nama}`, interface `Penyimpan` (buat/cari/hapus sesi), error `ErrKredensialSalah`, `ErrAkunNonaktif`, `ErrSesiKedaluwarsa`, `ErrTerlaluBanyakPercobaan`
@@ -321,11 +321,12 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - [x] Tes 1-11, mutasi a-d, dan race tiga putaran apisiswa/httpx (bukti HO-142)
 - Pemasangan main.go, login siswa, beranda, dan mulai ujian tetap AU-12b
 
-#### AU-12 Login siswa + beranda siswa [UI] (AU-12b A+B [x] Gemini HO-147, review HO-148; langkah C belum)
+#### [x] AU-12 Login siswa + beranda siswa [UI] (AU-12b A+B Gemini HO-147, review HO-148; putaran 2 Gemini HO-155, review HO-156)
 - [x] Halaman login siswa (NIS, PIN) sesuai mockup HP dan laptop
 - [x] Beranda: daftar ujian kelasnya yang terbuka sekarang (jam DB), status per ujian, input token bila diwajibkan (UJ-06), tombol "Mulai"
 - [x] Ujian di luar jendela tampil dengan jam mulai, tombol nonaktif
 - [x] Tes: Playwright HP 360 px dan laptop 1280 px
+- [x] Putaran 2: pasang `apisiswa.Pasang` di `cmd/server/main.go` (instance `layananSesi` sama) + `GET /` per peran (`tanganiRoot`) + `zonaWIB` sekali per paket (`HO-151`)
 
 ---
 
@@ -391,12 +392,12 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
 | [~] BS-02 | CRUD soal PG [UI] [DB] | G | BS-01, UJ-01 | P0 | BS-02a [x] ([tiket](tiket/BS-02a.md), HO-077, review HO-080); BS-02b UI menunggu GV-02 |
 | [ ] BS-03 | Soal menjodohkan [UI] | G | BS-02 | P0 | – |
-| [ ] BS-04 | Gambar soal: upload aman | C | BS-02 | P1 | Hapus berkas hanya bila tidak dirujuk soal lain (G-051) |
+| [ ] BS-04 | Gambar soal: upload aman | G | BS-02 | P1 | Hapus berkas hanya bila tidak dirujuk soal lain (G-051) |
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | G | BS-02 | P1 | – |
 | [~] BS-06 | Salin soal antarujian | G | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI menunggu GV-02 |
-| [ ] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | C | BS-02, NL-02, GV-01 | P0 | – |
+| [ ] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | G | BS-02, NL-02, GV-01 | P0 | – |
 | [ ] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | G | GV-01 | P2 | – |
-| [ ] BS-09 | Essay diketik (B2) | C | GV-01 | P2 | – |
+| [ ] BS-09 | Essay diketik (B2) | G | GV-01 | P2 | – |
 | [ ] BS-10 | Soal `essay_kertas` [UI] | G | BS-02, GV-04 | P0 | – |
 
 #### [x] BS-01 Kontrak (Claude), implementasi Codex (HO-042, HO-045, review HO-049)
@@ -448,7 +449,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [~] UJ-02 | Penugasan kelas ke ujian [UI] | G | UJ-01, MS-01 | P0 | UJ-02a [x] ([tiket](tiket/UJ-02a.md), HO-066, review HO-068); UJ-02b UI menunggu GV-02 |
 | [ ] UJ-03 | Pratinjau ujian sebagai siswa [UI] | G | UJ-01, BS-02, UI-03 | P1 | – |
 | [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
-| [ ] UJ-05 | Susulan per siswa (B6) | C | SE-02, GV-01 | P2 | – |
+| [ ] UJ-05 | Susulan per siswa (B6) | G | SE-02, GV-01 | P2 | – |
 | [x] UJ-06 | Verifikasi token ujian saat mulai | G | UJ-04, UJ-01 | P0 | [UJ-06](tiket/UJ-06.md) (pembatasan 5 salah/menit, G-044, HO-078, review HO-081; perbandingan sudah di SE-02) |
 
 #### UJ-01 Ujian [~] (UJ-01a [x] Gemini HO-061, review HO-063; UJ-01b menunggu GV-02)
@@ -553,7 +554,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] JW-02 | Endpoint sinkron berversi ⚡ [DB] | C | JW-01, SE-02 | P0 | [JW-02](tiket/JW-02.md) (domain + JW-03 + domain JW-04, G-054; handler AU-12) |
 | [x] JW-03 | Validasi per tipe, respons per item (A8) | C | JW-02 | P0 | digabung ke [JW-02](tiket/JW-02.md) |
 | [x] JW-04 | Batas body dan jumlah item | C | JW-02 | P0 | item/isi [x] di [JW-02](tiket/JW-02.md); body 256 KB di [AU-12a](tiket/AU-12a.md) |
-| [ ] JW-05 | Tes kehilangan saat restart [DB] | C | JW-02 | P0 | – |
+| [x] JW-05 | Tes kehilangan saat restart [DB] | C | JW-02 | P0 | [JW-05](tiket/JW-05.md) (G-065) |
 
 #### [x] JW-01 Kontrak (Claude, G-054)
 - [x] `POST /api/sesi/{id}/jawaban` body `{"item":[{"soal_id":1,"isi":"B","versi":7}]}`
@@ -578,8 +579,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Handler: body maks 256 KB → 413 (AU-12a [r], HO-142)
 - Tes domain: `TestSinkron_Penolakan`, `TestSinkron_ValidasiPerItem`; tes 413 `TestAPI_JawabanBody` (AU-12a)
 
-#### JW-05 Tes kehilangan
-- [ ] Tes integrasi: kirim 1000 jawaban ber-ACK, tutup dan buka ulang koneksi DB/handler, semua ada dengan versi benar
+#### [x] JW-05 Tes kehilangan (Codex HO-157, review HO-158)
+- [x] Tes integrasi: kirim 1000 jawaban ber-ACK, tutup dan buka ulang koneksi DB/handler, semua ada dengan versi benar
+- [x] `testdb.BaruDSN` + tes
+- [x] Tes 1 restart bersih, tes 2 server diputus, tes 3 koneksi DB dibunuh (tiket)
+- [x] Bukti mutasi a-c
 
 ---
 
@@ -615,7 +619,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] AC-00 | Kontrak `PencatatPelanggaran` | Cl | – | P0 | – |
 | [x] AC-01 | Implementasi `Catat` (A1, A2, A5) ⚡ [DB] | C | AC-00, PL-09, SE-02 | P0 | [AC-01](tiket/AC-01.md), G-059, HO-135, review HO-139 |
 | [x] AC-02 | `POST /api/sesi/{id}/pelanggaran` (A4) | C | AC-01, GV-01 | P0 | digabung ke [AU-12a](tiket/AU-12a.md) (G-062: `POST /api/sesi/{id}/pelanggaran`) |
-| [ ] AC-03 | Klien `laporkanPelanggaran` WS → HTTP → antrean | G | AC-02, RT-02, UI-03 | P0 | – |
+| [ ] AC-03 | Klien `laporkanPelanggaran` HTTP → antrean (G-066) | G | AC-02, UI-03 | P0 | – |
 | [ ] AC-04 | visibilitychange + blur (A6) | G | AC-03 | P0 | – |
 | [ ] AC-05 | contextmenu, keydown, drag/drop (A3) | G | AC-03 | P0 | – |
 | [ ] AC-06 | Fullscreen wajib laptop, abaikan HP | G | AC-03, AU-07 | P0 | – |
@@ -631,7 +635,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - Tes httptest: 200, 400 jenis tidak sah, 401, 403 terkunci/selesai, 409 token lama
 
 #### AC-03 Klien
-- [ ] Satu fungsi `laporkanPelanggaran(jenis)`: WS bila terbuka, selain itu `fetch`, bila offline antre di `localStorage` dan kirim saat `online`
+- [ ] Satu fungsi `laporkanPelanggaran(jenis)`: `fetch` ke `POST /api/sesi/{id}/pelanggaran`, bila offline antre di `localStorage` dan kirim saat `online` (G-066: tanpa WS)
 - [ ] Respons terkunci (HTTP atau WS) menampilkan layar terkunci (UI-04)
 - Tes: Playwright mode offline, antrean terkirim setelah online, tidak dobel
 
@@ -658,47 +662,41 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 ### 10. Realtime (`internal/realtime`): zona Codex
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] RT-01 | Kontrak pesan WS + pilihan library | Cl | – | P0 | – |
-| [ ] RT-02 | Hub + takeover menutup koneksi lama ⚡ | C | RT-01, AU-06 | P0 | – |
-| [ ] RT-03 | Heartbeat, batas pesan, backpressure ⚡ | C | RT-02 | P0 | – |
-| [ ] RT-04 | Event `siswa-siap`/`selesai-ujian` tolak token lama ⚡ | C | RT-02, SE-04 | P0 | – |
-| [ ] RT-05 | Kanal pengawas, siaran sesudah commit ⚡ | C | RT-02 | P0 | – |
+| [x] RT-01 | Kontrak pembaruan status (G-066: polling HTTP, tanpa WS) | Cl | – | P0 | `internal/sesi/monitor_kontrak.go`, `internal/apistaf/kontrak.go`, [API](API.md), G-066 |
+| [ ] RT-02 | Snapshot monitor: domain `Monitor` + `GET /api/ujian/{id}/monitor` ⚡ [DB] | G | RT-01, SE-06, SE-08 | P0 | [RT-02](tiket/RT-02.md) (G-066) |
+| [-] RT-03 | Heartbeat, batas pesan, backpressure (batal G-066: tanpa WS; backoff klien di UI-03) | C | – | – | – |
+| [-] RT-04 | Event WS siswa (batal G-066: jalur HTTP AU-12a sudah memeriksa token) | C | – | – | – |
+| [-] RT-05 | Kanal pengawas WS (batal G-066: digantikan polling RT-02) | C | – | – | – |
 
-#### RT-01 Kontrak (Claude)
-- [ ] Pilih library (mis. `github.com/coder/websocket`) + alasan di DECISION
-- [ ] Daftar event siswa ↔ server dan pengawas ↔ server dengan payload JSON, di `docs/API.md`
-- [ ] Autentikasi WS: cookie sesi + device token; origin dicek
-- [ ] Interface `Penyiar` yang dipanggil domain sesudah commit (domain tidak mengimpor realtime)
+#### [x] RT-01 Kontrak (Claude, G-066)
+- [x] Keputusan transport: v1 polling HTTP, tanpa WebSocket/SSE dan tanpa dependensi baru (G-066)
+- [x] Siklus klien dan reaksi per respons di `docs/API.md` ("Pembaruan status tanpa realtime")
+- [x] Kontrak `sesi.Monitor` (`internal/sesi/monitor_kontrak.go`) dan API staf (`internal/apistaf/kontrak.go`)
+- [x] Autentikasi: cookie sesi yang sama dengan API lain; perangkat dicek tiap request (409 token_lama)
 
-#### RT-02 Hub
-- [ ] Peta sesi → koneksi; daftar baru menutup koneksi lama DI LUAR mutex dengan pesan `diambil_alih`
-- Tes ⚡: koneksi lama tertutup, event token lama tidak mengubah DB, `-race` bersih
+#### RT-02 Snapshot monitor (tiket RT-02)
+- [ ] Domain `Monitor`: jumlah statement tetap, pelanggaran sesudah buka_kunci terakhir, online dari terakhir_aktif
+- [ ] `GET /api/ujian/{id}/monitor` (apistaf), no-store, akses guru per mapel
+- [ ] Pemasangan main.go sesudah AU-12b putaran 2 [x]
+- Tes ⚡: 7 tes di tiket, `-race` bersih, EXPLAIN dan durasi 450 peserta di HANDOFF
 
-#### RT-03 Ketahanan
-- [ ] Ping 20 detik, timeout 45 detik, pesan maks 16 KB, buffer kirim terbatas; klien lambat diputus
-- [ ] Klien JS menyambung ulang dengan backoff + jitter (maks 30 detik)
-
-#### RT-04 Event siswa
-- [ ] `siswa-siap` dan `selesai-ujian` lewat jalur domain yang sama dengan HTTP, token dicek
-
-#### RT-05 Pengawas
-- [ ] Langganan per ujian; siaran perubahan status, progres, pelanggaran, online/offline
-- [ ] Throttle siaran (maks 2 per detik per ujian) agar 450 siswa tidak membanjiri
+#### RT-03..RT-05 dibatalkan (G-066)
+Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan tanpa WebSocket. Backoff klien masuk UI-03; deteksi online lewat Detak (SE-08); siaran pengawas digantikan polling RT-02. Bila QA-02 membuktikan polling tidak cukup, buka item baru (SSE) dengan keputusan baru.
 
 ---
 
 ### 11. Monitor pengawas
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] PW-01 | Halaman monitor per ujian [UI] | G | RT-05, SE-08, UI-02 | P0 | – |
+| [ ] PW-01 | Halaman monitor per ujian [UI] | G | RT-02, SE-08, UI-02 | P0 | – |
 | [ ] PW-02 | Aksi buka kunci, paksa selesai, tambah waktu [UI] | G | SE-06, SE-10, PW-01 | P0 | – |
-| [ ] PW-03 | Peran pengawas tersendiri (B5) | C | GV-01 | P2 | – |
+| [ ] PW-03 | Peran pengawas tersendiri (B5) | G | GV-01 | P2 | – |
 | [ ] PW-04 | Berita acara ujian (B7) [UI] | G | PW-01 | P1 | – |
 
 #### PW-01 Monitor
 - [ ] Grid/tabel siswa: status, progres (dijawab/total), pelanggaran, perangkat, online/offline, sisa waktu
 - [ ] Filter status; siswa yang butuh tindakan (terkunci, offline > 2 menit) di atas (fokus DESIGN)
-- [ ] Data awal via HTTP, pembaruan via WS; fallback polling 10 detik bila WS putus
+- [ ] Data awal via HTTP, pembaruan polling `GET /api/ujian/{id}/monitor` tiap 2 detik (G-066); jeda saat tab tersembunyi
 - [ ] Token ujian tampil bila ada
 - Tes: Playwright dengan 450 baris sintetis tanpa lag nyata (ukur waktu render)
 
@@ -718,8 +716,8 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] UI-00 | Mockup FigCraft utama | Cl | UI-01 | P0 | disetujui G-055 |
 | [ ] UI-00b | Mockup sisa (daftar di `docs/mockups/README.md`) | Cl | UI-00 | P1 | – |
 | [x] UI-02 | Layout admin/guru + navigasi [UI] | G | GV-02, PL-07 | P0 | [UI-02](tiket/UI-02.md) (bersama AU-04, G-055, G-056, HO-124, HO-129, review HO-131) |
-| [ ] UI-03 | Halaman ujian siswa [UI] | G | GV-02, SE-09, JW-02 | P0 | – |
-| [ ] UI-04 | Layar terkunci, peringatan, diambil alih, selesai [UI] | Cl→G | UI-03, GV-03 | P0 | – |
+| [x] UI-03 | Halaman ujian siswa [UI] | G | GV-02, SE-09, JW-02, AU-12b | P0 | [UI-03](tiket/UI-03.md) (G-066; mencakup UI-04 dan antrean dasar UI-07; HO-160, review HO-161 REVISI, Revisi 1 HO-162, review HO-163 LULUS) |
+| [ ] UI-04 | Layar terkunci, peringatan, diambil alih, selesai [UI] | Cl→G | UI-03, GV-03 | P0 | copy final + implementasi di [UI-03](tiket/UI-03.md); peringatan ke-n di AC-03 |
 | [ ] UI-05 | Audit aksesibilitas seluruh halaman | G | UI-02, UI-03 | P1 | – |
 | [ ] UI-06 | Aset lokal, JS halaman ujian < 50 KB | G | UI-03 | P0 | – |
 | [ ] UI-07 | Antrean jawaban offline `localStorage` di klien | G | UI-03, JW-02 | P0 | – |
@@ -730,26 +728,26 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Menu hanya halaman yang sudah ada (R-24); menu berbeda admin vs guru
 - [x] Beranda admin: ujian yang sedang berlangsung (fokus DESIGN)
 
-#### UI-03 Halaman ujian
-- [ ] Satu soal per layar, grid nomor (motif kotak 6 px), tandai ragu-ragu, status simpan, timer dari `sisa_detik` server
-- [ ] Skema HP (portrait, 44 px) dan laptop (panel nomor kanan) sesuai G-024
-- [ ] RTL + Amiri untuk soal `rtl`
-- [ ] Konfirmasi "Selesai dan kumpulkan" menyebut jumlah soal belum dijawab
-- [ ] Timer disinkron ulang dari server setiap sinkron (tidak hanya hitung mundur lokal)
+#### UI-03 Halaman ujian (Gemini, HO-160, HO-162; review HO-163 LULUS)
+- [x] Satu soal per layar, grid nomor (motif kotak 6 px), tandai ragu-ragu, status simpan, timer dari `sisa_detik` server
+- [x] Skema HP (portrait, 44 px) dan laptop (panel nomor kanan) sesuai G-024
+- [x] RTL + Amiri untuk soal `rtl`
+- [x] Konfirmasi "Selesai dan kumpulkan" menyebut jumlah soal belum dijawab
+- [x] Timer disinkron ulang dari server setiap sinkron (tidak hanya hitung mundur lokal)
 
 #### UI-04 Layar status
-- [ ] (Cl) Copy final untuk terkunci, peringatan ke-n dari batas, diambil alih, offline, waktu habis, selesai (DESIGN §State)
-- [ ] (G) Implementasi; tidak bisa ditutup oleh siswa kecuali peringatan
+- [x] (Cl) Copy final untuk terkunci, diambil alih, offline, waktu habis, selesai (DESIGN §State; peringatan ke-n di AC-03)
+- [x] (G) Implementasi terkunci, diambil alih, offline, waktu habis; tidak bisa ditutup oleh siswa (peringatan ke-n di AC-03)
 
 #### UI-06 Anggaran aset
 - [ ] Ukur total JS halaman ujian (tanpa gzip dan dengan gzip), tulis angka di HANDOFF
 - [ ] Tidak ada request ke luar origin (cek tab network Playwright)
 
 #### UI-07 Antrean offline
-- [ ] Kunci `localStorage` per sesi; versi per soal naik setiap perubahan
-- [ ] Kirim tiap 5 detik dan saat berubah (debounce 1 detik); hapus item sesuai aturan ACK JW-01
-- [ ] Indikator: "Tersimpan", "Menyimpan", "Offline, N jawaban menunggu"
-- Tes Playwright: offline, jawab 5 soal, online, semua ter-ACK; reload saat offline tidak kehilangan jawaban
+- [x] Kunci `localStorage` per sesi; versi per soal naik setiap perubahan
+- [x] Kirim tiap 5 detik dan saat berubah (debounce 1 detik); hapus item sesuai aturan ACK JW-01
+- [x] Indikator: "Tersimpan", "Menyimpan", "Offline, N jawaban menunggu"
+- [x] Tes Playwright: offline, jawab 5 soal, online, semua ter-ACK; reload saat offline tidak kehilangan jawaban (HO-162)
 
 #### UI-08 Ukuran teks
 - [ ] Tombol A-/A+ (3 tingkat), tersimpan di `localStorage`, berlaku juga untuk teks Arab
@@ -786,11 +784,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 |---|---|---|---|---|---|
 | [ ] OP-01 | memtest86+ mesin dev dan server (E0.1) | U | – | P0 | – |
 | [ ] OP-02 | `docs/DEPLOYMENT.md` LAN (G-032) | Cl | GV-01 | P0 | – |
-| [ ] OP-03 | Backup tiap 10 menit + uji restore (E2.5) | C | OP-02 | P0 | – |
+| [ ] OP-03 | Backup tiap 10 menit + uji restore (E2.5) | G | OP-02 | P0 | – |
 | [ ] OP-04 | Backup/restore lewat UI admin (B7) [UI] | G | OP-03 | P1 | – |
 | [ ] OP-05 | Server, IP tetap, cek jaringan per area (E2.1-E2.3) | U | OP-02 | P0 | – |
 | [ ] OP-06 | `docs/PANDUAN_HARI_H.md` + panduan Exambro/SEB | Cl | UI-03, PW-02 | P0 | – |
-| [ ] OP-07 | Unit systemd, `.env.example` final, skrip rilis binary | C | OP-02 | P0 | – |
+| [ ] OP-07 | Unit systemd, `.env.example` final, skrip rilis binary | G | OP-02 | P0 | – |
 
 #### OP-02 Deployment
 - [ ] Spesifikasi server minimum, instalasi MySQL 8.4 + TZ, pembuatan user DB hak minimum, firewall (hanya port aplikasi di LAN), `COOKIE_SECURE=false` dan alasannya
@@ -815,11 +813,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 ### 15. QA dan kapasitas (Gate G1-G3)
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] QA-01 | Alat uji beban `tools/loadtest` | C | JW-02, RT-02, SE-09 | P0 | – |
-| [ ] QA-02 | Uji beban lewat LAN (E3.1) | U+C | QA-01, OP-05 | P0 | – |
-| [ ] QA-03 | Uji gangguan (E3.2) | U+C | QA-02 | P0 | – |
+| [ ] QA-01 | Alat uji beban `tools/loadtest` (pola polling G-066: sinkron 5 dtk + detak 15 dtk per siswa, monitor 2 dtk) | G | JW-02, RT-02, SE-09 | P0 | – |
+| [ ] QA-02 | Uji beban lewat LAN (E3.1) | U+G | QA-01, OP-05 | P0 | – |
+| [ ] QA-03 | Uji gangguan (E3.2) | U+G | QA-02 | P0 | – |
 | [ ] QA-04 | Suite E2E Playwright penuh | G | UI-03, NL-02, PW-02 | P0 | – |
-| [ ] QA-05 | Review keamanan menyeluruh (Gate G1) | Cl+C | AC-06, RT-05, JW-05 | P0 | – |
+| [ ] QA-05 | Review keamanan menyeluruh (Gate G1) | Cl+G | AC-06, RT-02, JW-05 | P0 | – |
 | [ ] QA-06 | Gladi kelas, angkatan, keputusan jalan (E3.3-E3.5) | U | QA-03, QA-04, QA-05, AC-07 | P0 | – |
 
 #### QA-01 Loadtest

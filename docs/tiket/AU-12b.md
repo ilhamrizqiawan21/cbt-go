@@ -49,3 +49,31 @@ File boleh diubah: `internal/sesi/ujian_siswa.go` (baru), `internal/sesi/ujian_s
 DILARANG: file kontrak (`*_kontrak.go`, `internal/halaman/kontrak.go`, `internal/apisiswa/kontrak.go`), `internal/sesi` selain dua file baru, `internal/auth/**`, `internal/apisiswa/**`, `internal/httpx/**` (Codex AU-12a Revisi 1), `docs/API.md`, migrasi, `go.mod`/`go.sum`.
 Kriteria terima: tes gagal dulu (tempel), `gofmt -l` kosong, `go vet ./...`, `go test -race -count=3 ./internal/halaman ./cmd/server`, `CBT_WAJIB_DB=1 go test -race -count=2 -run 'UjianSiswa' ./internal/sesi`, `make check` DENGAN `TEST_DATABASE_DSN` dari `.env.example` (grep, jangan source) dan `CBT_WAJIB_DB=1`; keluaran asli ditempel; bukti browser; Design Gate antislop.
 Di luar scope: halaman ujian `/siswa/sesi/{id}` (UI-03), layar status S4/S5 (UI-04), realtime, ganti PIN oleh siswa.
+
+---
+
+## Putaran 2 (2026-12-08, HO-150): Langkah C + Langkah D
+AU-12a sudah [x] (HO-148), jadi Langkah C tidak terhalang lagi. Langkah A+B sudah [x], jangan diubah kecuali yang disebut di bawah.
+
+### Langkah C (lihat bagian di atas)
+- `cmd/server/main.go`: di `Rute`, sesudah `halaman.Pasang(mux, halamanDeps)` panggil `apisiswa.Pasang(mux, apisiswa.Deps{Log: log, Sesi: layananSesi})`. Pakai instance `layananSesi` yang SAMA dengan `UjianSiswa` dan `Pemulai`, jangan buat `BaruLayananDB` kedua.
+- Tes 12 (`cmd/server/*_test.go`): rakit `Rute` lengkap seperti di main.go (Renderer nyata, halaman + apisiswa) lewat `httpx.NewRouter`. Wajib: tidak panik; `GET /api/sesi/1/soal` tanpa login -> 401 JSON dengan `Cache-Control: no-store` (bukan redirect HTML); `GET /siswa` tanpa login -> 303 `/siswa/login`; `DELETE /api/sesi/1/soal` -> 405.
+- Bila rakitan main.go saat ini sulit diuji tanpa DB, ekstrak fungsi kecil di `cmd/server` (mis. `pasangRute(mux, halamanDeps, apiDeps)`) yang dipanggil main.go dan tes. Jangan ubah paket lain.
+
+### Langkah D (temuan HO-148, G-064)
+D1. MINOR `GET /` per peran. Kontrak baru di `internal/halaman/kontrak.go` (bagian Rute, `GET /{$}`): tanpa pelaku -> 303 `/login`; admin -> `/admin`; guru -> `/guru`; siswa -> `/siswa`; peran tak dikenal -> `/login`. Ubah `tanganiRoot` di `internal/halaman/masuk.go`; pakai ulang `tujuanBeranda` bila cocok (boleh diperluas untuk siswa, tetapi `POST /login` staf tetap hanya ke /admin atau /guru).
+  Tes 13 (`internal/halaman/halaman_test.go` atau `masuk_test.go`, tabel): empat kasus pelaku + tanpa pelaku -> status 303 dan `Location` persis. Tambah satu kasus: siswa membuka `GET /admin` -> 403, lalu `GET /` -> 303 `/siswa` (tautan "Kembali ke beranda" di halaman galat sekarang berujung benar; template galat tidak diubah).
+D2. NIT zona waktu. `internal/halaman/siswa_ujian.go`: `time.LoadLocation("Asia/Jakarta")` tidak boleh dipanggil per render. Satu variabel paket `zonaWIB` diisi sekali (fallback `time.FixedZone("WIB", 7*3600)`), dipakai `formatJamWIB` dan `formatRentangUjian`. Jangan impor helper tak-terekspor dari `internal/tampilan`, dan jangan ubah paket itu.
+  Tes: tes beranda yang ada tetap hijau (teks jam tidak berubah). Tidak perlu tes baru untuk D2.
+
+### Bukti mutasi putaran 2 (tempel, kembalikan sesudahnya)
+e. Hapus `apisiswa.Pasang` dari rakitan -> tes 12 FAIL.
+f. `tanganiRoot` selalu ke `/login` (perilaku lama) -> tes 13 FAIL untuk kasus siswa/admin/guru.
+
+### Verifikasi browser (singkat, DB `cbt_test_*` sintetis, hapus sesudahnya)
+360 px: login siswa -> buka `/admin` -> 403 -> klik "Kembali ke beranda" -> mendarat di `/siswa`. Login admin di konteks lain -> buka `/` -> `/admin`. Dari konteks siswa, `fetch('/api/sesi/<id sesi siswa itu>/soal')` menjawab JSON (bukan HTML 404); sesi didapat dari mulai ujian lewat beranda. Konsol 0 galat. Tempel keluaran eval.
+
+### File boleh diubah (putaran 2)
+`cmd/server/main.go`, `cmd/server/*_test.go`, `internal/halaman/masuk.go`, `internal/halaman/siswa_ujian.go`, `internal/halaman/halaman_test.go`, `internal/halaman/masuk_test.go` (bila ada), `docs/TODO.md`, `docs/HANDOFF.md`.
+DILARANG: semua file kontrak, `internal/apisiswa/**`, `internal/tampilan/**`, `internal/auth/**`, `internal/sesi/**`, `internal/httpx/**`, template, CSS/JS, migrasi, `go.mod`/`go.sum`, `.env.example`.
+Kriteria terima: tes 12 dan 13 gagal dulu (tempel), `gofmt -l cmd internal` kosong, `go vet ./...`, `go test -race -count=3 ./internal/halaman ./cmd/server`, `make check` dengan `TEST_DATABASE_DSN` dari `.env.example` (grep, jangan source) dan `CBT_WAJIB_DB=1`; keluaran asli ditempel; bukti mutasi e dan f; bukti browser. Sesudah lulus semua, AU-12b dan AU-12 di TODO boleh diusulkan [r].

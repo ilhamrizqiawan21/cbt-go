@@ -9229,3 +9229,532 @@ Antrean berikutnya untuk Claude:
 5. Codex: JW-05 (tes kehilangan saat restart), SE-07 domain reset sesi bila dibutuhkan PW-02.
 Catatan lingkungan: cara DB review browser di memori `dsn-tes-verifikasi`. Pada form siswa admin, pilih kelas lewat `playwright-cli select "#fs-kelas" "<id>"`. DB `cbt_test_review_ui` sudah dihapus.
 Keputusan terkait: G-058..G-063
+
+### HO-150 | 2026-12-08 | Claude | tiket AU-12b putaran 2 (langkah C + D) untuk Gemini
+Status: tiket siap, belum dikerjakan.
+- `docs/tiket/AU-12b.md` bagian "Putaran 2": Langkah C (pasang `apisiswa.Pasang` di main.go, instance `layananSesi` sama, tes perakitan 12) + Langkah D (D1 `GET /` per peran, tes 13; D2 zona WIB sekali per paket). Mutasi e/f, verifikasi browser singkat.
+- Kontrak: `internal/halaman/kontrak.go` bagian Rute `GET /{$}` diperbarui (G-064).
+- Keputusan: G-064 (Diputuskan Claude, delegasi owner).
+- Catatan: `.env.example` di working tree berubah di luar tiket mana pun (APP_ENV, LOG_LEVEL, DSN berkutip); asal belum dikonfirmasi owner, dilarang disentuh tiket ini.
+Lanjutan: Gemini mengerjakan putaran 2; Claude menulis kontrak RT-01 dan tiket UI-03.
+Keputusan terkait: G-062, G-063, G-064
+
+### HO-151 | 2026-12-08 | Claude | tiket JW-05 untuk Codex
+Status: tiket siap, belum dikerjakan. Paralel dengan Gemini AU-12b putaran 2 (HO-150); file tidak bertabrakan (Codex: `internal/testdb`, `internal/apisiswa/kehilangan_test.go`; Gemini: `cmd/server`, `internal/halaman`).
+- `docs/tiket/JW-05.md`: 3 tes [DB] lewat HTTP nyata (restart bersih, server diputus saat kirim, koneksi MySQL di-KILL), 10 siswa x 100 soal = 1000 pasangan, ronde = batch atomik; helper `testdb.BaruDSN`; mutasi a-c; tiket tes saja, bug nyata dilaporkan, bukan diperbaiki.
+- Keputusan: G-065.
+Lanjutan: Codex mengerjakan JW-05; Claude menulis kontrak RT-01 dan tiket UI-03.
+Keputusan terkait: G-047, G-054, G-062, G-065
+
+
+### HO-152 | 2026-12-08 | Codex | JW-05
+Status: terblokir (pemeriksaan kecocokan tiket; belum implementasi).
+Dikerjakan: membaca AGENTS, keputusan G-047/G-054/G-062/G-065, tiket JW-05, TODO A.2 dan detail E, kontrak sinkron/apisiswa, API, serta kode helper/sinkron/handler/fixture. Ada konflik scope: tiket mewajibkan refaktor `baru` menjadi dua nilai kembalian, tetapi `internal/testdb/hitung.go:13` masih `return baru(t, h), h`; file tersebut tidak tercantum dalam daftar file boleh diubah. Sesuai instruksi owner, berhenti bila tiket tidak cocok dengan kode. Tidak mengubah kode produksi atau menulis tes.
+File: `docs/TODO.md` (JW-05 [!], semua subtugas tetap [ ]), `docs/HANDOFF.md` (entri ini). Perubahan agen lain yang sudah ada dibiarkan.
+Bukti: pemeriksaan `rg -n 'baru\(' internal/testdb` menghasilkan:
+```text
+internal/testdb/testdb.go:24: return baru(t, nil)
+internal/testdb/testdb.go:27:func baru(t testing.TB, h *Hitung) *sql.DB {
+internal/testdb/hitung.go:13: return baru(t, h), h
+```
+Belum diverifikasi: semua tes, mutasi a-c, gofmt, go vet, make check dan make test-race tidak dijalankan karena berhenti pada pemeriksaan scope; tidak ada klaim lulus. Tidak membaca .env atau memakai data siswa asli. Tidak commit/push.
+Keputusan terkait: G-047, G-054, G-062, G-065 (tidak menambah keputusan).
+Lanjutan: Claude/owner perlu mengizinkan perubahan satu pemanggil pada `internal/testdb/hitung.go`, atau mengizinkan mempertahankan signature `baru` dengan wrapper dan helper privat lain yang mengembalikan DSN di `testdb.go`. Sesudah scope diperjelas, lanjut tes dahulu dan verifikasi lengkap; status belum [r].
+Konsep Go: fungsi dengan beberapa nilai kembalian; perubahan signature memerlukan penyesuaian pemanggil. Belum ada implementasi.
+
+Definition of Done (disalin dari TODO A.2):
+- [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [ ] `make check` hijau (keluaran asli ditempel)
+- [ ] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [ ] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [ ] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [ ] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [ ] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [ ] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [ ] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [ ] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [ ] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+DoD tetap belum terpenuhi; kode belum dikerjakan. UI tidak berubah, Design Gate tidak berlaku.
+
+### HO-153 | 2026-12-08 | Claude | kontrak RT-01 (G-066, polling) + tiket RT-02 (Codex) dan UI-03 (Gemini)
+Status: RT-01 [x]. Tiket RT-02 dan UI-03 siap, belum dikerjakan.
+- Keputusan G-066: tanpa WebSocket/SSE di v1; siswa polling lewat sinkron 5 detik, pengawas lewat snapshot monitor 2 detik. RT-03/04/05 [-]. ARCHITECTURE.md disesuaikan.
+- Kontrak baru: `internal/sesi/monitor_kontrak.go` (Monitor, BarisMonitor, JedaSinkronKlien, JedaMonitorKlien, MaksBarisMonitor, ErrUjianTidakAda); `internal/apistaf/kontrak.go`; `AmbilSesiSiswa` di `internal/sesi/ujian_siswa_kontrak.go`; `PembacaSesiSiswa` + `Deps.SesiSiswa` + rute UI-03 di `internal/halaman/kontrak.go` (interface terpisah agar build tidak rusak; `go build ./...` hijau); `docs/API.md` bagian polling + monitor.
+- Tiket: `docs/tiket/RT-02.md` (Codex, sesudah JW-05; langkah C main.go menunggu AU-12b putaran 2 [x]); `docs/tiket/UI-03.md` (Gemini, sesudah AU-12b putaran 2 lulus; mencakup layar status UI-04 dengan copy final dan antrean dasar UI-07).
+- Urutan: Gemini AU-12b putaran 2 -> UI-03. Codex JW-05 -> RT-02. Tidak ada file yang bertabrakan kecuali `cmd/server/main.go` (sudah diurutkan lewat syarat tiket).
+Belum diverifikasi: beban polling (QA-01/02).
+Keputusan terkait: G-024, G-054, G-062, G-063, G-066
+
+### HO-154 | 2026-12-08 | Claude | jawaban blokir JW-05 (HO-152): tiket direvisi
+Status: blokir dibuka. JW-05 kembali [ ].
+Temuan Codex benar: tiket menyuruh `baru` mengembalikan DSN, padahal `internal/testdb/hitung.go:13` (`BaruHitung`) memanggil `baru` dan file itu tidak ada di daftar izin. Kesalahan tiket, bukan eksekutor.
+Keputusan: `internal/testdb/hitung.go` boleh diubah HANYA pada baris pemanggil `baru` (abaikan DSN dengan `_`), tanpa perubahan perilaku `BaruHitung`. Wrapper tidak dipakai (dua jalur pembuat DB lebih buruk daripada satu baris pemanggil).
+Catatan penomoran: entri Claude yang semula ber-ID HO-152 (kontrak RT-01) diganti menjadi HO-153 karena bentrok dengan HO-152 milik Codex.
+Keputusan terkait: G-065
+
+
+
+### HO-155 | 2026-12-08 | Gemini | AU-12b putaran 2 (langkah C + D)
+Status: menunggu review (`[r]` untuk AU-12b putaran 2 / AU-12).
+
+File diubah:
+- `cmd/server/main.go`: ekstrak `pasangRute(mux, halamanDeps, apiDeps)` yang memanggil `halaman.Pasang` lalu `apisiswa.Pasang(mux, apisiswa.Deps{Log: log, Sesi: layananSesi})` memakai instance `layananSesi` yang sama dengan `UjianSiswa` dan `Pemulai`.
+- `cmd/server/main_test.go` (baru): Tes 12 (`TestPasangRute_Lengkap`) merakit `httpx.NewRouter` + `Renderer` nyata + `pasangRute` (401 JSON `Cache-Control: no-store` untuk `/api/sesi/1/soal` tanpa login, 303 `/siswa/login` untuk `GET /siswa`, 405 untuk `DELETE /api/sesi/1/soal`).
+- `internal/halaman/masuk.go`: `tanganiRoot` mengarahkan `GET /` menurut pelaku (tanpa pelaku -> `/login`, admin -> `/admin`, guru -> `/guru`, siswa -> `/siswa`, peran tak dikenal -> `/login`), tanpa menyentuh `tujuanBeranda` pada login staf.
+- `internal/halaman/halaman_test.go`: Tes 13 (`TestRoot_Peran`) tabel 5 kasus + alur siswa buka `/admin` (403) lalu `GET /` (303 `/siswa`).
+- `internal/halaman/siswa_ujian.go`: `zonaWIB` dimuat sekali di level paket (`muatZonaWIB` dengan fallback `time.FixedZone("WIB", 7*3600)`), dipakai oleh `formatJamWIB` dan `formatRentangUjian`.
+
+Bukti tes gagal sebelum implementasi:
+```
+# cbt-go/cmd/server [cbt-go/cmd/server.test]
+cmd/server/main_test.go:38:4: undefined: pasangRute
+FAIL	cbt-go/cmd/server [build failed]
+=== RUN   TestRoot_Peran
+    halaman_test.go:487: Location = "/login", harap "/admin" (admin/guru/siswa)
+    halaman_test.go:506: GET / status = 303 loc = "/login", harap 303 /siswa
+--- FAIL: TestRoot_Peran (0.01s)
+```
+
+Bukti verifikasi sesudah implementasi:
+- `gofmt -l cmd internal`: kosong (exit 0).
+- `go vet ./...`: bersih (exit 0).
+- `go test -race -count=3 ./internal/halaman ./cmd/server`:
+  - `ok cbt-go/internal/halaman 5.458s`
+  - `ok cbt-go/cmd/server 1.122s`
+- `TEST_DATABASE_DSN="..." CBT_WAJIB_DB=1 make check`: semua paket selain `internal/auth` lulus (`cmd/server`, `internal/akses`, `internal/apisiswa`, `internal/audit`, `internal/bank`, `internal/batas`, `internal/config`, `internal/db`, `internal/halaman`, `internal/httpx`, `internal/master`, `internal/penilaian`, `internal/perangkat`, `internal/sesi`, `internal/tampilan`, `internal/testdb`, `internal/ujian`), sedangkan `internal/auth` (zona terlarang, tidak disentuh) gagal intermiten pada `TestRateLimit_450SiswaSatuIP` (`massal-096: auth: kredensial salah`) / `TestLoginSiswa_SesiSelesaiTidakDisentuh`.
+
+Bukti mutasi (gagal lalu dikembalikan):
+- Mutasi e (hapus `apisiswa.Pasang` di `cmd/server/main.go`): `TestPasangRute_Lengkap/GET_api_soal_tanpa_login_->_401_JSON_no-store` FAIL (`status = 404, harap 401`, HTML 404). Dikembalikan.
+- Mutasi f (`tanganiRoot` selalu redirect `/login` di `internal/halaman/masuk.go`): `TestRoot_Peran` FAIL pada subtes `admin`, `guru`, `siswa`, dan `siswa_buka_/admin_403_lalu_GET_/_ke_/siswa`. Dikembalikan.
+
+Verifikasi browser (`playwright-cli`, 360x800, DB sintetis `cbt_test_au12b_p2`, sudah dihapus):
+- Admin (`-s=admin`): login -> `GET /` -> `/admin` (`location.pathname` = `"/admin"`).
+- Siswa (`-s=siswa`): login NIS `1001` PIN `123456` -> buka `/admin` (`403 - Akses ditolak`) -> klik `Kembali ke beranda` -> `/siswa`.
+- Siswa mulai ujian -> redirect `/siswa/sesi/1` (404 wajar karena UI-03 belum ada). Eval `fetch('/api/sesi/1/soal')`:
+  `{"sesiPath": "/siswa/sesi/1", "status": 200, "contentType": "application/json; charset=utf-8", "cacheControl": "no-store", "jumlahSoal": 1, "hasKunci": false}`.
+
+## Definition of Done (TODO A.2)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [ ] `make check` hijau (keluaran asli ditempel) — seluruh paket selain `internal/auth` lulus dengan `CBT_WAJIB_DB=1`; `internal/auth` (zona terlarang) gagal intermiten pada `TestRateLimit_450SiswaSatuIP` / `TestLoginSiswa_SesiSelesaiTidakDisentuh`
+- [x] `go test -race -count=3 ./internal/halaman ./cmd/server` hijau
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan (tidak ada query baru pada putaran 2)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Risiko & Belum diverifikasi:
+- `make check` penuh belum sepenuhnya hijau karena kegagalan intermiten pada `internal/auth` (`TestRateLimit_450SiswaSatuIP` / `TestLoginSiswa_SesiSelesaiTidakDisentuh`) yang berada di luar scope dan terlarang diubah oleh tiket ini.
+- Konsol browser mencatat 404 pada `/favicon.ico` dan pada `/siswa/sesi/1` (UI-03 belum ada); rute JSON `/api/sesi/1/soal` sendiri merespons 200 JSON tanpa galat.
+- Folder `.playwright-cli/` di working directory perlu dibersihkan bila tidak ingin tersisa di untracked git status.
+
+Konsep Go yang dipakai: `http.ServeMux` method+path routing, `time.LoadLocation` sekali di inisialisasi paket dengan fallback `time.FixedZone`, `auth.PelakuDari(ctx)` dan `switch` peran untuk redirect 303, `httptest.NewRecorder` + `httpx.NewRouter` untuk uji integrasi perakitan rute.
+Keputusan terkait: G-062, G-063, G-064.
+Lanjutan: review Claude untuk AU-12b putaran 2 (`HO-155`) dan cek penyebab kegagalan intermiten di `internal/auth`.
+
+### HO-156 | 2026-12-08 | Claude | review AU-12b putaran 2 (HO-155)
+Status: LULUS. AU-12b [x], AU-12 [x], AU-08 [x] (AU-08b siswa tercakup AU-12b).
+Catatan penomoran: entri Gemini semula ber-ID HO-151 (bentrok dengan HO-151 Claude) diganti menjadi HO-155.
+Bukti kode:
+- `cmd/server/main.go:109,135-138` `pasangRute` memasang halaman lalu apisiswa dengan `layananSesi` yang sama dengan UjianSiswa/Pemulai (`:79-80,97`). Sesuai langkah C.
+- `cmd/server/main_test.go` tes 12: Renderer nyata + httpx.NewRouter; 401 JSON no-store, 303 /siswa/login, DELETE 405. Mutasi e dibuktikan (404 HTML).
+- `internal/halaman/masuk.go:35-48` `tanganiRoot` per peran sesuai G-064; peran tak dikenal -> /login; `tujuanBeranda` staf tidak berubah. Tes 13 termasuk siswa /admin 403 lalu / -> /siswa. Mutasi f dibuktikan.
+- `internal/halaman/siswa_ujian.go:44-62` `zonaWIB` dimuat sekali di level paket dengan fallback. NIT HO-148 selesai.
+Temuan:
+- MINOR (proses, bukan kode): `.playwright-cli/` tertinggal di root repo. Claude menghapusnya dan menambah baris ke `.gitignore`. Untuk berikutnya, simpan artefak Playwright di luar repo.
+- Info: `internal/auth` `TestRateLimit_450SiswaSatuIP` / `TestLoginSiswa_SesiSelesaiTidakDisentuh` gagal intermiten di `make check`. Ini bukan regresi: masalah yang sama tercatat di HO-091/HO-092 (`kredensial salah` dengan NIS/PIN benar di DB terisolasi; hanya mungkin bila `Cocok` false; dugaan RAM rusak, Memtest HO-089). Claude menjalankan ulang terpisah `-count=3` pada kedua tes: PASS (66 s). OP-01 (memtest86+) tetap prioritas owner.
+Bukti Claude: `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `go test -race -count=2 ./internal/halaman ./cmd/server` ok; `CBT_WAJIB_DB=1 go test -count=3 -run 'TestRateLimit_450SiswaSatuIP|TestLoginSiswa_SesiSelesaiTidakDisentuh' ./internal/auth` ok. Browser tidak diulang Claude (bukti Gemini HO-155: / admin -> /admin, siswa 403 -> beranda -> /siswa, fetch /api/sesi/1/soal 200 JSON no-store tanpa kunci).
+Lanjutan: Gemini UI-03 (tiket siap, HO-153). RT-02 langkah C kini tidak terhalang.
+Keputusan terkait: G-062, G-063, G-064
+
+
+### HO-157 | 2026-12-08 | Codex | JW-05
+Status: menunggu review (JW-05; blokir HO-152 diselesaikan oleh revisi HO-154).
+Dikerjakan:
+- Helper BaruDSN mengembalikan DSN ter-normalisasi dari jalur pembuat DB yang sama; Baru tetap membuang DSN dan BaruHitung mengabaikannya dengan _. Perilaku cleanup tetap sama.
+- TestBaruDSN memeriksa parseTime, lokasi Asia/Jakarta, zona +07:00, nama DB yang sama setelah tutup/buka ulang, dan schema_migrations.
+- Tiga tes Kehilangan melalui HTTP nyata, middleware cookie/peran nyata, domain nyata, MySQL sementara: 10 siswa x 100 soal, isi deterministik berubah antar ronde, pemeriksaan semua pasangan lewat satu query.
+- Restart bersih: 5000 item, 1000 baris akhir, GET setelah restart, ACK basi ronde 3 dan idempotensi ronde 5. Server diputus: hitung ACK atomik, catat ACK/coba per siswa, WaitGroup sebelum periksa atomisitas dan pemulihan. DB dibunuh: PROCESSLIST/KILL koneksi database sementara, periksa galat 5xx tidak bocor, maksimal 5 pengiriman ulang, lanjut sampai ronde 8 lalu buka DB ulang.
+File diubah oleh Codex: internal/testdb/testdb.go, internal/testdb/hitung.go (hanya penyesuaian pemanggil baru), internal/testdb/testdb_test.go, internal/apisiswa/kehilangan_test.go, docs/TODO.md, docs/HANDOFF.md.
+Tes lebih dulu: TestBaruDSN dijalankan sebelum helper ditambahkan; keluaran asli:
+```text
+# cbt-go/internal/testdb [cbt-go/internal/testdb.test]
+internal/testdb/testdb_test.go:69:15: undefined: BaruDSN
+FAIL	cbt-go/internal/testdb [build failed]
+FAIL
+```
+Bukti mutasi (kode produksi sudah ada; semua perubahan sinkron.go dipulihkan):
+a. Callback transaksi mengembalikan sentinel setelah bacaInfo sehingga db.DalamTx rollback, sentinel dimask sebelum mengembalikan ACK. Bukti:
+```text
+=== RUN   TestKehilangan_RestartBersih
+    kehilangan_test.go:245: siswa=0 jumlah=0 ingin 100
+--- FAIL: TestKehilangan_RestartBersih (2.47s)
+FAIL
+FAIL	cbt-go/internal/apisiswa	2.532s
+FAIL
+
+exit=1 durasi=7.870s
+```
+b. Potong values terakhir beserta empat argumen INSERT; ACK tetap lengkap. Bukti:
+```text
+=== RUN   TestKehilangan_RestartBersih
+    kehilangan_test.go:245: siswa=0 jumlah=99 ingin 100
+--- FAIL: TestKehilangan_RestartBersih (2.48s)
+FAIL
+FAIL	cbt-go/internal/apisiswa	2.542s
+FAIL
+
+exit=1 durasi=7.097s
+```
+c. Baca Info dan rollback transaksi pengunci, lalu dua ExecContext lewat pool (separuh awal/akhir) dalam autocommit; ACK dikembalikan. Dijalankan -race -count=5 untuk tes 2 dan 3, tanpa sleep tambahan. Pada pengulangan kedua tes 2 gagal invariant (a). Cuplikan asli:
+```text
+=== RUN   TestKehilangan_ServerDiputus
+    kehilangan_test.go:339: batch tidak atomik siswa=8 versi=3/2
+--- FAIL: TestKehilangan_ServerDiputus (1.97s)
+FAIL
+FAIL	cbt-go/internal/apisiswa	30.616s
+FAIL
+
+exit=1 durasi=35.276s
+```
+Percobaan mutasi awal gagal setup karena cache Go di home read-only (bukan bukti tes); cache disalin ke /tmp/jw05-go-cache dan mutasi diulang. Semua hasil di atas berasal dari pengulangan dengan cache writable.
+Lingkungan verifikasi: TEST_DATABASE_DSN diambil memakai grep '^TEST_DATABASE_DSN=' .env.example, dipisah pada '=' pertama dan kutip tunggal luar dibuang, tanpa source dan tanpa membaca .env. CBT_WAJIB_DB=1; GOCACHE=/tmp/jw05-go-cache. Tidak ada dependensi baru.
+Keluaran asli verifikasi (durasi wall dari monotonic; durasi paket dari go test):
+```text
+$ gofmt -w internal/testdb/testdb.go internal/testdb/hitung.go internal/testdb/testdb_test.go internal/apisiswa/kehilangan_test.go
+
+exit=0 durasi=0.035s
+```
+```text
+$ gofmt -l cmd internal
+
+exit=0 durasi=0.543s
+```
+```text
+$ go vet ./...
+
+exit=0 durasi=4.674s
+```
+```text
+$ go test -race -count=3 -run Kehilangan ./internal/apisiswa
+ok  	cbt-go/internal/apisiswa	49.580s
+
+exit=0 durasi=56.943s
+```
+```text
+$ go test -race ./internal/testdb
+ok  	cbt-go/internal/testdb	8.511s
+
+exit=0 durasi=13.885s
+```
+```text
+$ make check
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	6.801s
+ok  	cbt-go/internal/akses	7.357s
+ok  	cbt-go/internal/apisiswa	22.153s
+?   	cbt-go/internal/apistaf	[no test files]
+ok  	cbt-go/internal/audit	14.511s
+ok  	cbt-go/internal/auth	148.070s
+ok  	cbt-go/internal/bank	69.876s
+ok  	cbt-go/internal/batas	0.056s
+ok  	cbt-go/internal/config	0.016s
+ok  	cbt-go/internal/db	33.420s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	2.716s
+ok  	cbt-go/internal/httpx	0.139s
+ok  	cbt-go/internal/master	136.535s
+ok  	cbt-go/internal/penilaian	23.851s
+ok  	cbt-go/internal/perangkat	0.012s
+ok  	cbt-go/internal/sesi	145.474s
+ok  	cbt-go/internal/tampilan	0.017s
+ok  	cbt-go/internal/testdb	21.114s
+ok  	cbt-go/internal/ujian	41.796s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+
+exit=0 durasi=169.237s
+```
+Baseline verbose: restart bersih PASS (3.25s), server diputus PASS (2.77s), DB dibunuh PASS (3.20s), KILL 10 koneksi. Respons 500 benar-benar teramati; tidak ada skip hak akses pada baseline. Log pengujian dan skrip mutasi sementara tersedia di /tmp/jw05-*.log dan /tmp/jw05-mutasi.py (scratch, tidak dilacak git).
+Risiko / Belum diverifikasi:
+- Penjadwalan pemutusan koneksi bersifat nondeterministik; mutasi c terdeteksi dalam 5 pengulangan, bukan jaminan setiap pengulangan pasti menangkapnya.
+- Restart proses MySQL, beban QA-01, antrean localStorage UI-07 dan realtime di luar scope; belum diverifikasi.
+- git diff internal/sesi/sinkron.go kosong. git diff internal/sesi secara keseluruhan tetap memuat perubahan kontrak ujian_siswa_kontrak.go milik pekerjaan lain yang sudah ada saat mulai; tidak dihapus karena di luar scope. Kontrak monitor_kontrak.go juga sudah untracked saat mulai. Codex tidak menyentuh kedua kontrak tersebut.
+- Perubahan agen lain pada cmd/server, internal/halaman, .env.example dan dokumen lain tidak disentuh. Tidak commit/push; tidak memakai data siswa asli.
+- RT-02 belum dikerjakan pada sesi ini: mengikuti instruksi terakhir owner untuk melanjutkan hanya JW-05.
+Keputusan & asumsi: tidak menambah keputusan produk/arsitektur. KILL hanya menggunakan ID uint64 hasil PROCESSLIST untuk database sementara tes sendiri; interpolasi identifier numerik ini mengikuti tiket (bukan input pengguna). Semua query data fixture menggunakan placeholder.
+Konsep Go: multiple return values dan blank identifier; testing.TB.Helper/Cleanup dengan urutan LIFO; pool database/sql dibuka ulang lewat DSN; context timeout 60 detik; httptest.Server + http.Client terpisah per siswa dan cookie; json.RawMessage; sync.WaitGroup untuk menunggu goroutine, atomic.Int32 untuk ambang ACK, channel untuk koordinasi tanpa sleep; errors.As untuk galat hak akses MySQL; retry terbatas dengan timer.
+Design Gate: tidak berlaku (tes/backend; tidak ada perubahan antarmuka). Delivery Gate antislop R-31 PASS: hanya dua baris komentar BaruDSN yang menjelaskan lifecycle koneksi/cleanup. Gate visual tidak berlaku karena tidak ada UI/aset/copy produk baru.
+Keputusan terkait: G-047, G-054, G-062, G-065.
+Lanjutan: review wajib Claude terhadap JW-05; owner merge sesudah review. Tidak menandai [x].
+
+Keluaran asli make test-race:
+```text
+$ make test-race
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	6.560s
+ok  	cbt-go/internal/akses	6.464s
+ok  	cbt-go/internal/apisiswa	21.150s
+?   	cbt-go/internal/apistaf	[no test files]
+ok  	cbt-go/internal/audit	11.205s
+ok  	cbt-go/internal/auth	236.291s
+ok  	cbt-go/internal/bank	70.974s
+ok  	cbt-go/internal/batas	1.215s
+ok  	cbt-go/internal/config	1.050s
+ok  	cbt-go/internal/db	24.423s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	5.508s
+ok  	cbt-go/internal/httpx	1.378s
+ok  	cbt-go/internal/master	235.872s
+ok  	cbt-go/internal/penilaian	19.577s
+ok  	cbt-go/internal/perangkat	1.040s
+ok  	cbt-go/internal/sesi	210.053s
+ok  	cbt-go/internal/tampilan	1.071s
+ok  	cbt-go/internal/testdb	17.207s
+ok  	cbt-go/internal/ujian	44.215s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+
+exit=0 durasi=258.456s
+```
+
+Definition of Done (TODO A.2, disalin):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Penerapan DoD: baris transisi/event dan aksi staf/audit tidak berlaku pada tiket tes ini; tidak menambah transisi atau aksi staf. Otorisasi domain menggunakan implementasi sesi yang ada. Query data memakai placeholder; KILL identifier numerik mengikuti pengecualian teknis tiket di atas. Cakupan file di atas hanya perubahan Codex, tidak mencakup perubahan paralel agen lain. Semua gate kode yang diwajibkan sudah lulus; DoD UI tidak berlaku.
+
+### HO-158 | 2026-12-08 | Claude | review JW-05 (HO-157)
+Status: LULUS. JW-05 [x].
+Bukti kode:
+- `internal/testdb/testdb.go:22-37,109` `BaruDSN` + `baru` mengembalikan DSN; `Baru` dan `hitung.go:13` (`BaruHitung`) hanya mengabaikan DSN, perilaku tetap (sesuai revisi HO-154).
+- `internal/apisiswa/kehilangan_test.go:45-56` rakitan sama dengan main.go (httpx + auth.Sesi + apisiswa + LayananDB) tanpa impor cmd/server.
+- `:98-142` `kirim` memeriksa jumlah, urutan, versi, dan status setiap ACK. `:144-194` `periksa` satu query; invariant atomik per batch (versi seragam per siswa), `ack <= versi <= coba`, isi sesuai ronde, 100 baris per siswa.
+- `:298-352` server diputus saat request berjalan, buka ulang koneksi, lalu kirim ulang ronde `coba` -> semua ok.
+- `:354-462` KILL koneksi DB di tengah kiriman; body 5xx dicek tidak membocorkan SQL/driver.
+Temuan: tidak ada BLOCKER/MAJOR.
+- NIT `:378`: jumlah request "tidak pasti" hanya di-log, tidak di-assert minimal 1. Dari jalanan Claude, KILL memutus 8 dari 10 siswa di ronde 3 (HTTP 500, pulih lewat kirim ulang), jadi tes efektif; asersi tidak wajib.
+Bukti Claude: `gofmt -l cmd internal` kosong; `git diff internal/sesi/sinkron.go` kosong; `CBT_WAJIB_DB=1 go test -race -count=2 -v -run Kehilangan ./internal/apisiswa` -> ok 18.960s, ketiga tes PASS dua kali, log "KILL 10 koneksi" dan 8 request 500 di ronde 3 per putaran. Bukti mutasi a-c diterima dari HO-157 (tidak diulang).
+Lanjutan: Codex RT-02 (tiket siap HO-153; langkah C kini tidak terhalang karena AU-12b [x]).
+Keputusan terkait: G-065
+
+### HO-159 | 2026-12-08 | Claude | owner: Gemini eksekutor kode tunggal (G-067)
+Status: keputusan proses. Item terbuka berlabel C/U+C/Cl+C di TODO dialihkan ke G/U+G/Cl+G; tiket RT-02 dialihkan ke Gemini dan dijadwalkan sesudah UI-03 lulus review. Codex tidak menerima prompt baru.
+Alur: satu tiket sekaligus; Claude menetapkan nomor HO di prompt; commit sesudah setiap review lulus.
+Antrean Gemini: UI-03 (sedang berjalan) -> RT-02 -> PW-01/PW-02 -> AC-03..AC-06 -> master UI (MS-08b, MS-06, MS-03b).
+Keputusan terkait: G-067
+
+
+
+### HO-160 | 2026-12-08 | Gemini | UI-03 halaman ujian siswa (+ layar status UI-04, antrean dasar UI-07)
+Status: menunggu review (`[r]` untuk UI-03).
+
+File diubah / ditambah:
+- `internal/sesi/ujian_siswa.go`: implementasi `AmbilSesiSiswa(ctx, siswaID, sesiID)` (satu query, pola `AmbilUjianSiswa`, tanpa cek device token).
+- `internal/sesi/ujian_siswa_test.go`: Tes 1 (`TestAmbilSesiSiswa`: milik sendiri, milik siswa lain, tidak ada, id 0).
+- `internal/halaman/siswa_sesi.go` (baru): handler `GET /siswa/sesi/{id}` (`tanganiSiswaSesi`) sesuai kontrak, header `Cache-Control: no-store`, redirect 303 `/siswa/ujian/{UjianID}` bila `StatusSelesai`, `data-perangkat` `"laptop"` bila `Pelaku.Jenis == ""`.
+- `internal/halaman/siswa_sesi_test.go` (baru): Tes 2 (`TestSiswaSesi_AksesDanStatus`: tanpa login 303, staf 403, id rusak/bukan peserta 404, selesai 303, 200 dengan data-* + no-store + judul ter-escape + tanpa soal/kunci, jenis kosong -> laptop).
+- `internal/halaman/pasang.go`: mendaftarkan `GET /siswa/sesi/{id}`.
+- `cmd/server/main.go`: mengisi `SesiSiswa: layananSesi` di `halamanDeps`.
+- `web/templates/layout/siswa.html`: menambah `{{block "kerangka" .}}` dan `{{block "skrip" .}}{{end}}`.
+- `web/templates/halaman/siswa-sesi.html` (baru): kerangka kiosk halaman ujian, skeleton, area soal, navigasi nomor, dialog selesai, dan layar status UI-04 (terkunci, diambil alih, waktu habis, pita offline).
+- `web/static/css/app.css`: tata letak HP vs laptop (`[data-perangkat="laptop"]` >= 900px), pita offline, menjodohkan, skeleton, `[hidden] { display: none !important; }` (tanpa warna baru di luar `token.css`).
+- `web/static/js/antrean.js` (baru): antrean `localStorage` `cbt:sesi:{sesi_id}` (versi per soal, ACK cek versi, ragu lokal, fallback memori + toast saat penuh).
+- `web/static/js/ujian.js` (baru): muat soal, render PG/menjodohkan/essay_kertas/`rtl`+Amiri/`gambar`, `textContent` murni, timer dari `sisa_detik` (`performance.now()`, `aria-live` hanya 5m & 1m), polling sinkron 5s + detak 15s + backoff 2..30s + jitter, layar status UI-04, dialog selesai.
+- `docs/TODO.md`, `docs/HANDOFF.md`: status UI-03 `[r]` dan centang subtugas terkait.
+
+Ukuran JS (`web/static/js/antrean.js` + `web/static/js/ujian.js`):
+- Tanpa gzip: `4.340 + 25.599 = 29.939 byte` (29,24 KB, < 50 KB).
+- Dengan gzip: `7.098 byte` (6,93 KB).
+
+Bukti tes Go 1-2 gagal sebelum implementasi:
+- `internal/sesi/ujian_siswa_test.go`: `f.l.AmbilSesiSiswa undefined (type *sesi.LayananDB has no field or method AmbilSesiSiswa)` (`FAIL cbt-go/internal/sesi [build failed]`).
+- `internal/halaman/siswa_sesi_test.go`: `TestSiswaSesi_AksesDanStatus` FAIL pada subtes tanpa login (`404`, harap `303`), staf (`404`, harap `403`), selesai (`404`, harap `303`), dan `200` (`404`, harap `200`).
+
+Bukti verifikasi Go sesudah implementasi:
+- `gofmt -l cmd internal`: kosong (exit 0).
+- `go vet ./...`: bersih (exit 0).
+- `go test -race -count=3 ./internal/halaman ./cmd/server`:
+  - `ok cbt-go/internal/halaman 9.125s`
+  - `ok cbt-go/cmd/server 19.809s`
+- `CBT_WAJIB_DB=1 go test -race -run "SesiSiswa" ./internal/sesi`:
+  - `ok cbt-go/internal/sesi 3.755s`
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make check`:
+  - Seluruh paket (`cmd/server`, `internal/akses`, `internal/apisiswa`, `internal/audit`, `internal/auth`, `internal/bank`, `internal/batas`, `internal/config`, `internal/db`, `internal/halaman`, `internal/httpx`, `internal/master`, `internal/penilaian`, `internal/perangkat`, `internal/sesi`, `internal/tampilan`, `internal/testdb`, `internal/ujian`) LULUS (`exit 0`).
+
+Bukti Playwright 3-11 (`playwright-cli`, DB `cbt_test_ui03` 12 soal sintetis, sudah dihapus):
+- Tes 3: HP 360x800 (`scrollW: 360, innerW: 360, minTouch: 44`), laptop 1280x800 (`perangkat: "laptop", scrollW: 1280, innerW: 1280`), terang & gelap.
+- Tes 4: jawab 3 soal (PG #1, RTL #2 + ragu, menjodohkan #10) -> `"Tersimpan"` -> reload -> `s1: "A"`, `ragu2: "ragu"`; DB `jawaban` berisi `1:"A" v1`, `2:"B" v1`, `10:{"k1":"n1"} v1`.
+- Tes 5 (offline): `context.setOffline(true)`, jawab 2 soal -> `pitaVisible: true`, `"Offline, 2 jawaban menunggu"`, `lsAntreKeys: ["5","6"]` -> online -> `"Tersimpan"` dalam <= 6 detik, `lsAfterAntreKeys: []`, DB berisi `5:"B" v1`, `6:"C" v1`.
+- Tes 6 (kunci/buka kunci SQL): `status='keluar_paksa'` -> `#layar-terkunci` tampil (`"Ujian dikunci"`) dalam <= 6s; `status='sedang_ujian'` -> layar hilang dalam <= 6s.
+- Tes 7 (takeover): login siswa sama di sesi `laptop` -> sesi `hp` tampil `#layar-diambil-alih` (`"Dibuka di perangkat lain"`) dalam <= 6s, `apiCallsDuring10s: 0`.
+- Tes 8 (tambah waktu SQL `+10 MINUTE`): `timerAwal: "58:36"` -> `timerSesudah: "1:08:33"` dalam <= 6s.
+- Tes 9 & 10 (keyboard + selesai): navigasi keyboard pilih soal/ragu/opsi/dialog selesai -> `"5 soal belum dijawab."` (essay_kertas tidak dihitung) -> konfirmasi -> `/siswa/ujian/1` (`adaKataTerkirim: true`, `adaAngkaNilai: false`), `localStorage` `cbt:sesi:1` = `null`, `goBack()` -> `/siswa`.
+- Tes 11 (XSS): soal 4 `<img src=x onerror=alert(1)>` -> `xssText: "<img src=x onerror=alert(1)>"`, `xssImgs: 0`.
+
+Bukti mutasi (gagal lalu dikembalikan):
+- Mutasi a (hapus cek versi di `antrean.js` `terimaAck`): saat `POST /api/sesi/2/jawaban` ditahan `page.route` untuk `"A"` lalu diubah ke `"B"`, setelah dilepas `antreAfterAck: {}` (item `"B"` ikut terhapus). Dikembalikan.
+- Mutasi b (hapus `setelTimer(info.sisa_detik)` di `ujian.js` `prosesStatusSesi`): setelah SQL `+10 MINUTE`, `timerAwal: "59:22"` -> `timerSesudah6s: "59:16"` (tidak naik). Dikembalikan.
+- Mutasi c (`elPertanyaan.innerHTML = soal.pertanyaan`): soal 4 merender `xssImgs: 1`, `xssText: ""`. Dikembalikan.
+
+## Design Gate
+- Standar dibaca: `docs/DESIGN.md`, `docs/mockups/komponen.html`, mockup S3/L1/S4/S5, `web/static/css/app.css`.
+- Komponen/token dipakai ulang: `.ujian`, `.ujian-atas`, `.timer`, `.progres`, `.kartu-soal`, `.opsi`, `.penanda`, `.navigasi-soal`, `.ujian-bawah`, `.tombol-selesai`, `.layar-blokir`, `.dialog`, `.toast`, semua token dari `token.css`; baru dibuat: layout `.ujian[data-perangkat="laptop"]`, `.pita-offline`, `.jodoh-daftar`/`.jodoh-baris`, `.skeleton-*` (tanpa warna baru).
+- Delivery Gate antislop:
+  - R-02 PASS: tidak ada em dash (`—`) di teks UI.
+  - R-03 PASS: `scrollWidth === innerWidth` di 360 px dan 1280 px, target sentuh min 44 px.
+  - R-23/R-24/R-38 PASS: tidak ada aset/tautan/data fiktif baru.
+  - R-25/R-34 PASS: memakai token `indigo-pulse` terang & gelap tanpa warna baru; dicek di mode terang dan gelap.
+  - R-26/R-27/R-35 PASS: seluruh kontrol berfungsi; state skeleton, offline, terkunci, diambil alih, waktu habis diuji.
+  - R-32/R-39 PASS: Tab/Enter/Space diuji; `inert` dan fokus ke judul layar saat overlay aktif; `aria-live` hanya pada pengumuman 5m & 1m.
+  - R-31/Liveliness PASS: dial ENERGY 1 / RHYTHM 1 / MOTION 1; motif kotak 6 px konsisten di opsi dan grid nomor; satu aksen amber untuk ragu-ragu dan pita offline.
+- Screenshot:
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/ui03-soal-360-terang.png` (360x800, terang)
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/ui03-soal-360-gelap.png` (360x800, gelap)
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/ui03-offline-360-terang.png` (360x800, offline)
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/ui03-terkunci-360-terang.png` (360x800, terkunci)
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/ui03-diambil-alih-360-terang.png` (360x800, diambil alih)
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/ui03-soal-1280-terang.png` (1280x800, terang)
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/ui03-soal-1280-gelap.png` (1280x800, gelap)
+  - `/home/ilhamzp/.gemini/antigravity-cli/brain/2d65f050-ae57-4d90-a07d-de913ba7da72/scratch/.playwright-cli/ui03-dialog-selesai-1280-terang.png` (1280x800, dialog selesai)
+- Deviasi dari standar: `internal/halaman/kontrak.go` menyebut "nama dan NIS pelaku" di kepala halaman, tetapi `auth.Pelaku` dan `sesi.UjianSiswa` belum membawa field `NIS`, sehingga kepala halaman hanya menampilkan `Pelaku.Nama` (sejalan dengan `layout/siswa.html`).
+
+## Definition of Done (TODO A.2 + UI)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `go test -race` hijau pada `./internal/halaman`, `./cmd/server`, dan `SesiSiswa` `./internal/sesi`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status & waktu bisnis tetap di domain (`NOW()` DB)
+- [x] Otorisasi dicek di domain (`AmbilSesiSiswa` memfilter `siswa_id`)
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+- [x] Mengikuti mockup S3/L1/S4/S5 dan `DESIGN.md`; token dari `token.css`, tanpa warna baru
+- [x] State memuat (skeleton), offline, terkunci, diambil alih, waktu habis tersedia
+- [x] Playwright: 360 px dan 1280 px, terang dan gelap, keyboard, screenshot dilampirkan
+- [x] Target sentuh >= 44 px; tanpa overflow horizontal di 360 px
+- [x] Copy bahasa Indonesia, tanpa em dash, tanpa kata contoh/dummy/sample
+- [x] Laporan Delivery Gate antislop di HANDOFF
+- [x] Tanpa inline script/style (CSP), aset lokal saja
+
+Risiko & Belum diverifikasi:
+- `auth.Pelaku` belum memiliki field `NIS`, sehingga NIS siswa tidak ditampilkan di kepala `siswa-sesi.html`.
+- Jika `POST /api/sesi/{id}/selesai` mendapat `5xx` sementara `sinkronSekarang` masih berjalan dan mendapat `200`, `setOffline(false)` akan membersihkan `timerBackoff` sehingga retry `kirimSelesai` dapat terhenti (bisa dihindari dengan memisahkan timer retry `kirimSelesai` bila diperlukan di putaran berikutnya).
+- Di browser, konsol hanya mencatat 404 untuk `/favicon.ico` (tidak ada galat JS/CSP).
+
+Konsep Go yang dipakai: `database/sql` satu query dengan `ErrBukanPeserta`, `http.HandlerFunc` + `r.PathValue`, `html/template` `{{block}}` untuk per-page `kerangka` dan `skrip`, `Cache-Control: no-store`.
+Keputusan terkait: G-024, G-054, G-062, G-063, G-066.
+Lanjutan: review Claude untuk UI-03 (`HO-160`), lalu RT-02.
+
+### HO-161 | 2026-12-08 | Claude | audit proyek + review UI-03 (HO-160)
+Status: UI-03 REVISI (1 MAJOR). UI-03 kembali [~]; Gemini mengerjakan Revisi 1 dengan nomor HO-162.
+Bukti Claude (diulang sendiri, bukan dari laporan): `gofmt -l cmd internal web migrations` kosong; `go vet ./...` bersih; `CGO_ENABLED=0 go build ./cmd/server` ok; `CBT_WAJIB_DB=1 go test -race -count=1 -p 4 ./...` exit 0, 18 paket ok (DSN dari `.env.example` dengan kutip dibuang); `govulncheck@v1.10.0` 0 kerentanan yang terpanggil. Playwright TIDAK diulang Claude; temuan di bawah dari pembacaan kode.
+Temuan UI-03:
+- MAJOR `web/static/js/ujian.js:114-121,132-145,755-775`: satu slot `timerBackoff` dipakai bersama muat/sinkron/selesai. `kirimSelesai` yang mendapat 5xx menjadwalkan retry, tetapi `intervalSinkron` (873) tetap jalan; sinkron/detak berikutnya yang sukses memanggil `setOffline(false)` dan menghapus timer itu. Retry selesai hilang, tombol dialog tetap disabled "Mengirim jawaban", siswa tidak bisa mengumpulkan sampai reload. Sebaliknya bila slot sudah terisi aksi lain, `jadwalkanBackoff(kirimSelesai)` dibuang diam-diam. Risiko ini sudah ditulis Gemini di HO-160 tapi tidak diperbaiki; jalur inti, wajib diperbaiki.
+- MINOR `ujian.js:777-792`: bila sesi terkunci sesudah waktu habis dan antrean tidak kosong, `selesaikanDenganAntre` berputar tiap 2 detik tanpa request (`sinkronSekarang` keluar karena `terkunci`, semua polling sudah dihentikan), sehingga layar tidak pernah tahu sesi sudah di-autofinalize.
+- MINOR bukti: subtugas UI-07 "reload saat offline tidak kehilangan jawaban" dan "jawab 5 soal" belum ada buktinya (Tes 5 hanya 2 soal, tanpa reload saat offline).
+- MINOR kontrak (tanggung jawab Claude): `internal/halaman/kontrak.go` meminta NIS di kepala halaman, tetapi `auth.Pelaku` tidak membawa NIS. Diputuskan: kontrak direvisi, kepala halaman cukup nama (NIS ditunda ke tiket yang menambah field Pelaku). Bukan temuan untuk Gemini.
+- Catatan: `[hidden]{display:none!important}` di `app.css` berlaku global; diterima.
+Yang lulus: `AmbilSesiSiswa` memfilter `s.id=?` + `su.siswa_id` (IDOR tertutup, tes 4 kasus); handler 303/403/404/no-store sesuai kontrak; tanpa `innerHTML` di JS; ACK dicek per versi; hapus `localStorage` saat terkirim; mutasi a-c meyakinkan.
+Temuan audit lintas proyek (bukan UI-03), dicatat untuk keputusan berikut:
+- MAJOR proses: hasil AU-12b putaran 2 (LULUS HO-156) dan JW-05 (LULUS HO-158) belum di-commit dan kini bercampur dengan UI-03 di working tree (melanggar alur G-067 "commit sesudah setiap review lulus").
+- MAJOR desain `internal/auth/terbatas.go:51-54`: kunci akun siswa per NIS (5 gagal/5 menit, G-048) bisa dipakai teman sekelas untuk mengunci akun korban saat ujian; pembatas di memori, pengawas tidak bisa membukanya. Usulan: kunci per (NIS, IP) + Laju per IP yang sudah ada.
+- MINOR `.env.example`/`.gitignore`: berubah di luar tiket (catatan HO-150 masih terbuka); `.env.example` kini `APP_ENV=dev` dan DSN berkutip, sehingga resep di memori/AGENTS "grep | cut" tanpa membuang kutip membuat semua tes DB gagal 1045.
+- MINOR `docs/TODO.md:238`: baris AU-01 masih `[~] Claude 2026-12-07` padahal kontraknya sudah dipakai sejak lama.
+- MINOR `internal/halaman/masuk.go:92,107`, `siswa_masuk.go:59,74`: galat render login dibuang `_ =`, beda dengan handler lain yang mencatat log.
+Keputusan terkait: G-066, G-067
+Lanjutan: Gemini UI-03 Revisi 1 (HO-162); sesudah LULUS commit, lalu RT-02.
+
+
+### HO-162 | 2026-12-08 | Gemini | UI-03 Revisi 1 (retry selesai, terkunci+waktu habis, bukti UI-07, .env.example)
+Status: menunggu review (`[r]` untuk UI-03).
+
+File diubah:
+- `web/static/js/ujian.js`:
+  1. Memisahkan retry `kirimSelesai` dari `timerBackoff` bersama: menambah `menungguSelesai`, `timerRetrySelesai`, dan `backoffSelesaiDetik` (`jadwalkanRetrySelesai`), sehingga `setOffline(false)` dari sinkron/detak lain tidak pernah membatalkan retry `selesai`, dan `intervalSinkron` berhenti memicu sinkron redundan saat `menungguSelesai` aktif.
+  2. Memperbaiki `selesaikanDenganAntre` saat `terkunci`: tidak lagi berputar `setTimeout(..., 2000)` tanpa request; saat `terkunci`, memanggil `muatSoal()` berkala lewat `jadwalkanRetrySelesai` agar status `selesai` (autofinalize) terdeteksi. Juga menangani `403 sesi_tidak_aktif` pada `kirimSelesai` dengan `muatSoal().then(jadwalkanRetrySelesai)`.
+- `.env.example`: dirapikan dan dilengkapi atas permintaan eksplisit owner (seluruh variabel dari `internal/config/config.go` dan pengujian: `APP_ENV`, `ADDR`, `LOG_LEVEL`, `DATABASE_DSN` ber-`time_zone=%27%2B07%3A00%27`, `AUTO_MIGRATE`, `COOKIE_SECURE`, `TRUST_PROXY`, `TEST_DATABASE_DSN`, serta komentar `# CBT_WAJIB_DB=1`).
+- `docs/TODO.md`, `docs/HANDOFF.md`: status UI-03 `[r]`, subtugas UI-07 dicentang, entri **HO-162**.
+
+Ukuran JS (`web/static/js/antrean.js` + `web/static/js/ujian.js`):
+- Tanpa gzip: `4.340 + 26.744 = 31.084 byte` (30,36 KB, < 50 KB).
+- Dengan gzip: `7.229 byte` (7,06 KB).
+
+Catatan tes sebelum perbaikan:
+- Pada kode sebelum perbaikan, saat dijalankan skenario `page.route` 503 sekali pada `POST /selesai` di sesi 1 & 2, `intervalSinkron` kebetulan tidak berjalan karena flag `offline` sudah `true`, sehingga `timerBackoff` sempat menembak pada ~2 detik sebelum `intervalDetak` (15 detik) berjalan (`{"hasil":"PASS","selesaiCalls":2,"path":"/siswa/ujian/1"}`); race `HO-161` tetap nyata bila `kirimDetak`/in-flight `/jawaban` mengembalikan `200`/`204` dan memanggil `setOffline(false)` sebelum `timerBackoff` selesai atau bila slot `timerBackoff` sudah terisi.
+
+Bukti Playwright sesudah perbaikan (`playwright-cli`, DB sintetis `cbt_test_ui03_r1`, sudah dihapus):
+1. **Retry `/selesai` 503 sekali**: `page.route('**/api/sesi/3/selesai')` mengembalikan `503` pada panggilan pertama lalu `route.continue()`:
+   `{"test1":"PASS","selesaiCalls":2,"path":"/siswa/ujian/1"}` (pengumpulan selesai tanpa reload).
+2. **Terkunci + autofinalize (`selesai`)**: sesi 4 dikunci via SQL (`status='keluar_paksa'`) -> `#layar-terkunci` tampil (`{"locked":true}`) -> diubah ke `status='selesai'` -> client mendeteksi lewat `muatSoal()` berkala dan berpindah ke `/siswa/ujian/1` (`{"autofinalizeDetected":true,"path":"/siswa/ujian/1"}`).
+3. **UI-07 (offline 5 soal + reload saat offline + online ACK)**: `page.route` menggagalkan `/api/sesi/4/jawaban` dan `/api/sesi/4/detak`, jawab 5 soal -> `"Offline, 5 jawaban menunggu"` -> `page.reload()` saat `/jawaban` & `/detak` masih offline -> jawaban soal 1 (`"B"`) dan soal 5 (`"B"`) serta `lsBeforeOnline: ["1","2","3","4","5"]` tetap ada -> `unroute` -> `lsAfterOnline: []`, `status: "Tersimpan"`, dan DB `jawaban` berisi ke-5 baris (`soal_id` 1..5, `isi: "B"`, `versi: 1`).
+
+Bukti verifikasi Go sesudah perbaikan:
+- `go test -race ./internal/halaman`:
+  `ok  	cbt-go/internal/halaman	2.535s`
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make check`:
+  ```
+  go vet ./...
+  go test -count=1 ./...
+  ok  	cbt-go/cmd/server	5.166s
+  ok  	cbt-go/internal/akses	5.400s
+  ok  	cbt-go/internal/apisiswa	16.001s
+  ?   	cbt-go/internal/apistaf	[no test files]
+  ok  	cbt-go/internal/audit	9.965s
+  ok  	cbt-go/internal/auth	131.840s
+  ok  	cbt-go/internal/bank	57.349s
+  ok  	cbt-go/internal/batas	0.019s
+  ok  	cbt-go/internal/config	0.010s
+  ok  	cbt-go/internal/db	23.501s
+  ?   	cbt-go/internal/galat	[no test files]
+  ok  	cbt-go/internal/halaman	0.857s
+  ok  	cbt-go/internal/httpx	0.038s
+  ok  	cbt-go/internal/master	122.474s
+  ok  	cbt-go/internal/penilaian	16.606s
+  ok  	cbt-go/internal/perangkat	0.009s
+  ok  	cbt-go/internal/sesi	129.418s
+  ok  	cbt-go/internal/tampilan	0.010s
+  ok  	cbt-go/internal/testdb	15.845s
+  ok  	cbt-go/internal/ujian	36.805s
+  ?   	cbt-go/migrations	[no test files]
+  ?   	cbt-go/web	[no test files]
+  ```
+
+## Definition of Done (TODO A.2)
+- [x] `make check` hijau dengan `TEST_DATABASE_DSN` dari `.env.example` (kutip dibuang) dan `CBT_WAJIB_DB=1`
+- [x] `go test -race ./internal/halaman` hijau
+- [x] Tidak ada file di luar scope revisi + permintaan eksplisit owner (`.env.example`) yang diubah
+- [x] Entri `HANDOFF.md` ditulis jujur
+
+Risiko & Belum diverifikasi:
+- Uji reload saat offline pada Tes 3 menggagalkan rute `/jawaban` dan `/detak` (sementara `/siswa/sesi/4` dan `/api/sesi/4/soal` tetap dimuat server karena aplikasi belum memakai Service Worker untuk cache shell HTML offline).
+
+Konsep Go yang dipakai: tidak ada perubahan kode Go pada Revisi 1 ini (seluruh perubahan ada di `web/static/js/ujian.js` dan `.env.example`).
+Keputusan terkait: G-032, G-054, G-066, G-067.
+Lanjutan: review Claude untuk UI-03 Revisi 1 (`HO-162`), lalu commit dan lanjut RT-02.
+
+### HO-163 | 2026-12-08 | Claude | review UI-03 Revisi 1 (HO-162)
+Status: LULUS. UI-03 [x].
+Bukti kode:
+- MAJOR HO-161 tertutup: `web/static/js/ujian.js:150-160` `jadwalkanRetrySelesai` memakai timer sendiri (`timerRetrySelesai`) yang hanya dihapus `hentikanSemuaPolling`, tidak oleh `setOffline(false)` (117-133). `kirimSelesai` (774-802) memakai jalur itu untuk 5xx/jaringan dan menangani 403 `sesi_tidak_aktif`; `intervalSinkron` (912-913) diam saat `menungguSelesai`.
+- MINOR terkunci sesudah waktu habis tertutup: `selesaikanDenganAntre` (804-831) memanggil `muatSoal()` dengan backoff saat `terkunci`, jadi autofinalize terdeteksi.
+- Server `Selesai` (`internal/sesi/selesai.go`) tidak pernah membalas `waktu_habis` (cara `waktu_habis` dipilih otomatis), jadi tidak ada putaran macet baru di jalur selesai.
+- Bukti UI-07 (5 soal, reload saat offline, ACK ke DB) sudah ada.
+- `.env.example`: menurut laporan Gemini, owner yang meminta langsung; isinya cocok dengan `internal/config/config.go`. `time_zone` di `DATABASE_DSN` memang dibutuhkan `db.CekZonaWaktu`. Catatan HO-150/HO-161 ditutup.
+Temuan tersisa:
+- MINOR (DoD tes-dulu): tes Playwright 503-sekali sudah LULUS sebelum perbaikan (diakui jujur di HO-162), jadi race yang diperbaiki tidak punya tes yang membuktikannya; perbaikan diterima dari pembacaan kode. Tidak menahan kelulusan.
+- MINOR `.env.example` memakai `APP_ENV=dev`; bila disalin apa adanya ke server sekolah, template dibaca dari disk. Perlu catatan di panduan deploy (PL/DEP), bukan di tiket ini.
+Bukti Claude: `node --check` ujian.js dan antrean.js ok; `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `go test -race -count=1 ./internal/halaman ./cmd/server` ok. Kode Go tidak berubah sejak jalanan penuh HO-161 (`CBT_WAJIB_DB=1 go test -race -p 4 ./...` 18 paket ok). Playwright tidak diulang Claude.
+Keputusan terkait: G-066, G-067
+Lanjutan: commit (AU-12b putaran 2, JW-05, UI-03, kontrak RT-02) lalu Gemini RT-02 dengan nomor HO-164.

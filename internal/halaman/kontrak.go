@@ -51,12 +51,21 @@ type Deps struct {
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)
 	UjianSiswa PembacaUjianSiswa
 	Pemulai    sesi.Pemulai // *sesi.MulaiTerbatas (pembatas token UJ-06)
+	// UI-03 (G-066): kerangka /siswa/sesi/{id}. Diisi layananSesi di main.go.
+	SesiSiswa PembacaSesiSiswa
 }
 
 // PembacaUjianSiswa adalah bagian *sesi.LayananDB untuk beranda dan konfirmasi siswa.
 type PembacaUjianSiswa interface {
 	DaftarUjianSiswa(ctx context.Context, siswaID uint64) ([]sesi.UjianSiswa, error)
 	AmbilUjianSiswa(ctx context.Context, siswaID, ujianID uint64) (sesi.UjianSiswa, error)
+}
+
+// PembacaSesiSiswa adalah bagian *sesi.LayananDB untuk kerangka halaman ujian (UI-03).
+// Terpisah dari PembacaUjianSiswa agar kontrak ini tidak merusak build sebelum
+// AmbilSesiSiswa diimplementasikan.
+type PembacaSesiSiswa interface {
+	AmbilSesiSiswa(ctx context.Context, siswaID, sesiID uint64) (sesi.UjianSiswa, error)
 }
 
 // PengelolaSiswa adalah bagian master.Layanan untuk halaman siswa (MS-02b, G-061).
@@ -110,7 +119,9 @@ type Layout struct {
 //	func MenuUntuk(peran auth.Peran, path string) []ItemMenu
 //
 // Rute (semua POST dilindungi http.CrossOriginProtection yang sudah ada di router):
-//   - GET  /{$}     -> 303 ke /login (halaman statis index.html tidak dipakai lagi).
+//   - GET  /{$}     -> 303 menurut pelaku (G-064): tanpa pelaku -> /login; admin -> /admin;
+//     guru -> /guru; siswa -> /siswa; peran tak dikenal -> /login. Tanpa render, tanpa
+//     query DB tambahan (pelaku sudah dibaca auth.Sesi). Halaman statis index.html tidak dipakai.
 //   - GET  /login   -> form (mockup P1). Sudah login sebagai staf -> 303 ke beranda perannya.
 //     Siswa yang login -> tetap tampilkan form (login siswa di AU-12).
 //   - POST /login   -> Deps.Masuk. Sukses: auth.TulisCookie lalu 303 ke /admin atau /guru.
@@ -233,7 +244,7 @@ type Layout struct {
 //     sedang_ujian/keluar_paksa -> "Lanjutkan" (<a> ke /siswa/sesi/{sesi_id});
 //     selesai -> teks "Jawaban terkirim" tanpa tombol; belum_dibuka -> "Dibuka pukul 07.30"
 //     tanpa tombol; ditutup tanpa sesi -> "Sudah ditutup". Kosong -> "Belum ada ujian untuk
-//     kelasmu hari ini." Tanpa auto-refresh (realtime di RT).
+//     kelasmu hari ini." Tanpa auto-refresh (G-066: tanpa realtime).
 //   - GET  /siswa/ujian/{id} -> AmbilUjianSiswa (ErrBukanPeserta / id rusak -> 404).
 //     sedang_ujian/keluar_paksa -> 303 /siswa/sesi/{sesi_id}. selesai -> halaman "Jawaban
 //     terkirim" (S6, tanpa nilai: G-030 O-1). Selain itu konfirmasi S2: "{n} soal · {durasi}
@@ -253,3 +264,17 @@ type Layout struct {
 //     di perangkat ini untuk melanjutkan di sini."; ErrSudahSelesai -> 303 /siswa/ujian/{id};
 //     ErrBukanPeserta -> 404; galat lain 500.
 //   - /siswa/sesi/{id} BELUM ada di AU-12b (UI-03). Tes memeriksa header Location saja.
+//
+// Rute UI-03 halaman ujian siswa (G-066; mockup S3 HP, L1 laptop, S4/S5/S6 layar status):
+//   - GET  /siswa/sesi/{id} (WajibPeranHalaman siswa, belum masuk -> /siswa/login)
+//     -> Deps.SesiSiswa.AmbilSesiSiswa(Pelaku.ID, id). Deps.SesiSiswa diisi
+//     layananSesi di main.go. id rusak / ErrBukanPeserta -> 404 HTML.
+//     StatusSesi selesai -> 303 /siswa/ujian/{UjianID} (halaman terkirim AU-12b).
+//     Selain itu 200 kerangka template "siswa-sesi" + header Cache-Control: no-store:
+//     judul, mapel, nama pelaku (NIS ditunda: auth.Pelaku belum membawanya, HO-161),
+//     dan elemen akar dengan data-sesi-id,
+//     data-ujian-id, data-perangkat (Pelaku.Jenis; "" diperlakukan laptop),
+//     data-jeda-sinkron (detik, sesi.JedaSinkronKlien), data-jeda-detak (detik,
+//     sesi.JedaDetak). Soal, jawaban, dan timer TIDAK di HTML: dimuat JS lewat
+//     GET /api/sesi/{id}/soal (perangkat dicek di sana; 409 -> layar diambil alih).
+//     Script: hanya file statis lokal (CSP, tanpa inline). Tanpa layout sidebar.

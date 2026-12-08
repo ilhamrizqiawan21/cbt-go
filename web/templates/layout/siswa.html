@@ -9,6 +9,7 @@
 <script src="{{aset "js/dasar.js"}}" defer></script>
 </head>
 <body>
+{{block "kerangka" .}}
 <div class="kerangka-siswa">
   {{if .Pelaku.Nama}}
   <header class="ujian-atas">
@@ -34,7 +35,9 @@
     {{template "konten" .}}
   </main>
 </div>
+{{end}}
 {{template "toast" .}}
+{{block "skrip" .}}{{end}}
 </body>
 </html>
 {{end}}

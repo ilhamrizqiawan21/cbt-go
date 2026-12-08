@@ -21,10 +21,18 @@ import (
 // dan mendaftarkan DROP DATABASE di t.Cleanup. Aman dipakai paralel antar paket.
 func Baru(t testing.TB) *sql.DB {
 	t.Helper()
+	conn, _ := baru(t, nil)
+	return conn
+}
+
+// BaruDSN mengembalikan DSN database sementara untuk membuka ulang koneksi.
+// Koneksi tambahan wajib ditutup pemanggil sebelum cleanup database.
+func BaruDSN(t testing.TB) (*sql.DB, string) {
+	t.Helper()
 	return baru(t, nil)
 }
 
-func baru(t testing.TB, h *Hitung) *sql.DB {
+func baru(t testing.TB, h *Hitung) (*sql.DB, string) {
 	t.Helper()
 
 	dsn := os.Getenv("TEST_DATABASE_DSN")
@@ -98,7 +106,7 @@ func baru(t testing.TB, h *Hitung) *sql.DB {
 		t.Fatalf("migrasi database sementara %s: %v", namaDB, err)
 	}
 
-	return conn
+	return conn, cfg.FormatDSN()
 }
 
 func namaSementara(t testing.TB) string {

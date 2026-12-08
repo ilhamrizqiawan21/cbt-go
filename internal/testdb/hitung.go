@@ -10,7 +10,8 @@ import (
 func BaruHitung(t testing.TB) (*sql.DB, *Hitung) {
 	t.Helper()
 	h := &Hitung{}
-	return baru(t, h), h
+	conn, _ := baru(t, h)
+	return conn, h
 }
 
 func (h *Hitung) Jumlah() int64 { return h.n.Load() }

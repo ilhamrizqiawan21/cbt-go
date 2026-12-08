@@ -1,0 +1,923 @@
+(function () {
+  "use strict";
+
+  var akar = document.getElementById("akar-ujian");
+  if (!akar || typeof window.CBT_ANTREAN !== "function") {
+    return;
+  }
+
+  var sesiId = akar.dataset.sesiId;
+  var ujianId = akar.dataset.ujianId;
+  var jedaSinkronMs = (Number(akar.dataset.jedaSinkron) || 5) * 1000;
+  var jedaDetakMs = (Number(akar.dataset.jedaDetak) || 15) * 1000;
+
+  var elStatus = document.getElementById("status-simpan");
+  var elStatusAtas = document.getElementById("status-simpan-atas");
+  var elPosisi = document.getElementById("posisi-soal");
+  var elTimer = document.getElementById("timer-ujian");
+  var elUmumWaktu = document.getElementById("pengumuman-waktu");
+  var elProgres = document.getElementById("bilah-progres");
+  var elPitaOffline = document.getElementById("pita-offline");
+  var elSkeleton = document.getElementById("kerangka-muat");
+  var elKartuSoal = document.getElementById("kartu-soal");
+  var elPanelNav = document.getElementById("panel-navigasi");
+  var elBarBawah = document.getElementById("bar-bawah-hp");
+  var elNomorJudul = document.getElementById("nomor-soal-judul");
+  var elTombolRagu = document.getElementById("tombol-ragu");
+  var elPertanyaan = document.getElementById("wadah-pertanyaan");
+  var elGambar = document.getElementById("wadah-gambar");
+  var elJawaban = document.getElementById("wadah-jawaban");
+  var elGridNomor = document.getElementById("grid-nomor");
+  var elRingkasan = document.getElementById("ringkasan-soal");
+  var elTombolSebelum = document.getElementById("tombol-sebelum");
+  var elTombolBerikut = document.getElementById("tombol-berikut");
+  var elTombolSebelumLap = document.getElementById("tombol-sebelum-laptop");
+  var elTombolBerikutLap = document.getElementById("tombol-berikut-laptop");
+  var elTombolSelesai = document.getElementById("tombol-selesai");
+
+  var dlgSelesai = document.getElementById("dlg-selesai");
+  var elTeksBelum = document.getElementById("teks-belum-dijawab");
+  var elGalatSelesai = document.getElementById("galat-selesai");
+  var elBatalSelesai = document.getElementById("batal-selesai");
+  var elKonfirmasiSelesai = document.getElementById("konfirmasi-selesai");
+
+  var layarTerkunci = document.getElementById("layar-terkunci");
+  var layarDiambilAlih = document.getElementById("layar-diambil-alih");
+  var layarWaktuHabis = document.getElementById("layar-waktu-habis");
+
+  var soalList = [];
+  var jawabanLokal = {};
+  var indexAktif = 0;
+
+  var terkunci = false;
+  var diambilAlih = false;
+  var selesai = false;
+  var waktuHabis = false;
+  var menungguSelesai = false;
+  var sedangKirim = false;
+  var kirimLagi = false;
+  var offline = false;
+  var backoffDetik = 0;
+  var backoffSelesaiDetik = 0;
+
+  var sisaDetikDasar = 0;
+  var waktuDasarMs = 0;
+  var umum5Menit = false;
+  var umum1Menit = false;
+
+  var timerDebounce = null;
+  var timerBackoff = null;
+  var timerRetrySelesai = null;
+  var intervalSinkron = null;
+  var intervalDetak = null;
+  var intervalTimer = null;
+
+  var antrean = window.CBT_ANTREAN(sesiId, function () {
+    tampilToast("Penyimpanan perangkat penuh. Jangan muat ulang halaman sampai jawaban terkirim.");
+  });
+
+  function tampilToast(pesan) {
+    var wadah = document.getElementById("wadah-toast");
+    if (!wadah) {
+      return;
+    }
+    var div = document.createElement("div");
+    div.className = "toast";
+    div.setAttribute("role", "status");
+    div.textContent = pesan;
+    wadah.appendChild(div);
+    setTimeout(function () {
+      if (div.parentNode) {
+        div.parentNode.removeChild(div);
+      }
+    }, 5000);
+  }
+
+  function perbaruiStatusSimpan() {
+    var jml = antrean.jumlahAntre();
+    var teks = "Tersimpan";
+    var kelas = "lencana lencana-sukses";
+    if (offline) {
+      teks = "Offline, " + jml + " jawaban menunggu";
+      kelas = "lencana lencana-aksen";
+    } else if (sedangKirim) {
+      teks = "Menyimpan";
+      kelas = "lencana lencana-netral";
+    }
+    if (elStatus) {
+      elStatus.textContent = teks;
+      elStatus.className = kelas;
+    }
+    if (elStatusAtas) {
+      elStatusAtas.textContent = teks;
+      elStatusAtas.className = kelas + " status-simpan-atas";
+    }
+  }
+
+  function setOffline(statusOffline) {
+    offline = statusOffline;
+    if (elPitaOffline) {
+      elPitaOffline.hidden = !statusOffline;
+    }
+    if (!statusOffline) {
+      backoffDetik = 0;
+      if (timerBackoff) {
+        clearTimeout(timerBackoff);
+        timerBackoff = null;
+      }
+      if (elGalatSelesai) {
+        elGalatSelesai.hidden = true;
+      }
+    }
+    perbaruiStatusSimpan();
+  }
+
+  function jadwalkanBackoff(aksi) {
+    if (diambilAlih || selesai) {
+      return;
+    }
+    if (timerBackoff) {
+      return;
+    }
+    backoffDetik = backoffDetik === 0 ? 2 : Math.min(30, backoffDetik * 2);
+    var jedaMs = (backoffDetik + Math.random()) * 1000;
+    timerBackoff = setTimeout(function () {
+      timerBackoff = null;
+      aksi();
+    }, jedaMs);
+  }
+
+  function jadwalkanRetrySelesai() {
+    if (diambilAlih || selesai || timerRetrySelesai) {
+      return;
+    }
+    backoffSelesaiDetik = backoffSelesaiDetik === 0 ? 2 : Math.min(30, backoffSelesaiDetik * 2);
+    var jedaMs = (backoffSelesaiDetik + Math.random()) * 1000;
+    timerRetrySelesai = setTimeout(function () {
+      timerRetrySelesai = null;
+      selesaikanDenganAntre();
+    }, jedaMs);
+  }
+
+  function setelTimer(sisaDetik) {
+    sisaDetikDasar = Math.max(0, Number(sisaDetik) || 0);
+    waktuDasarMs = performance.now();
+    renderTimer();
+  }
+
+  function sisaSekarang() {
+    if (!waktuDasarMs) {
+      return sisaDetikDasar;
+    }
+    var lewat = Math.floor((performance.now() - waktuDasarMs) / 1000);
+    return Math.max(0, sisaDetikDasar - Math.max(0, lewat));
+  }
+
+  function formatWaktu(detik) {
+    var d = Math.max(0, Math.floor(detik));
+    var jam = Math.floor(d / 3600);
+    var menit = Math.floor((d % 3600) / 60);
+    var sisa = d % 60;
+    var mm = (menit < 10 ? "0" : "") + menit;
+    var ss = (sisa < 10 ? "0" : "") + sisa;
+    if (jam > 0) {
+      return jam + ":" + mm + ":" + ss;
+    }
+    return mm + ":" + ss;
+  }
+
+  function renderTimer() {
+    if (!elTimer) {
+      return;
+    }
+    var sisa = sisaSekarang();
+    elTimer.textContent = formatWaktu(sisa);
+    if (sisa <= 300) {
+      elTimer.setAttribute("data-kritis", "");
+    } else {
+      elTimer.removeAttribute("data-kritis");
+    }
+
+    if (elUmumWaktu) {
+      if (sisa <= 300 && sisa > 60 && !umum5Menit) {
+        umum5Menit = true;
+        elUmumWaktu.textContent = "Sisa waktu 5 menit.";
+      } else if (sisa <= 60 && sisa > 0 && !umum1Menit) {
+        umum1Menit = true;
+        elUmumWaktu.textContent = "Sisa waktu 1 menit.";
+      }
+    }
+
+    if (soalList.length > 0 && sisa === 0 && !waktuHabis && !selesai && !diambilAlih && !terkunci) {
+      tanganiWaktuHabis();
+    }
+  }
+
+  function hentikanSemuaPolling() {
+    if (timerDebounce) {
+      clearTimeout(timerDebounce);
+      timerDebounce = null;
+    }
+    if (timerBackoff) {
+      clearTimeout(timerBackoff);
+      timerBackoff = null;
+    }
+    if (timerRetrySelesai) {
+      clearTimeout(timerRetrySelesai);
+      timerRetrySelesai = null;
+    }
+    if (intervalSinkron) {
+      clearInterval(intervalSinkron);
+      intervalSinkron = null;
+    }
+    if (intervalDetak) {
+      clearInterval(intervalDetak);
+      intervalDetak = null;
+    }
+    if (intervalTimer) {
+      clearInterval(intervalTimer);
+      intervalTimer = null;
+    }
+  }
+
+  function tutupSemuaLayar() {
+    layarTerkunci.hidden = true;
+    layarDiambilAlih.hidden = true;
+    layarWaktuHabis.hidden = true;
+    akar.removeAttribute("inert");
+  }
+
+  function bukaLayar(layarEl, judulId) {
+    tutupSemuaLayar();
+    if (dlgSelesai && dlgSelesai.open) {
+      dlgSelesai.close();
+    }
+    akar.setAttribute("inert", "");
+    layarEl.hidden = false;
+    var judul = document.getElementById(judulId);
+    if (judul) {
+      judul.focus();
+    }
+  }
+
+  function tampilTerkunci() {
+    if (terkunci) {
+      return;
+    }
+    terkunci = true;
+    bukaLayar(layarTerkunci, "judul-terkunci");
+  }
+
+  function tampilDiambilAlih() {
+    if (diambilAlih) {
+      return;
+    }
+    diambilAlih = true;
+    hentikanSemuaPolling();
+    bukaLayar(layarDiambilAlih, "judul-diambil-alih");
+  }
+
+  function pindahKeTerkirim() {
+    selesai = true;
+    hentikanSemuaPolling();
+    antrean.hapusSesi();
+    window.location.replace("/siswa/ujian/" + ujianId);
+  }
+
+  function apakahTerjawab(soal) {
+    if (soal.tipe === "essay_kertas") {
+      return true;
+    }
+    var isi = jawabanLokal[soal.id];
+    if (isi === null || isi === undefined || isi === "") {
+      return false;
+    }
+    if (soal.tipe === "menjodohkan") {
+      return typeof isi === "object" && Object.keys(isi).length > 0;
+    }
+    return true;
+  }
+
+  function urutanDariId(soalId) {
+    for (var i = 0; i < soalList.length; i++) {
+      if (Number(soalList[i].id) === Number(soalId)) {
+        return soalList[i].urutan;
+      }
+    }
+    return soalId;
+  }
+
+  function perbaruiNavigasi() {
+    if (!elGridNomor) {
+      return;
+    }
+    var dijawab = 0;
+    var ragu = 0;
+    var belum = 0;
+    var totalWajib = 0;
+
+    var tombols = elGridNomor.querySelectorAll("button");
+    for (var i = 0; i < soalList.length; i++) {
+      var s = soalList[i];
+      var btn = tombols[i];
+      var isRagu = antrean.apakahRagu(s.id);
+      var isTerjawab = s.tipe !== "essay_kertas" && apakahTerjawab(s);
+
+      if (s.tipe !== "essay_kertas") {
+        totalWajib++;
+        if (isRagu) {
+          ragu++;
+        }
+        if (isTerjawab) {
+          dijawab++;
+        } else {
+          belum++;
+        }
+      } else if (isRagu) {
+        ragu++;
+      }
+
+      if (btn) {
+        if (isRagu) {
+          btn.setAttribute("data-st", "ragu");
+        } else if (isTerjawab) {
+          btn.setAttribute("data-st", "dijawab");
+        } else {
+          btn.removeAttribute("data-st");
+        }
+        if (i === indexAktif) {
+          btn.setAttribute("aria-current", "true");
+        } else {
+          btn.removeAttribute("aria-current");
+        }
+      }
+    }
+
+    if (elRingkasan) {
+      elRingkasan.textContent = "Dijawab " + dijawab + " · Ragu " + ragu + " · Belum " + belum;
+    }
+    if (elProgres) {
+      var pct = totalWajib > 0 ? Math.round((dijawab / totalWajib) * 100) : 100;
+      elProgres.style.width = pct + "%";
+    }
+  }
+
+  function renderSoal() {
+    if (soalList.length === 0) {
+      return;
+    }
+    var soal = soalList[indexAktif];
+    var total = soalList.length;
+
+    if (elPosisi) {
+      elPosisi.textContent = "Soal " + (indexAktif + 1) + " dari " + total;
+    }
+    if (elNomorJudul) {
+      elNomorJudul.textContent = "Soal " + soal.urutan;
+    }
+
+    var sedangRagu = antrean.apakahRagu(soal.id);
+    if (elTombolRagu) {
+      elTombolRagu.setAttribute("aria-pressed", sedangRagu ? "true" : "false");
+    }
+
+    if (elPertanyaan) {
+      elPertanyaan.textContent = soal.pertanyaan || "";
+      if (soal.arah_teks === "rtl") {
+        elPertanyaan.setAttribute("dir", "rtl");
+        elPertanyaan.classList.add("arab");
+      } else {
+        elPertanyaan.setAttribute("dir", "ltr");
+        elPertanyaan.classList.remove("arab");
+      }
+    }
+
+    if (elGambar) {
+      while (elGambar.firstChild) {
+        elGambar.removeChild(elGambar.firstChild);
+      }
+      if (soal.gambar) {
+        var img = document.createElement("img");
+        img.className = "gambar-soal";
+        img.alt = "Gambar soal " + soal.urutan;
+        img.src = soal.gambar.charAt(0) === "/" ? soal.gambar : "/" + soal.gambar;
+        elGambar.appendChild(img);
+        elGambar.hidden = false;
+      } else {
+        elGambar.hidden = true;
+      }
+    }
+
+    while (elJawaban.firstChild) {
+      elJawaban.removeChild(elJawaban.firstChild);
+    }
+
+    var nilai = jawabanLokal[soal.id];
+
+    if (soal.tipe === "pg") {
+      var fs = document.createElement("fieldset");
+      var leg = document.createElement("legend");
+      leg.className = "sr-only";
+      leg.textContent = "Pilihan jawaban soal " + soal.urutan;
+      fs.appendChild(leg);
+
+      var ul = document.createElement("ul");
+      ul.className = "opsi";
+      var opsi = Array.isArray(soal.opsi) ? soal.opsi : [];
+      for (var i = 0; i < opsi.length; i++) {
+        var o = opsi[i];
+        var li = document.createElement("li");
+        var inputId = "opsi-" + soal.id + "-" + o.id;
+
+        var radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "soal-" + soal.id;
+        radio.id = inputId;
+        radio.value = o.id;
+        radio.checked = nilai === o.id;
+        radio.addEventListener("change", (function (sId, val) {
+          return function () {
+            pilihJawaban(sId, val);
+          };
+        })(soal.id, o.id));
+
+        var lbl = document.createElement("label");
+        lbl.setAttribute("for", inputId);
+
+        var spanKode = document.createElement("span");
+        spanKode.className = "penanda";
+        spanKode.textContent = o.id;
+
+        var spanTeks = document.createElement("span");
+        spanTeks.textContent = o.teks || "";
+        if (soal.arah_teks === "rtl") {
+          spanTeks.setAttribute("dir", "rtl");
+          spanTeks.className = "arab";
+        }
+
+        lbl.appendChild(spanKode);
+        lbl.appendChild(spanTeks);
+        li.appendChild(radio);
+        li.appendChild(lbl);
+        ul.appendChild(li);
+      }
+      fs.appendChild(ul);
+      elJawaban.appendChild(fs);
+    } else if (soal.tipe === "menjodohkan") {
+      var wadahJodoh = document.createElement("div");
+      wadahJodoh.className = "jodoh-daftar";
+      var kiri = soal.opsi && Array.isArray(soal.opsi.kiri) ? soal.opsi.kiri : [];
+      var kanan = soal.opsi && Array.isArray(soal.opsi.kanan) ? soal.opsi.kanan : [];
+      var peta = nilai && typeof nilai === "object" ? nilai : {};
+
+      for (var k = 0; k < kiri.length; k++) {
+        var itemKiri = kiri[k];
+        var baris = document.createElement("div");
+        baris.className = "jodoh-baris";
+
+        var selId = "jodoh-" + soal.id + "-" + itemKiri.id;
+        var lblKiri = document.createElement("label");
+        lblKiri.className = "jodoh-kiri";
+        lblKiri.setAttribute("for", selId);
+        lblKiri.textContent = itemKiri.teks || "";
+
+        var sel = document.createElement("select");
+        sel.className = "input input-sentuh";
+        sel.id = selId;
+
+        var optKosong = document.createElement("option");
+        optKosong.value = "";
+        optKosong.textContent = "Pilih pasangan";
+        sel.appendChild(optKosong);
+
+        for (var n = 0; n < kanan.length; n++) {
+          var itemKanan = kanan[n];
+          var opt = document.createElement("option");
+          opt.value = itemKanan.id;
+          opt.textContent = itemKanan.teks || "";
+          sel.appendChild(opt);
+        }
+
+        sel.value = peta[itemKiri.id] || "";
+        sel.addEventListener("change", (function (sObj, wDiv) {
+          return function () {
+            var selects = wDiv.querySelectorAll("select");
+            var obj = {};
+            var ada = false;
+            var daftarKiri = sObj.opsi && Array.isArray(sObj.opsi.kiri) ? sObj.opsi.kiri : [];
+            for (var idx = 0; idx < daftarKiri.length; idx++) {
+              var v = selects[idx] ? selects[idx].value : "";
+              if (v) {
+                obj[daftarKiri[idx].id] = v;
+                ada = true;
+              }
+            }
+            pilihJawaban(sObj.id, ada ? obj : null);
+          };
+        })(soal, wadahJodoh));
+
+        baris.appendChild(lblKiri);
+        baris.appendChild(sel);
+        wadahJodoh.appendChild(baris);
+      }
+      elJawaban.appendChild(wadahJodoh);
+    } else if (soal.tipe === "essay_kertas") {
+      var pEssay = document.createElement("p");
+      pEssay.className = "meta";
+      pEssay.textContent = "Jawab soal ini di lembar jawaban kertas.";
+      elJawaban.appendChild(pEssay);
+    }
+
+    var awal = indexAktif === 0;
+    var akhir = indexAktif === total - 1;
+    if (elTombolSebelum) elTombolSebelum.disabled = awal;
+    if (elTombolBerikut) elTombolBerikut.disabled = akhir;
+    if (elTombolSebelumLap) elTombolSebelumLap.disabled = awal;
+    if (elTombolBerikutLap) elTombolBerikutLap.disabled = akhir;
+
+    perbaruiNavigasi();
+  }
+
+  function bangunGridNomor() {
+    if (!elGridNomor) {
+      return;
+    }
+    while (elGridNomor.firstChild) {
+      elGridNomor.removeChild(elGridNomor.firstChild);
+    }
+    for (var i = 0; i < soalList.length; i++) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = String(soalList[i].urutan);
+      btn.setAttribute("aria-label", "Soal " + soalList[i].urutan);
+      btn.addEventListener("click", (function (idx) {
+        return function () {
+          indexAktif = idx;
+          renderSoal();
+        };
+      })(i));
+      elGridNomor.appendChild(btn);
+    }
+  }
+
+  function pilihJawaban(soalId, isi) {
+    jawabanLokal[soalId] = isi;
+    antrean.ubahJawaban(soalId, isi);
+    perbaruiNavigasi();
+    perbaruiStatusSimpan();
+    if (timerDebounce) {
+      clearTimeout(timerDebounce);
+    }
+    timerDebounce = setTimeout(function () {
+      timerDebounce = null;
+      sinkronSekarang();
+    }, 1000);
+  }
+
+  function prosesStatusSesi(info) {
+    if (!info) {
+      return;
+    }
+    if (info.status === "selesai") {
+      pindahKeTerkirim();
+      return;
+    }
+    if (info.status === "keluar_paksa") {
+      tampilTerkunci();
+      return;
+    }
+    if (info.status === "sedang_ujian") {
+      setelTimer(info.sisa_detik);
+      if (terkunci) {
+        terkunci = false;
+        tutupSemuaLayar();
+        muatSoal();
+      }
+    }
+  }
+
+  function prosesGalatHTTP(status, body, asalSinkron) {
+    var kode = body && body.error ? body.error.kode : "";
+    if (status === 401 && kode === "belum_masuk") {
+      hentikanSemuaPolling();
+      window.location.replace("/siswa/login");
+      return true;
+    }
+    if (status === 409 && kode === "token_lama") {
+      tampilDiambilAlih();
+      return true;
+    }
+    if (status === 409 && kode === "sudah_selesai") {
+      pindahKeTerkirim();
+      return true;
+    }
+    if (status === 403 && kode === "waktu_habis") {
+      tanganiWaktuHabis();
+      return true;
+    }
+    if (status === 403 && kode === "sesi_tidak_aktif" && asalSinkron) {
+      muatSoal();
+      return true;
+    }
+    return false;
+  }
+
+  function kirimJSON(url, method, payload) {
+    var opts = {
+      method: method,
+      credentials: "same-origin",
+      headers: {}
+    };
+    if (payload !== undefined) {
+      opts.headers["Content-Type"] = "application/json";
+      opts.body = JSON.stringify(payload);
+    }
+    return fetch(url, opts).then(function (res) {
+      if (res.status === 204) {
+        return { ok: true, status: 204, body: null };
+      }
+      return res.text().then(function (txt) {
+        var data = null;
+        try {
+          data = txt ? JSON.parse(txt) : null;
+        } catch (_err) {
+          data = null;
+        }
+        return { ok: res.ok, status: res.status, body: data };
+      });
+    });
+  }
+
+  function muatSoal() {
+    if (diambilAlih || selesai) {
+      return Promise.resolve();
+    }
+    return kirimJSON("/api/sesi/" + sesiId + "/soal", "GET").then(function (res) {
+      if (!res.ok) {
+        if (prosesGalatHTTP(res.status, res.body, false)) {
+          return;
+        }
+        if (res.status >= 500) {
+          setOffline(true);
+          jadwalkanBackoff(muatSoal);
+        }
+        return;
+      }
+      setOffline(false);
+      var data = res.body;
+      if (!data) {
+        return;
+      }
+      if (data.status === "selesai") {
+        pindahKeTerkirim();
+        return;
+      }
+      setelTimer(data.sisa_detik);
+      if (data.status === "keluar_paksa") {
+        tampilTerkunci();
+        return;
+      }
+      if (terkunci) {
+        terkunci = false;
+        tutupSemuaLayar();
+      }
+      if (Array.isArray(data.soal)) {
+        soalList = data.soal;
+        antrean.muatDariServer(soalList);
+        for (var i = 0; i < soalList.length; i++) {
+          jawabanLokal[soalList[i].id] = antrean.jawabanAktif(soalList[i]);
+        }
+        if (indexAktif >= soalList.length) {
+          indexAktif = 0;
+        }
+        bangunGridNomor();
+        renderSoal();
+        elSkeleton.hidden = true;
+        elKartuSoal.hidden = false;
+        elPanelNav.hidden = false;
+        elBarBawah.hidden = false;
+        perbaruiStatusSimpan();
+      }
+    }).catch(function () {
+      setOffline(true);
+      jadwalkanBackoff(muatSoal);
+    });
+  }
+
+  function sinkronSekarang() {
+    if (diambilAlih || selesai || terkunci) {
+      return Promise.resolve();
+    }
+    if (sedangKirim) {
+      kirimLagi = true;
+      return Promise.resolve();
+    }
+    sedangKirim = true;
+    kirimLagi = false;
+    perbaruiStatusSimpan();
+
+    var batch = antrean.ambilBatch(100);
+    return kirimJSON("/api/sesi/" + sesiId + "/jawaban", "POST", { item: batch }).then(function (res) {
+      sedangKirim = false;
+      if (!res.ok) {
+        if (prosesGalatHTTP(res.status, res.body, true)) {
+          perbaruiStatusSimpan();
+          return;
+        }
+        if (res.status >= 500) {
+          setOffline(true);
+          jadwalkanBackoff(sinkronSekarang);
+        }
+        perbaruiStatusSimpan();
+        return;
+      }
+      setOffline(false);
+      var data = res.body;
+      if (data) {
+        var tidakSah = antrean.terimaAck(data.ack || []);
+        for (var i = 0; i < tidakSah.length; i++) {
+          tampilToast("Jawaban soal " + urutanDariId(tidakSah[i]) + " tidak tersimpan. Pilih ulang jawabanmu.");
+        }
+        prosesStatusSesi(data.sesi);
+      }
+      perbaruiStatusSimpan();
+      if ((antrean.jumlahAntre() > 0 || kirimLagi) && !diambilAlih && !selesai && !terkunci) {
+        return sinkronSekarang();
+      }
+    }).catch(function () {
+      sedangKirim = false;
+      setOffline(true);
+      if (dlgSelesai && dlgSelesai.open && elGalatSelesai) {
+        elGalatSelesai.hidden = false;
+      }
+      jadwalkanBackoff(sinkronSekarang);
+    });
+  }
+
+  function kirimDetak() {
+    if (diambilAlih || selesai || terkunci || waktuHabis) {
+      return;
+    }
+    kirimJSON("/api/sesi/" + sesiId + "/detak", "POST").then(function (res) {
+      if (!res.ok) {
+        if (!prosesGalatHTTP(res.status, res.body, false) && res.status >= 500) {
+          setOffline(true);
+        }
+        return;
+      }
+      setOffline(false);
+    }).catch(function () {
+      setOffline(true);
+    });
+  }
+
+  function kirimSelesai() {
+    return kirimJSON("/api/sesi/" + sesiId + "/selesai", "POST").then(function (res) {
+      if (res.ok || (res.status === 409 && res.body && res.body.error && res.body.error.kode === "sudah_selesai")) {
+        pindahKeTerkirim();
+        return;
+      }
+      if (res.status === 403 && res.body && res.body.error && res.body.error.kode === "sesi_tidak_aktif") {
+        muatSoal().then(function () {
+          if (!diambilAlih && !selesai) {
+            jadwalkanRetrySelesai();
+          }
+        });
+        return;
+      }
+      if (prosesGalatHTTP(res.status, res.body, false)) {
+        return;
+      }
+      if (res.status >= 500) {
+        setOffline(true);
+        jadwalkanRetrySelesai();
+      }
+    }).catch(function () {
+      setOffline(true);
+      if (dlgSelesai && dlgSelesai.open && elGalatSelesai) {
+        elGalatSelesai.hidden = false;
+      }
+      jadwalkanRetrySelesai();
+    });
+  }
+
+  function selesaikanDenganAntre() {
+    if (diambilAlih || selesai) {
+      return;
+    }
+    menungguSelesai = true;
+    if (terkunci) {
+      muatSoal().then(function () {
+        if (!diambilAlih && !selesai) {
+          jadwalkanRetrySelesai();
+        }
+      });
+      return;
+    }
+    if (antrean.jumlahAntre() > 0) {
+      sinkronSekarang().then(function () {
+        if (diambilAlih || selesai) {
+          return;
+        }
+        if (antrean.jumlahAntre() === 0 && !offline && !terkunci) {
+          kirimSelesai();
+        } else {
+          jadwalkanRetrySelesai();
+        }
+      });
+      return;
+    }
+    kirimSelesai();
+  }
+
+  function tanganiWaktuHabis() {
+    if (waktuHabis || selesai || diambilAlih) {
+      return;
+    }
+    waktuHabis = true;
+    hentikanSemuaPolling();
+    bukaLayar(layarWaktuHabis, "judul-waktu-habis");
+    selesaikanDenganAntre();
+  }
+
+  if (elTombolRagu) {
+    elTombolRagu.addEventListener("click", function () {
+      if (soalList.length === 0) {
+        return;
+      }
+      var soal = soalList[indexAktif];
+      var raguBaru = antrean.toggleRagu(soal.id);
+      elTombolRagu.setAttribute("aria-pressed", raguBaru ? "true" : "false");
+      perbaruiNavigasi();
+    });
+  }
+
+  function keSebelum() {
+    if (indexAktif > 0) {
+      indexAktif--;
+      renderSoal();
+    }
+  }
+
+  function keBerikut() {
+    if (indexAktif < soalList.length - 1) {
+      indexAktif++;
+      renderSoal();
+    }
+  }
+
+  if (elTombolSebelum) elTombolSebelum.addEventListener("click", keSebelum);
+  if (elTombolBerikut) elTombolBerikut.addEventListener("click", keBerikut);
+  if (elTombolSebelumLap) elTombolSebelumLap.addEventListener("click", keSebelum);
+  if (elTombolBerikutLap) elTombolBerikutLap.addEventListener("click", keBerikut);
+
+  if (elTombolSelesai && dlgSelesai) {
+    elTombolSelesai.addEventListener("click", function () {
+      var belum = 0;
+      for (var i = 0; i < soalList.length; i++) {
+        if (soalList[i].tipe !== "essay_kertas" && !apakahTerjawab(soalList[i])) {
+          belum++;
+        }
+      }
+      if (elTeksBelum) {
+        elTeksBelum.textContent = belum === 0 ? "Semua soal sudah dijawab." : belum + " soal belum dijawab.";
+      }
+      if (elGalatSelesai) {
+        elGalatSelesai.hidden = !offline;
+      }
+      elKonfirmasiSelesai.disabled = false;
+      elKonfirmasiSelesai.textContent = "Selesai dan kumpulkan";
+      elBatalSelesai.disabled = false;
+      dlgSelesai.showModal();
+    });
+  }
+
+  if (elBatalSelesai && dlgSelesai) {
+    elBatalSelesai.addEventListener("click", function () {
+      dlgSelesai.close();
+    });
+  }
+
+  if (elKonfirmasiSelesai) {
+    elKonfirmasiSelesai.addEventListener("click", function () {
+      elKonfirmasiSelesai.disabled = true;
+      elKonfirmasiSelesai.textContent = "Mengirim jawaban";
+      elBatalSelesai.disabled = true;
+      selesaikanDenganAntre();
+    });
+  }
+
+  muatSoal();
+  intervalTimer = setInterval(renderTimer, 1000);
+  intervalSinkron = setInterval(function () {
+    if (diambilAlih || selesai || waktuHabis || menungguSelesai) {
+      return;
+    }
+    if (terkunci) {
+      muatSoal();
+    } else if (!offline) {
+      sinkronSekarang();
+    }
+  }, jedaSinkronMs);
+  intervalDetak = setInterval(kirimDetak, jedaDetakMs);
+})();
