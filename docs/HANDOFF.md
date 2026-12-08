@@ -6572,3 +6572,42 @@ Temuan saat survei: layout admin memakai kelas `.tata-admin/.bilah-sisi/.bilah-a
 Bukti: `gofmt -l internal/` kosong; `go build ./...` ok; `go vet ./internal/halaman ./internal/auth` bersih.
 Keputusan terkait: G-048, G-055
 Lanjutan: Gemini UI-02 (HANDOFF HO-122). Codex JW-02 Revisi 1 (HO-120) berjalan paralel; file tidak bersinggungan.
+
+### HO-122 | 2026-12-08 | Gemini | UI-02 + AU-04 (berhenti di langkah 1: import cycle)
+Status: terblokir (`[!]`), berhenti sebelum menulis kode/tes sesuai instruksi langkah 1.
+
+## Temuan Pencocokan Kontrak & Kode (Blocker)
+Saat mencocokkan `docs/tiket/UI-02.md` dan `internal/halaman/kontrak.go` dengan kode saat ini, ditemukan **siklus impor (import cycle)** antara `internal/httpx` dan `internal/auth`:
+1. `internal/auth/middleware.go:9`, `internal/auth/peran.go:8`, dan `internal/auth/peran_test.go:9` saat ini mengimpor `cbt-go/internal/httpx` (untuk `httpx.TulisGalat`, `httpx.TulisGalatDomain`, `httpx.KodeBelumMasuk`).
+2. `docs/tiket/UI-02.md` (butir 3) dan `internal/halaman/kontrak.go:23,61,84` mewajibkan `internal/httpx/router.go` (`httpx.Deps` + `httpx.NewRouter`) untuk:
+   - memiliki field `Penyimpan` (`auth.Penyimpan`) dan `Pembatas` (`*auth.PembatasMasuk`),
+   - memanggil `halaman.Pasang(mux, ...)` (`internal/halaman` mengimpor `cbt-go/internal/auth`), dan
+   - membungkus `mux` dengan `auth.Sesi(...)`.
+3. Jika `internal/httpx/router.go` mengimpor `cbt-go/internal/auth` atau `cbt-go/internal/halaman`, kompiler Go akan menolak dengan `import cycle not allowed` (`httpx -> auth -> httpx` dan `httpx -> halaman -> auth -> httpx`).
+4. `docs/tiket/UI-02.md` melarang mengubah `internal/halaman/kontrak.go` maupun file `internal/auth/*` selain `staf.go`/`staf_test.go` (`middleware.go` dan `peran.go` dilarang diubah).
+
+## Pengecekan Lain di Langkah 1
+- `internal/auth/siswa.go` & `terbatas.go`: pola `MasukSiswa`/`MasukSiswaTerbatas` cocok dengan kontrak `internal/auth/staf_kontrak.go`.
+- `internal/tampilan/renderer.go`: fungsi `Renderer.Render`, `Renderer.Galat`, `layout_admin`/`layout_dasar`, dan `funcMap` (`tanggal`, `jam`, `aset`, `dir`) cocok dengan tiket.
+- `web/static/css/app.css` vs `web/templates/layout/admin.html`, `partial/sidebar.html`, `partial/header.html`: template masih memakai `.tata-admin`/`.bilah-sisi`/`.bilah-atas` sedangkan `app.css` memakai `.kerangka-admin`/`.sidebar`/`.topbar` (sudah diantisipasi di tiket butir 4).
+
+## File diubah
+- `docs/TODO.md` (`UI-02` dan `AU-04` -> `[!]`)
+- `docs/HANDOFF.md` (`HO-122`)
+- Tidak ada file Go, template, CSS, atau JS yang diubah.
+
+## Pertanyaan / Pilihan untuk Claude
+Mohon arahan perbaikan kontrak/arsitektur sebelum eksekusi UI-02 dilanjutkan:
+1. **Opsi A (ubah `internal/auth`):** memindahkan/menghapus ketergantungan `internal/auth` (`middleware.go`, `peran.go`, `peran_test.go`) terhadap `internal/httpx` (mis. menulis respons galat JSON langsung atau via paket bersama di bawah `httpx`), sehingga `httpx` bebas mengimpor `auth` dan `halaman` sesuai `halaman/kontrak.go`.
+2. **Opsi B (ubah `httpx.Deps` & `halaman/kontrak.go`):** `httpx.Deps` tidak mengimpor `auth`/`halaman` (menerima `Pasang func(*http.ServeMux)` dan `Sesi func(http.Handler) http.Handler`), dan perakitan `halaman.Deps` + `auth.Sesi` dilakukan di `cmd/server/main.go`.
+
+## Belum diverifikasi
+- Seluruh tes dan implementasi `UI-02` / `AU-04` belum dijalankan karena berhenti di langkah 1.
+
+### HO-123 | 2026-12-08 | Claude | jawaban HO-122: siklus impor, Opsi B (G-056)
+Temuan Gemini HO-122 BENAR dan merupakan kesalahan kontrak Claude: `internal/auth/middleware.go:9` dan `peran.go:8` mengimpor `httpx`, sehingga kontrak G-055 (httpx merakit auth/halaman) membuat siklus. Gemini berhenti dengan benar di langkah 1.
+Keputusan (G-056): Opsi B. `httpx.Deps` mendapat `Rute func(*http.ServeMux)` dan `Sesi func(http.Handler) http.Handler`; perakitan di `cmd/server/main.go`. Ditambah temuan Claude: `GET /{$}` pindah dari router ke halaman, karena pola ganda membuat ServeMux panik saat start.
+Diubah: `internal/halaman/kontrak.go` (komentar perakitan), `docs/tiket/UI-02.md` (butir 3 + tes router + CSRF), `docs/TODO.md` (UI-02/AU-04 kembali [ ]), `docs/DECISION.md` (G-056).
+Bukti: `gofmt -l internal/halaman` kosong; `go vet ./internal/halaman` bersih.
+Keputusan terkait: G-055, G-056
+Lanjutan: Gemini UI-02 dari awal (HANDOFF HO-124).

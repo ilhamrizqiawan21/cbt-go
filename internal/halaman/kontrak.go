@@ -20,7 +20,8 @@ type PendaftarUjian interface {
 	Daftar(ctx context.Context, p auth.Pelaku) ([]ujian.Ujian, error)
 }
 
-// Deps dirakit di httpx.NewRouter dari dependensi server.
+// Deps dirakit di cmd/server/main.go (composition root, G-056). httpx TIDAK
+// mengimpor halaman maupun auth: auth sudah mengimpor httpx (siklus).
 type Deps struct {
 	Log        *slog.Logger
 	Renderer   *tampilan.Renderer
@@ -58,7 +59,8 @@ type Layout struct {
 
 // Kontrak fungsi (diimplementasikan eksekutor):
 //
-//	// Pasang mendaftarkan semua rute paket ini ke mux. Dipanggil httpx.NewRouter.
+//	// Pasang mendaftarkan semua rute paket ini ke mux. Dipanggil lewat
+//	// httpx.Deps.Rute yang diisi main.go: func(m *http.ServeMux) { halaman.Pasang(m, d) }.
 //	func Pasang(mux *http.ServeMux, d Deps)
 //
 //	// MenuUntuk mengembalikan menu sidebar untuk peran, dengan Aktif pada item yang
@@ -81,5 +83,7 @@ type Layout struct {
 //   - GET  /admin   -> auth.WajibPeran(PeranAdmin): beranda admin.
 //   - GET  /guru    -> auth.WajibPeran(PeranGuru): beranda guru.
 //
-// Middleware auth.Sesi dipasang di httpx.NewRouter membungkus seluruh mux, sehingga
-// WajibPeran dan GET /login bisa membaca auth.PelakuDari(ctx).
+// Middleware auth.Sesi diisi main.go ke httpx.Deps.Sesi; httpx.NewRouter membungkus
+// mux dengannya di dalam CSRF, sehingga WajibPeran dan GET /login bisa membaca
+// auth.PelakuDari(ctx). httpx.NewRouter TIDAK lagi mendaftarkan GET /{$} (pola ganda
+// membuat ServeMux panik); GET /{$} milik halaman.
