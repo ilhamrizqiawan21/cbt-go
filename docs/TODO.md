@@ -237,7 +237,7 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [~] Claude 2026-12-07 AU-01 | Kontrak auth (+ keputusan GV-05) | Cl | – | P0 | `internal/auth/kontrak.go` |
 | [x] AU-02 | Hash password/PIN | C | AU-01 | P0 | [AU-02](tiket/AU-02.md) |
 | [x] AU-03 | Sesi login DB + cookie ⚡ [DB] | C | AU-02, PL-09 | P0 | [AU-03](tiket/AU-03.md) |
-| [r] AU-04 | Login/logout admin & guru [UI] | G | AU-03, PL-07, UI-02 | P0 | digabung ke [UI-02](tiket/UI-02.md) (+ AU-08b staf), HO-124, HO-129 |
+| [x] AU-04 | Login/logout admin & guru [UI] | G | AU-03, PL-07, UI-02 | P0 | digabung ke [UI-02](tiket/UI-02.md) (+ AU-08b staf), HO-124, HO-129, review HO-131 |
 | [x] AU-05 | Middleware peran + kepemilikan guru↔mapel | G | AU-03, MS-08a | P0 | [AU-05](tiket/AU-05.md) |
 | [x] AU-06 | Login siswa + `device_token` + takeover ⚡ [DB] | C | AU-03, SE-01 | P0 | [AU-06](tiket/AU-06.md) (domain; rute HTTP di AU-12; konflik HO-052 diselesaikan HO-053) |
 | [x] AU-07 | `device_type` dari User-Agent (A7) | G | AU-06 | P0 | [AU-07](tiket/AU-07.md) |
@@ -473,7 +473,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] SE-02 | Mulai sesi idempoten ⚡ [DB] | C | SE-01, AU-06, UJ-02 | P0 | [SE-02](tiket/SE-02.md) |
 | [x] SE-03 | Acak soal/opsi deterministik + TransisiSah | C | SE-01 | P0 | [SE-03](tiket/SE-03.md) |
 | [x] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | [SE-04](tiket/SE-04.md), HO-101, review HO-103 |
-| [r] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | [SE-05](tiket/SE-05.md) (G-057; pemasangan di main.go sesudah UI-02) |
+| [x] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | [SE-05](tiket/SE-05.md), G-057, HO-127, review HO-131 (pemasangan main.go: PL-15) |
 | [ ] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | – |
 | [ ] SE-07 | Reset sesi siswa oleh admin [UI] | G | SE-02 | P1 | – |
 | [x] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | [SE-08](tiket/SE-08.md), HO-101, review HO-103 |
@@ -708,7 +708,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] UI-01 | DESIGN.md, token, komponen dasar, lembar komponen | Cl | – | P0 | disetujui G-055 |
 | [x] UI-00 | Mockup FigCraft utama | Cl | UI-01 | P0 | disetujui G-055 |
 | [ ] UI-00b | Mockup sisa (daftar di `docs/mockups/README.md`) | Cl | UI-00 | P1 | – |
-| [r] UI-02 | Layout admin/guru + navigasi [UI] | G | GV-02, PL-07 | P0 | [UI-02](tiket/UI-02.md) (bersama AU-04, G-055, G-056, HO-124, HO-129) |
+| [x] UI-02 | Layout admin/guru + navigasi [UI] | G | GV-02, PL-07 | P0 | [UI-02](tiket/UI-02.md) (bersama AU-04, G-055, G-056, HO-124, HO-129, review HO-131) |
 | [ ] UI-03 | Halaman ujian siswa [UI] | G | GV-02, SE-09, JW-02 | P0 | – |
 | [ ] UI-04 | Layar terkunci, peringatan, diambil alih, selesai [UI] | Cl→G | UI-03, GV-03 | P0 | – |
 | [ ] UI-05 | Audit aksesibilitas seluruh halaman | G | UI-02, UI-03 | P1 | – |
@@ -716,7 +716,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [ ] UI-07 | Antrean jawaban offline `localStorage` di klien | G | UI-03, JW-02 | P0 | – |
 | [ ] UI-08 | Pengaturan ukuran teks soal oleh siswa (FR-08) [UI] | G | UI-03 | P0 | – |
 
-#### [r] UI-02 Layout admin/guru (Gemini, HO-124)
+#### [x] UI-02 Layout admin/guru (Gemini, HO-124)
 - [x] Template layout dari `komponen.html`: sidebar (diciutkan, sheet di ponsel), topbar, breadcrumb, toggle tema
 - [x] Menu hanya halaman yang sudah ada (R-24); menu berbeda admin vs guru
 - [x] Beranda admin: ujian yang sedang berlangsung (fokus DESIGN)

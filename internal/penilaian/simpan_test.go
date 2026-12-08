@@ -349,3 +349,100 @@ func TestHitungUlangUjian_ParalelDenganHitungSesi(t *testing.T) {
 		nilaiHarap(t, f, s, "2.50", nil, 100, "final")
 	}
 }
+
+func TestHitungBanyak_SamaDenganHitungSesi(t *testing.T) {
+	t.Parallel()
+	f := nilaiBaru(t)
+	var mapel uint64
+	if err := f.c.QueryRow("SELECT mapel_id FROM ujian WHERE id=?", f.ujian).Scan(&mapel); err != nil {
+		t.Fatal(err)
+	}
+	kedua := nilaiExec(t, f.c, "INSERT INTO ujian(judul,mapel_id,guru_id,durasi_menit,mulai,selesai) VALUES (?,?,?,60,NOW(),NOW()+INTERVAL 1 HOUR)", "Ujian kedua", mapel, f.guru)
+	var ids []uint64
+	for _, u := range []uint64{f.ujian, kedua} {
+		f.ujian = u
+		pg := f.soal(t, "pg", "2.50", `"A"`)
+		j := f.soal(t, "menjodohkan", "1.50", `{"k1":"n1","k2":"n2"}`)
+		e := f.soal(t, "essay_kertas", "4.00", nil)
+		for i := 0; i < 2; i++ {
+			id := f.sesi(t, "selesai")
+			ids = append(ids, id)
+			f.jawab(t, id, pg, `"A"`)
+			f.jawab(t, id, j, `{"k1":"n1","k2":"n2"}`)
+			if i == 0 {
+				f.essay(t, id, e, "3.00")
+			}
+		}
+	}
+	want := map[uint64]nilaiTersimpan{}
+	for _, id := range ids {
+		if err := nilaiHitung(t, f.c, id); err != nil {
+			t.Fatal(err)
+		}
+		want[id] = nilaiBaca(t, f.c, id)
+	}
+	nilaiExec(t, f.c, "UPDATE sesi_ujian SET skor_otomatis=NULL,skor_essay=NULL,nilai_akhir=NULL,status_koreksi='menunggu_essay'")
+	if err := db.DalamTx(context.Background(), f.c, func(tx *sql.Tx) error { return penilaian.HitungBanyak(context.Background(), tx, ids) }); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range ids {
+		if got := nilaiBaca(t, f.c, id); got != want[id] {
+			t.Fatalf("sesi %d: %+v ingin %+v", id, got, want[id])
+		}
+	}
+}
+func TestHitungBanyak_Penolakan(t *testing.T) {
+	t.Parallel()
+	c, h := testdb.BaruHitung(t)
+	var err error
+	if n := h.Ukur(func() { err = penilaian.HitungBanyak(context.Background(), nil, nil) }); n != 0 || err != nil {
+		t.Fatalf("kosong: %d %v", n, err)
+	}
+	var id uint64
+	if err := c.QueryRow("SELECT 999999").Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.DalamTx(context.Background(), c, func(tx *sql.Tx) error { return penilaian.HitungBanyak(context.Background(), tx, []uint64{id}) }); err == nil {
+		t.Fatal("id hilang diterima")
+	}
+	f := nilaiBaru(t)
+	ids := []uint64{f.sesi(t, "selesai"), f.sesi(t, "sedang_ujian")}
+	if err := db.DalamTx(context.Background(), f.c, func(tx *sql.Tx) error { return penilaian.HitungBanyak(context.Background(), tx, ids) }); !errors.Is(err, penilaian.ErrSesiBelumSelesai) {
+		t.Fatal(err)
+	}
+	for _, id := range ids {
+		if nilaiBaca(t, f.c, id).akhir.Valid {
+			t.Fatal("menulis sebelum validasi selesai")
+		}
+	}
+}
+func TestHitungBanyak_Kueri(t *testing.T) {
+	t.Parallel()
+	for _, n := range []int{1, 30} {
+		t.Run(fmt.Sprint(n), func(t *testing.T) {
+			c, h := testdb.BaruHitung(t)
+			g := nilaiExec(t, c, "INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('hitung','x','Guru Uji','guru')")
+			k := nilaiExec(t, c, "INSERT INTO kelas(nama,tingkat) VALUES ('Kelas Hitung',1)")
+			m := nilaiExec(t, c, "INSERT INTO mapel(kode,nama) VALUES ('HB','Mapel Uji')")
+			u := nilaiExec(t, c, "INSERT INTO ujian(judul,mapel_id,guru_id,durasi_menit,mulai,selesai) VALUES ('Ujian Uji',?,?,60,NOW(),NOW()+INTERVAL 1 HOUR)", m, g)
+			ff := &nilaiFixture{c: c, guru: g, kelas: k, ujian: u}
+			q := ff.soal(t, "pg", "2.00", `"A"`)
+			ids := make([]uint64, n)
+			for i := range ids {
+				ids[i] = ff.sesi(t, "selesai")
+				ff.jawab(t, ids[i], q, `"A"`)
+			}
+			var err error
+			got := h.Ukur(func() {
+				err = db.DalamTx(context.Background(), c, func(tx *sql.Tx) error { return penilaian.HitungBanyak(context.Background(), tx, ids) })
+			})
+			if err != nil || got != int64(4+n) {
+				t.Fatalf("n=%d statement=%d err=%v", n, got, err)
+			}
+			t.Logf("%d sesi = %d statement", n, got)
+			for _, id := range ids {
+				nilaiHarap(t, ff, id, "2.00", nil, 100, "final")
+			}
+		})
+	}
+}
