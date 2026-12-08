@@ -70,7 +70,7 @@ Aturan antrean:
 |---|---|---|---|---|
 | 1 | `pengguna` | AU-02/03/09, MS-06 [x] | login AU-04, `/admin/guru` [x] | – |
 | 2 | `kelas` | MS-01a [x] | `/admin/kelas` [x] | – |
-| 3 | `siswa` | MS-02a, MS-03a [x] | `/admin/siswa` [x] | MS-03b impor |
+| 3 | `siswa` | MS-02a, MS-03a [x] | `/admin/siswa` [x] | MS-03b impor, MS-05 kartu login (G-075) |
 | 4 | `mapel`, `guru_mapel` | MS-08a [x] | `/admin/mapel` [x] | – |
 | 5 | `sesi_login` | AU-03, AU-11 [x] | – | – |
 | 6 | `ujian`, `ujian_kelas` | UJ-01a, UJ-02a, UJ-06 [x] | belum | UJ-01b + UJ-02b |
@@ -81,38 +81,40 @@ Aturan antrean:
 | 11 | `pelanggaran` | AC-00..02 [x] | belum | AC-03, AC-04/05, AC-06 |
 | 12 | `buka_kunci` | SE-06 [x] | PW-02 [x] | – |
 | 13 | `log_aktivitas` | PL-11 [x] | (LP-04, P1) | – |
-| 14 | `pengaturan` | DB-04 [x] | (MS-09, P1) | – |
+| 14 | `pengaturan` | DB-04 [x] | belum | MS-09 nama + kop (dimajukan G-075 karena kartu login butuh nama sekolah) |
 
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
 | 1 | 3 `siswa` | MS-03b halaman impor siswa [UI] | G | tiket siap | [MS-03b](tiket/MS-03b.md) (G-074), laporan HO-192 |
-| 2 | 6 `ujian` | UJ-01b + UJ-02b halaman ujian + pilih kelas [UI] | G | perlu tiket | Satu tiket; domain UJ-01a/UJ-02a [x] |
-| 3 | 7 `soal` | BS-02b halaman soal PG [UI] | G | perlu tiket | Domain BS-02a [x]; butuh no. 2 |
-| 4 | 7 `soal` | BS-03 soal menjodohkan [UI] | G | perlu tiket | |
-| 5 | 7 `soal` | BS-10 soal `essay_kertas` [UI] | G | perlu tiket | |
-| 6 | 7 `soal` | BS-07 kunci soal saat sesi berjalan + hitung ulang [DB] | G | perlu tiket | Wajib sebelum ujian nyata |
-| 7 | 9 `jawaban` | UI-06 anggaran aset halaman ujian | G | perlu tiket | |
-| 8 | 9 `jawaban` | UI-08 ukuran teks soal | G | perlu tiket | |
-| 9 | 10 `nilai_essay` | NL-04 input nilai essay [UI] [DB] | G | perlu tiket | Butuh BS-10 |
-| 10 | 11 `pelanggaran` | AC-03 klien lapor pelanggaran | G | perlu tiket | |
-| 11 | 11 `pelanggaran` | AC-04 + AC-05 pindah tab, klik kanan, salin | G | perlu tiket | Satu tiket |
-| 12 | 11 `pelanggaran` | AC-06 layar penuh laptop | G | perlu tiket | |
-| 13 | Laporan | LP-01 rekap nilai [UI] | G | perlu tiket | |
-| 14 | Laporan | LP-02 ekspor XLSX/CSV | G | perlu tiket | |
-| 15 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Boleh paralel sejak no. 9 |
-| 16 | Pemasangan | OP-07 rilis + systemd + `.env.example` final | G | perlu tiket | Butuh OP-02 |
-| 17 | Pemasangan | OP-03 backup + uji restore | G | perlu tiket | Butuh OP-02 |
-| 18 | Pemasangan | OP-06 panduan hari H | Cl | belum | |
-| 19 | Pemasangan | OP-01 memtest, OP-05 jaringan per area | U | belum | Owner; boleh paralel kapan saja |
-| 20 | Uji | QA-01 alat uji beban | G | perlu tiket | |
-| 21 | Uji | QA-05 review keamanan menyeluruh | Cl+G | belum | |
-| 22 | Uji | QA-04 suite E2E Playwright | G | perlu tiket | |
-| 23 | Uji | QA-02 beban LAN, QA-03 gangguan | U+G | belum | Butuh OP-05 |
-| 24 | Uji | AC-07 uji perangkat nyata, QA-06 gladi | U | belum | Keputusan jalan/tidak |
-| 25 | Uji | DB-07 bekukan migrasi 00001 | Cl | belum | Sesudah dipasang di server pertama |
+| 2 | 14 `pengaturan` | MS-09 pengaturan sekolah: nama + kop [UI] [DB] | G | perlu tiket | Dimajukan G-075 (owner): kartu login butuh nama sekolah; logo tetap P1 (MS-09b) |
+| 3 | 3 `siswa` | MS-05 cetak kartu login [UI] [DB] | G | perlu tiket | Dimajukan G-075 (owner); butuh MS-03b + MS-09 |
+| 4 | 6 `ujian` | UJ-01b + UJ-02b halaman ujian + pilih kelas [UI] | G | perlu tiket | Satu tiket; domain UJ-01a/UJ-02a [x] |
+| 5 | 7 `soal` | BS-02b halaman soal PG [UI] | G | perlu tiket | Domain BS-02a [x]; butuh no. 4 |
+| 6 | 7 `soal` | BS-03 soal menjodohkan [UI] | G | perlu tiket | |
+| 7 | 7 `soal` | BS-10 soal `essay_kertas` [UI] | G | perlu tiket | |
+| 8 | 7 `soal` | BS-07 kunci soal saat sesi berjalan + hitung ulang [DB] | G | perlu tiket | Wajib sebelum ujian nyata |
+| 9 | 9 `jawaban` | UI-06 anggaran aset halaman ujian | G | perlu tiket | |
+| 10 | 9 `jawaban` | UI-08 ukuran teks soal | G | perlu tiket | |
+| 11 | 10 `nilai_essay` | NL-04 input nilai essay [UI] [DB] | G | perlu tiket | Butuh BS-10 |
+| 12 | 11 `pelanggaran` | AC-03 klien lapor pelanggaran | G | perlu tiket | |
+| 13 | 11 `pelanggaran` | AC-04 + AC-05 pindah tab, klik kanan, salin | G | perlu tiket | Satu tiket |
+| 14 | 11 `pelanggaran` | AC-06 layar penuh laptop | G | perlu tiket | |
+| 15 | Laporan | LP-01 rekap nilai [UI] | G | perlu tiket | |
+| 16 | Laporan | LP-02 ekspor XLSX/CSV | G | perlu tiket | |
+| 17 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Boleh paralel sejak no. 11 (NL-04) |
+| 18 | Pemasangan | OP-07 rilis + systemd + `.env.example` final | G | perlu tiket | Butuh OP-02 |
+| 19 | Pemasangan | OP-03 backup + uji restore | G | perlu tiket | Butuh OP-02 |
+| 20 | Pemasangan | OP-06 panduan hari H | Cl | belum | |
+| 21 | Pemasangan | OP-01 memtest, OP-05 jaringan per area | U | belum | Owner; boleh paralel kapan saja |
+| 22 | Uji | QA-01 alat uji beban | G | perlu tiket | |
+| 23 | Uji | QA-05 review keamanan menyeluruh | Cl+G | belum | |
+| 24 | Uji | QA-04 suite E2E Playwright | G | perlu tiket | |
+| 25 | Uji | QA-02 beban LAN, QA-03 gangguan | U+G | belum | Butuh OP-05 |
+| 26 | Uji | AC-07 uji perangkat nyata, QA-06 gladi | U | belum | Keputusan jalan/tidak |
+| 27 | Uji | DB-07 bekukan migrasi 00001 | Cl | belum | Sesudah dipasang di server pertama |
 
-Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09, lalu MS-05 kartu login (butuh nama sekolah MS-09 dan hasil MS-03b/MS-04); laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
+Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
 Selesai terakhir: MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
@@ -389,11 +391,11 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b [x] [tiket](tiket/MS-02b.md), G-061, HO-141, review HO-145 |
 | [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b [tiket](tiket/MS-03b.md) (G-074; HO-192) |
 | [ ] MS-04 | Aksi massal siswa [UI] [DB] | G | MS-02 | P1 | – (tiket ditulis saat giliran, G-073) |
-| [ ] MS-05 | Cetak kartu login siswa [UI] [DB] | G | MS-03b, MS-09 | P1 | – (tiket ditulis saat giliran; prioritas lihat catatan audit HO-193) |
+| [ ] MS-05 | Cetak kartu login siswa [UI] [DB] | G | MS-03b, MS-09 | P0 | – (naik P0 G-075; tiket ditulis saat giliran) |
 | [x] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | [MS-06](tiket/MS-06.md) (G-071; HO-181, Revisi 1 HO-183; review HO-184) |
 | [ ] MS-07 | Tahun ajaran dan kenaikan kelas (B4) | G | GV-01 | P2 | Dibekukan G-011 (B4) sampai G3 |
 | [x] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b [tiket](tiket/MS-08b.md) (G-072; HO-186, Revisi 1 HO-188; review HO-189) |
-| [ ] MS-09 | Pengaturan sekolah (nama, logo, kop) [UI] [DB] | G | AU-05, BS-04 (logo) | P1 | – (tiket ditulis saat giliran, G-073) |
+| [ ] MS-09 | Pengaturan sekolah: nama + kop (P0, G-075); logo = MS-09b (P1, butuh BS-04) [UI] [DB] | G | AU-05 | P0 | – (tiket ditulis saat giliran) |
 
 #### MS-01 Kelas
 Riwayat: MS-01a Gemini HO-065, review HO-068; MS-01b Gemini HO-138, review HO-139.
@@ -451,7 +453,7 @@ Riwayat: MS-08a HO-050; MS-08b Gemini HO-186, Revisi 1 HO-188, review HO-189.
 #### MS-09 Pengaturan sekolah
 PRD O-5 (nama/kop di tabel `pengaturan`). Tabel ada sejak DB-04, tetapi BELUM dibaca kode mana pun: nama "CBT Sekolah" masih tertulis tetap di layout.
 - [ ] Domain `master`: kunci tetap `nama_sekolah` (1..150 rune), `kop_laporan` (0..500 rune, teks), `logo` (lihat bawah); baca semua dalam satu query; ubah dalam satu tx + audit `pengaturan.ubah`; kunci tak dikenal ditolak
-- [ ] Logo: PNG/JPEG, maks 512 KB, tipe dari isi file (`http.DetectContentType`), disimpan memakai mekanisme BS-04 (nama acak, di luar web root); disajikan lewat rute khusus dengan `Content-Type` dari server
+- [ ] (MS-09b, P1, sesudah BS-04) Logo: PNG/JPEG, maks 512 KB, tipe dari isi file (`http.DetectContentType`), disimpan memakai mekanisme BS-04 (nama acak, di luar web root); disajikan lewat rute khusus dengan `Content-Type` dari server
 - [ ] Nilai bawaan bila kosong: nama "CBT Sekolah", tanpa kop, tanpa logo; dibaca sekali per request lewat cache proses yang dibuang saat diubah (bukan query per elemen)
 - [ ] Halaman `/admin/pengaturan` + menu "Pengaturan" (ikon `i-settings`)
 - [ ] Dipakai: nama di sidebar/judul tab, kartu MS-05, kop laporan LP-01/LP-03

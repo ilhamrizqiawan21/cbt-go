@@ -10512,3 +10512,13 @@ Hasil audit:
 Untuk owner: PRD menyebut "mencetak kartu login" di alur persiapan dan FR-17 berlabel Must/Should. Bila kartu cetak wajib untuk ujian pertama, MS-05 (dan MS-09) perlu naik ke P0. Tanpa kartu, admin mencatat PIN dari tabel hasil impor (bisa dicetak Ctrl+P).
 Keputusan terkait: G-073, G-074
 Lanjutan: menunggu jawaban owner soal prioritas MS-05; Gemini MS-03b (HO-192) tetap jalan.
+
+### HO-194 | 2026-12-09 | Claude | G-075: kartu login dan pengaturan sekolah naik P0
+Status: owner memilih kartu login wajib untuk ujian pertama.
+Yang diubah:
+- MS-05 menjadi P0.
+- MS-09 menjadi P0 untuk nama sekolah + kop saja; logo dipisah ke MS-09b (P1, butuh BS-04).
+- Antrean C.2: no. 2 MS-09, no. 3 MS-05, no. 4 UJ-01b+02b. Rujukan nomor di catatan antrean disesuaikan.
+- Peta skema baris `siswa` dan `pengaturan` diperbarui; G-075 dicatat.
+Keputusan terkait: G-073, G-074, G-075
+Lanjutan: Gemini MS-03b (HO-192). Kontrak + tiket MS-09 ditulis Claude sesudah review MS-03b (satu tiket sekaligus).
