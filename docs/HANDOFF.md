@@ -10215,3 +10215,12 @@ Catatan MINOR (tidak memblokir, masuk audit UI-05):
 - `penilaian` (pra-ada, ditemukan saat review): satu soal dengan kunci rusak membuat SELURUH batch autofinalize gagal tiap 30 detik ("kunci PG harus string JSON"). Tidak bisa terjadi lewat domain BS-02a (kunci divalidasi), hanya lewat SQL manual; dicatat untuk BS-07/QA-05.
 Keputusan terkait: G-070
 Lanjutan: antrean no. 1 MS-06 (kontrak + tiket Claude).
+
+### HO-180 | 2026-12-08 | Claude | akun uji lokal + kontrak dan tiket MS-06 (G-071)
+Status: kontrak siap; MS-06 `[ ]` menunggu Gemini dengan nomor laporan HO-181. PW-02 di-push (`8bc59b1`).
+Akun uji (permintaan owner) di DB pengembangan `cbt_sekolah_go` (dari `.env`, BUKAN data siswa asli): admin + guru1 lewat CLI AU-09 (guru1 lalu `peran='guru'`), kelas IX-A + 3 siswa lewat halaman admin (PIN di-hash oleh kode), mapel MTK + guru_mapel + ujian "Coba Matematika" (berlangsung 24 jam, tanpa token, 5 soal PG format `bank.OpsiPG`) lewat SQL karena halamannya belum ada. Diverifikasi Playwright pada server sementara 127.0.0.1:18091: admin dan guru melihat ujian (guru punya tautan Pantau), siswa login -> beranda -> Mulai ujian -> soal tampil teracak, log server tanpa WARN/ERROR. Sesi ujian dan sesi login uji dihapus sesudahnya; server sementara dimatikan. Kredensial hanya disampaikan ke owner di percakapan, tidak ditulis di repo.
+Kontrak MS-06: `internal/master/guru_kontrak.go` (galat, konstanta sandi, `polaUsername`, `Guru`, `MasukanGuru`, tanda tangan `UsernameSah` + enam method, aturan 1-4), `internal/audit/audit.go` (`AksiGuru*`), `internal/auth/staf_kontrak.go` (`BukaStaf`), `internal/halaman/kontrak.go` (`PengelolaGuru`, `Deps.Guru`, "Rute MS-06 guru"), `docs/DECISION.md` G-071, `docs/tiket/MS-06.md`, TODO MS-06 + antrean C no. 1.
+Bukti: `gofmt -l internal` kosong; `go build ./...` ok; `go vet ./internal/master ./internal/audit` ok. Nama kelas CSS, `TestMenuUntuk`, `js/dasar.js` (`data-buka-otomatis`), `nomorMySQL` yang disebut tiket dicek ada.
+Temuan saat menyiapkan data: format opsi/kunci PG (`[{"id":"A","teks":..}]`, kunci `"A"`..`"D"`) hanya terdokumentasi di `internal/bank/tipe.go`; data SQL dengan format lain membuat autofinalize gagal untuk seluruh batch (sudah dicatat HO-179).
+Keputusan terkait: G-028, G-048, G-061, G-068, G-071
+Lanjutan: Gemini MS-06 (HO-181) -> review Claude.

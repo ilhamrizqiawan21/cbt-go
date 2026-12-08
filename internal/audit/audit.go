@@ -29,6 +29,10 @@ const (
 	AksiSesiTambahWaktu  Aksi = "sesi.tambah_waktu"  // SE-10: satu baris per panggilan, objek ujian, detail {sesi_id (0 = semua), menit, jumlah}
 	AksiSesiPaksaSelesai Aksi = "sesi.paksa_selesai" // SE-10: objek sesi, detail {ujian_id, status_asal}
 	AksiSiswaResetPIN    Aksi = "siswa.reset_pin"
+	AksiGuruBuat         Aksi = "guru.buat"        // MS-06: objek pengguna, detail {username, nama}; tanpa sandi/hash
+	AksiGuruUbah         Aksi = "guru.ubah"        // MS-06: detail {username, nama, aktif}
+	AksiGuruResetSandi   Aksi = "guru.reset_sandi" // MS-06: detail {username}
+	AksiGuruHapus        Aksi = "guru.hapus"       // MS-06: detail {username}
 	AksiPenggunaMasuk    Aksi = "pengguna.masuk"
 	AksiAdminDibuat      Aksi = "admin.dibuat"
 	AksiMapelBuat        Aksi = "mapel.buat"

@@ -40,3 +40,10 @@ const MaksPanjangSandi = 256
 //     tidak bocor). Handler menampilkan pesan yang SAMA untuk keduanya.
 //  5. Sukses: Peran dari kolom peran; galat lain dibungkus "auth: masuk staf: %w".
 //     Tidak ada log_aktivitas di sini (login dicatat oleh tiket audit terpisah bila perlu).
+//
+// Tambahan MS-06 (G-071), diimplementasikan eksekutor di terbatas.go (pola BukaSiswa):
+//
+//	// BukaStaf menghapus hitungan gagal username itu dari SEMUA IP (awalan
+//	// "staf:" + lower(trim(username)) + "|"), tanpa menyentuh batas laju per IP.
+//	// Dipanggil handler sesudah reset sandi guru SUKSES (bukan sebelum, bukan saat gagal).
+//	func (b *PembatasMasuk) BukaStaf(username string)

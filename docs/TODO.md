@@ -66,7 +66,7 @@ Aturan antrean:
 
 | No | Fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 1 | Alur admin | MS-06 CRUD guru [UI] [DB] | G | perlu tiket | Akun guru harus ada sebelum ditugaskan ke mapel |
+| 1 | Alur admin | MS-06 CRUD guru [UI] [DB] | G | tiket siap | [MS-06](tiket/MS-06.md) (G-071), laporan HO-181 |
 | 2 | Alur admin | MS-08b halaman mapel + penugasan guru [UI] | G | perlu tiket | Domain MS-08a [x] |
 | 3 | Alur admin | UJ-01b halaman ujian [UI] | G | perlu tiket | Domain UJ-01a [x]; token ujian UJ-06 [x] |
 | 4 | Alur admin | UJ-02b pilih kelas ujian [UI] | G | perlu tiket | Domain UJ-02a [x]; boleh satu tiket dengan UJ-01b |
@@ -364,7 +364,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [~] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b UI belum bertiket (antrean C) |
 | [ ] MS-04 | Aksi massal siswa (B7) [UI] | G | MS-02 | P1 | – |
 | [ ] MS-05 | Cetak kartu login siswa [UI] | G | MS-02 | P1 | – |
-| [ ] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | – |
+| [ ] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | [MS-06](tiket/MS-06.md) (G-071; HO-181) |
 | [ ] MS-07 | Tahun ajaran dan kenaikan kelas (B4) | G | GV-01 | P2 | Dibekukan G-011 (B4) sampai G3 |
 | [~] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b UI belum bertiket (antrean C) |
 | [ ] MS-09 | Pengaturan sekolah (nama, logo, kop) [UI] | G | AU-05 | P1 | – |
@@ -397,7 +397,9 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [ ] PIN dibangkitkan ulang saat cetak bila admin memilih (karena hash tidak bisa dibaca)
 
 #### MS-06 Guru
-- [ ] Admin membuat/mengubah/menonaktifkan akun guru; password awal + wajib ganti saat login pertama (opsional, putuskan di tiket)
+- [ ] Domain `master/guru.go`: buat (sandi diisi atau dibangkitkan, tampil sekali), ubah, nonaktif (keluar paksa), reset sandi (+ buka kunci login staf), hapus bila tidak dirujuk
+- [ ] Halaman `/admin/guru` + menu "Guru"; wajib ganti sandi saat login pertama DIPUTUSKAN tidak di v1 (G-071; ganti sandi sendiri di AU-10)
+- [ ] Tes Go [DB] + halaman + Playwright 14-19 (tiket)
 
 #### MS-08 Mapel dan guru_mapel (MS-08a [x] HO-050; MS-08b UI belum)
 - [x] CRUD mapel (kode unik, nama): domain MS-08a

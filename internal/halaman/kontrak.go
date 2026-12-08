@@ -46,6 +46,7 @@ type Deps struct {
 	Masuk func(ctx context.Context, in auth.MasukStafInput) (auth.SesiTerbit, auth.Peran, error)
 	Kelas PengelolaKelas // MS-01b
 	Siswa PengelolaSiswa // MS-02b
+	Guru  PengelolaGuru  // MS-06 (G-071)
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)
@@ -75,6 +76,17 @@ type PembacaUjianSiswa interface {
 // AmbilSesiSiswa diimplementasikan.
 type PembacaSesiSiswa interface {
 	AmbilSesiSiswa(ctx context.Context, siswaID, sesiID uint64) (sesi.UjianSiswa, error)
+}
+
+// PengelolaGuru adalah bagian master.Layanan untuk halaman guru (MS-06, G-071).
+// Sandi mentah dari BuatGuru/ResetSandiGuru hanya ditampilkan sekali di respons POST itu.
+type PengelolaGuru interface {
+	DaftarGuru(ctx context.Context) ([]master.Guru, error)
+	AmbilGuru(ctx context.Context, id uint64) (master.Guru, error)
+	BuatGuru(ctx context.Context, pelakuID uint64, m master.MasukanGuru) (master.Guru, string, error)
+	UbahGuru(ctx context.Context, pelakuID, id uint64, m master.MasukanGuru, aktif bool) (master.Guru, error)
+	ResetSandiGuru(ctx context.Context, pelakuID, id uint64) (master.Guru, string, error)
+	HapusGuru(ctx context.Context, pelakuID, id uint64) error
 }
 
 // PengelolaSiswa adalah bagian master.Layanan untuk halaman siswa (MS-02b, G-061).
@@ -233,6 +245,42 @@ type Layout struct {
 //	func NISSah(nis string) bool
 //	// PINSah melaporkan apakah PIN cocok polaPIN (6 angka).
 //	func PINSah(pin string) bool
+//
+// Rute MS-06 guru (G-071; semua auth.WajibPeranHalaman(terlarang, PeranAdmin)). Pola
+// CRUD dan pola halaman siswa MS-02b berlaku (dialog lewat query, POST + 303 + pesan,
+// dialog rahasia sekali tampil + no-store), dengan perbedaan berikut:
+//   - GET /admin/guru -> DaftarGuru. Tanpa paginasi dan tanpa filter (jumlah guru satu
+//     sekolah kecil). Kolom: No, Nama guru (kiri), Username, Mapel (nama dipisah koma,
+//     "-" bila belum ada), Status (badge Aktif/Nonaktif), Aksi (Ubah, Reset sandi, Hapus).
+//     Kosong -> state kosong "Belum ada guru" + tombol tambah.
+//   - Dialog: ?tambah=1 (Nama, Username, Kata sandi opsional "Kosongkan agar dibuat
+//     otomatis", input type=password autocomplete=new-password), ?ubah=<id> (Nama,
+//     Username, checkbox Aktif; tanpa sandi; catatan "Menonaktifkan membuat guru ini
+//     langsung keluar."), ?reset=<id>, ?hapus=<id>. id tidak ada -> dialog tidak dibuka +
+//     pesan galat umum (pola MS-02b), bukan 500.
+//   - POST /admin/guru -> BuatGuru. Sukses 200 + dialog "Akun guru" berisi nama,
+//     username, sandi mentah; teks "Catat kata sandi ini sekarang. Kata sandi tidak bisa
+//     dilihat lagi; bila lupa, reset kata sandi." + tombol "Selesai" (tautan ke daftar).
+//     Header Cache-Control: no-store. Sandi tidak pernah masuk URL, log, value input,
+//     atau atribut selain teks dialog itu. Sandi yang DIISI admin juga ditampilkan
+//     sekali dengan cara yang sama (konfirmasi apa yang tersimpan).
+//   - POST /admin/guru/{id} -> UbahGuru (aktif = checkbox "aktif" == "1"); 303
+//     ?pesan=guru-diubah.
+//   - POST /admin/guru/{id}/reset-sandi -> ResetSandiGuru; sukses seperti BuatGuru +
+//     teks "Guru ini keluar dari semua perangkat yang sedang login." Sesudah sukses
+//     handler memanggil d.Pembatas.BukaStaf(guru.Username) (bila Pembatas tidak nil).
+//   - POST /admin/guru/{id}/hapus -> HapusGuru; 303 ?pesan=guru-dihapus.
+//     master.ErrGuruDipakai -> 409, dialog hapus terbuka: "Guru ini sudah dipakai di
+//     ujian atau penilaian, jadi tidak bisa dihapus. Nonaktifkan saja lewat Ubah."
+//   - Peta pesan: guru-diubah -> "Data guru diperbarui", guru-dihapus -> "Guru dihapus".
+//   - Galat inline (validasi di handler dulu): nama kosong / > master.MaksRuneNamaGuru ->
+//     "Nama wajib diisi, maksimal 150 karakter."; username tidak master.UsernameSah ->
+//     "Username 3-64 karakter: huruf kecil, angka, titik, garis bawah, atau tanda
+//     hubung."; sandi terisi dan < master.MinPanjangSandiGuru atau >
+//     auth.MaksPanjangSandi byte -> "Kata sandi minimal 8 karakter.";
+//     master.ErrUsernameDipakai -> 409 inline di Username "Username sudah dipakai.".
+//     Nilai field yang dikirim ulang saat galat: nama dan username saja (sandi TIDAK).
+//   - Menu admin: item "Guru" (Href /admin/guru, ikon i-users) sesudah "Siswa".
 //
 // Rute AU-12b siswa (G-063). Layout "siswa" (web/templates/layout/siswa.html), tanpa
 // sidebar; target sentuh 44 px; mockup S1 (masuk) dan S2 (konfirmasi + token).
