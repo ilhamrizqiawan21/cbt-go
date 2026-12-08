@@ -540,23 +540,23 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 ### 7. Jawaban dan sinkronisasi (`internal/sesi`)
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
-| [ ] JW-01 | Kontrak API sinkron jawaban | Cl | BS-01 | P0 | – |
-| [ ] JW-02 | Endpoint sinkron berversi ⚡ [DB] | C | JW-01, SE-02 | P0 | – |
-| [ ] JW-03 | Validasi per tipe, respons per item (A8) | C | JW-02 | P0 | – |
-| [ ] JW-04 | Batas body dan jumlah item | C | JW-02 | P0 | – |
+| [x] JW-01 | Kontrak API sinkron jawaban | Cl | BS-01 | P0 | `internal/sesi/sinkron_kontrak.go`, [API](API.md), G-054 |
+| [ ] JW-02 | Endpoint sinkron berversi ⚡ [DB] | C | JW-01, SE-02 | P0 | [JW-02](tiket/JW-02.md) (domain + JW-03 + domain JW-04, G-054; handler AU-12) |
+| [ ] JW-03 | Validasi per tipe, respons per item (A8) | C | JW-02 | P0 | digabung ke [JW-02](tiket/JW-02.md) |
+| [ ] JW-04 | Batas body dan jumlah item | C | JW-02 | P0 | item/isi di [JW-02](tiket/JW-02.md); body 256 KB di AU-12 |
 | [ ] JW-05 | Tes kehilangan saat restart [DB] | C | JW-02 | P0 | – |
 
-#### JW-01 Kontrak (Claude)
-- [ ] `POST /api/sesi/jawaban` body `{"item":[{"soal_id":1,"isi":"B","versi":7}]}`
-- [ ] Respons `{"ack":[{"soal_id":1,"versi":7,"status":"ok|basi|tidak_sah"}],"sisa_detik":123,"status_sesi":"sedang_ujian"}`
-- [ ] Aturan klien: hapus dari antrean bila `ok`, `basi`, atau `tidak_sah` (agar antrean tidak macet); tampilkan peringatan untuk `tidak_sah`
-- [ ] Kode galat level request: 401, 403 (sesi tidak aktif/terkunci), 409 (token lama), 413
-- [ ] Dokumen di `docs/API.md` (baru)
+#### [x] JW-01 Kontrak (Claude, G-054)
+- [x] `POST /api/sesi/{id}/jawaban` body `{"item":[{"soal_id":1,"isi":"B","versi":7}]}`
+- [x] Respons `{"ack":[{"soal_id":1,"versi":7,"status":"ok|basi|tidak_sah"}],"sesi":{Info}}` (sisa_detik dan status di `sesi`)
+- [x] Aturan klien: hapus dari antrean bila `ok`, `basi`, atau `tidak_sah` (agar antrean tidak macet); tampilkan peringatan untuk `tidak_sah`
+- [x] Kode galat level request: 400, 401, 403 (terkunci/belum mulai, waktu habis), 404, 409 (token lama, sudah selesai), 413
+- [x] Dokumen di `docs/API.md` (baru)
 
 #### JW-02 Sinkron
-- [ ] Cek sesi: status, token, `batas_waktu > NOW()` (grace 30 detik untuk paket yang dikirim tepat sebelum habis, putuskan di tiket)
+- [ ] Cek sesi: status, token, `NOW() <= batas_waktu + 30 detik` (grace, G-054), baris sesi FOR UPDATE
 - [ ] Upsert `ON DUPLICATE KEY UPDATE isi=IF(VALUES(versi)>versi, ...)` atau setara, satu query per batch
-- Tes ⚡: `TestSinkron_UrutanTerbalikTidakMenimpa`, `_TokenLama409`, `_SetelahSelesai403`, `_Paralel`
+- Tes ⚡: 11 tes di tiket JW-02 (urutan terbalik, penolakan, grace, paralel, paralel dengan Selesai, hitungan statement)
 
 #### JW-03 Validasi
 - [ ] Memakai `bank.ValidasiJawaban` (satu jalur); soal dari ujian lain = `tidak_sah`; essay_kertas = `tidak_sah`

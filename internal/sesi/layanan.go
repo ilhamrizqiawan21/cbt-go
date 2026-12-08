@@ -147,6 +147,10 @@ type Layanan interface {
 	// keluar_paksa tetap boleh memuat (layar terkunci butuh Info), Soal berisi nil.
 	Muat(ctx context.Context, p Perangkat, sesiID uint64) (Muatan, error)
 
+	// Sinkron (JW-02) menyimpan batch jawaban berversi dari antrean klien dan
+	// mengembalikan ACK per item + Info. Aturan lengkap di sinkron_kontrak.go (G-054).
+	Sinkron(ctx context.Context, p Perangkat, sesiID uint64, item []ItemJawaban) (HasilSinkron, error)
+
 	// Selesai (SE-04) oleh siswa, hanya dari sedang_ujian. Dua panggilan paralel:
 	// satu menang, yang lain mendapat ErrSudahSelesai. Nilai dihitung di transaksi yang sama.
 	Selesai(ctx context.Context, p Perangkat, sesiID uint64) (Info, error)

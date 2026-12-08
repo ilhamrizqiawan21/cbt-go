@@ -6233,3 +6233,10 @@ Temuan: tidak ada BLOCKER/MAJOR.
 Bukti Claude: `gofmt -l internal/` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=3 -run 'KueriTetap|KueriTidakNPlusSatu|TestMuat_AcakOpsiAktif' ./internal/master ./internal/bank ./internal/sesi` ok (58.836s, 17.577s, 28.691s); `make check` dengan DSN `.env.example` + `CBT_WAJIB_DB=1`: 16 paket ok.
 Keputusan terkait: G-050
 Lanjutan: commit PL-13 + PL-14 (menunggu owner). Codex: tiket berikutnya (SE-05 / SE-06 / JW-01->JW-02) perlu kontrak Claude dulu. Gemini: kosong; item G lain terblokir GV-02 (mockup) atau tiket C.
+
+### HO-117 | 2026-12-08 | Claude | JW-01 kontrak sinkron jawaban + tiket JW-02
+Dikerjakan: commit PL-13 (62f3bfe) dan PL-14 (0e3d0b4) atas persetujuan owner. JW-01 [x]: kontrak `internal/sesi/sinkron_kontrak.go` (ItemJawaban, StatusAck, Ack, HasilSinkron, MaksItemSinkron 100, MaksIsiJawaban 30 KB, GraceSinkron 30 s, ErrWaktuHabis 403, aturan 1-9), method `Sinkron` di interface `Layanan` (`layanan.go`), `docs/API.md` (format HTTP, tabel ACK dan galat, aturan klien). Tiket `docs/tiket/JW-02.md` untuk Codex: domain Sinkron + validasi per item (JW-03) + batas domain (JW-04), 11 tes wajib, 4 mutasi wajib. G-054 dicatat (delegasi owner, "anda yang atur").
+Alasan desain utama: kunci baris sesi FOR UPDATE menyerikan batch per sesi (tanpa gap lock/deadlock antar batch) dan membuat Selesai menunggu batch commit, sehingga jawaban ber-ACK selalu dinilai. Selesai -> 409 ErrSudahSelesai agar konsisten dengan Muat (draf TODO menulis 403).
+Bukti: `gofmt -l internal/sesi` kosong; `go build ./...` ok; `go vet ./internal/sesi` bersih.
+Keputusan terkait: G-047, G-052, G-054
+Lanjutan: Codex JW-02. Gemini: tidak ada item non-UI yang terbuka; semua [UI] menunggu owner menyetujui mockup UI-00/UI-01 (status [r], GV-02).
