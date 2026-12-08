@@ -41,7 +41,10 @@ func mulaiHash(token string) string {
 }
 func mulaiBaru(t *testing.T) *mulaiFixture {
 	t.Helper()
-	c := testdb.Baru(t)
+	return mulaiBaruDari(t, testdb.Baru(t))
+}
+func mulaiBaruDari(t *testing.T, c *sql.DB) *mulaiFixture {
+	t.Helper()
 	g := mulaiExec(t, c, "INSERT INTO pengguna(username,password_hash,nama,peran) VALUES (?,?,?,?)", "guru-mulai", "tidak-dipakai", "Guru Uji", "guru")
 	k := mulaiExec(t, c, "INSERT INTO kelas(nama,tingkat) VALUES (?,?)", "Kelas Mulai", 1)
 	m := mulaiExec(t, c, "INSERT INTO mapel(kode,nama) VALUES (?,?)", "MUL", "Mapel Mulai")

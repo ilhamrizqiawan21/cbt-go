@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
@@ -13,6 +12,7 @@ import (
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
 	"cbt-go/internal/sesi"
+	"cbt-go/internal/testdb"
 )
 
 const (
@@ -340,9 +340,7 @@ func TestMuat_AcakOpsiAktif(t *testing.T) {
 			if err := json.Unmarshal(s.Opsi, &got); err != nil {
 				t.Fatalf("unmarshal PG %d: %v", s.ID, err)
 			}
-			want := slices.Clone(opsiPGAsli)
-			r := rand.New(rand.NewPCG(seedTetap, s.ID))
-			r.Shuffle(len(want), func(i, j int) { want[i], want[j] = want[j], want[i] })
+			want := sesi.AcakOpsiPG(seedTetap, s.ID, opsiPGAsli, true)
 			if !slices.Equal(got, want) {
 				t.Fatalf("opsi PG %d tidak cocok: got=%+v want=%+v", s.ID, got, want)
 			}
@@ -365,9 +363,7 @@ func TestMuat_AcakOpsiAktif(t *testing.T) {
 			if !slices.Equal(got.Kiri, opsiJodohAsli.Kiri) {
 				t.Fatalf("sisi kiri menjodohkan berubah: got=%+v want=%+v", got.Kiri, opsiJodohAsli.Kiri)
 			}
-			wantKanan := slices.Clone(opsiJodohAsli.Kanan)
-			r := rand.New(rand.NewPCG(seedTetap, s.ID))
-			r.Shuffle(len(wantKanan), func(i, j int) { wantKanan[i], wantKanan[j] = wantKanan[j], wantKanan[i] })
+			wantKanan := sesi.AcakKanan(seedTetap, s.ID, opsiJodohAsli, true).Kanan
 			if !slices.Equal(got.Kanan, wantKanan) {
 				t.Fatalf("sisi kanan menjodohkan tidak cocok: got=%+v want=%+v", got.Kanan, wantKanan)
 			}
@@ -379,5 +375,71 @@ func TestMuat_AcakOpsiAktif(t *testing.T) {
 	}
 	if !adaPGBerbedaABCD {
 		t.Fatalf("tidak ada satu pun soal PG yang teracak berbeda dari A-B-C-D untuk seed %d", seedTetap)
+	}
+}
+
+func TestMuat_KueriTetap(t *testing.T) {
+	const (
+		kueriMuatSedangUjian int64 = 4
+		kueriMuatKeluarPaksa int64 = 2
+	)
+	ctx := context.Background()
+
+	jalankan := func(n int, keluarPaksa bool) int64 {
+		t.Helper()
+		c, h := testdb.BaruHitung(t)
+		f := mulaiBaruDari(t, c)
+
+		var pgID uint64
+		for i := 1; i <= n; i++ {
+			switch i % 3 {
+			case 1:
+				id := seedSoalMuat(t, f, i, "pg", fmt.Sprintf("Soal PG %d", i), opsiPGMuat, `"A"`, "2.00")
+				if pgID == 0 {
+					pgID = id
+				}
+			case 2:
+				seedSoalMuat(t, f, i, "menjodohkan", fmt.Sprintf("Soal Jodoh %d", i), opsiJodohMuat, `{"k1":"n1","k2":"n2"}`, "2.00")
+			default:
+				seedSoalMuat(t, f, i, "essay_kertas", fmt.Sprintf("Soal Essay %d", i), "", "", "2.00")
+			}
+		}
+
+		info := f.mulai(t)
+		mulaiExec(t, f.c, `INSERT INTO jawaban (sesi_id, soal_id, isi, versi) VALUES (?, ?, ?, 1)`, info.SesiID, pgID, `"A"`)
+		if keluarPaksa {
+			mulaiExec(t, f.c, `UPDATE sesi_ujian SET status = 'keluar_paksa' WHERE id = ?`, info.SesiID)
+		}
+
+		var m sesi.Muatan
+		var err error
+		jumlah := h.Ukur(func() {
+			m, err = f.l.Muat(ctx, f.p, info.SesiID)
+		})
+		if err != nil {
+			t.Fatalf("Muat (n=%d, keluarPaksa=%v): %v", n, keluarPaksa, err)
+		}
+		if keluarPaksa {
+			if m.Soal != nil {
+				t.Fatalf("keluar_paksa: Soal = %+v, harap nil", m.Soal)
+			}
+		} else if len(m.Soal) != n {
+			t.Fatalf("len(Soal) = %d, harap %d", len(m.Soal), n)
+		}
+		return jumlah
+	}
+
+	kecil := jalankan(5, false)
+	besar := jalankan(50, false)
+	keluar := jalankan(5, true)
+	t.Logf("Muat statement: 5 soal=%d, 50 soal=%d, keluar_paksa=%d", kecil, besar, keluar)
+	if kecil != besar {
+		t.Fatalf("statement sedang_ujian tidak tetap: 5 soal=%d != 50 soal=%d", kecil, besar)
+	}
+	if kecil != kueriMuatSedangUjian {
+		t.Fatalf("statement sedang_ujian = %d, harap %d", kecil, kueriMuatSedangUjian)
+	}
+	if keluar != kueriMuatKeluarPaksa {
+		t.Fatalf("statement keluar_paksa = %d, harap %d", keluar, kueriMuatKeluarPaksa)
 	}
 }

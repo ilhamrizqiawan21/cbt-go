@@ -12,6 +12,7 @@ import (
 	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/sesi"
+	"cbt-go/internal/testdb"
 )
 
 type tambahanSesi struct {
@@ -292,4 +293,60 @@ func TestTambahWaktu_AuditGagalRollback(t *testing.T) {
 		t.Fatal("rollback gagal")
 	}
 	tambahanTanpaLog(t, f)
+}
+
+func TestTambahWaktu_KueriTetap(t *testing.T) {
+	const (
+		kueriTambahAdmin int64 = 5
+		kueriTambahGuru  int64 = 6
+	)
+	ctx := context.Background()
+
+	jalankan := func(pakaiAdmin bool, n int) int64 {
+		t.Helper()
+		c, h := testdb.BaruHitung(t)
+		f := mulaiBaruDari(t, c)
+		l, guru := tambahanLayanan(t, f)
+		pelaku := guru
+		if pakaiAdmin {
+			adminID := mulaiExec(t, f.c, "INSERT INTO pengguna(username,password_hash,nama,peran) VALUES (?,?,?,?)", "admin-tw-q", "tidak-dipakai", "Admin TW", "admin")
+			pelaku = auth.Pelaku{ID: adminID, Peran: auth.PeranAdmin}
+		}
+		for range n {
+			tambahanSeed(t, f, "sedang_ujian")
+		}
+
+		var out []sesi.Info
+		var err error
+		jumlah := h.Ukur(func() {
+			out, err = l.TambahWaktu(ctx, pelaku, sesi.Tambahan{UjianID: f.u, Menit: 10})
+		})
+		if err != nil {
+			t.Fatalf("TambahWaktu (admin=%v, n=%d): %v", pakaiAdmin, n, err)
+		}
+		if len(out) != n {
+			t.Fatalf("len(out) = %d, harap %d", len(out), n)
+		}
+		return jumlah
+	}
+
+	admin1 := jalankan(true, 1)
+	admin30 := jalankan(true, 30)
+	t.Logf("TambahWaktu admin statement: 1 sesi=%d, 30 sesi=%d", admin1, admin30)
+	if admin1 != admin30 {
+		t.Fatalf("admin statement tidak tetap: 1 sesi=%d != 30 sesi=%d", admin1, admin30)
+	}
+	if admin1 != kueriTambahAdmin {
+		t.Fatalf("admin statement = %d, harap %d", admin1, kueriTambahAdmin)
+	}
+
+	guru1 := jalankan(false, 1)
+	guru30 := jalankan(false, 30)
+	t.Logf("TambahWaktu guru statement: 1 sesi=%d, 30 sesi=%d", guru1, guru30)
+	if guru1 != guru30 {
+		t.Fatalf("guru statement tidak tetap: 1 sesi=%d != 30 sesi=%d", guru1, guru30)
+	}
+	if guru1 != kueriTambahGuru {
+		t.Fatalf("guru statement = %d, harap %d", guru1, kueriTambahGuru)
+	}
 }

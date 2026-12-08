@@ -122,8 +122,8 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 | [x] PL-10 | `govulncheck` + `verifikasi.sh` lulus | G | PL-08, PL-09 | P0 | [PL-10](tiket/PL-10.md) |
 | [x] PL-11 | Helper transaksi `db.DalamTx` + pencatat `log_aktivitas` [DB] | Cl→G | PL-09 | P0 | [PL-11](tiket/PL-11.md) |
 | [x] PL-12 | Header CSP ketat + uji tanpa inline script | G | PL-02, PL-07 | P0 | [PL-12](tiket/PL-12.md) |
-| [ ] PL-13 | Penghitung statement SQL untuk tes anti N+1 (`testdb.BaruHitung`) [DB] | C | PL-09 | P1 | [PL-13](tiket/PL-13.md), G-050, HO-095 |
-| [ ] PL-14 | Tes anti N+1 memakai hitungan: impor, salin, muat, tambah waktu [DB] | G | PL-13 | P1 | [PL-14](tiket/PL-14.md), G-050, HO-110 |
+| [x] PL-13 | Penghitung statement SQL untuk tes anti N+1 (`testdb.BaruHitung`) [DB] | C | PL-09 | P1 | [PL-13](tiket/PL-13.md), G-050, HO-095, HO-113, review HO-114 |
+| [x] PL-14 | Tes anti N+1 memakai hitungan: impor, salin, muat, tambah waktu [DB] | G | PL-13 | P1 | [PL-14](tiket/PL-14.md), G-050, HO-110, HO-115, review HO-116 |
 
 #### PL-04 Logger dan request log [x]
 - [x] `log/slog` JSON ke stdout, level dari config (`LOG_LEVEL`, bawaan `info`)
@@ -191,19 +191,19 @@ Kolom Tiket: `–` = belum ditulis. Detail tiap item ada di bagian E.
 - Tes: `TestHeader_CSP`, grep `<script>` tanpa `src` di `web/templates` = 0
 
 
-#### PL-13 Penghitung statement (anti N+1)
-- [ ] `db.OpenConnector` (perilaku `db.Open` tetap)
-- [ ] `testdb.BaruHitung` + `Hitung.Ukur`/`Jumlah` sesuai kontrak `hitung_kontrak.go`
-- [ ] Tes kalibrasi angka persis (args/tanpa args, tx, prepared, galat duplikat, paralel)
-- [ ] Lanjutan dipindah ke PL-14 (Gemini)
+#### [x] PL-13 Penghitung statement (anti N+1) (Codex HO-113; review HO-114)
+- [x] `db.OpenConnector` (perilaku `db.Open` tetap)
+- [x] `testdb.BaruHitung` + `Hitung.Ukur`/`Jumlah` sesuai kontrak `hitung_kontrak.go`
+- [x] Tes kalibrasi angka persis (args/tanpa args, tx, prepared, galat duplikat, paralel)
+- [x] Lanjutan dipindah ke PL-14 (Gemini)
 - Tes: `TestHitung_*` di `internal/testdb`
 
-#### PL-14 Tes anti N+1 berbasis hitungan (Gemini, setelah PL-13 [x])
-- [ ] `TestImpor_KueriTidakNPlusSatu`: 10 baris == 500 baris, patokan waktu dihapus
-- [ ] `TestSalin_KueriTetap`: 1 soal == 50 soal (admin, guru)
-- [ ] `TestMuat_KueriTetap`: 5 soal == 50 soal (+ keluar_paksa)
-- [ ] `TestTambahWaktu_KueriTetap`: 1 sesi == 30 sesi (admin, guru)
-- [ ] MINOR HO-109: `TestMuat_AcakOpsiAktif` memanggil `sesi.AcakOpsiPG`/`AcakKanan`
+#### [x] PL-14 Tes anti N+1 berbasis hitungan (Gemini HO-115; review HO-116)
+- [x] `TestImpor_KueriTidakNPlusSatu`: 10 baris == 500 baris, patokan waktu dihapus
+- [x] `TestSalin_KueriTetap`: 1 soal == 50 soal (admin, guru)
+- [x] `TestMuat_KueriTetap`: 5 soal == 50 soal (+ keluar_paksa)
+- [x] `TestTambahWaktu_KueriTetap`: 1 sesi == 30 sesi (admin, guru)
+- [x] MINOR HO-109: `TestMuat_AcakOpsiAktif` memanggil `sesi.AcakOpsiPG`/`AcakKanan`
 - Tes: uji mutasi N+1 per tes, diff kode produksi kosong
 ---
 

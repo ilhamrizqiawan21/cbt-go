@@ -5905,3 +5905,331 @@ Keputusan terkait: G-050, G-051, G-052, G-053
 Dikerjakan: verifikasi ulang paket sesi (`CBT_WAJIB_DB=1 go test -race -count=1 ./internal/sesi` ok 28.209s; `gofmt -l internal/` kosong; `go vet ./internal/sesi` bersih). Commit atas persetujuan owner: 93a5ec2 (SE-09), 2c7ab18 (SE-10 + dokumen), e3234c8 (tiket PL-14). Tiket PL-14 (Gemini, dep PL-13): tes hitungan statement untuk SimpanImpor, Salin, Muat, TambahWaktu (kecil == besar + konstanta), uji mutasi N+1, plus MINOR HO-109. Patokan waktu impor diganti hitungan (G-050).
 Keputusan terkait: G-050
 Lanjutan: Codex PL-13 (prompt diberikan ke owner). Gemini PL-14 hanya setelah PL-13 [x] dan lolos review Claude.
+
+### HO-113 | 2026-12-08 | Codex | PL-13
+Status: menunggu review (implementasi DONE, PL-13 [r]; belum dinyatakan [x]).
+
+## Ringkasan
+- Tiket cocok dengan kode awal: Open memakai sql.Open, Baru membuat DB sementara/migrasi/cleanup, dan kontrak Hitung belum diimplementasikan. G-050 dipatuhi tanpa mengubah kontrak.
+- OpenConnector dan Open berbagi helper pengaturan pool 50/25/30 menit serta ping 5 detik; jalur Open tetap sql.Open("mysql", dsn).
+- BaruHitung memakai helper lifecycle yang sama dengan Baru. CREATE/DROP lewat pool admin; migrasi lewat pool terhitung. Tidak ada perubahan konfigurasi zona waktu, Skip/Fatal, atau cleanup.
+- Wrapper meneruskan seluruh antarmuka opsional conn/stmt sesuai kontrak melalui interface embedding; Rows diteruskan utuh sehingga antarmuka opsional rows tidak hilang. Galat driver diteruskan apa adanya, termasuk ErrSkip, ErrBadConn, dan MySQLError.
+- Tes ditulis dan dijalankan sebelum implementasi. Kalibrasi: query arg=1, exec tanpa arg=1, iterasi 3 baris=1, commit dua exec=2, rollback satu exec=1, prepared tiga exec=3, duplikat 1062=1, selisih Jumlah dan dua Ukur berurutan, 20 goroutine x 5 query=100.
+
+## File
+- internal/db/db.go: OpenConnector + helper pool bersama.
+- internal/testdb/testdb.go: helper lifecycle bersama, pilihan konektor terhitung.
+- internal/testdb/hitung.go: implementasi Hitung dan wrapper driver (baru).
+- internal/testdb/hitung_test.go: 2 fungsi tes dan 7 subtes kalibrasi (baru).
+- docs/TODO.md: PL-13 [r], empat subtugas dicentang; PL-14 tetap belum dikerjakan.
+- docs/HANDOFF.md: HO-113.
+
+## Verifikasi
+Go dari ~/.local/go/bin. Semua eksekusi DB hijau memakai TEST_DATABASE_DSN dari .env.example melalui grep, bukan source, dan CBT_WAJIB_DB=1. Tidak membaca .env. Cache default awalnya read-only; pengulangan memakai GOCACHE=/tmp/cbt-pl13/go-cache. Tidak ada perubahan source untuk kendala lingkungan ini.
+
+Setup eksekusi final:
+```sh
+export PATH="$HOME/.local/go/bin:$PATH"
+export GOCACHE=/tmp/cbt-pl13/go-cache
+export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2-)"
+export CBT_WAJIB_DB=1
+```
+
+Tes pertama: go test -run TestHitung ./internal/testdb (FAIL sebelum implementasi)
+```text
+# cbt-go/internal/testdb [cbt-go/internal/testdb.test]
+internal/testdb/hitung_test.go:13:13: undefined: BaruHitung
+internal/testdb/hitung_test.go:135:13: undefined: BaruHitung
+FAIL	cbt-go/internal/testdb [build failed]
+FAIL
+```
+
+go test -v -run TestHitung ./internal/testdb (PASS)
+```text
+=== RUN   TestHitung_Kalibrasi
+=== RUN   TestHitung_Kalibrasi/query_arg
+=== RUN   TestHitung_Kalibrasi/exec_tanpa_arg
+=== RUN   TestHitung_Kalibrasi/tiga_baris
+=== RUN   TestHitung_Kalibrasi/commit
+=== RUN   TestHitung_Kalibrasi/rollback
+=== RUN   TestHitung_Kalibrasi/prepared
+=== RUN   TestHitung_Kalibrasi/duplikat
+--- PASS: TestHitung_Kalibrasi (0.73s)
+    --- PASS: TestHitung_Kalibrasi/query_arg (0.00s)
+    --- PASS: TestHitung_Kalibrasi/exec_tanpa_arg (0.00s)
+    --- PASS: TestHitung_Kalibrasi/tiga_baris (0.00s)
+    --- PASS: TestHitung_Kalibrasi/commit (0.00s)
+    --- PASS: TestHitung_Kalibrasi/rollback (0.00s)
+    --- PASS: TestHitung_Kalibrasi/prepared (0.01s)
+    --- PASS: TestHitung_Kalibrasi/duplikat (0.00s)
+=== RUN   TestHitung_Paralel
+--- PASS: TestHitung_Paralel (0.67s)
+PASS
+ok  	cbt-go/internal/testdb	1.403s
+```
+
+Percobaan awal go vet dan race: gagal akses cache read-only
+```text
+internal/auth/admin.go:15:2: open /home/ilhamzp/.cache/go-build/e7/e7add1d4aa7c8eeefbf9cba7c532d7a71bbe1cba9ba216f7bf1c912147d5f288-d: read-only file system
+pattern ./...: open /home/ilhamzp/.cache/go-build/e7/e7add1d4aa7c8eeefbf9cba7c532d7a71bbe1cba9ba216f7bf1c912147d5f288-d: read-only file system
+```
+
+Percobaan awal race: gagal akses cache read-only
+```text
+# ./internal/testdb
+open /home/ilhamzp/.cache/go-build/e8/e8f86bf95a807260dab5fd1caae40eacfc41b512dd8eb619aa0e9ee995c337f1-d: read-only file system
+FAIL	./internal/testdb [setup failed]
+# ./internal/db
+open /home/ilhamzp/.cache/go-build/e7/e7add1d4aa7c8eeefbf9cba7c532d7a71bbe1cba9ba216f7bf1c912147d5f288-d: read-only file system
+FAIL	./internal/db [setup failed]
+FAIL
+```
+
+gofmt -l . (exit 0, keluaran kosong)
+```text
+```
+
+go vet ./... (exit 0, keluaran kosong)
+```text
+```
+
+go test -race -count=3 ./internal/testdb ./internal/db (exit 0)
+```text
+ok  	cbt-go/internal/testdb	12.425s
+ok  	cbt-go/internal/db	20.614s
+```
+
+make check (exit 0)
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.070s
+ok  	cbt-go/internal/akses	4.618s
+ok  	cbt-go/internal/audit	10.367s
+ok  	cbt-go/internal/auth	70.177s
+ok  	cbt-go/internal/bank	43.601s
+ok  	cbt-go/internal/batas	0.010s
+ok  	cbt-go/internal/config	0.005s
+ok  	cbt-go/internal/db	17.451s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.015s
+ok  	cbt-go/internal/master	71.493s
+ok  	cbt-go/internal/penilaian	7.751s
+ok  	cbt-go/internal/perangkat	0.004s
+ok  	cbt-go/internal/sesi	50.900s
+ok  	cbt-go/internal/tampilan	0.005s
+ok  	cbt-go/internal/testdb	9.801s
+ok  	cbt-go/internal/ujian	37.498s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make test-race (exit 0)
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	1.994s
+ok  	cbt-go/internal/akses	4.543s
+ok  	cbt-go/internal/audit	9.051s
+ok  	cbt-go/internal/auth	82.533s
+ok  	cbt-go/internal/bank	44.516s
+ok  	cbt-go/internal/batas	1.057s
+ok  	cbt-go/internal/config	1.024s
+ok  	cbt-go/internal/db	17.411s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	1.061s
+ok  	cbt-go/internal/master	77.352s
+ok  	cbt-go/internal/penilaian	8.992s
+ok  	cbt-go/internal/perangkat	1.017s
+ok  	cbt-go/internal/sesi	52.651s
+ok  	cbt-go/internal/tampilan	1.025s
+ok  	cbt-go/internal/testdb	10.493s
+ok  	cbt-go/internal/ujian	39.315s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+## Keputusan & asumsi / konsep Go
+- Interface embedding meneruskan metode opsional; method override membungkus Prepare dan eksekusi saja. Type assertion sengaja terikat driver MySQL v1.9.3 yang dipatok proyek, bukan wrapper generik lintas driver.
+- atomic.Int64 menyediakan Load/Add aman antar goroutine; Ukur memakai selisih dua snapshot. WaitGroup.Go/Wait memastikan seluruh 100 query selesai sebelum snapshot akhir.
+- Context diteruskan ke driver; lifecycle resource tetap lewat t.Cleanup dan defer. Identitas galat dipertahankan agar fallback database/sql dan errors.As tetap bekerja.
+- DDL nama DB acak internal tetap mengikuti helper lama (identifier tidak bisa diparameterisasi); nilai input query memakai placeholder. Galat wrapper driver tidak dibungkus sesuai pengecualian eksplisit kontrak.
+- Tidak ada keputusan arsitektur/dependensi baru; DECISION.md tetap, keputusan terkait G-050.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Ukur menghitung semua pekerjaan pada pool yang sama selama callback: pemanggil wajib mengisolasi pekerjaan lain dan menunggu semua goroutine, sesuai kontrak.
+- Bila driver MySQL diganti atau antarmuka opsionalnya berubah, composite interface/type assertion perlu dievaluasi ulang.
+- Belum diverifikasi: govulncheck/verifikasi.sh, MySQL selain lingkungan dev, disconnect/retry ErrBadConn buatan, dan pembatalan context buatan. Bukan kriteria terima PL-13. Review Claude masih wajib.
+- PL-14 tidak dikerjakan. Tidak ada commit/push, data siswa asli, perubahan UI, atau perubahan file paket terlarang. Delivery Gate UI tidak berlaku; komentar diperiksa tanpa komentar dekoratif/generik.
+
+## Definition of Done A.2 (disalin)
+Item kondisional yang tidak berlaku untuk helper test-only ini ditandai terpenuhi dengan keterangan: tidak ada transisi domain, event realtime, keputusan waktu bisnis, otorisasi domain, aksi admin/guru, atau UI. make test-race dijalankan karena tes memakai goroutine.
+Salin daftar ini ke laporan dan centang. Satu baris kosong = item belum selesai.
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Tambahan UI A.2 tidak berlaku (PL-13 [DB], tidak ada UI).
+Lanjutan: review Claude untuk PL-13 saja.
+
+### HO-114 | 2026-12-08 | Claude | review PL-13 (HO-113)
+Status: LULUS, PL-13 [x]. PL-14 (Gemini) terbuka.
+Bagus: `internal/db/db.go` `Open` tetap `sql.Open("mysql", dsn)`, pool/ping dipindah ke `aturPool` tanpa perubahan nilai; `OpenConnector` memakai `sql.OpenDB`. `internal/testdb/testdb.go` `Baru` = `baru(t, nil)`, jalur tanpa hitungan identik. `internal/testdb/hitung.go` meneruskan semua antarmuka opsional kontrak lewat embedding (`koneksiMySQL`, `statementMySQL`), galat diteruskan apa adanya, ErrSkip tidak dihitung (`:66-81`), eksekusi stmt dihitung (`:99-121`), `atomic.Int64`. Tes kalibrasi mencakup jalur conn tanpa argumen dan jalur ErrSkip -> stmt.
+Uji mutasi Claude (git worktree sementara, sudah dihapus): 7/8 tertangkap. ErrSkip ikut dihitung, stmt Exec/Query tidak dihitung, Prepare dihitung, conn Query tidak dihitung, hitungan non-atomik (Load+Store), galat dibungkus di jalur stmt -> semua FAIL. Galat dibungkus di jalur conn ExecContext -> LULUS (lihat MINOR).
+Temuan: tidak ada BLOCKER/MAJOR.
+- MINOR `internal/testdb/hitung_test.go:115-122`: INSERT duplikat memakai argumen sehingga hanya jalur stmt yang membuktikan galat diteruskan; jalur conn tanpa argumen belum. Kode benar (`return rows, err` apa adanya). Diterima; tambah subtes duplikat tanpa argumen bila testdb disentuh lagi.
+- MINOR `internal/testdb/hitung.go:64,88,96`: asersi tipe `conn.(koneksiMySQL)` panik (bukan galat) bila driver berubah antarmuka. Diterima: driver dipatok v1.9.3 (kontrak), hanya kode tes, dan panik langsung terlihat.
+- MINOR: fungsi ekspor tanpa komentar doc; kontrak di `hitung_kontrak.go`, diterima seperti HO-103.
+Bukti Claude: `gofmt -l internal/` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=3 ./internal/testdb ./internal/db` ok (12.701s, 21.523s); `make check` dengan DSN `.env.example` + `CBT_WAJIB_DB=1`: 16 paket ok.
+Keputusan terkait: G-050
+Lanjutan: Gemini PL-14 (prompt di HO-112/sesi ini).
+
+### HO-115 | 2026-12-08 | Gemini | PL-14
+Status: menunggu review (`[r]`).
+
+## Pencocokan syarat & kontrak
+- `PL-13` berstatus `[x]` di `docs/TODO.md`, dan `internal/testdb/hitung.go` tersedia sesuai kontrak `internal/testdb/hitung_kontrak.go`.
+- `internal/master/impor_test.go:307` (`TestImpor_KueriTidakNPlusSatu`), `internal/master/race_aktif_test.go`, `internal/master/race_mati_test.go` (`raceAktif` hanya dipakai di tes tersebut), `internal/sesi/muat_test.go:303-383` (`TestMuat_AcakOpsiAktif`, salinan acak di `:344-345` & `:369-370`), `internal/sesi/acak.go:23,27` (`AcakOpsiPG`, `AcakKanan`), `internal/sesi/muat.go:80` (`acakOpsiSoalSiswa(..., acakOpsi)`), serta angka rujukan HO-091/HO-102/HO-105/HO-108 seluruhnya cocok.
+
+## Dikerjakan & Angka Hitungan Terukur
+1. `internal/master/impor_test.go` (`TestImpor_KueriTidakNPlusSatu`): mengganti patokan waktu & `raceAktif` dengan `testdb.BaruHitung` + `Hitung.Ukur`; menghapus `internal/master/race_aktif_test.go` dan `internal/master/race_mati_test.go`.
+   - Terukur: `SimpanImpor` **10 baris = 5 statement**, **500 baris = 5 statement** (`const kueriSimpanImpor int64 = 5`).
+2. `internal/bank/salin_test.go` (`TestSalin_KueriTetap`): mengukur `Salin` 1 soal vs 50 soal untuk admin dan guru pengampu.
+   - Terukur: admin **1 soal = 8**, **50 soal = 8** (`kueriSalinAdmin = 8`); guru **1 soal = 10**, **50 soal = 10** (`kueriSalinGuru = 10`). Cocok dengan HO-102.
+3. `internal/sesi/mulai_test.go`: memecah `mulaiBaru(t)` menjadi `mulaiBaruDari(t, c *sql.DB)` agar dapat menerima `*sql.DB` dari `testdb.BaruHitung(t)`.
+4. `internal/sesi/muat_test.go`:
+   - `TestMuat_KueriTetap`: campuran `pg`, `menjodohkan`, `essay_kertas` + jawaban tersimpan. Terukur: **5 soal = 4**, **50 soal = 4** (`kueriMuatSedangUjian = 4`), **`keluar_paksa` = 2** (`kueriMuatKeluarPaksa = 2`). Cocok dengan HO-105.
+   - `TestMuat_AcakOpsiAktif` (MINOR HO-109): menghapus salinan `rand.NewPCG` + `Shuffle` dan membandingkan langsung dengan `sesi.AcakOpsiPG` dan `sesi.AcakKanan`.
+5. `internal/sesi/tambah_waktu_test.go` (`TestTambahWaktu_KueriTetap`): `TambahWaktu` semua sesi aktif (`SesiID: 0`), 1 sesi vs 30 sesi (30 siswa berbeda).
+   - Terukur: admin **1 sesi = 5**, **30 sesi = 5** (`kueriTambahAdmin = 5`); guru **1 sesi = 6**, **30 sesi = 6** (`kueriTambahGuru = 6`). Cocok dengan HO-108.
+
+## File diubah
+- `internal/master/impor_test.go`
+- `internal/master/race_aktif_test.go` (dihapus)
+- `internal/master/race_mati_test.go` (dihapus)
+- `internal/bank/salin_test.go`
+- `internal/sesi/mulai_test.go`
+- `internal/sesi/muat_test.go`
+- `internal/sesi/tambah_waktu_test.go`
+- `docs/TODO.md`
+- `docs/HANDOFF.md`
+- `git diff` file non-test milik PL-14 kosong (perubahan pada `internal/db/db.go`, `internal/testdb/*` adalah sisa kerja PL-13 yang belum di-commit).
+
+## Bukti Uji Mutasi (semua mutasi sudah dikembalikan via `git checkout`)
+1. Mutasi N+1 di `internal/master/impor.go` (`SELECT 1` per baris `hasil.Valid`):
+```
+=== RUN   TestImpor_KueriTidakNPlusSatu
+    impor_test.go:346: SimpanImpor statement: 10 baris=15, 500 baris=505
+    impor_test.go:348: jumlah statement tidak tetap: 10 baris=15 != 500 baris=505
+--- FAIL: TestImpor_KueriTidakNPlusSatu (6.88s)
+FAIL
+FAIL	cbt-go/internal/master	6.904s
+```
+2. Mutasi N+1 di `internal/bank/salin.go` (`SELECT 1` per elemen `sumber`):
+```
+=== RUN   TestSalin_KueriTetap
+    salin_test.go:477: Salin admin statement: 1 soal=9, 50 soal=58
+    salin_test.go:479: admin statement tidak tetap: 1 soal=9 != 50 soal=58
+--- FAIL: TestSalin_KueriTetap (1.65s)
+FAIL
+FAIL	cbt-go/internal/bank	1.660s
+```
+3. Mutasi N+1 di `internal/sesi/muat.go` (`SELECT 1` per elemen `urutanSiswa`):
+```
+=== RUN   TestMuat_KueriTetap
+    muat_test.go:435: Muat statement: 5 soal=9, 50 soal=54, keluar_paksa=2
+    muat_test.go:437: statement sedang_ujian tidak tetap: 5 soal=9 != 50 soal=54
+--- FAIL: TestMuat_KueriTetap (3.34s)
+FAIL
+FAIL	cbt-go/internal/sesi	3.339s
+```
+4. Mutasi N+1 di `internal/sesi/tambah_waktu.go` (`SELECT 1` per elemen `terkunci`):
+```
+=== RUN   TestTambahWaktu_KueriTetap
+    tambah_waktu_test.go:335: TambahWaktu admin statement: 1 sesi=6, 30 sesi=35
+    tambah_waktu_test.go:337: admin statement tidak tetap: 1 sesi=6 != 30 sesi=35
+--- FAIL: TestTambahWaktu_KueriTetap (1.64s)
+FAIL
+FAIL	cbt-go/internal/sesi	1.645s
+```
+5. Mutasi `acakOpsiSoalSiswa(..., false)` di `internal/sesi/muat.go:80`:
+```
+=== RUN   TestMuat_AcakOpsiAktif
+    muat_test.go:345: opsi PG 3 tidak cocok: got=[{ID:A Teks:Alpha} {ID:B Teks:Beta} {ID:C Teks:Gamma} {ID:D Teks:Delta}] want=[{ID:D Teks:Delta} {ID:A Teks:Alpha} {ID:C Teks:Gamma} {ID:B Teks:Beta}]
+--- FAIL: TestMuat_AcakOpsiAktif (0.71s)
+FAIL
+FAIL	cbt-go/internal/sesi	0.718s
+```
+
+## Bukti Verifikasi Akhir
+- `gofmt -l .`: kosong (exit 0)
+- `go vet ./...`: bersih (exit 0)
+- `CBT_WAJIB_DB=1 go test -race -count=3 -run 'KueriTetap|KueriTidakNPlusSatu|TestMuat_AcakOpsiAktif' ./internal/master ./internal/bank ./internal/sesi`:
+```
+ok  	cbt-go/internal/master	54.247s
+ok  	cbt-go/internal/bank	16.852s
+ok  	cbt-go/internal/sesi	26.965s
+```
+- `make check` (`TEST_DATABASE_DSN` dari `.env.example`, `CBT_WAJIB_DB=1`):
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.605s
+ok  	cbt-go/internal/akses	5.175s
+ok  	cbt-go/internal/audit	10.244s
+ok  	cbt-go/internal/auth	68.600s
+ok  	cbt-go/internal/bank	47.426s
+ok  	cbt-go/internal/batas	0.004s
+ok  	cbt-go/internal/config	0.002s
+ok  	cbt-go/internal/db	18.546s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/httpx	0.011s
+ok  	cbt-go/internal/master	74.878s
+ok  	cbt-go/internal/penilaian	9.135s
+ok  	cbt-go/internal/perangkat	0.008s
+ok  	cbt-go/internal/sesi	60.356s
+ok  	cbt-go/internal/tampilan	0.015s
+ok  	cbt-go/internal/testdb	9.170s
+ok  	cbt-go/internal/ujian	25.434s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+## Risiko & Belum Diverifikasi
+- Risiko: perubahan perilaku atau penambahan query pada layanan terkait akan langsung menggagalkan konstanta patokan di tes (disengaja sesuai G-050).
+- Belum diverifikasi: `govulncheck` tidak dijalankan pada tiket test-only ini; tidak ada perubahan kode produksi atau dependensi.
+
+## Definition of Done A.2 (disalin)
+Item kondisional yang tidak berlaku untuk tiket test-only ini ditandai terpenuhi dengan keterangan: tidak ada perubahan kode produksi, query baru, transisi domain, event realtime, keputusan waktu bisnis, otorisasi domain, aksi admin/guru, atau UI. `go test -race` dijalankan 3x pada seluruh tes PL-14.
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan (uji mutasi N+1 & acak=false)
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Lanjutan: review Claude untuk PL-14.
+
+### HO-116 | 2026-12-08 | Claude | review PL-14 (HO-115)
+Status: LULUS, PL-14 [x].
+Bagus: hanya file `_test.go` berubah (diff kode produksi kosong, diverifikasi). Keempat tes memakai pola tiket: seed di luar `Ukur`, satu panggilan layanan di dalam `Ukur`, kecil == besar DAN konstanta bernama. Angka terukur cocok dengan HANDOFF: SimpanImpor 5 (baru dicatat), Salin 8/10 (HO-102), Muat 4 dan keluar_paksa 2 (HO-105), TambahWaktu 5/6 (HO-108). Patokan waktu impor dan `race_aktif/mati_test.go` dihapus (G-050). `TestMuat_AcakOpsiAktif` kini memanggil `sesi.AcakOpsiPG`/`AcakKanan` (`internal/sesi/muat_test.go:343,366`), MINOR HO-109 tuntas. Fixture `mulaiBaruDari` tidak mengubah perilaku tes lama.
+Uji mutasi Claude (titik berbeda dari Gemini, git worktree sementara, sudah dihapus): 5/5 tertangkap. Query per jawaban di `bacaJawabanSesi` -> `TestMuat_KueriTetap` FAIL (5 != 4); query per Info di `bacaInfoBanyak` -> `TestTambahWaktu_KueriTetap` FAIL (6 != 35); exec per soal baru di `ambilSoalBaruSalin` -> `TestSalin_KueriTetap` FAIL (9 != 58); exec per siswa di `muatIDSiswaTx` -> `TestImpor_KueriTidakNPlusSatu` FAIL (15 != 505); opsi tidak diacak (`muat.go:80`) -> `TestMuat_AcakOpsiAktif` FAIL.
+Temuan: tidak ada BLOCKER/MAJOR.
+- MINOR `internal/sesi/muat_test.go:409`: jawaban tersimpan selalu 1 di kedua ukuran, jadi N+1 per jawaban hanya tertangkap konstanta, bukan perbandingan kecil == besar. Konstanta cukup sebagai penjaga; diterima.
+- MINOR `internal/bank/salin_test.go:20`: `"fmt"` diletakkan di grup impor modul, bukan grup pustaka standar. Gaya saja; rapikan bila file disentuh lagi.
+Bukti Claude: `gofmt -l internal/` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=3 -run 'KueriTetap|KueriTidakNPlusSatu|TestMuat_AcakOpsiAktif' ./internal/master ./internal/bank ./internal/sesi` ok (58.836s, 17.577s, 28.691s); `make check` dengan DSN `.env.example` + `CBT_WAJIB_DB=1`: 16 paket ok.
+Keputusan terkait: G-050
+Lanjutan: commit PL-13 + PL-14 (menunggu owner). Codex: tiket berikutnya (SE-05 / SE-06 / JW-01->JW-02) perlu kontrak Claude dulu. Gemini: kosong; item G lain terblokir GV-02 (mockup) atau tiket C.

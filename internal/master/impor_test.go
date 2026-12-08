@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
 
 	"cbt-go/internal/audit"
 	"cbt-go/internal/auth"
@@ -305,38 +304,50 @@ func TestImpor_BalapanNIS(t *testing.T) {
 }
 
 func TestImpor_KueriTidakNPlusSatu(t *testing.T) {
-	conn := testdb.Baru(t)
-	adminID := seedAdminImpor(t, conn, "imp_500")
-	layanan := BaruLayanan(conn)
-	ctx := context.Background()
+	const kueriSimpanImpor int64 = 5
 
-	if _, err := layanan.BuatKelas(ctx, adminID, "7A", 7); err != nil {
-		t.Fatal(err)
-	}
+	jalankan := func(n int, prefix string) int64 {
+		conn, h := testdb.BaruHitung(t)
+		adminID := seedAdminImpor(t, conn, prefix)
+		layanan := BaruLayanan(conn)
+		ctx := context.Background()
 
-	const n = 500
-	baris := make([]BarisImpor, n)
-	for i := 0; i < n; i++ {
-		baris[i] = BarisImpor{
-			Baris: i + 2,
-			NIS:   fmt.Sprintf("2026%04d", i+1),
-			Nama:  fmt.Sprintf("Siswa %d", i+1),
-			Kelas: "7A",
-			PIN:   "123456",
+		if _, err := layanan.BuatKelas(ctx, adminID, "7A", 7); err != nil {
+			t.Fatal(err)
 		}
+
+		baris := make([]BarisImpor, n)
+		for i := 0; i < n; i++ {
+			baris[i] = BarisImpor{
+				Baris: i + 2,
+				NIS:   fmt.Sprintf("2026%04d", i+1),
+				Nama:  fmt.Sprintf("Siswa %d", i+1),
+				Kelas: "7A",
+				PIN:   "123456",
+			}
+		}
+
+		var terimpor []SiswaTerimpor
+		var err error
+		jumlah := h.Ukur(func() {
+			terimpor, _, err = layanan.SimpanImpor(ctx, adminID, baris, FormatCSV)
+		})
+		if err != nil {
+			t.Fatalf("SimpanImpor %d baris: %v", n, err)
+		}
+		if len(terimpor) != n {
+			t.Fatalf("len(terimpor) = %d, harap %d", len(terimpor), n)
+		}
+		return jumlah
 	}
 
-	mulai := time.Now()
-	terimpor, _, err := layanan.SimpanImpor(ctx, adminID, baris, FormatCSV)
-	durasi := time.Since(mulai)
-	if err != nil {
-		t.Fatalf("SimpanImpor 500 baris: %v", err)
+	kecil := jalankan(10, "imp_10")
+	besar := jalankan(500, "imp_500")
+	t.Logf("SimpanImpor statement: 10 baris=%d, 500 baris=%d", kecil, besar)
+	if kecil != besar {
+		t.Fatalf("jumlah statement tidak tetap: 10 baris=%d != 500 baris=%d", kecil, besar)
 	}
-	if len(terimpor) != n {
-		t.Fatalf("len(terimpor) = %d, harap %d", len(terimpor), n)
-	}
-	t.Logf("durasi SimpanImpor 500 baris (race=%v): %v", raceAktif, durasi)
-	if !raceAktif && durasi >= 60*time.Second {
-		t.Fatalf("terlalu lambat: %v", durasi)
+	if kecil != kueriSimpanImpor {
+		t.Fatalf("jumlah statement = %d, harap %d", kecil, kueriSimpanImpor)
 	}
 }

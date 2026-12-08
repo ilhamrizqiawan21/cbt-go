@@ -15,7 +15,9 @@ import (
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
 	"cbt-go/internal/master"
+	"cbt-go/internal/testdb"
 	"cbt-go/internal/ujian"
+	"fmt"
 )
 
 func buatUjianMapelSama(t *testing.T, conn *sql.DB, guruID, ujianAsalID uint64, judul string) uint64 {
@@ -399,6 +401,95 @@ func TestSalin_UjianTidakAda(t *testing.T) {
 	}
 	if _, err := ls.Salin(ctx, admin, asalID, 999999, []uint64{1}); !errors.Is(err, bank.ErrSoalTidakAda) {
 		t.Fatalf("tujuan tidak ada got %v, harap ErrSoalTidakAda", err)
+	}
+}
+
+func TestSalin_KueriTetap(t *testing.T) {
+	const (
+		kueriSalinAdmin int64 = 8
+		kueriSalinGuru  int64 = 10
+	)
+
+	jalankan := func(pakaiAdmin bool, n int) int64 {
+		t.Helper()
+		conn, h := testdb.BaruHitung(t)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		adminID := seedPenggunaBank(t, conn, "admin_salin_q", "admin")
+		guruID := seedPenggunaBank(t, conn, "guru_salin_q", "guru")
+		ml := master.BaruLayanan(conn)
+		m, err := ml.Buat(ctx, adminID, "MTK-SQ", "Matematika")
+		if err != nil {
+			t.Fatalf("Buat mapel: %v", err)
+		}
+		if err := ml.AturGuru(ctx, adminID, m.ID, []uint64{guruID}); err != nil {
+			t.Fatalf("AturGuru: %v", err)
+		}
+		ax := akses.Baru(conn)
+		ul := ujian.BaruLayanan(conn, ax)
+		mulai := time.Date(2026, 12, 10, 8, 0, 0, 0, time.FixedZone("WIB", 7*3600))
+		selesai := time.Date(2026, 12, 10, 10, 0, 0, 0, time.FixedZone("WIB", 7*3600))
+		asal, err := ul.Buat(ctx, auth.Pelaku{ID: guruID, Peran: auth.PeranGuru}, ujian.Masukan{
+			Judul: "Asal Q", MapelID: m.ID, DurasiMenit: 60, Mulai: mulai, Selesai: selesai,
+		})
+		if err != nil {
+			t.Fatalf("Buat asal: %v", err)
+		}
+		tujuan, err := ul.Buat(ctx, auth.Pelaku{ID: guruID, Peran: auth.PeranGuru}, ujian.Masukan{
+			Judul: "Tujuan Q", MapelID: m.ID, DurasiMenit: 60, Mulai: mulai, Selesai: selesai,
+		})
+		if err != nil {
+			t.Fatalf("Buat tujuan: %v", err)
+		}
+
+		ls := bank.BaruLayananSoal(conn, ax)
+		pelaku := auth.Pelaku{ID: guruID, Peran: auth.PeranGuru}
+		if pakaiAdmin {
+			pelaku = auth.Pelaku{ID: adminID, Peran: auth.PeranAdmin}
+		}
+		ids := make([]uint64, 0, n)
+		for i := 0; i < n; i++ {
+			s, err := ls.Buat(ctx, pelaku, asal.ID, bank.MasukanSoal{
+				Tipe: bank.TipePG, Pertanyaan: fmt.Sprintf("Soal %d", i+1), Opsi: opsiPGSah, Kunci: kunciPGSah,
+			})
+			if err != nil {
+				t.Fatalf("seed soal %d: %v", i+1, err)
+			}
+			ids = append(ids, s.ID)
+		}
+
+		var res []bank.Soal
+		jumlah := h.Ukur(func() {
+			res, err = ls.Salin(ctx, pelaku, asal.ID, tujuan.ID, ids)
+		})
+		if err != nil {
+			t.Fatalf("Salin %d soal: %v", n, err)
+		}
+		if len(res) != n {
+			t.Fatalf("len(res) = %d, harap %d", len(res), n)
+		}
+		return jumlah
+	}
+
+	admin1 := jalankan(true, 1)
+	admin50 := jalankan(true, 50)
+	t.Logf("Salin admin statement: 1 soal=%d, 50 soal=%d", admin1, admin50)
+	if admin1 != admin50 {
+		t.Fatalf("admin statement tidak tetap: 1 soal=%d != 50 soal=%d", admin1, admin50)
+	}
+	if admin1 != kueriSalinAdmin {
+		t.Fatalf("admin statement = %d, harap %d", admin1, kueriSalinAdmin)
+	}
+
+	guru1 := jalankan(false, 1)
+	guru50 := jalankan(false, 50)
+	t.Logf("Salin guru statement: 1 soal=%d, 50 soal=%d", guru1, guru50)
+	if guru1 != guru50 {
+		t.Fatalf("guru statement tidak tetap: 1 soal=%d != 50 soal=%d", guru1, guru50)
+	}
+	if guru1 != kueriSalinGuru {
+		t.Fatalf("guru statement = %d, harap %d", guru1, kueriSalinGuru)
 	}
 }
 
