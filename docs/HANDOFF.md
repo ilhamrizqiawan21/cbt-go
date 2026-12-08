@@ -5900,3 +5900,8 @@ Terbuka:
 - `TestRateLimit_450SiswaSatuIP` intermiten: dugaan RAM rusak (HO-089/HO-092), belum terbukti; OP-01 memtest masih [ ].
 Lingkungan: Go di `~/.local/go/bin` (tidak di PATH shell non-interaktif); MySQL tes lewat `make db-up`; DSN dari `.env.example` via grep. Tabel digest performance_schema di container dev penuh (G-050).
 Keputusan terkait: G-050, G-051, G-052, G-053
+
+### HO-112 | 2026-12-08 | Claude | commit SE-09/SE-10, tiket PL-14, prompt eksekutor
+Dikerjakan: verifikasi ulang paket sesi (`CBT_WAJIB_DB=1 go test -race -count=1 ./internal/sesi` ok 28.209s; `gofmt -l internal/` kosong; `go vet ./internal/sesi` bersih). Commit atas persetujuan owner: 93a5ec2 (SE-09), 2c7ab18 (SE-10 + dokumen), e3234c8 (tiket PL-14). Tiket PL-14 (Gemini, dep PL-13): tes hitungan statement untuk SimpanImpor, Salin, Muat, TambahWaktu (kecil == besar + konstanta), uji mutasi N+1, plus MINOR HO-109. Patokan waktu impor diganti hitungan (G-050).
+Keputusan terkait: G-050
+Lanjutan: Codex PL-13 (prompt diberikan ke owner). Gemini PL-14 hanya setelah PL-13 [x] dan lolos review Claude.
