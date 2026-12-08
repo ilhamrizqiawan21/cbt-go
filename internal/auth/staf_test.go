@@ -221,3 +221,33 @@ func TestMasukStaf_Terbatas(t *testing.T) {
 		t.Fatalf("gagal sesudah reset: got %v, harap ErrKredensialSalah", err)
 	}
 }
+
+func TestMasukStafTerbatas_AkunBedaIP(t *testing.T) {
+	conn := testdb.Baru(t)
+	p := auth.BaruPenyimpanDB(conn)
+	ctx := context.Background()
+	seedStaf(t, conn, "guru_ip", "sandi-tepat", auth.PeranGuru, true)
+
+	jam := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	b := auth.BaruPembatasMasuk(func() time.Time { return jam })
+
+	for i := 1; i <= auth.MaksGagalAkun; i++ {
+		_, _, err := auth.MasukStafTerbatas(ctx, conn, p, b, auth.MasukStafInput{
+			Username: "guru_ip",
+			Sandi:    "salah",
+			IP:       "10.0.0.1",
+		})
+		if !errors.Is(err, auth.ErrKredensialSalah) {
+			t.Fatalf("gagal ke-%d: %v", i, err)
+		}
+	}
+
+	_, _, err := auth.MasukStafTerbatas(ctx, conn, p, b, auth.MasukStafInput{
+		Username: "guru_ip",
+		Sandi:    "sandi-tepat",
+		IP:       "10.0.0.2",
+	})
+	if err != nil {
+		t.Fatalf("IP B seharusnya tetap sukses: %v", err)
+	}
+}

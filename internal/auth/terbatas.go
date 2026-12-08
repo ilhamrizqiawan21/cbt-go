@@ -42,13 +42,30 @@ func BaruPembatasMasuk(jam func() time.Time) *PembatasMasuk {
 	}
 }
 
+func awalanKunciSiswa(nis string) string {
+	return "siswa:" + strings.ToLower(strings.TrimSpace(nis)) + "|"
+}
+
+func kunciSiswa(nis, ip string) string {
+	return awalanKunciSiswa(nis) + ip
+}
+
+func kunciStaf(username, ip string) string {
+	return "staf:" + strings.ToLower(strings.TrimSpace(username)) + "|" + ip
+}
+
+// BukaSiswa menghapus hitungan gagal NIS itu dari semua IP tanpa menyentuh batas per IP.
+func (b *PembatasMasuk) BukaSiswa(nis string) {
+	b.akun.LupakanAwalan(awalanKunciSiswa(nis))
+}
+
 // MasukSiswaTerbatas membungkus MasukSiswa dengan pembatas per IP dan per akun.
 // Catatan: IP diambil handler dari RemoteAddr/proxy tepercaya, bukan header klien sembarang.
 func MasukSiswaTerbatas(ctx context.Context, conn *sql.DB, p Penyimpan, b *PembatasMasuk, in MasukSiswaInput) (SesiTerbit, error) {
 	if sisa := b.ip.Ambil(in.IP); sisa > 0 {
 		return SesiTerbit{}, &GalatTunggu{Sisa: sisa}
 	}
-	kunci := "siswa:" + strings.ToLower(strings.TrimSpace(in.NIS))
+	kunci := kunciSiswa(in.NIS, in.IP)
 	if sisa := b.akun.Sisa(kunci); sisa > 0 {
 		return SesiTerbit{}, &GalatTunggu{Sisa: sisa}
 	}

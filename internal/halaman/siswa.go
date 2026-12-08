@@ -623,6 +623,9 @@ func tanganiSiswaResetPIN(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusInternalServerError)
 			return
 		}
+		if d.Pembatas != nil {
+			d.Pembatas.BukaSiswa(siswa.NIS)
+		}
 
 		w.Header().Set("Cache-Control", "no-store")
 		renderHalamanSiswa(w, r, d, http.StatusOK, pelaku, nil, dataSiswa{

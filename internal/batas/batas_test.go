@@ -164,3 +164,58 @@ func TestBaru_PanikKonfigurasiSalah(t *testing.T) {
 		})
 	}
 }
+
+func TestPembatas_LupakanAwalan(t *testing.T) {
+	j := baruJamPalsu()
+	p := Baru(2, time.Minute, j.Now)
+
+	for _, k := range []string{"a|1", "a|2", "ab|1", "b|1"} {
+		p.Gagal(k)
+		if sisa := p.Gagal(k); sisa <= 0 {
+			t.Fatalf("kunci %q seharusnya terkunci", k)
+		}
+	}
+
+	p.LupakanAwalan("")
+	for _, k := range []string{"a|1", "a|2", "ab|1", "b|1"} {
+		if p.Sisa(k) <= 0 {
+			t.Fatalf("LupakanAwalan kosong tidak boleh menghapus %q", k)
+		}
+	}
+
+	p.LupakanAwalan("a|")
+	if p.Sisa("a|1") != 0 || p.Sisa("a|2") != 0 {
+		t.Fatalf("a|1 dan a|2 seharusnya bersih")
+	}
+	if p.Sisa("ab|1") <= 0 || p.Sisa("b|1") <= 0 {
+		t.Fatalf("ab|1 dan b|1 tidak boleh ikut terhapus")
+	}
+}
+
+func TestPembatas_LupakanAwalanParalel(t *testing.T) {
+	j := baruJamPalsu()
+	p := Baru(5, time.Minute, j.Now)
+
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			k := fmt.Sprintf("siswa:100|%d", idx%4)
+			for n := 0; n < 25; n++ {
+				p.Gagal(k)
+				p.Sisa(k)
+			}
+		}(i)
+	}
+	for i := 0; i < 10; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for n := 0; n < 25; n++ {
+				p.LupakanAwalan("siswa:100|")
+			}
+		}()
+	}
+	wg.Wait()
+}

@@ -9863,3 +9863,75 @@ Temuan:
 - MINOR: klaim HO-164 "tidak ada full scan" berdasar EXPLAIN data tes yang tidak representatif; hasil akhir tetap aman (eksperimen di atas). Tes kinerja berikutnya sebaiknya memakai data latar + ANALYZE.
 Keputusan terkait: G-066, G-067
 Lanjutan: commit; Gemini AU-13 dengan nomor HO-167. Claude menulis kontrak PW-01 (termasuk ambang Online) sesudah AU-13.
+
+
+### HO-167 | 2026-12-08 | Gemini | AU-13 Kunci login per (akun, IP) + buka kunci lewat reset PIN
+Status: menunggu review (`[r]` untuk AU-13).
+
+File diubah:
+- `internal/batas/batas.go`: menambah `LupakanAwalan(awalan string)` yang menghapus entri peta berawalan `awalan` secara aman paralel (`sync.Mutex`), dan mengabaikan `awalan == ""`.
+- `internal/batas/batas_test.go`: menambah `TestPembatas_LupakanAwalan` dan `TestPembatas_LupakanAwalanParalel`.
+- `internal/auth/terbatas.go`: menambah helper `awalanKunciSiswa`, `kunciSiswa`, `kunciStaf` serta `(*PembatasMasuk).BukaSiswa(nis string)`; mengubah `MasukSiswaTerbatas` memakai kunci `(siswa:lower(trim(nis))|IP)`.
+- `internal/auth/staf.go`: mengubah `MasukStafTerbatas` memakai `kunciStaf(in.Username, in.IP)`.
+- `internal/auth/terbatas_test.go`: menambah `TestRateLimit_AkunBedaIPTidakTerkunci` dan `TestRateLimit_BukaSiswa`.
+- `internal/auth/staf_test.go`: menambah `TestMasukStafTerbatas_AkunBedaIP`.
+- `internal/halaman/siswa.go`: memanggil `d.Pembatas.BukaSiswa(siswa.NIS)` pada `tanganiSiswaResetPIN` hanya setelah `d.Siswa.ResetPIN` sukses.
+- `internal/halaman/siswa_test.go`: menambah `TestSiswaResetPIN_MembukaKunciLogin`.
+- `docs/TODO.md`, `docs/HANDOFF.md`: status AU-13 `[r]` dan entri **HO-167**.
+
+Tes lama yang ikut diubah beserta alasannya:
+- `internal/auth/terbatas_test.go`:
+  1. `TestRateLimit_BruteForceSatuAkun`: sebelumnya mengirim 5 PIN salah dari `10.0.0.1` lalu memeriksa penguncian dari `10.0.0.2` (mengandalkan kunci per akun tanpa IP). Diubah menjadi memeriksa `10.0.0.1` (IP yang sama), sementara perilaku lintas-IP kini diuji oleh `TestRateLimit_AkunBedaIPTidakTerkunci`.
+  2. `TestRateLimit_Paralel`: sebelumnya 50 goroutine mengirim dari 50 IP berbeda (`10.1.0.0`..`10.1.0.49`) lalu memeriksa `10.1.0.99` terkunci. Diubah menjadi mengirim 50 goroutine paralel pada IP yang sama (`10.1.0.1`, masih di bawah `MaksPercobaanIP=600`) lalu memeriksa `10.1.0.1` terkunci.
+
+Bukti tes gagal sebelum implementasi:
+```
+# cbt-go/internal/batas [cbt-go/internal/batas.test]
+internal/batas/batas_test.go:179:4: p.LupakanAwalan undefined (type *Pembatas has no field or method LupakanAwalan)
+# cbt-go/internal/auth [cbt-go/internal/auth.test]
+internal/auth/terbatas_test.go:323:4: b.BukaSiswa undefined (type *PembatasMasuk has no field or method BukaSiswa)
+# cbt-go/internal/halaman_test [cbt-go/internal/halaman.test]
+internal/halaman/siswa_test.go:485:37: undefined: time
+FAIL
+```
+
+Bukti verifikasi sesudah implementasi:
+- `gofmt -l cmd internal`: kosong (exit 0).
+- `go vet ./...`: bersih (exit 0).
+- `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/batas ./internal/auth ./internal/halaman`:
+  - `ok cbt-go/internal/batas 1.092s`
+  - `ok cbt-go/internal/auth 88.966s`
+  - `ok cbt-go/internal/halaman 2.606s`
+- `TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2- | tr -d "'\"")" CBT_WAJIB_DB=1 make check`:
+  exit 0, seluruh 18 paket tes LULUS (`internal/auth` 122.734s, `internal/batas` 0.016s, `internal/halaman` 0.518s).
+
+## Definition of Done (TODO A.2)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `go test -race` hijau pada `./internal/batas`, `./internal/auth`, `./internal/halaman` (item ⚡)
+- [x] Tidak ada query DB baru; logika di memori memakai `sync.Mutex`
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah (`internal/auth/kontrak.go` utuh); tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Risiko & Belum diverifikasi:
+- Sesuai G-068, di balik satu IP NAT bersama, pasangan `(NIS, IP)` tetap bisa dikunci oleh teman sekelas sampai admin menjalankan Reset PIN.
+- Tidak dijalankan uji browser tambahan pada tiket ini karena seluruh perubahan di handler reset PIN tidak mengubah HTML/CSS/JS dan sudah tercakup oleh `TestSiswaResetPIN_MembukaKunciLogin`.
+
+Konsep Go yang dipakai: `sync.Mutex` untuk penghapusan berawalan (`strings.HasPrefix`) yang aman paralel pada map, normalisasi kunci dengan `strings.ToLower(strings.TrimSpace(...))`, serta `errors.As` pada `*auth.GalatTunggu`.
+Keputusan terkait: G-048, G-068.
+Lanjutan: review Claude untuk AU-13 (`HO-167`), lalu commit dan tiket berikutnya.
+
+### HO-168 | 2026-12-08 | Claude | review AU-13 (HO-167)
+Status: LULUS. AU-13 [x].
+Bukti kode:
+- `internal/batas/batas.go` `LupakanAwalan`: awalan kosong tidak menghapus apa pun, di bawah mutex, `strings.HasPrefix`.
+- `internal/auth/terbatas.go`: `awalanKunciSiswa`/`kunciSiswa`/`kunciStaf` satu normalisasi (lower+trim) dipakai login dan `BukaSiswa`; urutan IP -> pasangan akun -> DB tidak berubah. `staf.go` memakai `kunciStaf`.
+- `internal/halaman/siswa.go`: `BukaSiswa(siswa.NIS)` hanya sesudah `ResetPIN` sukses, nil-safe.
+- Dua tes lama diubah dengan alasan sah (keduanya mengandalkan kunci tanpa IP); perilaku lintas IP kini diuji tes baru. Kontrak `internal/auth/kontrak.go` tidak berubah; file sesuai daftar tiket.
+Temuan:
+- MINOR (DoD tes-dulu): bukti gagal `TestSiswaResetPIN_MembukaKunciLogin` hanya galat kompilasi (`undefined: time`), bukan kegagalan perilaku. Claude menutupnya dengan mutasi: ganti panggilan `BukaSiswa` -> tes FAIL; dikembalikan.
+- NIT `staf_test.go` `TestMasukStafTerbatas_AkunBedaIP` tidak menegaskan IP A terkunci sesudah 5 gagal (hanya IP B sukses); `TestMasukStaf_Terbatas` lama sudah menutup sisi itu.
+Bukti Claude: `gofmt -l cmd internal` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/batas ./internal/auth ./internal/halaman ./cmd/server` ok; mutasi di atas.
+Keputusan terkait: G-048, G-068
+Lanjutan: commit. Claude menulis kontrak + tiket PW-01 (halaman monitor pengawas; termasuk ambang Online 3*JedaDetak dari HO-166).

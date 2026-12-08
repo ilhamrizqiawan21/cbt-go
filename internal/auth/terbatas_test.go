@@ -110,7 +110,7 @@ func TestRateLimit_BruteForceSatuAkun(t *testing.T) {
 	_, err := MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{
 		NIS: " UJI-001 ",
 		PIN: "731902",
-		IP:  "10.0.0.2",
+		IP:  "10.0.0.1",
 	})
 	var gt *GalatTunggu
 	if !errors.As(err, &gt) {
@@ -124,7 +124,7 @@ func TestRateLimit_BruteForceSatuAkun(t *testing.T) {
 	res, err := MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{
 		NIS: "uji-001",
 		PIN: "731902",
-		IP:  "10.0.0.2",
+		IP:  "10.0.0.1",
 	})
 	if err != nil || res.Token == "" {
 		t.Fatalf("setelah jeda berlalu gagal login: %v", err)
@@ -213,13 +213,12 @@ func TestRateLimit_Paralel(t *testing.T) {
 	var wg sync.WaitGroup
 	wg.Add(goroutine)
 	for i := 0; i < goroutine; i++ {
-		ip := fmt.Sprintf("10.1.0.%d", i)
 		go func() {
 			defer wg.Done()
 			_, _ = MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{
 				NIS: "uji-001",
 				PIN: "000000",
-				IP:  ip,
+				IP:  "10.1.0.1",
 			})
 		}()
 	}
@@ -228,7 +227,7 @@ func TestRateLimit_Paralel(t *testing.T) {
 	_, err := MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{
 		NIS: "uji-001",
 		PIN: "731902",
-		IP:  "10.1.0.99",
+		IP:  "10.1.0.1",
 	})
 	var gt *GalatTunggu
 	if !errors.As(err, &gt) {
@@ -256,6 +255,80 @@ func TestGalatTunggu_Pesan(t *testing.T) {
 		}
 		if !errors.Is(g, galat.ErrTerlaluBanyak) {
 			t.Errorf("errors.Is(g, galat.ErrTerlaluBanyak) = false")
+		}
+	}
+}
+
+func TestRateLimit_AkunBedaIPTidakTerkunci(t *testing.T) {
+	c, p, _, _ := sesiFixture(t)
+	j := baruJamPalsuAuth()
+	b := BaruPembatasMasuk(j.Now)
+
+	for i := 1; i <= MaksGagalAkun; i++ {
+		_, err := MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{
+			NIS: "uji-001",
+			PIN: "000000",
+			IP:  "10.0.0.1",
+		})
+		if !errors.Is(err, ErrKredensialSalah) {
+			t.Fatalf("gagal ke-%d: %v", i, err)
+		}
+	}
+
+	_, err := MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{
+		NIS: "uji-001",
+		PIN: "731902",
+		IP:  "10.0.0.1",
+	})
+	var gt *GalatTunggu
+	if !errors.As(err, &gt) {
+		t.Fatalf("IP A seharusnya terkunci (*GalatTunggu), got %v", err)
+	}
+
+	res, err := MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{
+		NIS: "uji-001",
+		PIN: "731902",
+		IP:  "10.0.0.2",
+	})
+	if err != nil || res.Token == "" {
+		t.Fatalf("IP B seharusnya tetap bisa login: %v", err)
+	}
+}
+
+func TestRateLimit_BukaSiswa(t *testing.T) {
+	c, p, _, _ := sesiFixture(t)
+	j := baruJamPalsuAuth()
+	b := BaruPembatasMasuk(j.Now)
+
+	for _, ip := range []string{"10.0.0.1", "10.0.0.2"} {
+		for i := 1; i <= MaksGagalAkun; i++ {
+			_, _ = MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{
+				NIS: "uji-001",
+				PIN: "000000",
+				IP:  ip,
+			})
+		}
+		_, err := MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{
+			NIS: "uji-001",
+			PIN: "731902",
+			IP:  ip,
+		})
+		var gt *GalatTunggu
+		if !errors.As(err, &gt) {
+			t.Fatalf("IP %s seharusnya terkunci, got %v", ip, err)
+		}
+	}
+
+	b.BukaSiswa(" UJI-001 ")
+
+	for _, ip := range []string{"10.0.0.1", "10.0.0.2"} {
+		res, err := MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{
+			NIS: "uji-001",
+			PIN: "731902",
+			IP:  ip,
+		})
+		if err != nil || res.Token == "" {
+			t.Fatalf("setelah BukaSiswa dari IP %s gagal login: %v", ip, err)
 		}
 	}
 }

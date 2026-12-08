@@ -4,6 +4,7 @@
 package batas
 
 import (
+	"strings"
 	"sync"
 	"time"
 )
@@ -109,4 +110,18 @@ func (p *Pembatas) Lupakan(kunci string) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	delete(p.data, kunci)
+}
+
+// LupakanAwalan menghapus semua catatan yang kuncinya diawali awalan. Aman paralel.
+func (p *Pembatas) LupakanAwalan(awalan string) {
+	if awalan == "" {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for k := range p.data {
+		if strings.HasPrefix(k, awalan) {
+			delete(p.data, k)
+		}
+	}
 }
