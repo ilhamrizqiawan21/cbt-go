@@ -6611,3 +6611,242 @@ Diubah: `internal/halaman/kontrak.go` (komentar perakitan), `docs/tiket/UI-02.md
 Bukti: `gofmt -l internal/halaman` kosong; `go vet ./internal/halaman` bersih.
 Keputusan terkait: G-055, G-056
 Lanjutan: Gemini UI-02 dari awal (HANDOFF HO-124).
+
+### HO-120 | 2026-12-08 | Codex | JW-02 Revisi 1
+Status: menunggu review (DONE untuk Revisi 1; JW-02/JW-03 [r], belum [x]).
+
+## Ringkasan
+- Menindaklanjuti MAJOR dan MINOR HO-119, hanya Revisi 1 tiket JW-02. Kontrak tidak diubah.
+- TestSinkron_BatasIsiSah menambah dua kasus dengan PG "A" diikuti spasi: panjang persis MaksIsiJawaban (30.720 byte) mendapat ok dan tersimpan; MaksIsiJawaban+1 (30.721 byte) mendapat tidak_sah dan tidak tersimpan. Fixture menguji panjang persis, json.Valid, dan bank.ValidasiJawaban agar kegagalan hanya berasal dari batas ukuran.
+- Tes ditulis dahulu. Sebelum refactor, penghapusan KEDUA cek ukuran membuat kasus lebih_satu_byte FAIL; kode dipulihkan dan dua kasus PASS terhadap kode asli.
+- Predikat dasar disatukan ke helper tidak diekspor itemDasarSah, dipakai kedua loop. Guard unik di loop kedua tidak diperlukan: setiap item yang lolos helper pasti sudah masuk peta unik pada loop pertama. Perilaku, SQL, urutan galat, dan jumlah statement tidak berubah.
+- Sesudah refactor, mutasi a-d dijalankan ulang dan semuanya tertangkap. Mutasi b (-count=5) gagal 5/5 dengan ACK tetapi skor=0; tes tidak diakali. Penghapusan satu-satunya cek ukuran pada helper juga tertangkap tes baru. Semua mutasi dikembalikan sebelum gerbang akhir.
+
+## File
+- internal/sesi/sinkron_test.go: tambah TestSinkron_BatasIsiSah (2 subtes) dan impor bank; 11 tes lama dipertahankan.
+- internal/sesi/sinkron.go: helper itemDasarSah dan dua pemanggil.
+- docs/TODO.md: JW-02/JW-03 [r], pencatatan dua subtugas Revisi 1.
+- docs/HANDOFF.md: append HO-120; entri sebelumnya tidak diubah.
+- Working tree awal sudah berisi perubahan HO-119 di dokumen, tiket JW-02.md yang modified, dan dua file sinkron yang untracked dari pekerjaan sebelumnya. docs/tiket/JW-02.md tidak diedit pada revisi ini.
+
+## Verifikasi
+Semua tes DB dijalankan dengan CBT_WAJIB_DB=1 dan DSN dari .env.example melalui grep, bukan source. Go dari ~/.local/go/bin; cache /tmp digunakan karena sandbox cache default read-only pada sesi sebelumnya.
+```sh
+export PATH="$HOME/.local/go/bin:$PATH"
+export GOCACHE=/tmp/cbt-pl13/go-cache
+export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env.example | cut -d= -f2-)"
+export CBT_WAJIB_DB=1
+```
+
+Tes lebih dulu; mutasi hapus kedua cek ukuran SEBELUM refactor: go test -race -count=1 -run TestSinkron_BatasIsiSah ./internal/sesi (FAIL yang diharapkan)
+```text
+$ go test -race -count=1 -run TestSinkron_BatasIsiSah ./internal/sesi
+--- FAIL: TestSinkron_BatasIsiSah (1.92s)
+    --- FAIL: TestSinkron_BatasIsiSah/lebih_satu_byte (0.94s)
+        sinkron_test.go:475: ack[0]={SoalID:1 Versi:1 Status:ok}, ingin tidak_sah
+FAIL
+FAIL	cbt-go/internal/sesi	1.939s
+FAIL
+exit=1
+```
+
+Kode asli dipulihkan: go test -race -count=1 -v -run TestSinkron_BatasIsiSah ./internal/sesi (PASS)
+```text
+=== RUN   TestSinkron_BatasIsiSah
+=== PAUSE TestSinkron_BatasIsiSah
+=== CONT  TestSinkron_BatasIsiSah
+=== RUN   TestSinkron_BatasIsiSah/tepat_batas
+=== RUN   TestSinkron_BatasIsiSah/lebih_satu_byte
+--- PASS: TestSinkron_BatasIsiSah (1.83s)
+    --- PASS: TestSinkron_BatasIsiSah/tepat_batas (0.94s)
+    --- PASS: TestSinkron_BatasIsiSah/lebih_satu_byte (0.89s)
+PASS
+ok  	cbt-go/internal/sesi	2.849s
+exit=0
+```
+
+Mutasi a sesudah refactor (FAIL yang diharapkan)
+```text
+$ go test -race -count=1 -run TestSinkron_UrutanTerbalikTidakMenimpa|TestSinkron_Paralel$ ./internal/sesi
+--- FAIL: TestSinkron_UrutanTerbalikTidakMenimpa (1.28s)
+    sinkron_test.go:137: tersimpan v2 "A", ingin v2 "B"
+FAIL
+FAIL	cbt-go/internal/sesi	2.088s
+FAIL
+exit=1
+```
+
+Mutasi b sesudah refactor, -count=5 (FAIL pada kelima eksekusi)
+```text
+$ go test -race -count=5 -run TestSinkron_ParalelDenganSelesai ./internal/sesi
+--- FAIL: TestSinkron_ParalelDenganSelesai (1.00s)
+    sinkron_test.go:410: ACK tetapi skor=0
+--- FAIL: TestSinkron_ParalelDenganSelesai (0.83s)
+    sinkron_test.go:410: ACK tetapi skor=0
+--- FAIL: TestSinkron_ParalelDenganSelesai (0.93s)
+    sinkron_test.go:410: ACK tetapi skor=0
+--- FAIL: TestSinkron_ParalelDenganSelesai (0.99s)
+    sinkron_test.go:410: ACK tetapi skor=0
+--- FAIL: TestSinkron_ParalelDenganSelesai (0.92s)
+    sinkron_test.go:410: ACK tetapi skor=0
+FAIL
+FAIL	cbt-go/internal/sesi	4.694s
+FAIL
+exit=1
+```
+
+Mutasi c sesudah refactor (FAIL yang diharapkan)
+```text
+$ go test -race -count=1 -run TestSinkron_Grace ./internal/sesi
+--- FAIL: TestSinkron_Grace (1.79s)
+    --- FAIL: TestSinkron_Grace/10 (0.90s)
+        sinkron_test.go:290: {Ack:[] Sesi:{SesiID:0 UjianID:0 Status: CaraSelesai: BatasWaktu:0001-01-01 00:00:00 +0000 UTC SisaDetik:0 Pelanggaran:0 BatasPelanggaran:0}} sesi: sinkron: sesi: waktu ujian habis: terlarang
+FAIL
+FAIL	cbt-go/internal/sesi	1.807s
+FAIL
+exit=1
+```
+
+Mutasi d sesudah refactor (FAIL yang diharapkan; binding s menjadi _ agar tetap kompilasi)
+```text
+$ go test -race -count=1 -run TestSinkron_ValidasiPerItem ./internal/sesi
+--- FAIL: TestSinkron_ValidasiPerItem (0.91s)
+    --- FAIL: TestSinkron_ValidasiPerItem/pg_E (0.00s)
+        sinkron_test.go:196: ack[0]={SoalID:1 Versi:1 Status:basi}, ingin tidak_sah
+    --- FAIL: TestSinkron_ValidasiPerItem/pg_angka (0.00s)
+        sinkron_test.go:196: ack[0]={SoalID:1 Versi:2 Status:basi}, ingin tidak_sah
+    --- FAIL: TestSinkron_ValidasiPerItem/kiri_asing (0.00s)
+        sinkron_test.go:196: ack[0]={SoalID:2 Versi:1 Status:basi}, ingin tidak_sah
+    --- FAIL: TestSinkron_ValidasiPerItem/kanan_asing (0.00s)
+        sinkron_test.go:196: ack[0]={SoalID:2 Versi:2 Status:ok}, ingin tidak_sah
+    --- FAIL: TestSinkron_ValidasiPerItem/essay_isi (0.00s)
+        sinkron_test.go:196: ack[0]={SoalID:3 Versi:1 Status:basi}, ingin tidak_sah
+    sinkron_test.go:198: baris=3 ingin 2
+FAIL
+FAIL	cbt-go/internal/sesi	0.928s
+FAIL
+exit=1
+```
+
+Pemulihan a-d
+```text
+sinkron.go identik dengan salinan sebelum empat mutasi: True
+```
+
+Mutasi hapus cek ukuran pada helper: go test -race -count=1 -run TestSinkron_BatasIsiSah ./internal/sesi (FAIL yang diharapkan)
+```text
+--- FAIL: TestSinkron_BatasIsiSah (1.87s)
+    --- FAIL: TestSinkron_BatasIsiSah/lebih_satu_byte (0.91s)
+        sinkron_test.go:475: ack[0]={SoalID:1 Versi:1 Status:ok}, ingin tidak_sah
+FAIL
+FAIL	cbt-go/internal/sesi	1.895s
+FAIL
+exit=1
+```
+
+Pemulihan mutasi helper
+```text
+sinkron.go identik dengan salinan sebelum mutasi helper: True
+```
+
+gofmt -l . (exit 0; keluaran kosong)
+```text
+```
+
+go vet ./... (exit 0; keluaran kosong)
+```text
+```
+
+CBT_WAJIB_DB=1 go test -race -count=3 -run TestSinkron ./internal/sesi (exit 0; kode final tanpa mutasi)
+```text
+ok  	cbt-go/internal/sesi	43.247s
+```
+
+make check (exit 0)
+```text
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	1.680s
+ok  	cbt-go/internal/akses	4.204s
+ok  	cbt-go/internal/audit	8.830s
+ok  	cbt-go/internal/auth	83.048s
+ok  	cbt-go/internal/bank	49.385s
+ok  	cbt-go/internal/batas	0.014s
+ok  	cbt-go/internal/config	0.004s
+ok  	cbt-go/internal/db	18.246s
+?   	cbt-go/internal/galat	[no test files]
+?   	cbt-go/internal/halaman	[no test files]
+ok  	cbt-go/internal/httpx	0.017s
+ok  	cbt-go/internal/master	88.772s
+ok  	cbt-go/internal/penilaian	9.653s
+ok  	cbt-go/internal/perangkat	0.005s
+ok  	cbt-go/internal/sesi	80.428s
+ok  	cbt-go/internal/tampilan	0.006s
+ok  	cbt-go/internal/testdb	9.866s
+ok  	cbt-go/internal/ujian	27.070s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+make test-race (exit 0; wajib DoD karena menyentuh internal/sesi)
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	2.189s
+ok  	cbt-go/internal/akses	4.762s
+ok  	cbt-go/internal/audit	8.890s
+ok  	cbt-go/internal/auth	93.728s
+ok  	cbt-go/internal/bank	47.682s
+ok  	cbt-go/internal/batas	1.067s
+ok  	cbt-go/internal/config	1.025s
+ok  	cbt-go/internal/db	19.212s
+?   	cbt-go/internal/galat	[no test files]
+?   	cbt-go/internal/halaman	[no test files]
+ok  	cbt-go/internal/httpx	1.062s
+ok  	cbt-go/internal/master	97.584s
+ok  	cbt-go/internal/penilaian	11.027s
+ok  	cbt-go/internal/perangkat	1.023s
+ok  	cbt-go/internal/sesi	77.231s
+ok  	cbt-go/internal/tampilan	1.047s
+ok  	cbt-go/internal/testdb	10.413s
+ok  	cbt-go/internal/ujian	30.342s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+
+## Keputusan & asumsi / konsep Go
+- Helper fungsi murni menerima ItemJawaban, memeriksa SoalID, Versi, panjang byte RawMessage, dan json.Valid; tidak menyentuh DB atau state bersama.
+- Subtes tabel memakai batas inklusif dan memisahkan kasus ke fixture masing-masing agar deduplikasi/versi tidak menutupi validasi ukuran. Bank validator memeriksa fixture secara eksplisit.
+- Tidak mengubah SQL atau transaksi; TestSinkron_KueriTetap tetap lulus dengan 1 item=5, 100 item=5, kosong=2 statement.
+- Keputusan terkait: G-054; tidak ada keputusan/dependensi/arsitektur baru.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Belum diverifikasi: handler/batas body HTTP, antrean offline, restart, beban LAN/perangkat nyata, govulncheck/verifikasi.sh. Tetap di luar scope Revisi 1.
+- Refactor hanya menyatukan predikat; batas tetap byte JSON mentah, termasuk spasi. Kode SQL, kunci transaksi, dan kontrak tidak berubah.
+- Tidak membaca .env, tidak menggunakan data siswa asli, tidak commit/push, tidak mengambil tiket lain. Hanya empat file izin diedit oleh pekerjaan ini; perubahan awal milik review dipertahankan.
+- UI/Design Gate tidak berlaku (domain/test saja); tidak menambah komentar generik.
+
+## Definition of Done A.2 (disalin)
+Keberlakuan: tidak ada perubahan transisi/event/otorisasi/aksi staf/SQL/waktu bisnis pada revisi ini; butir kondisional tetap dipenuhi implementasi sebelumnya dan suite regresi. Tidak ada UI sehingga tambahan DoD UI tidak berlaku.
+Salin daftar ini ke laporan dan centang. Satu baris kosong = item belum selesai.
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File" tiket yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+
+Lanjutan: review Claude untuk JW-02 Revisi 1 saja.
+
+### HO-125 | 2026-12-08 | Claude | review JW-02 Revisi 1 (HO-120)
+Status: LULUS, JW-02 [x], JW-03 [x], JW-04 [~] (batas item dan isi selesai; body 256 KB/413 di AU-12).
+Bagus: `TestSinkron_BatasIsiSah` (`internal/sesi/sinkron_test.go:455`) memakai PG `"A"` + spasi yang dibuktikan sah oleh `json.Valid` dan `ValidasiJawaban` di dalam tes, sehingga yang diuji benar-benar batas ukuran: tepat `MaksIsiJawaban` = ok (dan tersimpan ternormalisasi `"A"`), +1 byte = tidak_sah. Predikat dasar disatukan ke `itemDasarSah` (`sinkron.go:191`), dipakai `:51` dan `:65`. MINOR HO-119 tuntas.
+Uji mutasi Claude: hapus cek `len(it.Isi) > MaksIsiJawaban` -> `TestSinkron_BatasIsiSah/lebih_satu_byte` FAIL (sebelumnya LULUS).
+Bukti Claude: `gofmt -l internal/` kosong; `go vet ./...` bersih; `CBT_WAJIB_DB=1 go test -race -count=3 -run TestSinkron ./internal/sesi` ok 44.056s; `make check` dengan DSN `.env.example` + `CBT_WAJIB_DB=1`: 16 paket ok.
+Keputusan terkait: G-054
+Lanjutan: Codex SE-05 (autofinalize). Handler sinkron di AU-12.

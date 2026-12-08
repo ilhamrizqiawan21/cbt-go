@@ -541,9 +541,9 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | ID | Tugas | Eks | Dep | Pri | Tiket |
 |---|---|---|---|---|---|
 | [x] JW-01 | Kontrak API sinkron jawaban | Cl | BS-01 | P0 | `internal/sesi/sinkron_kontrak.go`, [API](API.md), G-054 |
-| [~] JW-02 | Endpoint sinkron berversi ⚡ [DB] | C | JW-01, SE-02 | P0 | [JW-02](tiket/JW-02.md) (domain + JW-03 + domain JW-04, G-054; handler AU-12) |
-| [~] JW-03 | Validasi per tipe, respons per item (A8) | C | JW-02 | P0 | digabung ke [JW-02](tiket/JW-02.md) |
-| [ ] JW-04 | Batas body dan jumlah item | C | JW-02 | P0 | item/isi di [JW-02](tiket/JW-02.md); body 256 KB di AU-12 |
+| [x] JW-02 | Endpoint sinkron berversi ⚡ [DB] | C | JW-01, SE-02 | P0 | [JW-02](tiket/JW-02.md) (domain + JW-03 + domain JW-04, G-054; handler AU-12) |
+| [x] JW-03 | Validasi per tipe, respons per item (A8) | C | JW-02 | P0 | digabung ke [JW-02](tiket/JW-02.md) |
+| [~] JW-04 | Batas body dan jumlah item | C | JW-02 | P0 | item/isi [x] di [JW-02](tiket/JW-02.md); body 256 KB di AU-12 |
 | [ ] JW-05 | Tes kehilangan saat restart [DB] | C | JW-02 | P0 | – |
 
 #### [x] JW-01 Kontrak (Claude, G-054)
@@ -554,6 +554,8 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 - [x] Dokumen di `docs/API.md` (baru)
 
 #### JW-02 Sinkron
+- [x] Revisi 1 (HO-120): PG sah dengan panjang tepat 30 KB diterima, lebih satu byte ditolak; bukti mutasi ukuran ditempel
+- [x] Revisi 1: predikat dasar item satu helper; mutasi a-d dijalankan ulang sesudah refactor
 - [x] Cek sesi: status, token, `NOW() <= batas_waktu + 30 detik` (grace, G-054), baris sesi FOR UPDATE
 - [x] Upsert `ON DUPLICATE KEY UPDATE isi=IF(VALUES(versi)>versi, ...)` atau setara, satu query per batch
 - Tes ⚡: 11 tes di tiket JW-02 (urutan terbalik, penolakan, grace, paralel, paralel dengan Selesai, hitungan statement)
