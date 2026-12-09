@@ -1,0 +1,205 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Ujian</h1>
+  {{if .Daftar}}<p class="meta"><span class="angka">{{len .Daftar}}</span> ujian</p>{{end}}
+</div>
+
+<div class="bilah-alat">
+  <div class="dorong">
+    {{if .PilihanMapel}}
+    <a class="tombol tombol-utama" href="{{.URLTambah}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+      <span>Tambah ujian</span>
+    </a>
+    {{end}}
+  </div>
+</div>
+
+{{if .Daftar}}
+<div class="tabel-bungkus">
+  <table class="tabel">
+    <thead>
+      <tr>
+        <th scope="col" class="kiri">Ujian</th>
+        <th scope="col">Jadwal</th>
+        <th scope="col">Durasi</th>
+        <th scope="col">Kelas</th>
+        <th scope="col">Token</th>
+        <th scope="col">Status</th>
+        <th scope="col">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Daftar}}
+      <tr>
+        <td class="kiri"><strong>{{.Judul}}</strong><br><span class="meta">{{.NamaMapel}}</span></td>
+        <td class="tanpa-patah">{{tanggal .Mulai}}<br><span class="meta">{{jam .Mulai}} - {{jam .Selesai}}</span></td>
+        <td class="angka tanpa-patah">{{.DurasiMenit}} menit</td>
+        <td>{{.KelasTeks}}</td>
+        <td class="tanpa-patah">{{if .Token}}<span class="kode">{{.Token}}</span>{{else}}-{{end}}</td>
+        <td><span class="badge {{.KelasSt}}">{{.Status}}</span></td>
+        <td>
+          <span class="aksi">
+            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLPantau}}" aria-label="Pantau {{.Judul}}" title="Pantau {{.Judul}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
+            </a>
+            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLUbah}}" aria-label="Ubah {{.Judul}}" title="Ubah {{.Judul}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
+            </a>
+            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLKelas}}" aria-label="Atur kelas {{.Judul}}" title="Atur kelas {{.Judul}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-school"></use></svg>
+            </a>
+            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLToken}}" aria-label="Atur token {{.Judul}}" title="Atur token {{.Judul}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-settings"></use></svg>
+            </a>
+            <a class="tombol tombol-ikon tombol-kecil hapus" href="{{.URLHapus}}" aria-label="Hapus {{.Judul}}" title="Hapus {{.Judul}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
+            </a>
+          </span>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}
+<div class="kartu kosong kat-siswa">
+  <div class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
+  </div>
+  <p>Belum ada ujian</p>
+  {{if .PilihanMapel}}
+  <a class="tombol tombol-utama" href="{{.URLTambah}}">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+    <span>Tambah ujian</span>
+  </a>
+  {{else}}
+  <p class="meta">Belum ada mapel yang Anda ampu. Minta admin menugaskan mapel lebih dulu.</p>
+  {{end}}
+</div>
+{{end}}
+
+{{if .PesanSukses}}
+<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
+  <div class="toast st-selesai" role="status">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
+    <div><strong>{{.PesanSukses}}</strong></div>
+    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
+    </button>
+  </div>
+</div>
+{{end}}
+
+<dialog class="dialog" id="dlg-ujian-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="duf-judul">
+  <form method="post" action="{{.FormAction}}">
+    <div class="isi">
+      <h2 class="judul-kartu" id="duf-judul">{{if .FormTambah}}Tambah ujian{{else}}Ubah ujian{{end}}</h2>
+      {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
+      <div class="field"{{if .GalatJudul}} data-galat{{end}}>
+        <label class="label wajib" for="fu-judul">Judul ujian</label>
+        <input class="input" id="fu-judul" name="judul" maxlength="200" autocomplete="off" required value="{{.FormJudul}}"{{if .GalatJudul}} aria-invalid="true" aria-describedby="g-judul-ujian" autofocus{{end}}>
+        {{if .GalatJudul}}<p class="galat" id="g-judul-ujian">{{.GalatJudul}}</p>{{end}}
+      </div>
+      <div class="field"{{if .GalatMapel}} data-galat{{end}}>
+        <label class="label wajib" for="fu-mapel">Mapel</label>
+        <select class="select" id="fu-mapel" name="mapel_id" required{{if .GalatMapel}} aria-invalid="true" aria-describedby="g-mapel-ujian"{{end}}>
+          <option value="">Pilih mapel</option>
+          {{$m := .FormMapelID}}
+          {{range .PilihanMapel}}<option value="{{.ID}}"{{if eq $m .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
+        </select>
+        {{if .GalatMapel}}<p class="galat" id="g-mapel-ujian">{{.GalatMapel}}</p>{{end}}
+      </div>
+      <div class="field"{{if .GalatJadwal}} data-galat{{end}}>
+        <label class="label wajib" for="fu-mulai">Mulai (WIB)</label>
+        <input class="input" id="fu-mulai" name="mulai" type="datetime-local" required value="{{.FormMulai}}"{{if .GalatJadwal}} aria-invalid="true" aria-describedby="g-jadwal-ujian"{{end}}>
+      </div>
+      <div class="field"{{if .GalatJadwal}} data-galat{{end}}>
+        <label class="label wajib" for="fu-selesai">Selesai (WIB)</label>
+        <input class="input" id="fu-selesai" name="selesai" type="datetime-local" required value="{{.FormSelesai}}"{{if .GalatJadwal}} aria-invalid="true" aria-describedby="g-jadwal-ujian"{{end}}>
+        {{if .GalatJadwal}}<p class="galat" id="g-jadwal-ujian">{{.GalatJadwal}}</p>{{end}}
+      </div>
+      <div class="field"{{if .GalatDurasi}} data-galat{{end}}>
+        <label class="label wajib" for="fu-durasi">Durasi (menit)</label>
+        <input class="input" id="fu-durasi" name="durasi" type="number" inputmode="numeric" min="1" max="480" required value="{{.FormDurasi}}"{{if .GalatDurasi}} aria-invalid="true" aria-describedby="g-durasi-ujian"{{end}}>
+        {{if .GalatDurasi}}<p class="galat" id="g-durasi-ujian">{{.GalatDurasi}}</p>{{end}}
+      </div>
+      <div class="field"{{if .GalatBatas}} data-galat{{end}}>
+        <label class="label" for="fu-batas">Batas pelanggaran</label>
+        <input class="input" id="fu-batas" name="batas" type="number" inputmode="numeric" min="1" max="20" value="{{.FormBatas}}" aria-describedby="b-batas-ujian{{if .GalatBatas}} g-batas-ujian{{end}}"{{if .GalatBatas}} aria-invalid="true"{{end}}>
+        <p class="meta" id="b-batas-ujian">Siswa terkunci setelah melewati batas ini. Bawaan 3.</p>
+        {{if .GalatBatas}}<p class="galat" id="g-batas-ujian">{{.GalatBatas}}</p>{{end}}
+      </div>
+      <div class="field">
+        <label class="cek"><input type="checkbox" name="acak_soal" value="1"{{if .FormAcakSoal}} checked{{end}}><span>Acak urutan soal</span></label>
+      </div>
+      <div class="field">
+        <label class="cek"><input type="checkbox" name="acak_opsi" value="1"{{if .FormAcakOpsi}} checked{{end}}><span>Acak urutan pilihan jawaban</span></label>
+      </div>
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan ujian</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="dlg-ujian-kelas"{{if .DialogKelasBuka}} open data-buka-otomatis{{end}} aria-labelledby="duk-judul">
+  <form method="post" action="{{.Awal}}/ujian/{{.KelasID}}/kelas">
+    <div class="isi">
+      <h2 class="judul-kartu" id="duk-judul">Kelas peserta {{.KelasJudul}}</h2>
+      {{if .GalatKelas}}<div class="peringatan-galat" role="alert">{{.GalatKelas}}</div>{{end}}
+      {{if .PilihanKelas}}
+      <fieldset class="field">
+        <legend class="label">Kelas</legend>
+        <div class="daftar-cek">
+          {{range .PilihanKelas}}
+          <label class="cek"><input type="checkbox" name="kelas_id" value="{{.ID}}"{{if .Tercentang}} checked{{end}}><span>{{.Nama}}</span></label>
+          {{end}}
+        </div>
+      </fieldset>
+      {{else}}
+      <p class="meta">Belum ada kelas. Buat kelas dulu di menu Kelas.</p>
+      {{end}}
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      {{if .PilihanKelas}}<button class="tombol tombol-utama" type="submit" data-kirim>Simpan kelas</button>{{end}}
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="dlg-ujian-token"{{if .DialogTokenBuka}} open data-buka-otomatis{{end}} aria-labelledby="dut-judul">
+  <div class="isi">
+    <h2 class="judul-kartu" id="dut-judul">Token {{.TokenJudul}}</h2>
+    {{if .TokenSekarang}}
+    <p>Token saat ini: <span class="kode kartu-login-pin">{{.TokenSekarang}}</span></p>
+    <p class="meta">Bacakan token ini ke siswa saat ujian dimulai. Menerbitkan token baru membuat token lama tidak berlaku bagi siswa yang belum mulai.</p>
+    {{else}}
+    <p class="meta">Ujian ini tanpa token. Siswa langsung mulai tanpa kode.</p>
+    {{end}}
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog>Tutup</button>
+    {{if .TokenSekarang}}
+    <form method="post" action="{{.Awal}}/ujian/{{.TokenID}}/token"><input type="hidden" name="aksi" value="matikan"><button class="tombol" type="submit" data-kirim>Matikan token</button></form>
+    {{end}}
+    <form method="post" action="{{.Awal}}/ujian/{{.TokenID}}/token"><input type="hidden" name="aksi" value="terbit"><button class="tombol tombol-utama" type="submit" data-kirim>{{if .TokenSekarang}}Terbitkan token baru{{else}}Terbitkan token{{end}}</button></form>
+  </div>
+</dialog>
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-ujian-hapus"{{if .DialogHapusBuka}} open data-buka-otomatis{{end}} aria-labelledby="duh-judul">
+  <div class="isi">
+    <h2 class="judul-kartu" id="duh-judul">Hapus ujian {{.HapusJudul}}?</h2>
+    <p>Penugasan kelas ikut terhapus. Ujian yang sudah punya sesi siswa tidak bisa dihapus.</p>
+    {{if .GalatHapus}}<div class="peringatan-galat" role="alert">{{.GalatHapus}}</div>{{end}}
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
+    <form method="post" action="{{.Awal}}/ujian/{{.HapusID}}/hapus">
+      <button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus ujian</button>
+    </form>
+  </div>
+</dialog>
+{{end}}

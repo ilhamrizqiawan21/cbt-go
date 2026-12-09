@@ -23,6 +23,7 @@ type mapelPalsu struct {
 	pengampuSemua map[uint64][]master.Pengampu
 	errPengampu   error
 	guruMapel     map[uint64][]uint64
+	mapelGuru     map[uint64][]uint64
 	errGuruMapel  error
 	errBuat       error
 	errUbah       error
@@ -448,4 +449,8 @@ func TestMapel_PostGuru(t *testing.T) {
 			t.Fatalf("galat 409 dialog guru tidak tampil")
 		}
 	})
+}
+
+func (m *mapelPalsu) MapelGuru(_ context.Context, guruID uint64) ([]uint64, error) {
+	return m.mapelGuru[guruID], nil
 }

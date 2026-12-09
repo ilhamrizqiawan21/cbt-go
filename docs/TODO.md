@@ -75,7 +75,7 @@ Aturan antrean:
 | 3 | `siswa` | MS-02a, MS-03a [x] | `/admin/siswa`, impor MS-03b [x] | MS-05 kartu login (G-075) |
 | 4 | `mapel`, `guru_mapel` | MS-08a [x] | `/admin/mapel` [x] | – |
 | 5 | `sesi_login` | AU-03, AU-11 [x] | – | – |
-| 6 | `ujian`, `ujian_kelas` | UJ-01a, UJ-02a, UJ-06 [x] | belum | UJ-01b + UJ-02b |
+| 6 | `ujian`, `ujian_kelas` | UJ-01..02, UJ-06 [x] | `/admin/ujian`, `/guru/ujian` [x] | – |
 | 7 | `soal` | BS-01, BS-02a [x] | belum | BS-02b, BS-03, BS-10, BS-07 |
 | 8 | `sesi_ujian` | SE-02..SE-10 [x] | halaman ujian UI-03/04, monitor PW-01/02 [x] | – |
 | 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | UI-06, UI-08 |
@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 3 | 6 `ujian` | UJ-01b + UJ-02b halaman ujian + pilih kelas [UI] | Cl | rinci siap | Dikerjakan bersama; domain UJ-01a/UJ-02a [x] |
 | 4 | 7 `soal` | BS-02b halaman soal PG [UI] | Cl | perlu rinci | Domain BS-02a [x]; butuh no. 3 |
 | 5 | 7 `soal` | BS-03 soal menjodohkan [UI] | Cl | perlu rinci | |
 | 6 | 7 `soal` | BS-10 soal `essay_kertas` [UI] | Cl | perlu rinci | |
@@ -115,7 +114,7 @@ Aturan antrean:
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -560,8 +559,8 @@ Riwayat: BS-02a Gemini HO-077, review HO-080. BS-02b (halaman) belum.
 ### 5. Manajemen ujian (`internal/ujian`)
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
-| [~] UJ-01 | CRUD ujian [UI] [DB] | Cl | AU-05, MS-08 | P0 | UJ-01a [x] ([tiket](tiket/UJ-01a.md), HO-061, review HO-063); UJ-01b UI belum (antrean C) |
-| [~] UJ-02 | Penugasan kelas ke ujian [UI] | Cl | UJ-01, MS-01 | P0 | UJ-02a [x] ([tiket](tiket/UJ-02a.md), HO-066, review HO-068); UJ-02b UI belum (antrean C) |
+| [x] UJ-01 | CRUD ujian [UI] [DB] | Cl | AU-05, MS-08 | P0 | UJ-01a [x] ([tiket](tiket/UJ-01a.md), HO-061, review HO-063); UJ-01b [x] (HO-202, HO-203) |
+| [x] UJ-02 | Penugasan kelas ke ujian [UI] | Cl | UJ-01, MS-01 | P0 | UJ-02a [x] ([tiket](tiket/UJ-02a.md), HO-066, review HO-068); UJ-02b [x] (HO-202, HO-203) |
 | [ ] UJ-03 | Pratinjau ujian sebagai siswa [UI] | Cl | UJ-01, BS-02, UI-03 | P1 | – |
 | [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
 | [ ] UJ-05 | Susulan per siswa (B6) | Cl | SE-02, GV-01 | P2 | – |
@@ -569,7 +568,7 @@ Riwayat: BS-02a Gemini HO-077, review HO-080. BS-02b (halaman) belum.
 
 #### UJ-01 Ujian
 Riwayat: UJ-01a Gemini HO-061, review HO-063. UJ-01b (halaman) belum.
-- [ ] Halaman daftar ujian + form buat/ubah/hapus (UJ-01b)
+- [x] Halaman daftar ujian + form buat/ubah/hapus (UJ-01b)
 - [x] Field: judul, mapel, jadwal mulai/selesai, durasi menit, batas pelanggaran (bawaan sesuai O-2), acak soal, acak opsi, token opsional
 - [x] Validasi: selesai > mulai, durasi 1..480, batas pelanggaran 1..20
 - [x] Ubah jadwal/durasi saat ada sesi berjalan: ditolak 409 (sama dengan BS-07)
@@ -578,7 +577,7 @@ Riwayat: UJ-01a Gemini HO-061, review HO-063. UJ-01b (halaman) belum.
 
 #### UJ-02 Penugasan kelas
 Riwayat: UJ-02a Gemini HO-066, review HO-068. UJ-02b (halaman) belum.
-- [ ] Pilih kelas di halaman ujian (UJ-02b)
+- [x] Pilih kelas di halaman ujian (UJ-02b)
 - [x] Pilih banyak kelas (domain `AturKelas`/`KelasUjian` selesai; beranda siswa di AU-12)
 - [x] Mencabut kelas yang siswanya sudah punya sesi ditolak
 
@@ -591,10 +590,10 @@ Rancangan:
 - Dialog kelas (UJ-02b): checklist semua kelas (`DaftarKelas`), terpilih dari `KelasUjian`; simpan -> `AturKelas`; konflik 409 menampilkan pesan dan dialog tetap terbuka.
 - Dialog token: tombol "Terbitkan token baru" (mengganti token lama, siswa yang belum mulai memakai token baru) dan "Matikan token"; token tampil di daftar dan dialog.
 - Subtugas:
-- [ ] Antarmuka `PengelolaUjian` + `Deps.KelolaUjian` di `kontrak.go`; `PengelolaMapel` mendapat `MapelGuru` (palsu tes ikut)
-- [ ] `halaman/ujian.go` (daftar, buat, ubah, kelas, token, hapus) + `web/templates/halaman/ujian.html`
-- [ ] Menu admin/guru + rute di `pasang.go` + wiring `main.go`
-- [ ] Parser `datetime-local` WIB + fungsi tampil jadwal (tanpa `time.Now()` untuk keputusan bisnis)
+- [x] Antarmuka `PengelolaUjian` + `Deps.KelolaUjian` di `kontrak.go`; `PengelolaMapel` mendapat `MapelGuru` (palsu tes ikut)
+- [x] `halaman/ujian.go` (daftar, buat, ubah, kelas, token, hapus) + `web/templates/halaman/ujian.html`
+- [x] Menu admin/guru + rute di `pasang.go` + wiring `main.go`
+- [x] Parser `datetime-local` WIB + fungsi tampil jadwal (tanpa `time.Now()` untuk keputusan bisnis)
 - Tes wajib (tulis dulu, tunjukkan gagal), semua dengan palsu `PengelolaUjian`:
   1. Akses: tanpa login 303, siswa 403, guru ke `/admin/ujian` 403 dan admin ke `/guru/ujian` 403 (semua metode)
   2. Daftar: kolom, kelas "Belum ada", token, lencana status dari `Jam` terinjeksi (3 keadaan), kosong, galat daftar 500, escape judul
@@ -607,7 +606,7 @@ Rancangan:
   9. `cmd/server`: `GET /admin/ujian` dan `/guru/ujian` tanpa login -> 303 `/login`
 - Mutasi: zona waktu UTC bukan WIB -> tes 3 FAIL; lencana memakai `time.Now()` -> tes 2 FAIL; hapus cek peran awalan -> tes 1 FAIL
 - Playwright (DB `cbt_test_uj01`, dihapus sesudahnya): admin buat mapel + kelas, buat ujian lewat dialog (jadwal WIB), pilih dua kelas, terbitkan token, ubah, hapus; guru pengampu melihat hanya ujian mapelnya dan tidak melihat mapel lain di select; 360/1280 px terang/gelap tanpa overflow, keyboard sampai tombol simpan; screenshot
-- File boleh diubah: `internal/halaman/{ujian,kontrak,menu,pasang}{,_test}.go`, `internal/halaman/mapel_test.go` (palsu `MapelGuru`), `web/templates/halaman/ujian.html`, `cmd/server/{main,main_test}.go`, `docs/{TODO,HANDOFF,DECISION}.md`, `internal/halaman/halaman_test.go` (jumlah menu)
+- File boleh diubah: `internal/halaman/{ujian,kontrak,menu,pasang}{,_test}.go`, `internal/halaman/mapel_test.go` (palsu `MapelGuru`), `internal/ujian/kelas{,_test}.go` (tambahan `DaftarKelasUjian`, tanpa mengubah fungsi lama), `web/templates/halaman/ujian.html`, `cmd/server/{main,main_test}.go`, `docs/{TODO,HANDOFF,DECISION}.md`, `internal/halaman/halaman_test.go` (jumlah menu)
 - Di luar scope: soal dan bank (BS-02b), pratinjau siswa (UJ-03), susulan, hasil/nilai, ubah domain `internal/ujian`, CSS baru (bila kurang, berhenti dan catat)
 
 #### UJ-03 Pratinjau

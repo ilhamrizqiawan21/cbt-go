@@ -257,3 +257,53 @@ func TestAturKelas_AuditDitulis(t *testing.T) {
 		t.Fatalf("jumlah audit ujian.atur_kelas = %d, harap 1", jumlah)
 	}
 }
+
+func TestDaftarKelasUjian_PetaDanOtorisasiTanpaNPlusSatu(t *testing.T) {
+	conn, ul, _, adminID, guruAID, guruBID, mapelAID, mapelBID := setupLayanan(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	guruA := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	guruB := auth.Pelaku{ID: guruBID, Peran: auth.PeranGuru}
+	admin := auth.Pelaku{ID: adminID, Peran: auth.PeranAdmin}
+	buat := func(p auth.Pelaku, judul string, mapel uint64) uint64 {
+		u, err := ul.Buat(ctx, p, ujian.Masukan{
+			Judul: judul, MapelID: mapel, DurasiMenit: 60,
+			Mulai: waktuWIB(2026, 12, 10, 8, 0), Selesai: waktuWIB(2026, 12, 10, 10, 0),
+		})
+		if err != nil {
+			t.Fatalf("Buat %s: %v", judul, err)
+		}
+		return u.ID
+	}
+	uA1 := buat(guruA, "A1", mapelAID)
+	uA2 := buat(guruA, "A2", mapelAID)
+	uB := buat(guruB, "B1", mapelBID)
+	k1 := seedKelas(t, conn, "7A", 7)
+	k2 := seedKelas(t, conn, "7B", 7)
+	if err := ul.AturKelas(ctx, guruA, uA1, []uint64{k1, k2}); err != nil {
+		t.Fatal(err)
+	}
+	if err := ul.AturKelas(ctx, guruB, uB, []uint64{k2}); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := ul.DaftarKelasUjian(ctx, guruA)
+	if err != nil {
+		t.Fatalf("DaftarKelasUjian guru: %v", err)
+	}
+	if !slices.Equal(got[uA1], []uint64{k1, k2}) || len(got[uA2]) != 0 {
+		t.Fatalf("peta guruA = %v", got)
+	}
+	if _, ada := got[uB]; ada {
+		t.Fatal("guru A melihat kelas ujian guru B")
+	}
+	gotAdmin, err := ul.DaftarKelasUjian(ctx, admin)
+	if err != nil || !slices.Equal(gotAdmin[uB], []uint64{k2}) || !slices.Equal(gotAdmin[uA1], []uint64{k1, k2}) {
+		t.Fatalf("peta admin = %v, %v", gotAdmin, err)
+	}
+	if _, err := ul.DaftarKelasUjian(ctx, auth.Pelaku{ID: 1, Peran: auth.PeranSiswa}); err == nil {
+		t.Fatal("siswa tidak boleh")
+	}
+
+}

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"cbt-go/internal/akses"
 	"cbt-go/internal/audit"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/db"
@@ -175,6 +176,46 @@ func (l *Layanan) KelasUjian(ctx context.Context, p auth.Pelaku, ujianID uint64)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("ujian: iterasi kelas ujian: %w", err)
+	}
+	return out, nil
+}
+
+// DaftarKelasUjian mengembalikan peta ujian -> ID kelas (urut id) untuk semua ujian yang
+// boleh dilihat pelaku: admin semua, guru hanya ujian mapel ampuannya. Satu query,
+// dipakai halaman daftar ujian agar tidak memanggil KelasUjian per baris.
+func (l *Layanan) DaftarKelasUjian(ctx context.Context, p auth.Pelaku) (map[uint64][]uint64, error) {
+	var rows *sql.Rows
+	var err error
+	switch p.Peran {
+	case auth.PeranAdmin:
+		rows, err = l.conn.QueryContext(ctx,
+			`SELECT ujian_id, kelas_id FROM ujian_kelas ORDER BY ujian_id, kelas_id`)
+	case auth.PeranGuru:
+		rows, err = l.conn.QueryContext(ctx,
+			`SELECT uk.ujian_id, uk.kelas_id
+			 FROM ujian_kelas uk
+			 JOIN ujian u ON u.id = uk.ujian_id
+			 JOIN guru_mapel gm ON gm.mapel_id = u.mapel_id
+			 WHERE gm.pengguna_id = ?
+			 ORDER BY uk.ujian_id, uk.kelas_id`, p.ID)
+	default:
+		return nil, akses.ErrTidakBerwenang
+	}
+	if err != nil {
+		return nil, fmt.Errorf("ujian: daftar kelas semua ujian: %w", err)
+	}
+	defer rows.Close()
+
+	out := map[uint64][]uint64{}
+	for rows.Next() {
+		var uid, kid uint64
+		if err := rows.Scan(&uid, &kid); err != nil {
+			return nil, fmt.Errorf("ujian: pindai kelas semua ujian: %w", err)
+		}
+		out[uid] = append(out[uid], kid)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("ujian: iterasi kelas semua ujian: %w", err)
 	}
 	return out, nil
 }

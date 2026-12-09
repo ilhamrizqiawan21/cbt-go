@@ -59,6 +59,8 @@ type Deps struct {
 	Sekolah    *SumberSekolah
 	// MS-05 (G-079): cetak ulang kartu login per kelas.
 	Kartu PencetakKartu
+	// UJ-01b + UJ-02b (G-080): halaman ujian admin dan guru. *ujian.Layanan.
+	KelolaUjian PengelolaUjian
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)
@@ -100,6 +102,7 @@ type PengelolaMapel interface {
 	Hapus(ctx context.Context, pelakuID, id uint64) error
 	AturGuru(ctx context.Context, pelakuID, mapelID uint64, guruIDs []uint64) error
 	GuruMapel(ctx context.Context, mapelID uint64) ([]uint64, error)
+	MapelGuru(ctx context.Context, guruID uint64) ([]uint64, error)
 	PengampuSemua(ctx context.Context) (map[uint64][]master.Pengampu, error)
 }
 
@@ -138,6 +141,20 @@ const (
 type PengelolaPengaturan interface {
 	AmbilPengaturan(ctx context.Context) (master.Pengaturan, error)
 	UbahPengaturan(ctx context.Context, pelakuID uint64, p master.Pengaturan) (master.Pengaturan, error)
+}
+
+// PengelolaUjian adalah bagian ujian.Layanan untuk halaman ujian (UJ-01b + UJ-02b, G-080).
+// Otorisasi (guru hanya mapel ampuannya) ada di domain.
+type PengelolaUjian interface {
+	Daftar(ctx context.Context, p auth.Pelaku) ([]ujian.Ujian, error)
+	DaftarKelasUjian(ctx context.Context, p auth.Pelaku) (map[uint64][]uint64, error)
+	Ambil(ctx context.Context, p auth.Pelaku, id uint64) (ujian.Ujian, error)
+	Buat(ctx context.Context, p auth.Pelaku, m ujian.Masukan) (ujian.Ujian, error)
+	Ubah(ctx context.Context, p auth.Pelaku, id uint64, m ujian.Masukan) (ujian.Ujian, error)
+	Hapus(ctx context.Context, p auth.Pelaku, id uint64) error
+	AturToken(ctx context.Context, p auth.Pelaku, id uint64, aktif bool) (string, error)
+	AturKelas(ctx context.Context, p auth.Pelaku, ujianID uint64, kelasIDs []uint64) error
+	KelasUjian(ctx context.Context, p auth.Pelaku, ujianID uint64) ([]uint64, error)
 }
 
 // PencetakKartu adalah bagian master.Layanan untuk cetak ulang kartu login (MS-05, G-079).

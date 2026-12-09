@@ -10689,3 +10689,31 @@ Temuan: tidak ada BLOCKER/MAJOR.
 - MINOR 4: `make check` penuh tidak diulang utuh setelah panic linker transien di `internal/bank` (diulang tunggal: ok).
 Keputusan terkait: G-079
 Lanjutan: UJ-01b + UJ-02b (antrean no. 3, `perlu rinci`): rinci dulu.
+
+### HO-202 | 2026-12-10 | Claude (Sonnet 5.5) | eksekusi UJ-01b + UJ-02b halaman ujian dan pilih kelas
+Status: dikerjakan, lalu direview di HO-203. Rancangan G-080, rincian di TODO bagian E.
+Dikerjakan:
+- Domain: `ujian.DaftarKelasUjian(ctx, p)` (satu query peta ujian -> kelas; admin semua, guru hanya mapel ampuannya; peran lain `ErrTidakBerwenang`). Fungsi domain lama tidak diubah.
+- `halaman/ujian.go` + `web/templates/halaman/ujian.html`: satu set handler untuk `/admin/ujian` dan `/guru/ujian` (daftar + dialog ubah/kelas/token/hapus via query; `POST` buat, ubah, kelas, token, hapus). Jadwal dari `datetime-local` dibaca zona Asia/Jakarta. Status Belum mulai/Berlangsung/Selesai dari `d.Jam` (tampilan). Pilihan mapel guru disaring `MapelGuru`; otorisasi tetap di domain. `PengelolaUjian` + `Deps.KelolaUjian`, `PengelolaMapel.MapelGuru`, menu "Ujian" admin dan guru, wiring `main.go`.
+Bukti (dijalankan):
+- Gagal dulu: `go vet ./internal/ujian` -> `DaftarKelasUjian undefined`; `go vet ./internal/halaman` -> `unknown field KelolaUjian in struct literal of type halaman.Deps`.
+- Tes domain [DB] `TestDaftarKelasUjian_PetaDanOtorisasiTanpaNPlusSatu`: ok. Tes halaman `TestUjian_*` 6 fungsi (akses 303/403 untuk 4 kombinasi peran x awalan x 2 metode, daftar/kosong/galat/escape/lencana, buat + zona WIB + 7 kasus validasi + 403 mapel asing, ubah dan 6 galat domain, kelas, token/hapus) plus menu 7/2 item dan rute `cmd/server`: `go test -race -count=1 ./internal/halaman ./cmd/server` ok.
+- Mutasi (dikembalikan; `git diff` hanya perubahan item): parse UTC -> `TestUjian_Buat` FAIL; status memakai `time.Now()` -> `TestUjian_Daftar` FAIL; rute guru memakai `hanyaAdmin` -> `TestUjian_Akses` FAIL ("GET tok-admin /guru: 200, harap 403").
+- `CBT_WAJIB_DB=1 make check`: EXIT 0, 19 paket ok (halaman 3,4 s, ujian 39,8 s, master 166,8 s), `go vet` ok.
+- Playwright (DB `cbt_test_uj01`, di-DROP; server dev :8093): admin membuat ujian lewat dialog (09:00-11:00 tersimpan sebagai `2026-12-15 09:00:00`, tampil "Selasa, 15 Desember 2026 09.00 - 11.00"), memilih kelas 7A dan 7B, menerbitkan token (tampil di daftar); guru pengampu: select mapel hanya "Matematika", `/admin/ujian` -> "Akses ditolak", `POST /guru/ujian` dengan mapel BIN -> 403; hapus lewat dialog konfirmasi -> toast + state kosong. 360 dan 1280 px, terang dan gelap, daftar dan form ubah: `scrollWidth <= clientWidth` true (8 kombinasi). Screenshot: `/tmp/claude-1000/s/480711525439/scratchpad/shots/ujian-*.png`, `ujian-form-*.png`.
+DoD (A.2): tes dulu [x]; make check [x]; test-race [x halaman/cmd; tidak menyentuh sesi]; `?` + error dibungkus [x]; transisi/event [n/a]; waktu: keputusan bisnis tetap `NOW()` DB di domain, `d.Jam` hanya tampilan [x]; otorisasi di domain + `hanyaAdmin/hanyaGuru` [x]; log_aktivitas dari domain lama [x]; file di luar daftar: `internal/ujian/kelas{,_test}.go` ditambahkan ke daftar di TODO; dependensi baru [tidak ada]; HANDOFF [x].
+DoD UI: token tanpa warna baru, tanpa CSS baru [x]; state kosong [x], galat [x]; Playwright [x]; copy Indonesia [x].
+Belum diverifikasi (jujur): alur ubah lewat dialog dan konflik `ErrUjianBerjalan` di browser nyata (hanya tes palsu); navigasi Tab penuh dan kontras AA; skill antislop sebagai gerbang terpisah; `verifikasi.sh`; `make test-race` penuh; sisi guru "Pantau" mengarah ke monitor PW-01 yang ada tetapi tidak diklik di Playwright.
+Keputusan terkait: G-080
+Lanjutan: review HO-203, lalu BS-02b (rinci dulu).
+
+### HO-203 | 2026-12-10 | Claude (Sonnet 5.5) | review UJ-01b + UJ-02b (HO-202): LULUS
+Status: UJ-01 dan UJ-02 `[x]`.
+Diperiksa: otorisasi hanya di domain (`akses`) dengan peran dibatasi router per awalan; guru tidak bisa memilih mapel asing (tes + Playwright 403); satu query daftar kelas tanpa N+1; `d.Jam` tidak dipakai untuk keputusan; jadwal WIB; pesan galat domain 409 tidak menampilkan detail internal; form tanpa inline script, `datetime-local` standar; mutasi dari HO-202 tertangkap tes.
+Temuan: tidak ada BLOCKER/MAJOR.
+- MINOR 1: `ambilUjianQuery` mengembalikan kode status yang tidak dipakai pemanggil; sederhanakan saat file ini disentuh lagi.
+- MINOR 2: ikon menu "Ujian" sama dengan "Mapel" (`i-file-text`); cari ikon berbeda saat ada di sprite.
+- MINOR 3: kelas CSS `kode` dan `kartu-login-pin` dipakai untuk token tetapi `.kode` tidak punya aturan; token terbaca normal, tetapi monospace belum diterapkan.
+- MINOR 4: token tampil di daftar bagi semua yang berhak melihat ujian (sengaja, G-041/G-080); catat bila kebijakan berubah.
+Keputusan terkait: G-080
+Lanjutan: BS-02b halaman soal PG (antrean no. 4, `perlu rinci`).
