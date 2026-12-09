@@ -53,11 +53,44 @@
   </div>
 </div>
 
+{{if .GalatMassal}}
+<div class="peringatan-galat" role="alert">{{.GalatMassal}}</div>
+{{end}}
+
+<form id="form-aksi-massal" method="post" action="/admin/siswa/massal" data-aksi-massal-form>
+  <input type="hidden" name="f_cari" value="{{.Filter.Cari}}">
+  <input type="hidden" name="f_kelas" value="{{if .Filter.KelasID}}{{.Filter.KelasID}}{{end}}">
+  <input type="hidden" name="f_hal" value="{{.Filter.Halaman}}">
+  <div class="bilah-aksi" data-aksi-massal hidden>
+    <p class="meta"><span data-aksi-massal-jumlah>0</span> siswa dipilih</p>
+    <label class="sr-only" for="aksi-massal">Aksi siswa</label>
+    <select class="select select-auto" id="aksi-massal" name="aksi" data-aksi-massal-select required>
+      <option value="">Pilih aksi</option>
+      <option value="aktifkan">Aktifkan</option>
+      <option value="nonaktifkan">Nonaktifkan</option>
+      <option value="pindah_kelas">Pindah kelas</option>
+      <option value="reset_pin">Reset PIN</option>
+    </select>
+    <label class="sr-only" for="kelas-massal">Kelas tujuan</label>
+    <select class="select select-auto" id="kelas-massal" name="kelas_id" data-aksi-massal-kelas hidden>
+      <option value="">Kelas tujuan</option>
+      {{range .DaftarKelas}}
+      <option value="{{.ID}}">{{.Nama}}</option>
+      {{end}}
+    </select>
+    <button class="tombol tombol-utama" type="submit" data-kirim>Terapkan</button>
+  </div>
+</form>
+
 {{if .Daftar}}
 <div class="tabel-bungkus">
   <table class="tabel">
     <thead>
       <tr>
+        <th scope="col" class="kolom-pilih">
+          <label class="sr-only" for="pilih-semua-siswa">Pilih semua siswa di halaman ini</label>
+          <input type="checkbox" id="pilih-semua-siswa" data-aksi-massal-semua aria-label="Pilih semua siswa di halaman ini">
+        </th>
         <th scope="col">No</th>
         <th scope="col">NIS</th>
         <th scope="col" class="kiri">Nama siswa</th>
@@ -69,6 +102,9 @@
     <tbody>
       {{range .Daftar}}
       <tr>
+        <td class="kolom-pilih">
+          <input type="checkbox" name="siswa_id" value="{{.ID}}" form="form-aksi-massal" data-aksi-massal-pilih aria-label="Pilih {{.Nama}}">
+        </td>
         <td>{{.Nomor}}</td>
         <td>{{.NIS}}</td>
         <td class="kiri">{{.Nama}}</td>
@@ -150,6 +186,37 @@
   {{end}}
 </div>
 {{end}}
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-siswa-massal" aria-labelledby="dsm-judul" data-aksi-massal-dialog>
+  <div class="isi">
+    <h2 class="judul-kartu" id="dsm-judul">Terapkan aksi siswa?</h2>
+    <p data-aksi-massal-pesan>Perubahan akan diterapkan pada siswa yang dipilih.</p>
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+    <button class="tombol tombol-utama" type="button" data-aksi-massal-lanjut>Konfirmasi</button>
+  </div>
+</dialog>
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-siswa-massal-pin"{{if .MassalPINBuka}} open data-buka-otomatis{{end}} aria-labelledby="dsmp-judul">
+  <div class="isi">
+    <h2 class="judul-kartu" id="dsmp-judul">PIN baru siswa</h2>
+    <p>Catat PIN berikut sekarang. PIN tidak bisa dilihat lagi.</p>
+    <div class="tabel-bungkus">
+      <table class="tabel tabel-ringkas">
+        <thead><tr><th scope="col">NIS</th><th scope="col" class="kiri">Nama</th><th scope="col">PIN baru</th></tr></thead>
+        <tbody>
+          {{range .MassalPIN}}
+          <tr><td class="nowrap">{{.NIS}}</td><td class="kiri">{{.Nama}}</td><td class="nowrap"><strong>{{.PIN}}</strong></td></tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="kaki">
+    <a class="tombol tombol-utama" href="{{.URLPinSelesai}}" autofocus>Selesai</a>
+  </div>
+</dialog>
 
 {{if .PesanSukses}}
 <div class="wilayah-toast" aria-live="polite" aria-atomic="true">

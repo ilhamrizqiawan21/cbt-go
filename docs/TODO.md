@@ -88,6 +88,7 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
+| 1 | 1 `pengguna` (P1 dimajukan owner) | AU-10 ganti/reset sandi [UI] [DB] | C | rinci siap | Arahan langsung owner, G-081 |
 | 4 | 7 `soal` | BS-02b halaman soal PG [UI] | Cl | perlu rinci | Domain BS-02a [x]; butuh no. 3 |
 | 5 | 7 `soal` | BS-03 soal menjodohkan [UI] | Cl | perlu rinci | |
 | 6 | 7 `soal` | BS-10 soal `essay_kertas` [UI] | Cl | perlu rinci | |
@@ -286,7 +287,7 @@ Riwayat: Claude HO-190.
 | [x] AU-07 | `device_type` dari User-Agent (A7) | G | AU-06 | P0 | [AU-07](tiket/AU-07.md) |
 | [x] AU-08 | Rate limit login sadar NAT ⚡ | G | AU-06 | P0 | AU-08a [x] ([tiket](tiket/AU-08a.md), HO-088, review HO-090, G-048); AU-08b staf di AU-04, siswa di AU-12b (review HO-156) |
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
-| [ ] AU-10 | Ganti password sendiri, reset oleh admin [UI] | Cl | AU-05 | P1 | – |
+| [r] AU-10 | Ganti password sendiri, reset oleh admin [UI] | C | AU-05 | P1 | Codex 2026-12-10, arahan langsung owner, G-081 |
 | [x] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
 | [x] AU-12 | Halaman login siswa + beranda siswa + rute `POST /siswa/login` [UI] | G/C | AU-06, UJ-06, UI-02 | P0 | dipecah G-062: AU-12a [x] (HO-142, Revisi 1 HO-144; review HO-143, HO-148) API JSON siswa (C, [tiket](tiket/AU-12a.md)); AU-12b [x] langkah A+B (Gemini HO-147, review HO-148), putaran 2 (Gemini HO-155, review HO-156: langkah C pemasangan apisiswa + D1 GET / per peran + D2 zona WIB; G-064, HO-150); login + beranda + mulai + pemasangan main.go (G, [tiket](tiket/AU-12b.md), G-063) |
 | [x] AU-13 | Kunci login per (akun, IP) + buka kunci lewat reset PIN ⚡ [DB] | G | AU-08a, AU-12b, MS-02b | P0 | [AU-13](tiket/AU-13.md) (G-068; HO-167, review HO-168 LULUS) |
@@ -353,9 +354,35 @@ Riwayat: Codex HO-057, review HO-059.
 - Tes: fungsi inti dipisah dari IO
 
 #### AU-10 Ganti/reset password [UI]
-- [ ] Pengguna mengganti sandi sendiri (sandi lama wajib); semua sesi lain dihapus
-- [ ] Admin mereset sandi guru/admin lain; tercatat `log_aktivitas`
-- [ ] Panjang minimal 8
+- [x] Pengguna mengganti sandi sendiri (sandi lama wajib); semua sesi lain dihapus
+- [x] Admin mereset sandi guru/admin lain; tercatat `log_aktivitas`
+- [x] Panjang minimal 8
+
+Persiapan Codex 2026-12-10 atas permintaan langsung owner: AU-10 didahulukan dari antrean P0. Rincian disetujui owner dalam sesi 2026-12-10; Codex mengeksekusi atas arahan langsung owner. Implementasi dan verifikasi selesai; status `[r]`, menunggu review terpisah (HO-205).
+
+Temuan awal:
+- Reset sandi guru sudah ada di MS-06 (`master.ResetSandiGuru`, `/admin/guru`): sandi acak tampil sekali, sesi dihapus dalam transaksi, audit ditulis, pembatas login dibuka sesudah sukses. Pertahankan alur ini.
+- G-071 dan `internal/master/guru_kontrak.go` sengaja membatasi pengelolaan guru pada peran guru. Reset admin lain tidak boleh dilakukan dengan memperluas query MS-06 diam-diam.
+- Saat inspeksi awal belum ada kontrak ganti sandi sendiri, kontrak reset admin, atau rancangan letak UI AU-10; ditambahkan dalam eksekusi ini.
+
+Implementasi disetujui owner (G-081):
+- [x] Kontrak baru `internal/auth/sandi_kontrak.go`: layanan sandi staf (admin/guru), ganti sendiri memakai pelaku + sesi aktif + sandi lama + sandi baru; reset admin lain hanya oleh admin, menolak target diri sendiri. PIN siswa tetap di alur siswa.
+- [x] Sandi baru 8..256 byte, tanpa trim, mengikuti batas MS-06/AU-04. UI memiliki konfirmasi sandi baru; sandi tidak diisi ulang saat galat.
+- [x] Ganti sendiri: verifikasi sandi lama dan sesi di domain; hash baru dihitung sebelum transaksi; cek ulang hash/identitas saat mengunci pengguna agar perubahan serentak tidak menimpa hasil lain; simpan hash, hapus sesi lain dengan pengecualian sesi aktif, audit tanpa sandi/hash/token dalam transaksi yang sama.
+- [x] Reset admin lain: verifikasi peran pelaku dari DB, target peran admin dan berbeda dari pelaku; bangkitkan sandi acak, simpan hash dan hapus seluruh sesi target bersama audit dalam transaksi. Tampilkan sandi sekali dengan `Cache-Control: no-store`, buka pembatas login sesudah commit, mengikuti pola reset guru.
+- [x] UI ganti sendiri: `GET/POST /akun/sandi`, tautan "Ganti kata sandi" di header staf, komponen form dan token yang ada. UI reset admin: `GET/POST /admin/reset-sandi`, target username admin, dialog konfirmasi dan hasil sekali tampil. Tidak menambah CRUD admin, navigasi sidebar, token, atau dependensi. CSS header hanya diperbaiki bila verifikasi ponsel membuktikan overflow.
+- [x] Wiring melalui interface halaman dan `cmd/server`, tanpa handler mengakses SQL.
+
+Tes wajib (ditulis gagal sebelum implementasi):
+- [x] MySQL nyata: sandi lama salah tidak mengubah hash/sesi/audit; sukses mempertahankan hanya sesi aktif; sandi baru dipakai login dan sandi lama ditolak; batas 7/8/256/257 byte.
+- [x] Otorisasi domain: siswa/guru tidak dapat reset admin; pelaku tidak ada/nonaktif/peran palsu ditolak; reset diri sendiri, username tidak ada, dan target guru pada jalur admin ditolak tanpa mutasi.
+- [x] Sesi kedaluwarsa/tidak cocok ditolak; reset admin membatalkan seluruh sesi target; audit bebas rahasia; kegagalan audit membatalkan perubahan; perubahan sandi serentak tidak saling menimpa dari hash lama.
+- [x] HTTP: akses anonim/peran salah, validasi dan konfirmasi, galat domain, no-store, escape HTML, rahasia tidak muncul di URL/redirect atau form galat, pembatas hanya dibuka setelah sukses.
+- [x] Mutasi: hapus pengecualian sesi aktif, hilangkan pemeriksaan peran domain, atau hilangkan pengecekan sandi lama harus membuat tes gagal.
+- [x] `CBT_WAJIB_DB=1 make check`, `make test-race`, Playwright 360/390 dan 1280 px di kedua tema, keyboard, validasi/sukses/galat, kontras AA dan Delivery Gate antislop.
+
+File boleh diubah (G-081): `internal/auth/sandi{,_kontrak,_test}.go`, `internal/halaman/sandi{,_test}.go`, `internal/halaman/{kontrak,pasang,halaman_test}.go`, `internal/audit/{audit,audit_test}.go`, `cmd/server/{main,main_test}.go`, `web/templates/halaman/{sandi,reset-sandi}.html`, `web/templates/partial/header.html`, `web/static/css/app.css` (hanya penyusutan breadcrumb header agar tautan AU-10 tidak menyebabkan overflow ponsel), `docs/{TODO,HANDOFF,DECISION}.md`.
+Di luar scope: migrasi, perubahan kontrak MS-06, reset PIN siswa, CRUD admin, wajib ganti sandi saat login pertama, dependensi baru, refactor domain lain, commit/push.
 
 #### AU-11 Bersih sesi login
 - [x] Ticker 1 jam: `DELETE FROM sesi_login WHERE kedaluwarsa < NOW() LIMIT 1000` berulang
@@ -419,14 +446,17 @@ Riwayat: MS-03a Gemini HO-091/093/097, review HO-092/094/098; MS-03b Gemini HO-1
 - [x] Dependensi XLSX dicatat di DECISION (`G-049`, `github.com/xuri/excelize/v2 v2.11.1`)
 - Tes: file rusak, NIS duplikat, kelas tidak ada, 2001 baris ditolak
 
-#### MS-04 Aksi massal
+#### MS-04 Aksi massal [r]
 PRD FR-17 (Should). Dep MS-02b.
+- Status eksekusi: [r] Implementasi MS-04 selesai, menunggu review terpisah.
 - [ ] Domain `master`: `AksiMassalSiswa(ctx, pelakuID, ids []uint64, aksi, kelasID)` dengan aksi `aktifkan | nonaktifkan | pindah_kelas | reset_pin`; maks 50 id (satu halaman daftar); satu `db.DalamTx`, satu baris audit (`siswa.massal`, detail aksi + jumlah + id); satu id tidak ada -> seluruh aksi ditolak tanpa perubahan
 - [ ] `nonaktifkan` ditolak untuk SELURUH aksi bila ada siswa terpilih yang sesinya `sedang_ujian`/`terkunci` (siswa nonaktif tidak bisa login lagi dan kehilangan ujiannya); galat menyebut nama siswa itu
 - [ ] `nonaktifkan` dan `reset_pin` menghapus `sesi_login` siswa terpilih di tx yang sama (pola `ResetPIN`); `reset_pin` juga `PembatasMasuk.BukaSiswa` per NIS sesudah commit
 - [ ] `reset_pin`: PIN baru dibangkitkan, hash sebelum tx (pola `SimpanImpor`, pekerja paralel), tampil SEKALI sebagai tabel hasil (pola hasil impor MS-03b, no-store)
 - [ ] Halaman `/admin/siswa`: checkbox per baris + "pilih semua di halaman ini", bilah aksi muncul bila ada pilihan, dialog konfirmasi menyebut jumlah; `pindah_kelas` memilih kelas tujuan
 - Tes: [DB] tiap aksi, batas 50, id asing -> tolak semua, nonaktif saat ujian -> tolak, audit satu baris, tanpa N+1 (`testdb.BaruHitung`); halaman: PIN hanya di respons hasil
+- File boleh diubah: `internal/master/siswa_massal.go`, `internal/master/siswa_massal_test.go`, `internal/audit/audit.go`, `internal/halaman/{kontrak,pasang,siswa,siswa_test}.go`, `web/templates/halaman/siswa.html`, `web/templates/layout/admin.html`, `web/static/{css/app.css,js/siswa.js}`, `docs/{TODO,HANDOFF}.md`
+- Di luar scope: migrasi, perubahan PIN per siswa yang sudah ada, kartu login MS-05, route API, dependensi baru, dan perubahan navigasi selain kontrol aksi pada halaman siswa.
 
 #### MS-05 Kartu login
 PRD FR-17 (Should, naik P0 oleh G-075). Rancangan: G-079. Dep MS-03b `[x]`, MS-09 `[x]` (nama sekolah dari `d.Sekolah.Nama()`). MS-04 (reset PIN massal, P1) BELUM ada, jadi sumber 1 hanya hasil impor; saat MS-04 dikerjakan, hasilnya memakai komponen kartu yang sama.

@@ -51,8 +51,14 @@ const (
 	AksiSiswaBuat        Aksi = "siswa.buat"
 	AksiSiswaUbah        Aksi = "siswa.ubah"
 	AksiSiswaHapus       Aksi = "siswa.hapus"
+	AksiSiswaMassal      Aksi = "siswa.massal"      // MS-04: detail {aksi, jumlah, ids}; tanpa PIN
 	AksiSiswaKartuUlang  Aksi = "siswa.kartu_ulang" // MS-05: objek kelas, detail {jumlah}; tanpa PIN/NIS
 	AksiSiswaImpor       Aksi = "siswa.impor"       // MS-03a: satu baris per impor, detail {jumlah, format}; tanpa NIS/PIN per siswa
+)
+
+const (
+	AksiPenggunaGantiSandi Aksi = "pengguna.ganti_sandi"
+	AksiPenggunaResetSandi Aksi = "pengguna.reset_sandi"
 )
 
 // Entri berisi data satu baris log_aktivitas yang akan dicatat.

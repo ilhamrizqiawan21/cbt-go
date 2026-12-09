@@ -21,6 +21,11 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.Handle("GET /guru", auth.WajibPeranHalaman(terlarang, auth.PeranGuru)(tanganiBeranda(d, "beranda-guru", "/guru")))
 	hanyaAdmin := auth.WajibPeranHalaman(terlarang, auth.PeranAdmin)
 	hanyaGuru := auth.WajibPeranHalaman(terlarang, auth.PeranGuru)
+	hanyaStaf := auth.WajibPeranHalaman(terlarang, auth.PeranAdmin, auth.PeranGuru)
+	mux.Handle("GET /akun/sandi", hanyaStaf(tanganiSandi(d, false)))
+	mux.Handle("POST /akun/sandi", hanyaStaf(tanganiSandi(d, false)))
+	mux.Handle("GET /admin/reset-sandi", hanyaAdmin(tanganiSandi(d, true)))
+	mux.Handle("POST /admin/reset-sandi", hanyaAdmin(tanganiSandi(d, true)))
 	mux.Handle("GET /admin/ujian/{id}/monitor", hanyaAdmin(tanganiMonitor(d, "/admin")))
 	mux.Handle("GET /guru/ujian/{id}/monitor", hanyaGuru(tanganiMonitor(d, "/guru")))
 	for awal, hanya := range map[string]func(http.Handler) http.Handler{"/admin": hanyaAdmin, "/guru": hanyaGuru} {
@@ -38,6 +43,7 @@ func Pasang(mux *http.ServeMux, d Deps) {
 
 	mux.Handle("GET /admin/siswa", hanyaAdmin(tanganiSiswaDaftar(d)))
 	mux.Handle("POST /admin/siswa", hanyaAdmin(tanganiSiswaBuat(d)))
+	mux.Handle("POST /admin/siswa/massal", hanyaAdmin(tanganiSiswaMassal(d)))
 	mux.Handle("GET /admin/siswa/impor", hanyaAdmin(tanganiImporUnggah(d)))
 	mux.Handle("GET /admin/siswa/impor/template.csv", hanyaAdmin(tanganiImporTemplate(d, master.FormatCSV)))
 	mux.Handle("GET /admin/siswa/impor/template.xlsx", hanyaAdmin(tanganiImporTemplate(d, master.FormatXLSX)))

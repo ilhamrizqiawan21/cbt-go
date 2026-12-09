@@ -19,26 +19,32 @@ import (
 )
 
 type siswaPalsu struct {
-	halaman      master.HalamanSiswa
-	errDaftar    error
-	ambil        map[uint64]master.Siswa
-	errAmbil     error
-	pinBaru      string
-	errBuat      error
-	errUbah      error
-	pinReset     string
-	errReset     error
-	errHapus     error
-	daftarKelas  []master.Kelas
-	daftarFilter []master.FilterSiswa
-	panggilBuat  bool
-	panggilUbah  bool
-	panggilReset bool
-	panggilHapus bool
-	lastPelakuID uint64
-	lastID       uint64
-	lastMasukan  master.MasukanSiswa
-	lastAktif    bool
+	halaman         master.HalamanSiswa
+	errDaftar       error
+	ambil           map[uint64]master.Siswa
+	errAmbil        error
+	pinBaru         string
+	errBuat         error
+	errUbah         error
+	pinReset        string
+	errReset        error
+	errHapus        error
+	massalHasil     master.HasilAksiMassal
+	errMassal       error
+	daftarKelas     []master.Kelas
+	daftarFilter    []master.FilterSiswa
+	panggilBuat     bool
+	panggilUbah     bool
+	panggilReset    bool
+	panggilHapus    bool
+	panggilMassal   bool
+	lastPelakuID    uint64
+	lastID          uint64
+	lastMasukan     master.MasukanSiswa
+	lastAktif       bool
+	lastMassalIDs   []uint64
+	lastMassalAksi  string
+	lastMassalKelas uint64
 }
 
 func (s *siswaPalsu) DaftarSiswa(_ context.Context, f master.FilterSiswa) (master.HalamanSiswa, error) {
@@ -102,6 +108,14 @@ func (s *siswaPalsu) HapusSiswa(_ context.Context, pelakuID, id uint64) error {
 	return s.errHapus
 }
 
+func (s *siswaPalsu) AksiMassalSiswa(_ context.Context, _ uint64, ids []uint64, aksi string, kelasID uint64) (master.HasilAksiMassal, error) {
+	s.panggilMassal = true
+	s.lastMassalIDs = append([]uint64(nil), ids...)
+	s.lastMassalAksi = aksi
+	s.lastMassalKelas = kelasID
+	return s.massalHasil, s.errMassal
+}
+
 func siapkanRouterSiswa(t *testing.T, sp *siswaPalsu, log *slog.Logger) http.Handler {
 	t.Helper()
 	daftarKelas := sp.daftarKelas
@@ -162,6 +176,56 @@ func TestSiswa_AksesDanEscape(t *testing.T) {
 			t.Fatal("teks ter-escape tidak ditemukan")
 		}
 	})
+}
+
+func TestSiswa_AksiMassalDanPINSekaliTampil(t *testing.T) {
+	sp := &siswaPalsu{
+		halaman: master.HalamanSiswa{
+			Total: 2,
+			Siswa: []master.Siswa{
+				{ID: 11, NIS: "N11", Nama: "Satu", KelasID: 3, NamaKelas: "8A", Aktif: true},
+				{ID: 12, NIS: "N12", Nama: "Dua", KelasID: 3, NamaKelas: "8A", Aktif: true},
+			},
+		},
+		massalHasil: master.HasilAksiMassal{Siswa: []master.SiswaTerimpor{
+			{ID: 11, NIS: "N11", Nama: "Satu", NamaKelas: "8A", PIN: "123456"},
+			{ID: 12, NIS: "N12", Nama: "Dua", NamaKelas: "8A", PIN: "654321"},
+		}},
+	}
+	h := siapkanRouterSiswa(t, sp, nil)
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa", ""))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET status=%d", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{"data-aksi-massal-semua", "data-aksi-massal-pilih", "Pindah kelas", "dlg-siswa-massal", "/js/siswa.js"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("GET tidak memuat %q", want)
+		}
+	}
+
+	form := url.Values{
+		"siswa_id": {"11", "12"},
+		"aksi":     {master.AksiSiswaResetPIN},
+		"f_hal":    {"1"},
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqAdmin(http.MethodPost, "/admin/siswa/massal", form.Encode()))
+	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("POST reset status=%d cache=%q", rec.Code, rec.Header().Get("Cache-Control"))
+	}
+	if !sp.panggilMassal || sp.lastMassalAksi != master.AksiSiswaResetPIN || len(sp.lastMassalIDs) != 2 {
+		t.Fatalf("panggilan massal tidak sesuai: called=%v ids=%v aksi=%q", sp.panggilMassal, sp.lastMassalIDs, sp.lastMassalAksi)
+	}
+	body = rec.Body.String()
+	if !strings.Contains(body, "123456") || !strings.Contains(body, "654321") {
+		t.Fatal("PIN hasil reset tidak tampil")
+	}
+	if strings.Contains(rec.Header().Get("Location"), "123456") {
+		t.Fatal("PIN bocor ke Location")
+	}
 }
 
 func TestSiswa_FilterDanPaginasi(t *testing.T) {

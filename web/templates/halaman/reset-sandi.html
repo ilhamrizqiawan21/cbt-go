@@ -1,0 +1,30 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman"><h1 class="judul-halaman">Reset kata sandi admin</h1></div>
+<div class="bilah-alat"><button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-reset-admin">Pilih admin</button><a class="tombol" href="/akun/sandi">Kembali</a></div>
+<dialog class="dialog" id="dlg-reset-admin"{{if .DialogBuka}} open data-buka-otomatis{{end}} aria-labelledby="judul-reset-admin">
+<form method="post" action="/admin/reset-sandi" novalidate>
+  <div class="isi">
+    <h2 class="judul-kartu" id="judul-reset-admin">Pilih admin lain</h2>
+    {{if .GalatUmum}}<p class="peringatan-galat" id="reset-galat" role="alert">{{.GalatUmum}}</p>{{end}}
+    <div class="field"{{if .GalatUmum}} data-galat{{end}}>
+      <label class="label wajib" for="reset-username">Username admin</label>
+      <input class="input" id="reset-username" name="username" value="{{.Username}}" autocomplete="off" maxlength="64" required autofocus{{if .GalatUmum}} aria-invalid="true" aria-describedby="reset-galat"{{end}}>
+    </div>
+  </div>
+  <div class="kaki"><button class="tombol" type="button" data-tutup-dialog>Batal</button><button class="tombol tombol-utama" type="submit">Lanjutkan</button></div>
+</form>
+</dialog>
+{{if .Konfirmasi}}
+<dialog class="dialog dialog-konfirmasi" open data-buka-otomatis aria-labelledby="judul-konfirmasi">
+  <div class="isi"><h2 class="judul-kartu" id="judul-konfirmasi">Reset kata sandi {{.Username}}?</h2><p>Kata sandi lama tidak berlaku lagi dan admin ini akan keluar dari semua perangkat.</p></div>
+  <div class="kaki"><button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button><form method="post" action="/admin/reset-sandi"><input type="hidden" name="username" value="{{.Username}}"><input type="hidden" name="konfirmasi" value="1"><button class="tombol tombol-aksen" type="submit" data-kirim>Reset kata sandi</button></form></div>
+</dialog>
+{{end}}
+{{if .Hasil}}
+<dialog class="dialog dialog-konfirmasi" open data-buka-otomatis aria-labelledby="judul-hasil">
+  <div class="isi"><h2 class="judul-kartu" id="judul-hasil">Kata sandi baru admin</h2><p>{{.Username}}</p><output class="pin-tampil sandi-tampil">{{.SandiMentah}}</output><p class="meta">Catat kata sandi ini sekarang. Kata sandi hanya ditampilkan sekali.</p></div>
+  <div class="kaki"><a class="tombol tombol-utama" href="/admin/reset-sandi" autofocus>Selesai</a></div>
+</dialog>
+{{end}}
+{{end}}

@@ -16,6 +16,7 @@ import (
 var pesanSiswaMap = map[string]string{
 	"siswa-diubah":  "Data siswa diperbarui",
 	"siswa-dihapus": "Siswa dihapus",
+	"siswa-massal":  "Aksi massal diterapkan",
 }
 
 type barisSiswa struct {
@@ -78,6 +79,11 @@ type dataSiswa struct {
 	HapusID         uint64
 	HapusNama       string
 	GalatHapus      string
+	GalatMassal     string
+	MassalPINBuka   bool
+	MassalPIN       []master.SiswaTerimpor
+	MassalAksi      string
+	MassalJumlah    int
 }
 
 func parseFilterSiswa(cariRaw, kelasRaw, halRaw string) (master.FilterSiswa, bool) {
@@ -688,5 +694,77 @@ func tanganiSiswaHapus(d Deps) http.HandlerFunc {
 			d.Log.Error("hapus siswa", "id", id, "err", err)
 		}
 		d.Renderer.Galat(w, http.StatusInternalServerError)
+	}
+}
+
+func tanganiSiswaMassal(d Deps) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		if err := r.ParseForm(); err != nil {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+		filter, cariSah := parseFilterSiswa(r.PostFormValue("f_cari"), r.PostFormValue("f_kelas"), r.PostFormValue("f_hal"))
+		if !cariSah {
+			filter.Cari = ""
+		}
+		ids := make([]uint64, 0, len(r.Form["siswa_id"]))
+		for _, raw := range r.Form["siswa_id"] {
+			id, valid := parseIDKelas(raw)
+			if !valid {
+				renderHalamanSiswa(w, r, d, http.StatusBadRequest, pelaku, nil, dataSiswa{Filter: filter, GalatMassal: "Pilihan siswa tidak sah."}, true)
+				return
+			}
+			ids = append(ids, id)
+		}
+		aksi := strings.TrimSpace(r.PostFormValue("aksi"))
+		kelasID, _ := parseIDKelas(strings.TrimSpace(r.PostFormValue("kelas_id")))
+		hasil, err := d.Siswa.AksiMassalSiswa(r.Context(), pelaku.ID, ids, aksi, kelasID)
+		if err == nil {
+			if aksi == master.AksiSiswaResetPIN {
+				if d.Pembatas != nil {
+					for _, s := range hasil.Siswa {
+						d.Pembatas.BukaSiswa(s.NIS)
+					}
+				}
+				w.Header().Set("Cache-Control", "no-store")
+				renderHalamanSiswa(w, r, d, http.StatusOK, pelaku, nil, dataSiswa{
+					Filter:        filter,
+					MassalPINBuka: true,
+					MassalPIN:     hasil.Siswa,
+					MassalAksi:    aksi,
+					MassalJumlah:  len(hasil.Siswa),
+				}, true)
+				return
+			}
+			http.Redirect(w, r, urlSiswa(filter, "pesan", "siswa-massal"), http.StatusSeeOther)
+			return
+		}
+
+		status := http.StatusInternalServerError
+		pesan := "Aksi massal gagal. Coba lagi."
+		switch {
+		case errors.Is(err, master.ErrAksiMassalInput), errors.Is(err, master.ErrAksiMassalBatas):
+			status = http.StatusBadRequest
+			pesan = "Periksa pilihan dan aksi siswa."
+		case errors.Is(err, master.ErrKelasTidakAda):
+			status = http.StatusNotFound
+			pesan = "Kelas tujuan tidak ditemukan. Muat ulang daftar lalu coba lagi."
+		case errors.Is(err, master.ErrSiswaTidakAda):
+			status = http.StatusNotFound
+			pesan = "Ada siswa yang tidak ditemukan. Muat ulang daftar lalu coba lagi."
+		case errors.Is(err, master.ErrSiswaMassalSedangUjian):
+			status = http.StatusConflict
+			pesan = err.Error()
+		default:
+			if d.Log != nil {
+				d.Log.Error("aksi massal siswa", "aksi", aksi, "jumlah", len(ids), "err", err)
+			}
+		}
+		renderHalamanSiswa(w, r, d, status, pelaku, nil, dataSiswa{Filter: filter, GalatMassal: pesan}, true)
 	}
 }

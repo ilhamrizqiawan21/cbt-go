@@ -10717,3 +10717,289 @@ Temuan: tidak ada BLOCKER/MAJOR.
 - MINOR 4: token tampil di daftar bagi semua yang berhak melihat ujian (sengaja, G-041/G-080); catat bila kebijakan berubah.
 Keputusan terkait: G-080
 Lanjutan: BS-02b halaman soal PG (antrean no. 4, `perlu rinci`).
+
+### HO-204 | 2026-12-10 | Codex | persiapan AU-10
+Status: sebagian; implementasi menunggu keputusan kontrak dan letak UI dari Claude/owner, bukan menunggu review kode.
+Dikerjakan: membaca AGENTS, TODO A/B/C/E auth, HANDOFF terakhir, ARCHITECTURE, bagian sandi PRD/SCHEMA/DECISION; memeriksa kontrak/login auth dan kontrak/domain/handler reset guru serta header staf. Reset guru ternyata sudah tersedia di MS-06 (G-071); reset admin lain belum tersedia dan sengaja di luar kontrak guru. Menambahkan usulan scope, kontrak, daftar file, tes dan batas scope AU-10 di TODO; usulan keputusan G-081. Permintaan owner diperlakukan sebagai prioritas AU-10 mendahului antrean, tanpa mengubah urutan item lain. Tidak mengubah kode, UI, atau kontrak yang sudah ada.
+File: `docs/TODO.md`, `docs/DECISION.md`, `docs/HANDOFF.md`.
+Bukti: `git status --short` awal kosong; `git diff --check` setelah rincian TODO/DECISION -> exit 0 tanpa keluaran. Pemeriksaan final dicatat dalam respons tugas.
+Belum diverifikasi: tes gagal awal, make check, test-race, MySQL, browser dan Design Gate belum dijalankan karena belum ada implementasi. Checkbox DoD berikut tetap kosong karena merupakan gerbang implementasi, bukan klaim selesai.
+Keputusan terkait: G-071, G-078; G-081 masih usulan. Aturan eskalasi: instruksi global §1 mewajibkan eskalasi sebelum perubahan batas modul/UI inti; ARCHITECTURE mewajibkan kontrak sebelum kode; TODO menyebut rincian dilengkapi Claude. Persetujuan diperlukan untuk proposal konkret di TODO, bukan untuk membaca atau menyusun usulan.
+Lanjutan: Claude/owner menyetujui atau mengoreksi G-081 dan rincian TODO AU-10; kemudian kontrak, tes gagal awal, implementasi, verifikasi dan review terpisah. Tidak ada commit/push.
+
+DoD A.2 (disalin, belum terpenuhi untuk implementasi):
+Salin daftar ini ke laporan dan centang. Satu baris kosong = item belum selesai.
+- [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [ ] `make check` hijau (keluaran asli ditempel)
+- [ ] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [ ] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [ ] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [ ] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [ ] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [ ] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [ ] Tidak ada file di luar daftar "File boleh diubah" item (bagian E) yang berubah; tidak ada refactor di luar scope
+- [ ] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [ ] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Tambahan untuk item UI (lapisan **[UI]**):
+- [ ] Mengikuti mockup yang disetujui (`docs/mockups/`) dan `docs/DESIGN.md`; token dari `web/static/css/token.css`, tanpa warna baru
+- [ ] State kosong, memuat (skeleton), dan galat tersedia untuk setiap tampilan data
+- [ ] Playwright: 360 px dan 1280 px, tema terang dan gelap, navigasi keyboard, klik per elemen; screenshot dilampirkan
+- [ ] Kontras AA diukur kedua tema; target sentuh siswa ≥ 44 px; tanpa overflow horizontal di 360 px
+- [ ] Copy bahasa Indonesia, tanpa em dash, tanpa kata `contoh`/`dummy`/`sample`
+- [ ] Laporan Delivery Gate antislop (PASS/FAIL per aturan) di HANDOFF
+- [ ] Tanpa inline script/style (CSP), aset lokal saja
+
+### HO-204 | 2026-12-10 | Claude (Haiku 5.5) | tugas sela: pelunasan "Belum diverifikasi" HO-198, HO-200, HO-202 (tanpa kode)
+Status: tugas sela selesai dengan temuan. Tidak ada kode, TODO, atau DECISION yang diubah. Antrean no. 4 BS-02b (`perlu rinci`, O/S/O) TIDAK disentuh; sesi Haiku dilarang oleh C.3.
+Dijalankan (keluaran dari log `/tmp/claude-1000/s/122025780242/scratchpad/haiku-verif.log`):
+- `CBT_WAJIB_DB=1 make test-race` (DSN dari `.env`): EXIT 2. Gagal HANYA di `internal/auth`: `TestRateLimit_450SiswaSatuIP` ("massal-151: auth: kredensial salah"), `TestRateLimit_AkunBedaIPTidakTerkunci` ("IP B seharusnya tetap bisa login"), `TestMasukStaf_Terbatas` ("sukses setelah jeda"). Paket lain (cmd/server, akses, apisiswa, apistaf, audit, bank, batas, config, db, halaman, httpx, master, penilaian, perangkat, sesi, tampilan, testdb, ujian) ok.
+- `bash docs/eksekusi/scripts/verifikasi.sh`: "VERIFIKASI LULUS" (EXIT 0). Di dalamnya: check LULUS, race LULUS (`internal/auth` ok 165,8 s), test-db LULUS, build LULUS, vuln LULUS, "tidak ada baris SKIP".
+- Uji ulang tiga tes yang gagal saja: `go test -race -count=2 -run 'TestRateLimit_450SiswaSatuIP|TestRateLimit_AkunBedaIPTidakTerkunci|TestMasukStaf_Terbatas' ./internal/auth`: ok 73,3 s (dua putaran lulus).
+Ringkas bukti `internal/auth`: gagal 1 kali (run penuh `make test-race`), lulus di race `verifikasi.sh`, `make check`, `go test -v` (verbose.log), dan dua putaran terisolasi. Belum ditemukan penyebab. Dugaan belum terbukti: tes rate limit berbagi keadaan (pembatas per proses atau akun uji) dengan tes lain yang berjalan paralel antar paket, sehingga login yang seharusnya sah ditolak. Ini hanya dugaan, belum diuji.
+Keputusan: tidak ada keputusan dan tidak ada perbaikan. Maksimal 2 percobaan berlaku untuk akar yang sama; di sini hanya 1 kegagalan, jadi ini bukan `[!]`, tetapi tetap perlu ditetapkan Claude.
+DoD (A.2) untuk tugas ini: tidak berlaku (tanpa kode). Bukti: di atas.
+Belum diverifikasi (jujur):
+- HO-202 mencatat `make test-race` penuh dan `verifikasi.sh` belum dijalankan; HO-198 mencatat `verifikasi.sh` belum dijalankan (`make test-race` tidak disebut). Kini keduanya sudah dijalankan: `make test-race` gagal 1 kali di `internal/auth`, `verifikasi.sh` lulus. Status item-item itu belum bisa dianggap pulih sepenuhnya sampai akar flaky `internal/auth` ditetapkan.
+- Penyebab kegagalan `internal/auth` tidak diketahui. Tidak diulang lebih dari 2 kali pada kondisi paralel penuh.
+- Perilaku `verifikasi.sh` menjalankan `make test-race` lagi; keluaran tiap langkah ada di `/tmp/cbt-verif/*.log` (ditulis skrip, bukan sesi ini).
+- Tidak ada perubahan di `docs/TODO.md` oleh sesi ini. Status `docs/TODO.md` dan `docs/DECISION.md` yang belum di-commit sudah ada sebelum sesi ini dimulai.
+
+Usulan (untuk ditetapkan Claude/Opus; bukan Haiku yang menetapkan):
+- Item baru di antrean, posisi sebelum QA-04 (lintas PL/AU): "Diagnosis flaky `internal/auth` (`TestRateLimit_450SiswaSatuIP`, `TestRateLimit_AkunBedaIPTidakTerkunci`, `TestMasukStaf_Terbatas`) di `make test-race` penuh". Rincian yang diusulkan: ulang `-race -count=10` paralel dengan paket lain, catat keadaan pembatas/DB, tentukan apakah tes berbagi keadaan (`batas`, `auth`) atau keterbatasan kueri paralel.
+- Opus disarankan untuk rincian (keamanan login dan rate limit, AU-08/AU-13). Eksekusi Sonnet bila akarnya jelas.
+Keputusan terkait: -
+Lanjutan: BS-02b (antrean no. 4, `perlu rinci`, O/S/O) tetap menunggu rincian Opus. Sesi Haiku tidak mengambilnya.
+
+### HO-205 | 2026-12-10 | Codex | eksekusi AU-10 ganti/reset kata sandi
+Status: menunggu review; AU-10 `[r]`, belum `[x]`, tanpa commit/push. Owner mengarahkan Codex langsung dan menyetujui rincian G-081 dalam sesi ini.
+
+## Ringkasan
+- Layanan auth untuk ganti sandi sendiri admin/guru: sandi lama wajib, batas 8..256 byte tanpa trim, validasi akun/peran dan sesi aktif di domain; hash baru di luar transaksi, hash awal dicek ulang setelah kunci pengguna; hanya sesi aktif dipertahankan.
+- Reset admin lain lewat username: pelaku admin aktif diperiksa ulang dari DB, target admin berbeda dari pelaku, hash+sesi+audit atomik, kata sandi acak 16 karakter (96 bit dari token acak) tampil sekali dengan no-store; BukaStaf hanya setelah sukses. Reset guru tetap alur MS-06.
+- Halaman `/akun/sandi` melalui ikon lock di header staf; halaman `/admin/reset-sandi` dari akun admin, konfirmasi reset, sukses/galat inline, field sandi tidak diisi ulang, kontrol lihat/sembunyi dan busy memakai dasar.js existing.
+- CSS header: area grid utama boleh menyusut, breadcrumb ellipsis dan bilah tombol tidak menyusut. Perbaikan dibatasi pada overflow akibat tautan AU-10; scope CSS ditambahkan ke TODO setelah bukti browser.
+
+## File
+- `internal/auth/sandi_kontrak.go`, `sandi.go`, `sandi_test.go`: kontrak, domain dan 6 fungsi tes.
+- `internal/halaman/sandi.go`, `sandi_test.go`, `kontrak.go`, `pasang.go`: handler, interface/wiring dan 5 fungsi tes handler.
+- `internal/audit/audit.go`: aksi pengguna.ganti_sandi dan pengguna.reset_sandi, tanpa detail rahasia.
+- `cmd/server/main.go`, `main_test.go`: dependency dan pemeriksaan 4 kombinasi metode/rute tanpa login.
+- `web/templates/halaman/{sandi,reset-sandi}.html`, `web/templates/partial/header.html`, `web/static/css/app.css`: UI dan perbaikan header ponsel.
+- `docs/{TODO,DECISION,HANDOFF}.md`: antrean AU-10 dimajukan atas arahan owner, status `[r]`, keputusan G-081 disetujui, dan bukti ini. Entri agen lain yang muncul selama sesi dipertahankan (termasuk HO-204 Claude).
+
+## Verifikasi
+Lingkungan: MySQL 8.4 container khusus `cbt-au10-test`, port loopback 3310, database sementara unik dari testdb; browser memakai `cbt_test_au10_browser` dengan akun/data buatan. `.env` dan database `cbt_go` tidak dibaca/disentuh. Go cache `/tmp/au10/go-cache`; gerbang final memakai `GOFLAGS=-p=4` agar paket diuji paralel dengan 4 pekerja.
+
+Tes gagal awal (sebelum implementasi):
+```
+go test ./internal/auth -run '^TestSandi_' -count=1
+internal/auth/sandi_test.go:57:12: undefined: auth.BaruLayananSandi
+FAIL cbt-go/internal/auth [build failed]
+go test ./internal/halaman -run '^TestSandi_' -count=1
+internal/halaman/sandi_test.go:46:52: unknown field Sandi in struct literal of type halaman.Deps
+FAIL cbt-go/internal/halaman [build failed]
+```
+Log asli `/tmp/au10/red-domain.log`, `/tmp/au10/red-http.log`.
+
+- `CBT_WAJIB_DB=1 go test ./internal/auth -run '^TestSandi_' -count=1 -v` (DSN container khusus): keenam fungsi PASS, `ok cbt-go/internal/auth 13.647s`; uji tanpa DSN sebelumnya hanya 1 PASS + 5 SKIP, tidak dijadikan bukti DB.
+- `go test ./internal/halaman ./cmd/server -run 'TestSandi_|TestPasangRute' -count=1`: exit 0, halaman 0.176s, cmd/server 0.062s; termasuk pembatas tetap terkunci saat reset gagal dan terbuka saat sukses.
+- Tiga mutasi sumber sementara, seluruhnya dikembalikan: abaikan sandi lama -> TestSandi_GantiDanBatas FAIL (`<nil>`); hapus pengecualian sesi aktif -> tes yang sama FAIL (sesi kedaluwarsa); abaikan kecocokan peran domain -> TestSandi_OtorisasiDanSesi FAIL (guru dengan klaim peran admin diizinkan). Log `/tmp/au10/mutasi-*.log`.
+- Gerbang final di bawah dijalankan sesudah mutasi dikembalikan; `TEST_DATABASE_DSN` menunjuk container 3310, `CBT_WAJIB_DB=1`, `GOCACHE=/tmp/au10/go-cache`, `GOFLAGS=-p=4`. Tidak ada tes DB yang dilewati.
+
+`make check` final -> exit 0, keluaran asli (`/tmp/au10/check-final.log`):
+```
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	7.294s
+ok  	cbt-go/internal/akses	7.392s
+ok  	cbt-go/internal/apisiswa	20.459s
+ok  	cbt-go/internal/apistaf	0.100s
+ok  	cbt-go/internal/audit	12.723s
+ok  	cbt-go/internal/auth	244.761s
+ok  	cbt-go/internal/bank	125.114s
+ok  	cbt-go/internal/batas	0.025s
+ok  	cbt-go/internal/config	0.009s
+ok  	cbt-go/internal/db	44.935s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	3.238s
+ok  	cbt-go/internal/httpx	0.038s
+ok  	cbt-go/internal/master	248.226s
+ok  	cbt-go/internal/penilaian	40.695s
+ok  	cbt-go/internal/perangkat	0.012s
+ok  	cbt-go/internal/sesi	166.038s
+ok  	cbt-go/internal/tampilan	0.016s
+ok  	cbt-go/internal/testdb	17.414s
+ok  	cbt-go/internal/ujian	41.415s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+`make test-race` final -> exit 0, keluaran asli (`/tmp/au10/race-final.log`):
+```
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	7.472s
+ok  	cbt-go/internal/akses	7.626s
+ok  	cbt-go/internal/apisiswa	31.856s
+ok  	cbt-go/internal/apistaf	1.257s
+ok  	cbt-go/internal/audit	12.084s
+ok  	cbt-go/internal/auth	367.185s
+ok  	cbt-go/internal/bank	96.852s
+ok  	cbt-go/internal/batas	1.425s
+ok  	cbt-go/internal/config	1.094s
+ok  	cbt-go/internal/db	34.297s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	14.276s
+ok  	cbt-go/internal/httpx	1.230s
+ok  	cbt-go/internal/master	386.987s
+ok  	cbt-go/internal/penilaian	26.094s
+ok  	cbt-go/internal/perangkat	1.056s
+ok  	cbt-go/internal/sesi	260.381s
+ok  	cbt-go/internal/tampilan	1.131s
+ok  	cbt-go/internal/testdb	28.874s
+ok  	cbt-go/internal/ujian	48.745s
+?   	cbt-go/migrations	[no test files]
+?   	cbt-go/web	[no test files]
+```
+- `GOCACHE=/tmp/au10/go-cache go build -o /tmp/au10/cbt-go-final ./cmd/server`: exit 0; binary final dijalankan untuk browser.
+- `git diff --check`: lulus pada pemeriksaan akhir (diulang setelah entri ini).
+- Playwright CLI Chrome: ganti sandi salah/mismatch/sukses; sesi lain terlempar ke login, sesi aktif tetap masuk; reset target tidak ada/konfirmasi/batal/sukses; sandi baru hanya pada respons sekali, sandi lama target ditolak dan yang baru diterima; guru melihat form sendiri dan menerima 403 untuk reset admin; tema/sidebar/logout/lihat sandi/dialog/keyboard diuji. Screenshot tiga lebar dan dua tema; detail di Design Gate.
+- Percobaan awal race terhenti exit 143 saat penyiapan cache/tes; tidak dihitung lulus, digantikan run final penuh di atas. Cache Go dan lokasi runtime Playwright di home hanya-baca, sehingga dialihkan ke `/tmp`; Chrome memakai executable terpasang dan konfigurasi sandbox untuk lingkungan uji. Percobaan harness busy dengan menahan route menyebabkan timeout navigasi, lalu dihentikan; bukti final mengamati disabled/aria-busy pada event submit yang dicegah sekali, lalu validasi kosong diuji lewat POST nyata. Kontras transisi sementara tidak dipakai; angka final memakai reduced-motion. Console browser mencatat favicon.ico 404 yang sudah ada dan status HTTP 400/403/404 yang sengaja diuji; tidak ada exception JS pada alur baru.
+
+## Keputusan & asumsi
+- G-081 disetujui owner: menggantikan kebutuhan menunggu kontrak/UI Claude untuk AU-10 ini; perubahan `internal/halaman/kontrak.go` adalah penambahan interface/dependency AU-10 sesuai daftar file yang disetujui, tanpa mengubah interface lama.
+- Reset guru dan PIN siswa tidak diubah. Panjang sandi mengikuti byte sesuai kontrak MS-06/AU-04; reset admin memakai token acak existing, tidak menambah dependensi.
+- Waktu sesi memakai NOW() DB; tidak ada transisi status ujian atau event realtime pada item ini. Hash/sesi/audit commit bersama.
+
+## Belum diverifikasi / lanjutan
+- Review terpisah sesuai `docs/eksekusi/04-PROMPT.md` belum dilakukan; owner/Claude meninjau diff, baru boleh `[x]`/commit. Tidak ada push.
+- `docs/eksekusi/scripts/verifikasi.sh` (termasuk govulncheck), perangkat fisik dan printer tidak dijalankan; di luar verifikasi AU-10 ini. Browser menggunakan Chrome headless, bukan perangkat nyata.
+- Artefak pengujian dan screenshot di `/tmp/au10` (bukan source tree); database/container khusus uji dibersihkan sesudah pengujian. Tidak ada migrasi atau dependensi baru.
+
+## Definition of Done (TODO A.2)
+Salin daftar ini ke laporan dan centang. Satu baris kosong = item belum selesai.
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File boleh diubah" item (bagian E) yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Tambahan untuk item UI (lapisan **[UI]**):
+- [x] Mengikuti mockup yang disetujui (`docs/mockups/`) dan `docs/DESIGN.md`; token dari `web/static/css/token.css`, tanpa warna baru
+- [x] State kosong, memuat (skeleton), dan galat tersedia untuk setiap tampilan data
+- [x] Playwright: 360 px dan 1280 px, tema terang dan gelap, navigasi keyboard, klik per elemen; screenshot dilampirkan
+- [x] Kontras AA diukur kedua tema; target sentuh siswa ≥ 44 px; tanpa overflow horizontal di 360 px
+- [x] Copy bahasa Indonesia, tanpa em dash, tanpa kata `contoh`/`dummy`/`sample`
+- [x] Laporan Delivery Gate antislop (PASS/FAIL per aturan) di HANDOFF
+- [x] Tanpa inline script/style (CSP), aset lokal saja
+
+
+## Design Gate
+- Standar dibaca: `docs/DESIGN.md`; standar-ui-project `admin-panel-standards/README.md`, rules 01, 02, 04, 05, 06, 07, 08; `projects/cbt-sekolah/{theme,overrides}.md`; skill admin-panel-ui, antislop core/ui/code/copywriting/human/layoutmobile, playwright-cli.
+- Design Read: form akun staf sekolah dengan indigo-pulse, ENERGY 1 / RHYTHM 1 / MOTION 1; fokus pada form/konfirmasi, tanpa aset baru. Font dan warna mempertahankan identitas panel yang disetujui.
+- Komponen/token dipakai ulang: dialog native 560/440 px, field/input-grup, lihat sandi, tombol utama/aksen, peringatan-galat, toast, topbar, ikon lock/eye lokal, primary/card/destructive-text/accent dan spacing existing. Baru: dua template halaman dan selector penyusutan header (`.area-utama`, nav/remah), tanpa token/warna/dependensi baru. Dialog mengisolasi aksi akun; aksen hanya pada konfirmasi reset yang perlu keputusan pengguna.
+- Screenshot: `/tmp/au10/shots/sandi-final-{360,390,1280}-{terang,gelap}.png` (build final, tombol Kembali juga diklik; enam kombinasi scrollWidth sama dengan viewport), `/tmp/au10/shots/sandi-{360,390,1280}-{terang,gelap}.png`, `sandi-galat-360-{terang,gelap}.png`, `sandi-sukses-360-gelap.png`, `reset-form-{360,390,1280}-{terang,gelap}.png`, `reset-konfirmasi-360-{terang,gelap}.png`, `reset-galat-360-gelap.png`, `reset-hasil-360-gelap.png`, `sandi-disabled-360-gelap.png`. Tinggi 900 px. Screenshot sandi 360 terang/gelap dan 1280 gelap diinspeksi visual.
+- Bukti browser: `/tmp/au10/browser-final.log` (alur nyata), `/tmp/au10/browser-evidence.log` (JSON ukuran/kontras/fokus/disabled), skrip pengujian di `/tmp/au10/browser*.js`. Tujuh halaman admin akhir: innerWidth=scrollWidth=clientWidth topbar=360. Kontras teks form minimum terang 6,03:1, gelap 7,13:1; tombol utama 6,26:1 dan 7,13:1; teks utama 16,99:1 dan 15,03:1. Diukur setelah transisi dinetralkan dengan emulasi reduced-motion; alur utama juga dijalankan dengan animasi normal.
+- Deviasi dari standar: tidak ada; CSS header ditambahkan ke scope setelah browser membuktikan overflow. State memuat berbentuk tombol disabled/aria-busy (form SSR tanpa tampilan daftar/asynchronous; tidak menambahkan skeleton palsu).
+
+Delivery Gate antislop (mode during, session override):
+- R-02 PASS: pencarian di dua template baru tidak menemukan em dash.
+- R-03 PASS: halaman sandi/reset 360/390/1280 di dua tema tanpa overflow; tujuh halaman admin terakhir sama-sama scrollWidth=360.
+- R-17 PASS: tanpa statistik.
+- R-18 PASS: tanpa testimoni.
+- R-23 PASS: tanpa logo/foto/aset baru; letak tautan akun/reset disetujui owner G-081.
+- R-24 PASS: semua tautan baru menuju rute terpasang; alur browser membuka keduanya.
+- R-25 PASS: kontras teks form terendah 6,03/7,13, di atas AA 4,5; konfirmasi reset juga diperiksa >=4,5 di skrip alur utama.
+- R-26 PASS: lihat/sembunyi ketiga sandi, batal/buka kembali, simpan, lanjutkan, konfirmasi, selesai, kembali, dan link header berfungsi.
+- R-27 PASS: form kosong, galat sandi lama/konfirmasi/target, sukses dan busy disabled tersedia; tidak ada daftar data yang memerlukan skeleton.
+- R-28 PASS: tanpa FAQ.
+- R-32 PASS: Tab menjangkau ketiga field/toggle, Batal dan Simpan; outline 2 px atau focus shadow pada field; Escape menutup dialog native; fokus berpindah ke konfirmasi yang salah.
+- R-33 PASS: perubahan ditulis dalam Go/HTML/CSS sumber; tidak ada patch runtime fitur.
+- R-34 PASS: kedua tema diverifikasi di tiga lebar; toggle tema berfungsi.
+- R-35 PASS: binary dibangun dan dijalankan dengan DB uji; alur ganti/reset nyata sampai login ulang, guru 403, sidebar, logout serta kontrol dialog diuji.
+- R-36 PASS: tanpa klaim keamanan/performa/kepatuhan di UI.
+- R-37 PASS: arah DESIGN.md dan G-081 diterapkan sebelum UI.
+- R-38 PASS: hanya fixture eksplisit di database uji terpisah, tanpa konten produk yang dibuat-buat.
+- R-39 PASS: label/aria-describedby/aria-invalid, nama ikon, state busy/disabled, focus, dialog native; reduced-motion existing diuji; layout lang/title/landmark dipakai ulang.
+- R-40 PASS: tanpa media atau skrip pihak ketiga baru; tanpa klaim angka performa.
+- R-01 PASS: tanpa gradien/glow baru.
+- R-04 PASS: lock menandai sandi, eye menandai visibilitas; sprite Lucide existing dari standar owner.
+- R-06 PASS: font/skala existing DESIGN.md; tidak menambah font.
+- R-07 PASS: tanpa pola latar.
+- R-08 PASS: tanpa panah dekoratif.
+- R-09 PASS: tanpa badge baru.
+- R-10 PASS: tanpa glassmorphism.
+- R-12 PASS: shadow hanya dialog existing untuk elevasi.
+- R-13 PASS: tanpa glow dekoratif; shadow input hanya state fokus.
+- R-14 PASS: tidak menambah kartu fitur.
+- R-19 PASS: animasi dialog/state existing sesuai MOTION 1; reduced-motion terbukti.
+- Liveliness PASS: dial 1/1/1 eksplisit, fokus form/konfirmasi tunggal, spacing dialog struktural, aksen konfirmasi amber sesuai DESIGN, identitas font/palet/komponen panel dipertahankan.
+- C-1 PASS: layout/dialog/warna bersumber standar dan kebutuhan aksi akun.
+- C-2 PASS: kontrol baru bekerja pada uji alur browser.
+- C-3 PASS: konten hanya ganti/reset akun.
+- C-4 PASS: kosong, salah, berhasil, busy, kedua tema, tiga lebar dan keyboard diuji.
+- C-5 PASS: tanpa klaim/statistik/testimoni buatan.
+- R-05 PASS: memakai pola panel/dialog, tanpa struktur landing generik.
+- R-11 PASS: radius kontrol/dialog existing 6/8 px.
+- R-15 PASS: CTA spesifik Simpan kata sandi/Reset kata sandi.
+- R-16 PASS: tanpa buzzword.
+- R-20 PASS: identitas panel CBT dari DESIGN dipertahankan, tanpa mengganti bahasa visual.
+- R-21 PASS: toggle dan preferensi kedua tema existing tetap bekerja.
+- R-29 PASS: primary + aksen konfirmasi + warna galat semantik, tanpa warna baru.
+- R-30 PASS: mengikuti standar proyek, tanpa meniru produk lain.
+- R-31 PASS: alasan dialog, hierarki warna, font dan spacing tercatat di atas serta DESIGN.md.
+- antislop-code PASS: komentar baru menjelaskan kontrak, hashing di luar kunci, urutan kunci dan rollback tes; tidak menambah komentar narasi per baris.
+
+### HO-206 | 2026-12-10 | Codex | eksekusi MS-04 aksi massal siswa
+Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`, tanpa commit/push.
+
+## Ringkasan
+- Menambahkan `master.AksiMassalSiswa` untuk `aktifkan`, `nonaktifkan`, `pindah_kelas`, dan `reset_pin`; batas 50 ID, ID asing menggagalkan seluruh aksi, siswa dikunci dalam satu query `FOR UPDATE`, mutasi dan satu audit `siswa.massal` berada dalam `db.DalamTx`.
+- `nonaktifkan` menolak siswa dengan sesi aktif/terkunci (`sedang_ujian`/`keluar_paksa`) dan menyebut nama; `nonaktifkan`/`reset_pin` menghapus `sesi_login`; reset membangkitkan serta meng-hash PIN paralel sebelum transaksi dan mengembalikan PIN mentah sekali.
+- Halaman `/admin/siswa` mendapat checkbox per baris, pilih semua halaman, bilah aksi, pemilihan kelas tujuan, dialog konfirmasi, dan tabel hasil PIN no-store. `Pembatas.BukaSiswa` dipanggil handler sesudah commit.
+
+## File
+- `internal/master/siswa_massal.go`, `siswa_massal_test.go`: domain, hasil PIN, validasi dan tes DB yang otomatis dilewati bila DSN tidak tersedia.
+- `internal/audit/audit.go`: `AksiSiswaMassal`.
+- `internal/halaman/{kontrak,pasang,siswa,siswa_test}.go`: interface, route, handler, dan tes halaman.
+- `web/templates/halaman/siswa.html`, `web/templates/layout/admin.html`, `web/static/{css/app.css,js/siswa.js}`: kontrol aksi massal, dialog, hasil PIN, responsive tokens, tanpa inline script.
+- `docs/TODO.md`, `docs/HANDOFF.md`: status dan laporan.
+
+## Verifikasi
+- `GOCACHE=/tmp/cbt-go-cache go test ./...` -> PASS semua paket; tes DB MS-04 dilewati karena `TEST_DATABASE_DSN` tidak diset.
+- `GOCACHE=/tmp/cbt-go-cache make check` -> PASS (`go vet ./...`, `go test -count=1 ./...`).
+- `GOCACHE=/tmp/cbt-go-cache go test ./internal/halaman -run 'TestSiswa_AksiMassalDanPINSekaliTampil|TestSiswa_AksesDanEscape' -count=1` -> PASS.
+- Percobaan tes DB dengan kredensial pengembangan yang diberikan user (`127.0.0.1:3306`) -> GAGAL sebelum migrasi: MySQL 1045 `Access denied for user 'ilhamzp'@'localhost'`; tidak ada data yang diubah.
+- `GOCACHE=/tmp/cbt-go-cache make test-race` -> PASS semua paket; tes DB MS-04 tetap dilewati karena DSN tidak tersedia.
+- Playwright belum dijalankan pada MS-04.
+
+## Keputusan & asumsi
+- Status sesi terkunci mengikuti skema proyek: `keluar_paksa` adalah representasi terkunci; tidak ada ENUM `terkunci` di migrasi.
+- Hasil reset memakai `master.SiswaTerimpor` agar format PIN sekali tampil selaras dengan MS-03b/MS-05. Audit menyimpan aksi, jumlah, dan ID saja, tanpa PIN/NIS.
+- Query massal memakai placeholder `?`; jumlah query mutasi tetap konstan terhadap jumlah ID.
+
+## Belum diverifikasi / lanjutan
+- Review Claude/owner terpisah belum dilakukan; jangan centang `[x]` atau commit sebelum review.
+- Tes DB tiap aksi, batas 50, atomisitas ID asing, konflik sesi, audit, dan anti-N+1 sudah ditulis tetapi belum dapat dieksekusi karena kredensial MySQL ditolak.
+- Playwright desktop/mobile, tema, keyboard, overflow, kontras, dan Delivery Gate antislop visual belum diverifikasi; lakukan setelah DSN uji tersedia.
+
+## Definition of Done (TODO A.2)
+- [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan (tes MS-04 ditambahkan setelah implementasi; belum memenuhi urutan test-first).
+- [x] `make check` hijau tanpa DSN (tes DB dilewati).
+- [x] `make test-race` hijau tanpa DSN (tes DB dilewati).
+- [x] Query memakai `?`, error domain dibungkus, dan tidak ada error DB yang ditelan selain rollback/close best-effort yang sudah menjadi pola repo.
+- [x] Aksi admin menulis satu `log_aktivitas` tanpa PIN/NIS/token.
+- [x] Tidak ada dependensi atau migrasi baru.
+- [x] Entri `HANDOFF.md` ditulis dengan keterbatasan verifikasi jujur.
+
+## Design Gate
+- Standar dibaca: `docs/DESIGN.md`, `admin-panel-standards/README.md` dan rules terkait, `projects/cbt-sekolah`, skill `admin-panel-ui`, `antislop*`, `playwright-cli`.
+- Komponen/token dipakai ulang: `tombol`, `select`, `dialog`, `peringatan-galat`, `tabel`, token `--border/--card/--primary/--radius-card`; baru `.bilah-aksi`, checkbox massal, dan `siswa.js` karena interaksi pemilihan/konfirmasi belum tersedia.
+- Delivery Gate antislop: PARTIAL, verifikasi browser/screenshot belum dilakukan karena DB lokal menolak kredensial; pemeriksaan source tidak menambah gradient/glassmorphism/emoji/inline script/copy terlarang.
+- Screenshot: belum ada untuk MS-04.
+- Deviasi dari standar: tidak ada keputusan desain baru; verifikasi visual menunggu DB uji.

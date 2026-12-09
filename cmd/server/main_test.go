@@ -44,6 +44,17 @@ func TestPasangRute_Lengkap(t *testing.T) {
 		Sesi: auth.Sesi(nil, false, logger),
 	})
 
+	for _, path := range []string{"/akun/sandi", "/admin/reset-sandi"} {
+		for _, method := range []string{http.MethodGet, http.MethodPost} {
+			t.Run(method+" "+path+" tanpa login", func(t *testing.T) {
+				w := httptest.NewRecorder()
+				router.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+				if w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/login" {
+					t.Fatalf("status=%d location=%q", w.Code, w.Header().Get("Location"))
+				}
+			})
+		}
+	}
 	t.Run("GET api soal tanpa login -> 401 JSON no-store", func(t *testing.T) {
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/sesi/1/soal", nil))

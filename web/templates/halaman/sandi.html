@@ -1,0 +1,43 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman"><h1 class="judul-halaman">Ganti kata sandi</h1></div>
+{{if .PesanSukses}}<div class="toast st-selesai" role="status"><strong>{{.PesanSukses}}</strong></div>{{end}}
+<div class="bilah-alat">
+  <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-sandi">Ganti kata sandi</button>
+  {{if eq .Pelaku.Peran "admin"}}<a class="tombol" href="/admin/reset-sandi">Reset kata sandi admin lain</a>{{end}}
+</div>
+<dialog class="dialog" id="dlg-sandi"{{if .DialogBuka}} open data-buka-otomatis{{end}} aria-labelledby="judul-sandi">
+<form method="post" action="/akun/sandi" novalidate>
+<div class="isi">
+  <h2 class="judul-kartu" id="judul-sandi">Ganti kata sandi</h2>
+  <p class="meta">Perangkat lain akan dikeluarkan. Perangkat ini tetap masuk.</p>
+  {{if .GalatUmum}}<p class="peringatan-galat" role="alert">{{.GalatUmum}}</p>{{end}}
+  <div class="field"{{if .GalatLama}} data-galat{{end}}>
+    <label class="label wajib" for="as-lama">Kata sandi lama</label>
+    <div class="input-grup">
+      <input class="input" id="as-lama" name="lama" type="password" autocomplete="current-password" required aria-describedby="as-lama-pesan"{{if .GalatLama}} aria-invalid="true" autofocus{{else if and (not .GalatBaru) (not .GalatKonfirmasi)}} autofocus{{end}}>
+      <button class="tombol tombol-ikon" type="button" data-lihat-sandi="as-lama" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi" aria-pressed="false"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg></button>
+    </div>
+    <p class="{{if .GalatLama}}galat{{else}}meta{{end}}" id="as-lama-pesan">{{if .GalatLama}}{{.GalatLama}}{{else}}{{end}}</p>
+  </div>
+  <div class="field"{{if .GalatBaru}} data-galat{{end}}>
+    <label class="label wajib" for="as-baru">Kata sandi baru</label>
+    <div class="input-grup">
+      <input class="input" id="as-baru" name="baru" type="password" autocomplete="new-password" required aria-describedby="as-baru-pesan"{{if .GalatBaru}} aria-invalid="true"{{if not .GalatLama}} autofocus{{end}}{{end}}>
+      <button class="tombol tombol-ikon" type="button" data-lihat-sandi="as-baru" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi" aria-pressed="false"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg></button>
+    </div>
+    <p class="{{if .GalatBaru}}galat{{else}}meta{{end}}" id="as-baru-pesan">{{if .GalatBaru}}{{.GalatBaru}}{{else}}Minimal 8 byte, maksimal 256 byte.{{end}}</p>
+  </div>
+  <div class="field"{{if .GalatKonfirmasi}} data-galat{{end}}>
+    <label class="label wajib" for="as-konfirmasi">Konfirmasi kata sandi baru</label>
+    <div class="input-grup">
+      <input class="input" id="as-konfirmasi" name="konfirmasi" type="password" autocomplete="new-password" required aria-describedby="as-konfirmasi-pesan"{{if .GalatKonfirmasi}} aria-invalid="true"{{if and (not .GalatLama) (not .GalatBaru)}} autofocus{{end}}{{end}}>
+      <button class="tombol tombol-ikon" type="button" data-lihat-sandi="as-konfirmasi" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi" aria-pressed="false"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg></button>
+    </div>
+    <p class="{{if .GalatKonfirmasi}}galat{{else}}meta{{end}}" id="as-konfirmasi-pesan">{{if .GalatKonfirmasi}}{{.GalatKonfirmasi}}{{else}}{{end}}</p>
+  </div>
+</div>
+<div class="kaki"><button class="tombol" type="button" data-tutup-dialog>Batal</button><button class="tombol tombol-utama" type="submit" data-kirim>Simpan kata sandi</button></div>
+</form>
+</dialog>
+{{end}}

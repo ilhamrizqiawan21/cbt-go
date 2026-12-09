@@ -87,6 +87,7 @@ func run(log *slog.Logger) error {
 	sekolah := halaman.BaruSumberSekolah(pengaturanAwal)
 	rend.AturSumberNamaSekolah(sekolah.Nama)
 	halamanDeps := halaman.Deps{
+		Sandi:      auth.BaruLayananSandi(conn),
 		Log:        log,
 		Renderer:   rend,
 		Penyimpan:  penyimpan,

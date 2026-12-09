@@ -33,9 +33,16 @@ type PengelolaKelas interface {
 	HapusKelas(ctx context.Context, pelakuID, id uint64) error
 }
 
+// PengelolaSandi memisahkan handler AU-10 dari transaksi dan SQL domain.
+type PengelolaSandi interface {
+	GantiSandi(context.Context, auth.Pelaku, string, string) error
+	ResetSandiAdmin(context.Context, auth.Pelaku, string) (auth.SandiAdmin, error)
+}
+
 // Deps dirakit di cmd/server/main.go (composition root, G-056). httpx TIDAK
 // mengimpor halaman maupun auth: auth sudah mengimpor httpx (siklus).
 type Deps struct {
+	Sandi      PengelolaSandi
 	Log        *slog.Logger
 	Renderer   *tampilan.Renderer
 	Penyimpan  auth.Penyimpan
@@ -195,6 +202,7 @@ type PengelolaSiswa interface {
 	UbahSiswa(ctx context.Context, pelakuID, id uint64, m master.MasukanSiswa, aktif bool) (master.Siswa, error)
 	ResetPIN(ctx context.Context, pelakuID, id uint64) (string, error)
 	HapusSiswa(ctx context.Context, pelakuID, id uint64) error
+	AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []uint64, aksi string, kelasID uint64) (master.HasilAksiMassal, error)
 }
 
 // ItemMenu satu tautan sidebar. Ikon = id simbol di web/static/icons/ikon.svg.
