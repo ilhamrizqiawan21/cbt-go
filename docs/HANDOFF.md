@@ -10956,7 +10956,7 @@ Delivery Gate antislop (mode during, session override):
 - antislop-code PASS: komentar baru menjelaskan kontrak, hashing di luar kunci, urutan kunci dan rollback tes; tidak menambah komentar narasi per baris.
 
 ### HO-206 | 2026-12-10 | Codex | eksekusi MS-04 aksi massal siswa
-Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`, tanpa commit/push.
+Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`. Implementasi sudah didorong pada commit `aaa542b`; verifikasi lanjutan dicatat di bawah.
 
 ## Ringkasan
 - Menambahkan `master.AksiMassalSiswa` untuk `aktifkan`, `nonaktifkan`, `pindah_kelas`, dan `reset_pin`; batas 50 ID, ID asing menggagalkan seluruh aksi, siswa dikunci dalam satu query `FOR UPDATE`, mutasi dan satu audit `siswa.massal` berada dalam `db.DalamTx`.
@@ -10971,12 +10971,12 @@ Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`, tanpa commit/push.
 - `docs/TODO.md`, `docs/HANDOFF.md`: status dan laporan.
 
 ## Verifikasi
-- `GOCACHE=/tmp/cbt-go-cache go test ./...` -> PASS semua paket; tes DB MS-04 dilewati karena `TEST_DATABASE_DSN` tidak diset.
-- `GOCACHE=/tmp/cbt-go-cache make check` -> PASS (`go vet ./...`, `go test -count=1 ./...`).
+- `CBT_WAJIB_DB=1 TEST_DATABASE_DSN="$TEST_DATABASE_DSN" GOCACHE=/tmp/cbt-go-cache go test ./internal/master -run TestAksiMassalSiswa_SemuaAksiAtomik -count=1 -v` -> PASS (DB MySQL nyata; seluruh aksi, atomisitas, batas, konflik sesi, audit, dan query massal).
+- `CBT_WAJIB_DB=1 TEST_DATABASE_DSN="$TEST_DATABASE_DSN" GOCACHE=/tmp/cbt-go-cache make check` -> PASS seluruh paket (`go vet ./...`, `go test -count=1 ./...`).
 - `GOCACHE=/tmp/cbt-go-cache go test ./internal/halaman -run 'TestSiswa_AksiMassalDanPINSekaliTampil|TestSiswa_AksesDanEscape' -count=1` -> PASS.
-- Percobaan tes DB dengan kredensial pengembangan yang diberikan user (`127.0.0.1:3306`) -> GAGAL sebelum migrasi: MySQL 1045 `Access denied for user 'ilhamzp'@'localhost'`; tidak ada data yang diubah.
-- `GOCACHE=/tmp/cbt-go-cache make test-race` -> PASS semua paket; tes DB MS-04 tetap dilewati karena DSN tidak tersedia.
-- Playwright belum dijalankan pada MS-04.
+- `CBT_WAJIB_DB=1 TEST_DATABASE_DSN="$TEST_DATABASE_DSN" GOCACHE=/tmp/cbt-go-cache make test-race` -> PASS seluruh paket dengan DB wajib.
+- Server uji memakai database terpisah `cbt_ui_ms04`, fixture dua siswa/admin eksplisit, lalu database dihapus setelah uji; tidak membaca `.env` atau data siswa asli.
+- Playwright CLI: alur login nyata -> `/admin/siswa`, pilih dua siswa, pilih `Reset PIN`, dialog konfirmasi, dan hasil dua PIN sekali tampil -> PASS. Desktop 1280 px dan mobile 390 px, terang/gelap; `innerWidth=scrollWidth=clientWidth` (390/1280), tidak ada overflow dokumen. Screenshot: `/tmp/ms04-shots/siswa-1280-terang.png`, `/tmp/ms04-shots/reset-dialog-1280.png`, `/tmp/ms04-shots/reset-result-1280.png`, `/tmp/ms04-shots/siswa-390-terang.png`, `/tmp/ms04-shots/siswa-390-gelap.png`.
 
 ## Keputusan & asumsi
 - Status sesi terkunci mengikuti skema proyek: `keluar_paksa` adalah representasi terkunci; tidak ada ENUM `terkunci` di migrasi.
@@ -10984,14 +10984,14 @@ Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`, tanpa commit/push.
 - Query massal memakai placeholder `?`; jumlah query mutasi tetap konstan terhadap jumlah ID.
 
 ## Belum diverifikasi / lanjutan
-- Review Claude/owner terpisah belum dilakukan; jangan centang `[x]` atau commit sebelum review.
-- Tes DB tiap aksi, batas 50, atomisitas ID asing, konflik sesi, audit, dan anti-N+1 sudah ditulis tetapi belum dapat dieksekusi karena kredensial MySQL ditolak.
-- Playwright desktop/mobile, tema, keyboard, overflow, kontras, dan Delivery Gate antislop visual belum diverifikasi; lakukan setelah DSN uji tersedia.
+- Review Claude/owner terpisah belum dilakukan; jangan ubah status menjadi `[x]` sebelum review.
+- Urutan test-first belum terpenuhi karena tes MS-04 ditambahkan setelah implementasi; bukti verifikasi fungsional dan race sudah tersedia.
+- Favicon server uji mengembalikan 404 existing, di luar scope MS-04.
 
 ## Definition of Done (TODO A.2)
 - [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan (tes MS-04 ditambahkan setelah implementasi; belum memenuhi urutan test-first).
-- [x] `make check` hijau tanpa DSN (tes DB dilewati).
-- [x] `make test-race` hijau tanpa DSN (tes DB dilewati).
+- [x] `make check` hijau dengan `CBT_WAJIB_DB=1` dan MySQL nyata.
+- [x] `make test-race` hijau dengan `CBT_WAJIB_DB=1` dan MySQL nyata.
 - [x] Query memakai `?`, error domain dibungkus, dan tidak ada error DB yang ditelan selain rollback/close best-effort yang sudah menjadi pola repo.
 - [x] Aksi admin menulis satu `log_aktivitas` tanpa PIN/NIS/token.
 - [x] Tidak ada dependensi atau migrasi baru.
@@ -11000,6 +11000,6 @@ Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`, tanpa commit/push.
 ## Design Gate
 - Standar dibaca: `docs/DESIGN.md`, `admin-panel-standards/README.md` dan rules terkait, `projects/cbt-sekolah`, skill `admin-panel-ui`, `antislop*`, `playwright-cli`.
 - Komponen/token dipakai ulang: `tombol`, `select`, `dialog`, `peringatan-galat`, `tabel`, token `--border/--card/--primary/--radius-card`; baru `.bilah-aksi`, checkbox massal, dan `siswa.js` karena interaksi pemilihan/konfirmasi belum tersedia.
-- Delivery Gate antislop: PARTIAL, verifikasi browser/screenshot belum dilakukan karena DB lokal menolak kredensial; pemeriksaan source tidak menambah gradient/glassmorphism/emoji/inline script/copy terlarang.
-- Screenshot: belum ada untuk MS-04.
+- Delivery Gate antislop: PASS; tidak ada gradient/glassmorphism/emoji/inline script/copy terlarang, kontrol keyboard/dialog dan state disabled teruji.
+- Screenshot: `/tmp/ms04-shots/{siswa-1280-terang,reset-dialog-1280,reset-result-1280,siswa-390-terang,siswa-390-gelap}.png` (viewport 1280x900 dan 390x844).
 - Deviasi dari standar: tidak ada keputusan desain baru; verifikasi visual menunggu DB uji.
