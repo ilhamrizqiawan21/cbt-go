@@ -88,7 +88,7 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 3 | 6 `ujian` | UJ-01b + UJ-02b halaman ujian + pilih kelas [UI] | Cl | perlu rinci | Dikerjakan bersama; domain UJ-01a/UJ-02a [x] |
+| 3 | 6 `ujian` | UJ-01b + UJ-02b halaman ujian + pilih kelas [UI] | Cl | rinci siap | Dikerjakan bersama; domain UJ-01a/UJ-02a [x] |
 | 4 | 7 `soal` | BS-02b halaman soal PG [UI] | Cl | perlu rinci | Domain BS-02a [x]; butuh no. 3 |
 | 5 | 7 `soal` | BS-03 soal menjodohkan [UI] | Cl | perlu rinci | |
 | 6 | 7 `soal` | BS-10 soal `essay_kertas` [UI] | Cl | perlu rinci | |
@@ -581,6 +581,34 @@ Riwayat: UJ-02a Gemini HO-066, review HO-068. UJ-02b (halaman) belum.
 - [ ] Pilih kelas di halaman ujian (UJ-02b)
 - [x] Pilih banyak kelas (domain `AturKelas`/`KelasUjian` selesai; beranda siswa di AU-12)
 - [x] Mencabut kelas yang siswanya sudah punya sesi ditolak
+
+#### UJ-01b + UJ-02b Halaman ujian dan pilih kelas
+Rancangan: G-080. Domain UJ-01a/UJ-02a `[x]` tidak diubah (`internal/ujian`). Pola acuan: `halaman/mapel.go` + `mapel.html` (tabel + dialog lewat query `?tambah=1`/`?ubah=ID`, galat inline, toast `?pesan=`), `halaman/monitor.go` (satu handler untuk dua awalan peran).
+Rancangan:
+- Rute dua peran, handler sama dengan parameter awalan (`/admin` atau `/guru`, `hanyaAdmin`/`hanyaGuru`): `GET {awal}/ujian` (daftar + dialog), `POST {awal}/ujian` (buat), `POST {awal}/ujian/{id}` (ubah), `POST {awal}/ujian/{id}/kelas` (atur kelas), `POST {awal}/ujian/{id}/token` (`aksi=terbit|matikan`), `POST {awal}/ujian/{id}/hapus`. Menu "Ujian" ditambahkan untuk admin (sebelum Pengaturan) dan guru (sesudah Beranda), ikon `i-file-text`. Otorisasi tetap di domain (`akses`), guru lain -> 403 halaman galat.
+- Daftar: tabel judul, mapel, jadwal (`tanggal` + `jam`), durasi, kelas (nama dipisah koma, "Belum ada" bila kosong), token (monospace, "-" bila mati), lencana status (Belum mulai / Berlangsung / Selesai, dari `d.Jam()`, hanya tampilan), aksi Pantau (`{awal}/ujian/{id}/monitor`), Ubah, Kelas, Token, Hapus. State kosong ("Belum ada ujian") dan galat (500).
+- Form buat/ubah (dialog): judul (maxlength 200), mapel (select: admin semua mapel, guru hanya `MapelGuru`), mulai dan selesai (`datetime-local`, dibaca di zona Asia/Jakarta), durasi menit (1..480), batas pelanggaran (1..20, bawaan 3), acak soal, acak opsi. Validasi handler memakai konstanta `ujian.*`; pesan galat domain dipetakan: `ErrInputUjian` 400 inline, `ErrUjianBerjalan` 409 "Ada siswa yang sedang mengerjakan. Jadwal dan aturan tidak bisa diubah; judul masih bisa.", `ErrUjianDipakai` 409 ("Ujian sudah punya sesi siswa, tidak bisa dihapus." / kelas dicabut), `ErrUjianTidakAda` 404, `akses.ErrTidakBerwenang` 403.
+- Dialog kelas (UJ-02b): checklist semua kelas (`DaftarKelas`), terpilih dari `KelasUjian`; simpan -> `AturKelas`; konflik 409 menampilkan pesan dan dialog tetap terbuka.
+- Dialog token: tombol "Terbitkan token baru" (mengganti token lama, siswa yang belum mulai memakai token baru) dan "Matikan token"; token tampil di daftar dan dialog.
+- Subtugas:
+- [ ] Antarmuka `PengelolaUjian` + `Deps.KelolaUjian` di `kontrak.go`; `PengelolaMapel` mendapat `MapelGuru` (palsu tes ikut)
+- [ ] `halaman/ujian.go` (daftar, buat, ubah, kelas, token, hapus) + `web/templates/halaman/ujian.html`
+- [ ] Menu admin/guru + rute di `pasang.go` + wiring `main.go`
+- [ ] Parser `datetime-local` WIB + fungsi tampil jadwal (tanpa `time.Now()` untuk keputusan bisnis)
+- Tes wajib (tulis dulu, tunjukkan gagal), semua dengan palsu `PengelolaUjian`:
+  1. Akses: tanpa login 303, siswa 403, guru ke `/admin/ujian` 403 dan admin ke `/guru/ujian` 403 (semua metode)
+  2. Daftar: kolom, kelas "Belum ada", token, lencana status dari `Jam` terinjeksi (3 keadaan), kosong, galat daftar 500, escape judul
+  3. Buat: sukses 303 toast, pelaku benar, jadwal terbaca sebagai WIB (`09:00` -> `Mulai` 09:00 +07), galat validasi inline 400 dengan isian dipertahankan, selesai <= mulai, durasi di luar 1..480; mapel di luar daftar guru ditolak domain -> 403
+  4. Ubah: 409 berjalan pesan khusus; 404; sukses 303
+  5. Kelas: simpan -> `AturKelas` menerima id unik; id bukan angka -> 400; 409 dialog tetap terbuka dengan pesan
+  6. Token: terbit/matikan memanggil `AturToken(aktif)`; aksi tak dikenal 400
+  7. Hapus: 409 dipakai pesan; sukses 303
+  8. Menu: admin 7 item, guru 2 item, item aktif benar di `/admin/ujian/...` dan `/guru/ujian/...`
+  9. `cmd/server`: `GET /admin/ujian` dan `/guru/ujian` tanpa login -> 303 `/login`
+- Mutasi: zona waktu UTC bukan WIB -> tes 3 FAIL; lencana memakai `time.Now()` -> tes 2 FAIL; hapus cek peran awalan -> tes 1 FAIL
+- Playwright (DB `cbt_test_uj01`, dihapus sesudahnya): admin buat mapel + kelas, buat ujian lewat dialog (jadwal WIB), pilih dua kelas, terbitkan token, ubah, hapus; guru pengampu melihat hanya ujian mapelnya dan tidak melihat mapel lain di select; 360/1280 px terang/gelap tanpa overflow, keyboard sampai tombol simpan; screenshot
+- File boleh diubah: `internal/halaman/{ujian,kontrak,menu,pasang}{,_test}.go`, `internal/halaman/mapel_test.go` (palsu `MapelGuru`), `web/templates/halaman/ujian.html`, `cmd/server/{main,main_test}.go`, `docs/{TODO,HANDOFF,DECISION}.md`, `internal/halaman/halaman_test.go` (jumlah menu)
+- Di luar scope: soal dan bank (BS-02b), pratinjau siswa (UJ-03), susulan, hasil/nilai, ubah domain `internal/ujian`, CSS baru (bila kurang, berhenti dan catat)
 
 #### UJ-03 Pratinjau
 - [ ] Guru/admin melihat layar ujian siswa tanpa membuat sesi, tanpa kunci terlihat di HTML
