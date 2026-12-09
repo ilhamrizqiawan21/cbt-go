@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 1 | 14 `pengaturan` | MS-09 pengaturan sekolah: nama + kop [UI] [DB] | Cl | menunggu review `[r]` (HO-198) | Laporan HO-198. Dimajukan G-075 (owner): kartu login butuh nama sekolah; logo tetap P1 (MS-09b) |
 | 2 | 3 `siswa` | MS-05 cetak kartu login [UI] [DB] | Cl | perlu rinci | Dimajukan G-075 (owner); butuh MS-03b + MS-09 |
 | 3 | 6 `ujian` | UJ-01b + UJ-02b halaman ujian + pilih kelas [UI] | Cl | perlu rinci | Dikerjakan bersama; domain UJ-01a/UJ-02a [x] |
 | 4 | 7 `soal` | BS-02b halaman soal PG [UI] | Cl | perlu rinci | Domain BS-02a [x]; butuh no. 3 |
@@ -117,7 +116,7 @@ Aturan antrean:
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -396,7 +395,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | [MS-06](tiket/MS-06.md) (G-071; HO-181, Revisi 1 HO-183; review HO-184) |
 | [ ] MS-07 | Tahun ajaran dan kenaikan kelas (B4) | Cl | GV-01 | P2 | Dibekukan G-011 (B4) sampai G3 |
 | [x] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b [tiket](tiket/MS-08b.md) (G-072; HO-186, Revisi 1 HO-188; review HO-189) |
-| [r] MS-09 | Pengaturan sekolah: nama + kop (P0, G-075); logo = MS-09b (P1, butuh BS-04) [UI] [DB] | Cl | AU-05 | P0 | G-076, G-078 |
+| [x] MS-09 | Pengaturan sekolah: nama + kop (P0, G-075); logo = MS-09b (P1, butuh BS-04) [UI] [DB] | Cl | AU-05 | P0 | G-076, G-078 |
 
 #### MS-01 Kelas
 Riwayat: MS-01a Gemini HO-065, review HO-068; MS-01b Gemini HO-138, review HO-139.

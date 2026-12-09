@@ -10638,3 +10638,17 @@ Belum diverifikasi (jujur):
 Catatan: `internal/halaman/halaman_test.go` ikut diubah (jumlah menu admin 5 -> 6 + kasus `/admin/pengaturan`); file ini tidak ada di daftar eksplisit, namun tes menu pasti gagal tanpa perubahan itu. Pelaku dicatat dari sesi; kunci pengaturan lain tidak disentuh.
 Keputusan terkait: G-075, G-076, G-078
 Lanjutan: review terpisah dengan "Prompt review" `docs/eksekusi/04-PROMPT.md`; sesudah LULUS `[x]` + commit; lalu MS-05 (rinci dulu).
+
+### HO-199 | 2026-12-10 | Claude (Sonnet 5.5) | review MS-09 (HO-198): LULUS
+Status: MS-09 `[x]`. Catatan: kode sudah masuk commit `6ca0db9` (dibuat owner sebelum review); review ini dilakukan sesudahnya terhadap commit tersebut.
+Diperiksa: domain (satu query, upsert + audit dalam satu tx, rune bukan byte, kop tidak masuk log), handler (normalisasi sama dengan domain, `Simpan` sesudah domain sukses, 400 inline dengan nilai ter-escape, 500 tidak mengubah sumber), renderer (`atomic.Pointer`, dibaca saat eksekusi, aman dev mode), otorisasi `hanyaAdmin` di kedua rute, tanpa query dari input, error dibungkus.
+Mutasi dijalankan sekarang (semua dikembalikan, `git status` bersih):
+- `namaSekolah` dibaca saat parse -> `TestNamaSekolah_SumberDibacaSaatEksekusi` FAIL
+- `Simpan` sebelum domain sukses -> `TestPengaturan_GalatDomain` FAIL
+- hitung byte bukan rune -> `TestPengaturan_BatasRune` FAIL
+Temuan: tidak ada BLOCKER/MAJOR.
+- MINOR 1: jarak antar `.field` rapat di form pengaturan (label menempel di petunjuk di atasnya). Perlu CSS/spacing; ditunda ke pekerjaan yang boleh menyentuh `app.css`.
+- MINOR 2: navigasi Tab dan kontras AA belum terbukti (lihat HO-198); `verifikasi.sh` dan skill antislop belum dijalankan.
+- MINOR 3: `VALUES(nilai)` di upsert sudah usang di MySQL 8.0.20+ (hanya peringatan); kontrak mengizinkan, ganti alias baris bila migrasi ke versi yang menghapusnya.
+Keputusan terkait: G-076, G-078
+Lanjutan: MS-05 (antrean no. 1 sekarang): lengkapi rincian di TODO bagian E dulu; bawa 3 catatan MINOR HO-195.
