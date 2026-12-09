@@ -35,6 +35,12 @@
     {{if .TanpaKelas}}
     <a class="tombol tombol-utama" href="/admin/kelas?tambah=1">Buat kelas dulu</a>
     {{else}}
+    {{if .Filter.KelasID}}
+    <a class="tombol" href="/admin/siswa/kartu?kelas={{.Filter.KelasID}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
+      <span>Cetak kartu kelas</span>
+    </a>
+    {{end}}
     <a class="tombol" href="/admin/siswa/impor">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg>
       <span>Impor siswa</span>

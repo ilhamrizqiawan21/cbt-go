@@ -2,7 +2,6 @@
 {{define "konten"}}
 <div class="kepala-halaman">
   <h1 class="judul-halaman">Impor siswa</h1>
-  <a class="tombol tombol-hantu" href="/admin/siswa">Kembali ke daftar siswa</a>
 </div>
 
 {{if eq .Keadaan "unggah"}}
@@ -97,6 +96,7 @@
     </form>
     <a class="tombol" href="/admin/siswa/impor">Unggah ulang</a>
   </div>
+  <p class="meta">Menyimpan banyak siswa bisa memakan waktu hingga 1 menit. Jangan tutup halaman ini.</p>
   <div class="tabel-bungkus">
     <table class="tabel">
       <thead>
@@ -130,8 +130,9 @@
   <div class="kartu">
     <h2 class="judul-kartu">{{.TotalSimpan}} siswa disimpan</h2>
     <p class="meta">Catat atau cetak daftar ini sekarang (Ctrl+P). PIN tidak bisa dilihat lagi; bila lupa, reset PIN per siswa.</p>
-    <div>
-      <a class="tombol tombol-utama" href="/admin/siswa">Ke daftar siswa</a>
+    <div class="bilah-alat">
+      <button class="tombol tombol-utama" type="button" data-cetak-kartu>Cetak kartu</button>
+      <a class="tombol" href="/admin/siswa">Ke daftar siswa</a>
     </div>
   </div>
   <div class="tabel-bungkus">
@@ -149,14 +150,18 @@
         {{range .Hasil}}
         <tr>
           <td class="angka">{{.Nomor}}</td>
-          <td>{{.NIS}}</td>
+          <td class="tanpa-patah">{{.NIS}}</td>
           <td class="kiri">{{.Nama}}</td>
           <td>{{.NamaKelas}}</td>
-          <td class="angka">{{.PIN}}</td>
+          <td class="angka tanpa-patah">{{.PIN}}</td>
         </tr>
         {{end}}
       </tbody>
     </table>
   </div>
+  <div class="area-kartu">
+    {{template "lembar-kartu" .Lembar}}
+  </div>
+  <script src="{{aset "js/kartu.js"}}" defer></script>
 {{end}}
 {{end}}

@@ -51,7 +51,8 @@ const (
 	AksiSiswaBuat        Aksi = "siswa.buat"
 	AksiSiswaUbah        Aksi = "siswa.ubah"
 	AksiSiswaHapus       Aksi = "siswa.hapus"
-	AksiSiswaImpor       Aksi = "siswa.impor" // MS-03a: satu baris per impor, detail {jumlah, format}; tanpa NIS/PIN per siswa
+	AksiSiswaKartuUlang  Aksi = "siswa.kartu_ulang" // MS-05: objek kelas, detail {jumlah}; tanpa PIN/NIS
+	AksiSiswaImpor       Aksi = "siswa.impor"       // MS-03a: satu baris per impor, detail {jumlah, format}; tanpa NIS/PIN per siswa
 )
 
 // Entri berisi data satu baris log_aktivitas yang akan dicatat.

@@ -50,6 +50,7 @@ type dataImpor struct {
 	SisaBaris      int
 	Token          string
 	Hasil          []barisHasilImpor
+	Lembar         [][]kartuTampil
 	TotalSimpan    int
 }
 
@@ -276,6 +277,7 @@ func tanganiImporSimpan(d Deps) http.HandlerFunc {
 		data := dataImpor{
 			Keadaan:     "hasil",
 			Hasil:       hasil,
+			Lembar:      susunLembar(d.Sekolah.Nama(), r.Host, terimpor),
 			TotalSimpan: len(terimpor),
 		}
 		renderHalamanImpor(w, d, pelaku, http.StatusOK, &data)

@@ -10652,3 +10652,40 @@ Temuan: tidak ada BLOCKER/MAJOR.
 - MINOR 3: `VALUES(nilai)` di upsert sudah usang di MySQL 8.0.20+ (hanya peringatan); kontrak mengizinkan, ganti alias baris bila migrasi ke versi yang menghapusnya.
 Keputusan terkait: G-076, G-078
 Lanjutan: MS-05 (antrean no. 1 sekarang): lengkapi rincian di TODO bagian E dulu; bawa 3 catatan MINOR HO-195.
+
+### HO-200 | 2026-12-10 | Claude (Sonnet 5.5) | eksekusi MS-05 kartu login: status `[r]`
+Status: MS-05 `[r]`, menunggu review terpisah (belum `[x]`, belum commit). Rancangan di G-079; rincian di TODO bagian E.
+Dikerjakan:
+- Domain `master/kartu.go` + `kartu_kontrak.go`: `BangkitkanPINKelas` (PIN + hash paralel sebelum tx; satu tx: kunci siswa `FOR UPDATE`, tolak bila ada sesi `sedang_ujian`/`keluar_paksa`, satu `UPDATE ... CASE id` untuk semua hash, satu `DELETE sesi_login`, satu audit `siswa.kartu_ulang` objek `kelas` detail `{jumlah}`). Jumlah query tetap untuk 3 dan 30 siswa (tidak N+1). `audit.AksiSiswaKartuUlang`.
+- Halaman `halaman/kartu.go`: `GET /admin/siswa/kartu?kelas=` (konfirmasi tanpa PIN), `POST /admin/siswa/kartu` (kartu langsung di respons no-store, tanpa redirect; 409/400 inline; `Pembatas.BukaSiswa` per NIS sesudah commit). Partial `kartu-login.html`, `web/static/js/kartu.js` (defer, tanpa inline), CSS `.lembar`/`.kartu-login`/`@media print` (8 kartu per A4). Hasil impor memuat kartu + tombol "Cetak kartu"; tombol "Cetak kartu kelas" di `/admin/siswa` saat filter kelas aktif. `Deps.Kartu` + wiring `main.go`.
+- Tiga MINOR HO-195: NIS/PIN `tanpa-patah`; teks "Menyimpan banyak siswa bisa memakan waktu hingga 1 menit. Jangan tutup halaman ini."; tombol "Kembali ke daftar siswa" dihapus dari kepala halaman impor (remah menaut ke Siswa).
+Bukti (dijalankan dan diamati):
+- Tes gagal dulu: `go vet ./internal/master` -> `BangkitkanPINKelas undefined`; `go vet ./internal/halaman` -> `unknown field Kartu in struct literal of type halaman.Deps`.
+- Tes domain (DB) 4 skenario hijau: regenerasi + hash lama tak berlaku + nonaktif/kelas lain utuh + `sesi_login` terhapus + audit tanpa PIN/NIS; tolak `sedang_ujian` dan `keluar_paksa` (DB tidak berubah), `selesai` tidak menghalangi; kelas tak ada/kosong; tanpa N+1.
+- Tes halaman 6 (`-race` hijau): lembar 1/8/9/16/17 siswa -> 1/1/2/2/3 lembar dan kartu = jumlah siswa, no-store, tanpa `Location`, escape, alamat dari host; akses 303/403; konfirmasi tanpa PIN dan tanpa memanggil domain; galat 409/400/404/500; hasil impor memuat lembar + `kartu.js` ber-defer, tanpa `<script>` inline.
+- Mutasi (semua dikembalikan, `git status` hanya perubahan item): hash tidak diganti -> `TestKartu_BangkitkanPINKelas` FAIL ("PIN baru K-001 tidak cocok dengan hash"); cek sesi dilewati -> `TestKartu_TolakSaatUjianBerjalan` FAIL; 9 kartu per lembar -> `TestKartu_PostLembar` dan `TestKartu_HasilImporMemuatLembar` FAIL.
+- `CBT_WAJIB_DB=1 make check`: `go vet` ok; semua paket `ok` KECUALI `internal/bank` yang gagal dengan panic linker Go (`cmd/link ... index out of range`, build gagal, bukan tes); itu terjadi saat saya menjalankan build lain bersamaan. Diulang sendiri: `go test -count=1 ./internal/bank` -> `ok 27.9s`. `make check` penuh TIDAK diulang utuh.
+- `go test -race -count=1 ./internal/halaman ./cmd/server`: ok. `make test-race` penuh tidak dijalankan (tidak menyentuh sesi/goroutine baru selain `hashPINParalel` yang sudah ada).
+- Playwright (DB `cbt_test_ms05`, di-DROP; server dev :8092): impor 10 siswa -> halaman hasil -> tombol "Cetak kartu" -> PDF (`playwright-cli pdf`) = 2 halaman, 8 + 2 kartu, kartu utuh, garis potong putus-putus (`shots/kartu-impor.pdf`, `kartu-impor-1.png`). Cetak ulang kelas lewat konfirmasi: kartu tampil, PIN lama siswa `30-001` -> 401, PIN baru -> 303 `/siswa`. Dengan sesi `sedang_ujian` -> pesan "Ada siswa kelas ini yang sedang ujian..." dan tidak ada kartu. 360 dan 1280 px, terang dan gelap: `scrollWidth <= clientWidth` true untuk halaman galat dan halaman kartu. Fokus ke tombol "Cetak kartu" via `focus()`. Screenshot di `/tmp/claude-1000/s/480711525439/scratchpad/shots/` (`kartu-layar-*`, `kartu-galat-*`, `konfirmasi-1280.png`, `hasil-impor-1280.png`).
+DoD (A.2): tes dulu [x]; make check [x dengan catatan bank]; test-race [x sebagian]; `?`/error dibungkus [x] (SQL dinamis hanya merangkai `?` dari jumlah siswa); transisi/event [n/a]; waktu DB [n/a]; otorisasi `hanyaAdmin` + 403 [x]; log_aktivitas [x]; file di luar daftar [lihat Catatan]; dependensi baru [tidak ada]; HANDOFF [x].
+DoD UI: token tanpa warna baru [x, kecuali `white`/`black` hanya di `@media print` agar cetak tidak mengikuti tema gelap]; state kosong/memuat [n/a untuk kartu; konfirmasi + galat inline ada]; Playwright 360/1280 terang/gelap [x]; copy Indonesia tanpa em dash [x].
+Belum diverifikasi (jujur):
+- `Pembatas.BukaSiswa` per NIS tidak diuji di tes halaman (tipe konkret); hanya dibaca dari kode.
+- PDF Playwright berukuran Letter (default `playwright-cli pdf`); aturan `@page { size: A4 }` belum terbukti di dialog cetak browser nyata atau printer.
+- Navigasi Tab penuh dan kontras AA tidak diukur; skill antislop tidak dijalankan sebagai gerbang terpisah; `verifikasi.sh` tidak dijalankan.
+- Teks konfirmasi tidak menyebut jumlah siswa (rincian awal menyebut jumlah): `AmbilKelas` tidak menghitung siswa aktif; dibiarkan, MINOR.
+- Perbaikan kartu dari reset PIN massal (MS-04) belum ada karena MS-04 belum dikerjakan.
+Catatan: `docs/DECISION.md` (G-079), `internal/halaman/kontrak.go` (Deps.Kartu + interface), `internal/halaman/impor.go`, `web/templates/halaman/impor.html` ikut berubah sesuai rincian.
+Keputusan terkait: G-075, G-079
+Lanjutan: review terpisah; sesudah LULUS `[x]` + commit; lalu UJ-01b + UJ-02b (rinci dulu).
+
+### HO-201 | 2026-12-10 | Claude (Sonnet 5.5) | review MS-05 (HO-200): LULUS
+Status: MS-05 `[x]`. Review atas diff kerja (sebelum commit), dengan mutasi dari HO-200.
+Diperiksa: transaksi (`FOR UPDATE`, cek sesi di dalam tx, satu UPDATE/DELETE/audit), tanpa N+1 (jumlah query tetap), SQL dinamis hanya merangkai `?` dari jumlah siswa (batas 2000 baris -> < 65535 parameter), PIN tidak masuk URL/log/audit, respons POST no-store tanpa redirect, escape template (nama/host), otorisasi `hanyaAdmin` GET+POST, `BukaSiswa` sesudah commit, tanpa skrip inline.
+Temuan: tidak ada BLOCKER/MAJOR.
+- MINOR 1: antara cek sesi dan commit, siswa kelas itu bisa mulai ujian (SE mulai tidak mengunci baris siswa); dampak: sesi_login-nya terhapus dan ia harus masuk dengan PIN baru; ujian tidak rusak. Cukup tercatat.
+- MINOR 2: konfirmasi tidak menampilkan jumlah siswa aktif (lihat HO-200).
+- MINOR 3: `@page A4` belum terbukti di dialog cetak nyata; uji manual dengan printer/PDF dari browser pengguna saat gladi (QA-06).
+- MINOR 4: `make check` penuh tidak diulang utuh setelah panic linker transien di `internal/bank` (diulang tunggal: ok).
+Keputusan terkait: G-079
+Lanjutan: UJ-01b + UJ-02b (antrean no. 3, `perlu rinci`): rinci dulu.

@@ -1,0 +1,19 @@
+{{define "lembar-kartu"}}
+{{range .}}
+<section class="lembar">
+  {{range .}}
+  <article class="kartu-login">
+    <p class="kartu-login-sekolah">{{.Sekolah}}</p>
+    <p class="kartu-login-judul">Kartu login ujian</p>
+    <dl class="kartu-login-data">
+      <dt>Nama</dt><dd>{{.Nama}}</dd>
+      <dt>NIS</dt><dd class="kode">{{.NIS}}</dd>
+      <dt>Kelas</dt><dd>{{.Kelas}}</dd>
+      <dt>PIN</dt><dd class="kode kartu-login-pin">{{.PIN}}</dd>
+    </dl>
+    <p class="kartu-login-alamat">Alamat: {{.Alamat}}</p>
+  </article>
+  {{end}}
+</section>
+{{end}}
+{{end}}

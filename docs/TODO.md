@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 2 | 3 `siswa` | MS-05 cetak kartu login [UI] [DB] | Cl | perlu rinci | Dimajukan G-075 (owner); butuh MS-03b + MS-09 |
 | 3 | 6 `ujian` | UJ-01b + UJ-02b halaman ujian + pilih kelas [UI] | Cl | perlu rinci | Dikerjakan bersama; domain UJ-01a/UJ-02a [x] |
 | 4 | 7 `soal` | BS-02b halaman soal PG [UI] | Cl | perlu rinci | Domain BS-02a [x]; butuh no. 3 |
 | 5 | 7 `soal` | BS-03 soal menjodohkan [UI] | Cl | perlu rinci | |
@@ -116,7 +115,7 @@ Aturan antrean:
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -391,7 +390,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b [x] [tiket](tiket/MS-02b.md), G-061, HO-141, review HO-145 |
 | [x] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b [tiket](tiket/MS-03b.md) (G-074; HO-192, review HO-195) |
 | [ ] MS-04 | Aksi massal siswa [UI] [DB] | Cl | MS-02 | P1 | – (G-073) |
-| [ ] MS-05 | Cetak kartu login siswa [UI] [DB] | Cl | MS-03b, MS-09 | P0 | – (naik P0 G-075) |
+| [x] MS-05 | Cetak kartu login siswa [UI] [DB] | Cl | MS-03b, MS-09 | P0 | – (naik P0 G-075) |
 | [x] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | [MS-06](tiket/MS-06.md) (G-071; HO-181, Revisi 1 HO-183; review HO-184) |
 | [ ] MS-07 | Tahun ajaran dan kenaikan kelas (B4) | Cl | GV-01 | P2 | Dibekukan G-011 (B4) sampai G3 |
 | [x] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b [tiket](tiket/MS-08b.md) (G-072; HO-186, Revisi 1 HO-188; review HO-189) |
@@ -431,12 +430,32 @@ PRD FR-17 (Should). Dep MS-02b.
 - Tes: [DB] tiap aksi, batas 50, id asing -> tolak semua, nonaktif saat ujian -> tolak, audit satu baris, tanpa N+1 (`testdb.BaruHitung`); halaman: PIN hanya di respons hasil
 
 #### MS-05 Kartu login
-PRD FR-17 (Should) dan alur persiapan PRD ("admin ... mencetak kartu login"). Dep MS-03b (hasil impor berisi PIN mentah), MS-09 (nama sekolah; sebelum MS-09 ada, pakai "CBT Sekolah").
-- [ ] Kartu: nama sekolah, nama, NIS, kelas, PIN, alamat login siswa (`<host>/siswa/login`); 8 kartu per A4 (2 x 4), `@media print` tanpa sidebar/header, tanpa JS selain `window.print` dari file JS statis
-- [ ] Sumber 1, tanpa ubah PIN: tombol "Cetak kartu" di halaman hasil impor MS-03b dan hasil reset PIN massal MS-04 (PIN mentah sudah ada di respons itu)
-- [ ] Sumber 2, cetak ulang per kelas `/admin/siswa/kartu?kelas=`: PIN tersimpan sebagai hash sehingga TIDAK bisa dibaca; cetak ulang = bangkitkan PIN baru untuk semua siswa aktif kelas itu, sesudah dialog konfirmasi "PIN lama siswa kelas ini tidak berlaku". Ditolak bila ada siswa kelas itu yang sesinya `sedang_ujian`/`terkunci`. Satu tx, satu audit, hapus `sesi_login`, `BukaSiswa`
-- [ ] Halaman cetak `Cache-Control: no-store`; PIN tidak masuk URL/log
-- Tes: [DB] regenerasi per kelas + tolak saat ujian berjalan; halaman: 8 kartu per lembar (16 siswa -> 2 `.lembar`), no-store; Playwright pratinjau cetak (`playwright-cli pdf`) A4
+PRD FR-17 (Should, naik P0 oleh G-075). Rancangan: G-079. Dep MS-03b `[x]`, MS-09 `[x]` (nama sekolah dari `d.Sekolah.Nama()`). MS-04 (reset PIN massal, P1) BELUM ada, jadi sumber 1 hanya hasil impor; saat MS-04 dikerjakan, hasilnya memakai komponen kartu yang sama.
+Pola acuan: `halaman/impor.go` (hasil sekali tampil, no-store), `master/siswa.go` `ResetPIN` (hash sebelum tx, hapus `sesi_login`), `master/impor.go` `hashPINParalel`, `halaman/siswa.go` (`Pembatas.BukaSiswa` sesudah commit).
+Rancangan:
+- Kartu = komponen template `partial/kartu-login.html` (`{{define "kartu-login"}}`): nama sekolah, nama siswa, NIS, kelas, PIN, "Alamat: `<host>/siswa/login`" (host dari `r.Host`, tanpa skema). Lembar = `.lembar` berisi maksimal 8 kartu (grid 2 x 4, A4); `page-break-after` per lembar.
+- Tanpa route baru untuk sumber 1 dan tanpa PIN di URL: halaman hasil impor memuat kartu di respons yang sama (disembunyikan di layar, `hidden`), tombol "Cetak kartu" (file JS statis `web/static/js/kartu.js`, tanpa inline) menambah `cetak-kartu` ke `<body>` lalu `window.print()`; `@media print` menyembunyikan sidebar/header/tabel dan hanya menampilkan `.lembar` bila `body.cetak-kartu`; tanpa kelas itu cetak biasa tetap mencetak tabel (perilaku MS-03b).
+- Sumber 2 cetak ulang per kelas: `GET /admin/siswa/kartu?kelas={id}` = halaman konfirmasi (tanpa PIN): nama kelas, jumlah siswa aktif, peringatan "PIN lama siswa kelas ini tidak berlaku. Siswa yang sedang masuk akan keluar."; `POST /admin/siswa/kartu` (`kelas_id`) = jalankan lalu render lembar kartu langsung di respons (no-store, bukan redirect, agar PIN tidak masuk URL/sesi). Tautan masuk: tombol "Cetak kartu kelas" di bilah alat `/admin/siswa` bila filter kelas dipilih.
+- Domain `master`: `BangkitkanPINKelas(ctx, pelakuID, kelasID) ([]SiswaTerimpor, error)`: kelas tidak ada -> `ErrKelasTidakAda`; tanpa siswa aktif -> `ErrKelasTanpaSiswa` (400, kontrak baru, `galat.ErrTidakValid`); ada sesi `sedang_ujian`/`keluar_paksa` milik siswa aktif kelas itu -> `ErrPINKelasSedangUjian` (409, `galat.ErrKonflik`, pesan memuat jumlah). PIN dibangkitkan dan di-hash paralel (`hashPINParalel`) SEBELUM tx; satu `db.DalamTx`: kunci siswa kelas (`FOR UPDATE`), cek sesi, UPDATE `pin_hash` per siswa, `DELETE FROM sesi_login WHERE siswa_id IN (...)`, satu audit `siswa.kartu_ulang` (objek `kelas`, detail `{jumlah}`; tanpa PIN/NIS). Maks siswa per kelas mengikuti `MaksBarisImpor` (2000). `Pembatas.BukaSiswa(nis)` per siswa SESUDAH commit.
+- Tiga MINOR HO-195 ikut di sini: (1) sel NIS dan PIN di tabel hasil impor `white-space: nowrap`; (2) teks dekat tombol simpan impor "Menyimpan banyak siswa bisa memakan waktu hingga 1 menit."; (3) hapus tombol "Kembali ke daftar siswa" (`tombol-hantu`) dari kepala halaman impor atau pindah ke bilah alat.
+- Subtugas:
+- [x] Domain `master/kartu.go` + `kartu_kontrak.go` (galat baru), `audit.AksiSiswaKartuUlang`
+- [x] Partial `kartu-login.html` + CSS `.lembar`/`.kartu-login`/`@media print` di `app.css` (token yang ada, tanpa warna baru; potong-garis tipis antar kartu)
+- [x] Halaman hasil impor: kartu + tombol "Cetak kartu" + `kartu.js`; tiga MINOR HO-195
+- [x] Rute `GET/POST /admin/siswa/kartu` (`hanyaAdmin`), konfirmasi, lembar, galat inline (409/400), no-store; tombol di `/admin/siswa`
+- Tes wajib (tulis dulu, tunjukkan gagal):
+  1. [DB] `BangkitkanPINKelas`: tiap siswa aktif kelas dapat PIN 6 digit baru yang lolos `auth.Verifikasi`, hash lama tidak lagi berlaku, siswa nonaktif dan kelas lain tidak berubah, `sesi_login` mereka terhapus
+  2. [DB] ditolak (`ErrPINKelasSedangUjian`, DB tidak berubah) bila satu siswa `sedang_ujian` atau `keluar_paksa`; `selesai`/`belum_mulai` tidak menghalangi
+  3. [DB] kelas tidak ada -> `ErrKelasTidakAda`; kelas tanpa siswa aktif -> `ErrKelasTanpaSiswa`
+  4. [DB] satu baris `log_aktivitas` `siswa.kartu_ulang`, detail tanpa PIN/NIS; tanpa N+1 (`testdb.BaruHitung`, jumlah query tetap untuk 3 dan 30 siswa)
+  5. Halaman: 16 siswa -> 2 `.lembar`, 8 kartu pertama; 17 -> 3; nama/NIS/kelas ter-escape; alamat memuat host request
+  6. Halaman: tanpa login 303, guru/siswa 403 (GET+POST); POST respons `Cache-Control: no-store`; PIN tidak ada di `Location`/URL; GET konfirmasi tidak memuat PIN dan tidak memanggil domain tulis
+  7. Halaman: 409 menampilkan pesan inline dan TIDAK mengubah apa pun; `Pembatas.BukaSiswa` dipanggil per NIS hanya saat sukses
+  8. Hasil impor: memuat `.lembar`, tombol "Cetak kartu", `kartu.js` ber-`defer`; tidak ada `<script>` inline
+- Mutasi (tempel, kembalikan): hash tidak diganti (PIN lama tetap berlaku) -> tes 1 FAIL; cek sesi dilewati -> tes 2 FAIL; 9 kartu per lembar -> tes 5 FAIL
+- Playwright (DB `cbt_test_ms05`, dihapus sesudahnya): impor 10 siswa -> "Cetak kartu" -> `playwright-cli pdf` A4: 2 halaman (8 + 2 kartu), kartu tidak terpotong; cetak ulang kelas lewat dialog konfirmasi, PIN lama gagal login siswa dan PIN baru berhasil; tolak saat ada sesi berjalan; 360/1280 px terang/gelap tanpa overflow; keyboard sampai tombol cetak; screenshot + PDF
+- File boleh diubah: `internal/master/kartu{,_kontrak,_test}.go`, `internal/audit/audit.go` (+ tes bila ada), `internal/halaman/{kartu,impor,siswa,pasang}{,_test}.go`, `web/templates/partial/kartu-login.html`, `web/templates/halaman/{kartu,impor,siswa}.html`, `web/templates/layout/admin.html` (hanya bila `<script>` kartu.js perlu slot), `web/static/css/app.css`, `web/static/js/kartu.js`, `cmd/server/main_test.go`, `docs/{TODO,HANDOFF,DECISION}.md`
+- Di luar scope: logo di kartu (MS-09b), reset PIN massal dan kartu darinya (MS-04), kartu per siswa terpilih, kode QR/barcode, kustomisasi ukuran kartu, cetak token ujian
 
 #### MS-06 Guru
 Riwayat: Gemini HO-181, Revisi 1 HO-183; review HO-182, HO-184 LULUS.

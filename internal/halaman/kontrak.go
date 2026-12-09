@@ -57,6 +57,8 @@ type Deps struct {
 	// server gagal start) lalu dipasang ke Renderer.AturSumberNamaSekolah(Sekolah.Nama).
 	Pengaturan PengelolaPengaturan
 	Sekolah    *SumberSekolah
+	// MS-05 (G-079): cetak ulang kartu login per kelas.
+	Kartu PencetakKartu
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)
@@ -136,6 +138,11 @@ const (
 type PengelolaPengaturan interface {
 	AmbilPengaturan(ctx context.Context) (master.Pengaturan, error)
 	UbahPengaturan(ctx context.Context, pelakuID uint64, p master.Pengaturan) (master.Pengaturan, error)
+}
+
+// PencetakKartu adalah bagian master.Layanan untuk cetak ulang kartu login (MS-05, G-079).
+type PencetakKartu interface {
+	BangkitkanPINKelas(ctx context.Context, pelakuID, kelasID uint64) ([]master.SiswaTerimpor, error)
 }
 
 // SumberSekolah menahan pengaturan sekolah terakhir di memori proses agar setiap render

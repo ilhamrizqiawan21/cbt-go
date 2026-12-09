@@ -104,6 +104,7 @@ func run(log *slog.Logger) error {
 		Guru:      masterLayanan,
 		Mapel:     masterLayanan,
 
+		Kartu:      masterLayanan,
 		Pengaturan: masterLayanan,
 		Sekolah:    sekolah,
 		MasukSiswa: func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error) {

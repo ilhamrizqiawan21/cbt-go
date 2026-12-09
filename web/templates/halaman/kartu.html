@@ -1,0 +1,33 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Cetak kartu login{{if .NamaKelas}} kelas {{.NamaKelas}}{{end}}</h1>
+</div>
+
+{{if eq .Keadaan "konfirmasi"}}
+<form class="kartu" method="post" action="/admin/siswa/kartu">
+  <h2 class="judul-kartu">Buat PIN baru untuk seluruh kelas</h2>
+  {{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
+  <p>PIN tersimpan sebagai sandi acak sehingga tidak bisa dibaca lagi. Mencetak ulang berarti membuat PIN baru untuk semua siswa aktif di kelas {{.NamaKelas}}.</p>
+  <p><strong>PIN lama siswa kelas ini tidak berlaku.</strong> Siswa yang sedang masuk akan keluar dan harus memakai kartu baru.</p>
+  <input type="hidden" name="kelas_id" value="{{.KelasID}}">
+  <div class="bilah-alat">
+    <button class="tombol tombol-utama" type="submit" data-kirim>Buat PIN baru dan tampilkan kartu</button>
+    <a class="tombol" href="/admin/siswa?kelas={{.KelasID}}">Batal</a>
+  </div>
+</form>
+{{else}}
+<div class="kartu">
+  <h2 class="judul-kartu">{{.Total}} kartu siap dicetak</h2>
+  <p class="meta">PIN hanya tampil di halaman ini. Cetak sekarang; bila halaman ditutup, cetak ulang akan membuat PIN baru lagi.</p>
+  <div class="bilah-alat">
+    <button class="tombol tombol-utama" type="button" data-cetak-kartu>Cetak kartu</button>
+    <a class="tombol" href="/admin/siswa?kelas={{.KelasID}}">Ke daftar siswa</a>
+  </div>
+</div>
+<div class="area-kartu tampil">
+  {{template "lembar-kartu" .Lembar}}
+</div>
+<script src="{{aset "js/kartu.js"}}" defer></script>
+{{end}}
+{{end}}
