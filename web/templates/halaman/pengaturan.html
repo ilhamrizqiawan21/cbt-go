@@ -1,0 +1,42 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Pengaturan</h1>
+</div>
+
+{{if .PesanSukses}}
+<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
+  <div class="toast st-selesai" role="status">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
+    <div><strong>{{.PesanSukses}}</strong></div>
+    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
+    </button>
+  </div>
+</div>
+{{end}}
+
+<form class="kartu" method="post" action="/admin/pengaturan" novalidate>
+  <h2 class="judul-kartu">Identitas sekolah</h2>
+  {{if .GalatUmum}}
+  <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
+  {{end}}
+  <div class="field"{{if .GalatNama}} data-galat{{end}}>
+    <label class="label wajib" for="ps-nama">Nama sekolah</label>
+    <input class="input" id="ps-nama" name="nama_sekolah" maxlength="150" autocomplete="off" required value="{{.Nama}}" aria-describedby="b-nama-sekolah{{if .GalatNama}} g-nama-sekolah{{end}}"{{if .GalatNama}} aria-invalid="true" autofocus{{end}}>
+    <p class="meta" id="b-nama-sekolah">Tampil di judul halaman, layar login, dan kartu login siswa.</p>
+    {{if .GalatNama}}<p class="galat" id="g-nama-sekolah">{{.GalatNama}}</p>{{end}}
+  </div>
+  <div class="field"{{if .GalatKop}} data-galat{{end}}>
+    <label class="label" for="ps-kop">Kop laporan</label>
+    <textarea class="textarea" id="ps-kop" name="kop_laporan" maxlength="500" rows="4" aria-describedby="b-kop-laporan{{if .GalatKop}} g-kop-laporan{{end}}"{{if .GalatKop}} aria-invalid="true"{{if not .GalatNama}} autofocus{{end}}{{end}}>{{.Kop}}</textarea>
+    <p class="meta" id="b-kop-laporan">Opsional. Baris teks di atas laporan nilai, misalnya nama yayasan dan alamat.</p>
+    {{if .GalatKop}}<p class="galat" id="g-kop-laporan">{{.GalatKop}}</p>{{end}}
+  </div>
+  <div class="bilah-alat">
+    <div class="dorong">
+      <button class="tombol tombol-utama" type="submit">Simpan pengaturan</button>
+    </div>
+  </div>
+</form>
+{{end}}

@@ -81,7 +81,7 @@ func tanganiMonitor(d Deps, awalPeran string) http.HandlerFunc {
 				Pelaku: pelaku,
 				Menu:   MenuUntuk(pelaku.Peran, awalPeran),
 				Remah: []Remah{
-					{Label: "CBT Sekolah", Href: awalPeran},
+					{Label: d.Sekolah.Nama(), Href: awalPeran},
 					{Label: mon.Judul},
 				},
 			},

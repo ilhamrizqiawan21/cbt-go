@@ -56,7 +56,7 @@ func tanganiBeranda(d Deps, templat string, pathAktif string) http.HandlerFunc {
 				Pelaku: pelaku,
 				Menu:   MenuUntuk(pelaku.Peran, pathAktif),
 				Remah: []Remah{
-					{Label: "CBT Sekolah", Href: pathAktif},
+					{Label: d.Sekolah.Nama(), Href: pathAktif},
 					{Label: "Beranda"},
 				},
 			},

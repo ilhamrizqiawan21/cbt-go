@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -79,6 +80,12 @@ func run(log *slog.Logger) error {
 	masterLayanan := master.BaruLayanan(conn)
 	layananSesi := sesi.BaruLayananDB(conn, akses.Baru(conn))
 	pemulai := sesi.BaruMulaiTerbatas(layananSesi, batas.Baru(sesi.MaksSalahToken, sesi.JedaSalahToken, time.Now))
+	pengaturanAwal, err := masterLayanan.AmbilPengaturan(ctx)
+	if err != nil {
+		return fmt.Errorf("muat pengaturan sekolah: %w", err)
+	}
+	sekolah := halaman.BaruSumberSekolah(pengaturanAwal)
+	rend.AturSumberNamaSekolah(sekolah.Nama)
 	halamanDeps := halaman.Deps{
 		Log:        log,
 		Renderer:   rend,
@@ -96,6 +103,9 @@ func run(log *slog.Logger) error {
 		Pratinjau: halaman.BaruPratinjauMemori(halaman.UmurPratinjauImpor, halaman.MaksPratinjauImpor, time.Now),
 		Guru:      masterLayanan,
 		Mapel:     masterLayanan,
+
+		Pengaturan: masterLayanan,
+		Sekolah:    sekolah,
 		MasukSiswa: func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error) {
 			return auth.MasukSiswaTerbatas(ctx, conn, penyimpan, pembatas, in)
 		},

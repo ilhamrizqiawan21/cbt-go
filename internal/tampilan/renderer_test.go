@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -132,4 +133,73 @@ func TestTemplateTerEmbed_Valid(t *testing.T) {
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status harus 404, dapat %d", rec.Code)
 	}
+}
+
+func fsNamaSekolah() fstest.MapFS {
+	f := buatFSUji()
+	f["halaman/nama.html"] = &fstest.MapFile{Data: []byte(`{{define "layout"}}dasar{{end}}{{define "konten"}}<h1>{{namaSekolah}}</h1>{{end}}`)}
+	return f
+}
+
+func renderNama(t *testing.T, r *Renderer) string {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	if err := r.Render(rec, http.StatusOK, "nama", nil); err != nil {
+		t.Fatalf("Render: %v", err)
+	}
+	return rec.Body.String()
+}
+
+func TestNamaSekolah_BawaanTanpaSumber(t *testing.T) {
+	r, err := Baru(fsNamaSekolah(), false, "abc12345")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := renderNama(t, r); !strings.Contains(b, "<h1>CBT Sekolah</h1>") {
+		t.Fatalf("bawaan salah: %s", b)
+	}
+	r.AturSumberNamaSekolah(nil)
+	if b := renderNama(t, r); !strings.Contains(b, "<h1>CBT Sekolah</h1>") {
+		t.Fatalf("sumber nil harus bawaan: %s", b)
+	}
+}
+
+func TestNamaSekolah_SumberDibacaSaatEksekusi(t *testing.T) {
+	for _, dev := range []bool{false, true} {
+		r, err := Baru(fsNamaSekolah(), dev, "abc12345")
+		if err != nil {
+			t.Fatal(err)
+		}
+		nama := "SMP Satu"
+		r.AturSumberNamaSekolah(func() string { return nama })
+		if b := renderNama(t, r); !strings.Contains(b, "<h1>SMP Satu</h1>") {
+			t.Fatalf("dev=%v sumber dipasang: %s", dev, b)
+		}
+		nama = "SMP Dua <b>"
+		b := renderNama(t, r)
+		if !strings.Contains(b, "<h1>SMP Dua &lt;b&gt;</h1>") {
+			t.Fatalf("dev=%v nilai berubah/escape: %s", dev, b)
+		}
+	}
+}
+
+func TestNamaSekolah_Race(t *testing.T) {
+	r, err := Baru(fsNamaSekolah(), false, "abc12345")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if i%2 == 0 {
+				r.AturSumberNamaSekolah(func() string { return "SMP Race" })
+				return
+			}
+			rec := httptest.NewRecorder()
+			_ = r.Render(rec, http.StatusOK, "nama", nil)
+		}()
+	}
+	wg.Wait()
 }

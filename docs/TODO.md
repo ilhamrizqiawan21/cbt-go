@@ -88,7 +88,7 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 1 | 14 `pengaturan` | MS-09 pengaturan sekolah: nama + kop [UI] [DB] | Cl | rinci siap | Laporan HO-198. Dimajukan G-075 (owner): kartu login butuh nama sekolah; logo tetap P1 (MS-09b) |
+| 1 | 14 `pengaturan` | MS-09 pengaturan sekolah: nama + kop [UI] [DB] | Cl | menunggu review `[r]` (HO-198) | Laporan HO-198. Dimajukan G-075 (owner): kartu login butuh nama sekolah; logo tetap P1 (MS-09b) |
 | 2 | 3 `siswa` | MS-05 cetak kartu login [UI] [DB] | Cl | perlu rinci | Dimajukan G-075 (owner); butuh MS-03b + MS-09 |
 | 3 | 6 `ujian` | UJ-01b + UJ-02b halaman ujian + pilih kelas [UI] | Cl | perlu rinci | Dikerjakan bersama; domain UJ-01a/UJ-02a [x] |
 | 4 | 7 `soal` | BS-02b halaman soal PG [UI] | Cl | perlu rinci | Domain BS-02a [x]; butuh no. 3 |
@@ -396,7 +396,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | [MS-06](tiket/MS-06.md) (G-071; HO-181, Revisi 1 HO-183; review HO-184) |
 | [ ] MS-07 | Tahun ajaran dan kenaikan kelas (B4) | Cl | GV-01 | P2 | Dibekukan G-011 (B4) sampai G3 |
 | [x] MS-08 | CRUD mapel + penugasan guru↔mapel [UI] [DB] | G | AU-03 | P0 | MS-08a [tiket](tiket/MS-08a.md) (domain [x] HO-050, G-031); MS-08b [tiket](tiket/MS-08b.md) (G-072; HO-186, Revisi 1 HO-188; review HO-189) |
-| [ ] MS-09 | Pengaturan sekolah: nama + kop (P0, G-075); logo = MS-09b (P1, butuh BS-04) [UI] [DB] | Cl | AU-05 | P0 | G-076, G-078 |
+| [r] MS-09 | Pengaturan sekolah: nama + kop (P0, G-075); logo = MS-09b (P1, butuh BS-04) [UI] [DB] | Cl | AU-05 | P0 | G-076, G-078 |
 
 #### MS-01 Kelas
 Riwayat: MS-01a Gemini HO-065, review HO-068; MS-01b Gemini HO-138, review HO-139.
@@ -455,13 +455,13 @@ Riwayat: MS-08a HO-050; MS-08b Gemini HO-186, Revisi 1 HO-188, review HO-189.
 #### MS-09 Pengaturan sekolah (nama + kop)
 PRD O-5. Keputusan G-075 (P0), G-076 (rancangan). Logo = MS-09b (P1, sesudah BS-04), bukan bagian ini. Laporan: HO-198.
 Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tampilan/sekolah_kontrak.go`, `audit.AksiPengaturanUbah`, `internal/halaman/kontrak.go` (`PengelolaPengaturan`, `SumberSekolah`, `Deps.Pengaturan`/`Deps.Sekolah`, bagian "Rute MS-09 pengaturan sekolah"). Pola acuan: domain `master/mapel.go` (tx + audit), halaman `halaman/mapel.go` (form + toast `?pesan=`).
-- [ ] Domain `master/pengaturan.go`: `AmbilPengaturan` SATU query `WHERE kunci IN (?, ?)`, baris tidak ada -> bawaan ("CBT Sekolah", kop kosong), tanpa menulis. `UbahPengaturan`: TrimSpace, kop CRLF/CR -> LF, validasi rune (nama 1..150, kop 0..500) tanpa query -> `ErrInputPengaturan`; satu `db.DalamTx`: upsert dua kunci + `audit.Catat` objek `pengaturan`, detail `{nama_sekolah, panjang_kop}` (isi kop tidak dicatat)
-- [ ] Renderer: fungsi template `namaSekolah` membaca sumber SAAT eksekusi (`atomic.Pointer`/RWMutex milik `Renderer`); `buatFuncMap` kini fungsi bebas, jadi funcMap harus menutup `r`, termasuk parse ulang dev mode. Sebelum dipasang / f nil -> "CBT Sekolah" (hindari siklus impor)
-- [ ] `halaman/sekolah.go`: `BaruSumberSekolah`, `Ambil` (salinan), `Nama`, `Simpan` dengan `atomic.Pointer`
-- [ ] Halaman `GET/POST /admin/pengaturan` (`halaman/pengaturan.go` + `pengaturan.html`): form di `.kartu`, `.field`/`.label`/`.input`/`.textarea`, petunjuk `.meta`, teks dan pesan galat persis kontrak; nilai awal dari `Sekolah` (tanpa query); validasi handler memakai normalisasi yang SAMA dengan domain; sukses -> `Sekolah.Simpan` sesudah `UbahPengaturan` berhasil, 303 `?pesan=pengaturan-disimpan` -> toast "Pengaturan disimpan"
-- [ ] Menu admin item terakhir "Pengaturan" (`/admin/pengaturan`, `i-settings`); dua rute `hanyaAdmin` di `pasang.go`
-- [ ] Semua literal "CBT Sekolah" diganti: `partial/sidebar.html:6`, `layout/admin.html:6`, `layout/dasar.html:6`, `layout/siswa.html:6,17`, `halaman/login.html:6`, `halaman/siswa-login.html:6` -> `{{namaSekolah}}`; `beranda.go:59`, `monitor.go:84` -> `d.Sekolah.Nama()` (nil -> bawaan). Sesudahnya `grep -rn 'CBT Sekolah' web internal cmd` hanya menyisakan kontrak, konstanta bawaan, dan tes
-- [ ] `cmd/server/main.go`: `AmbilPengaturan` saat start (galat -> server tidak start; migrasi sudah jalan di `siapkanDB`), `BaruSumberSekolah`, `rend.AturSumberNamaSekolah(sekolah.Nama)`, isi `Deps.Pengaturan`/`Deps.Sekolah`
+- [x] Domain `master/pengaturan.go`: `AmbilPengaturan` SATU query `WHERE kunci IN (?, ?)`, baris tidak ada -> bawaan ("CBT Sekolah", kop kosong), tanpa menulis. `UbahPengaturan`: TrimSpace, kop CRLF/CR -> LF, validasi rune (nama 1..150, kop 0..500) tanpa query -> `ErrInputPengaturan`; satu `db.DalamTx`: upsert dua kunci + `audit.Catat` objek `pengaturan`, detail `{nama_sekolah, panjang_kop}` (isi kop tidak dicatat)
+- [x] Renderer: fungsi template `namaSekolah` membaca sumber SAAT eksekusi (`atomic.Pointer`/RWMutex milik `Renderer`); `buatFuncMap` kini fungsi bebas, jadi funcMap harus menutup `r`, termasuk parse ulang dev mode. Sebelum dipasang / f nil -> "CBT Sekolah" (hindari siklus impor)
+- [x] `halaman/sekolah.go`: `BaruSumberSekolah`, `Ambil` (salinan), `Nama`, `Simpan` dengan `atomic.Pointer`
+- [x] Halaman `GET/POST /admin/pengaturan` (`halaman/pengaturan.go` + `pengaturan.html`): form di `.kartu`, `.field`/`.label`/`.input`/`.textarea`, petunjuk `.meta`, teks dan pesan galat persis kontrak; nilai awal dari `Sekolah` (tanpa query); validasi handler memakai normalisasi yang SAMA dengan domain; sukses -> `Sekolah.Simpan` sesudah `UbahPengaturan` berhasil, 303 `?pesan=pengaturan-disimpan` -> toast "Pengaturan disimpan"
+- [x] Menu admin item terakhir "Pengaturan" (`/admin/pengaturan`, `i-settings`); dua rute `hanyaAdmin` di `pasang.go`
+- [x] Semua literal "CBT Sekolah" diganti: `partial/sidebar.html:6`, `layout/admin.html:6`, `layout/dasar.html:6`, `layout/siswa.html:6,17`, `halaman/login.html:6`, `halaman/siswa-login.html:6` -> `{{namaSekolah}}`; `beranda.go:59`, `monitor.go:84` -> `d.Sekolah.Nama()` (nil -> bawaan). Sesudahnya `grep -rn 'CBT Sekolah' web internal cmd` hanya menyisakan kontrak, konstanta bawaan, dan tes
+- [x] `cmd/server/main.go`: `AmbilPengaturan` saat start (galat -> server tidak start; migrasi sudah jalan di `siapkanDB`), `BaruSumberSekolah`, `rend.AturSumberNamaSekolah(sekolah.Nama)`, isi `Deps.Pengaturan`/`Deps.Sekolah`
 - Tes wajib (tulis dulu, tunjukkan gagal):
   1. [DB] tabel kosong -> bawaan, tabel tetap 0 baris
   2. [DB] ubah -> ambil nilai baru; ubah kedua tetap 2 baris; satu `log_aktivitas` `pengaturan.ubah` per ubah, detail tanpa isi kop

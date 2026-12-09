@@ -10614,3 +10614,27 @@ Status: MS-09 `[ ]`, rincian siap di `docs/TODO.md` bagian E (antrean C no. 1, `
 Bukti: hanya dokumen yang berubah; tidak ada kode, tes tidak dijalankan.
 Keputusan terkait: G-075, G-076, G-077, G-078
 Lanjutan: eksekusi MS-09 (laporan HO-198), lalu review terpisah.
+
+### HO-198 | 2026-12-09 | Claude (Sonnet 5.5) | eksekusi MS-09 pengaturan sekolah: status `[r]`
+Status: MS-09 `[r]`, menunggu review terpisah (belum dilakukan; bukan `[x]`, belum commit).
+Dikerjakan:
+- `internal/master/pengaturan.go`: `AmbilPengaturan` (satu query `IN (?, ?)`, bawaan tanpa menulis), `NormalisasiPengaturan` (diekspor, dipakai domain dan handler agar aturannya sama), `UbahPengaturan` (satu `DalamTx`: upsert dua kunci + audit `pengaturan.ubah`, detail `{nama_sekolah, panjang_kop}`).
+- `internal/tampilan/renderer.go`: `AturSumberNamaSekolah` (`atomic.Pointer`), fungsi template `namaSekolah` menutup `Renderer` sehingga berlaku di dev mode; bawaan "CBT Sekolah".
+- `internal/halaman/{sekolah,pengaturan}.go`, `web/templates/halaman/pengaturan.html`, menu "Pengaturan" (`i-settings`), dua rute `hanyaAdmin`; semua literal "CBT Sekolah" di template, `beranda.go`, `monitor.go` diganti; `cmd/server/main.go` memuat pengaturan saat start (galat -> server tidak start). `SumberSekolah.Ambil/Nama` aman dipanggil pada receiver nil (bawaan).
+Bukti (dijalankan dan diamati):
+- Tes gagal dulu: `go vet ./internal/master` -> `l.AmbilPengaturan undefined`; `./internal/tampilan` -> `r.AturSumberNamaSekolah undefined`; `./internal/halaman` -> `sek.Nama undefined`.
+- `CBT_WAJIB_DB=1 make check` (DSN uji dari .env): gofmt bersih, `go vet ./...` ok, seluruh paket `ok` (master 139,7 s, auth 127,6 s, sesi 126,4 s, halaman 1,6 s, tampilan 0,04 s, cmd/server 4,5 s).
+- `go test -race -count=1 ./internal/halaman ./internal/tampilan ./cmd/server`: ok. `make test-race` penuh TIDAK dijalankan (item tidak menyentuh sesi/FOR UPDATE; race dibuktikan pada renderer dan `SumberSekolah`, masing-masing 20 goroutine).
+- `grep -rn 'CBT Sekolah' web internal cmd` (selain tes/kontrak): hanya `renderer.go:62` (konstanta bawaan).
+- Playwright (DB `cbt_test_ms09`, sudah di-DROP; server dev 127.0.0.1:8091): ubah nama + kop dua baris -> toast "Pengaturan disimpan", judul tab, sidebar, `/login`, `/siswa/login` berubah tanpa restart; kop utuh sesudah muat ulang; nama tetap sesudah restart server; nama 151 karakter (maxlength dihapus) -> "Nama sekolah wajib diisi, maksimal 150 karakter."; `scrollWidth <= clientWidth` true di 360 dan 1280 px, terang dan gelap. Screenshot: `/tmp/claude-1000/s/480711525439/scratchpad/shots/pengaturan-{360,1280}-{terang,gelap}.png`, `pengaturan-galat-360.png` (di luar repo).
+DoD (A.2): tes dulu [x]; make check [x]; test-race [x] sebagian (lihat atas); `?` + error dibungkus [x]; transisi status/event [n/a]; waktu DB [n/a]; otorisasi `hanyaAdmin` + tes 403 [x]; log_aktivitas [x]; file di luar daftar [x, lihat Catatan]; dependensi baru [tidak ada]; HANDOFF [x].
+DoD UI: mockup/token tanpa warna baru [x, komponen yang ada, tanpa CSS baru]; skeleton/state kosong [n/a, form dengan nilai awal]; Playwright 360/1280 terang/gelap [x]; copy Indonesia tanpa em dash [x].
+Delivery Gate antislop: tidak dijalankan sebagai skill terpisah; pemeriksaan manual (komponen dipakai ulang, tanpa inline script/style, aset lokal) PASS, sisanya BELUM DIVERIFIKASI.
+Belum diverifikasi (jujur):
+- Mutasi yang diminta rincian (namaSekolah dibaca saat parse, Simpan sebelum domain sukses, hitung byte) tidak dijalankan.
+- Navigasi Tab sampai tombol simpan dengan fokus terlihat tidak terbukti (percobaan `press Tab` mengembalikan `activeElement` body); kontras AA tidak diukur.
+- Jarak antar `.field` terlihat rapat di screenshot (label "Kop laporan" menempel di bawah petunjuk); tidak diubah karena CSS baru di luar scope. Usulan MINOR untuk review.
+- `docs/eksekusi/scripts/verifikasi.sh` tidak dijalankan.
+Catatan: `internal/halaman/halaman_test.go` ikut diubah (jumlah menu admin 5 -> 6 + kasus `/admin/pengaturan`); file ini tidak ada di daftar eksplisit, namun tes menu pasti gagal tanpa perubahan itu. Pelaku dicatat dari sesi; kunci pengaturan lain tidak disentuh.
+Keputusan terkait: G-075, G-076, G-078
+Lanjutan: review terpisah dengan "Prompt review" `docs/eksekusi/04-PROMPT.md`; sesudah LULUS `[x]` + commit; lalu MS-05 (rinci dulu).

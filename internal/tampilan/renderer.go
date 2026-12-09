@@ -11,6 +11,7 @@ import (
 	"runtime/debug"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -47,12 +48,34 @@ func VersiAset() string {
 
 // Renderer mengelola parsing dan eksekusi template html/template.
 type Renderer struct {
-	fsys      fs.FS
-	dev       bool
-	versiAset string
-	funcMap   template.FuncMap
-	halaman   map[string]*template.Template
-	galat     *template.Template
+	fsys       fs.FS
+	dev        bool
+	versiAset  string
+	funcMap    template.FuncMap
+	halaman    map[string]*template.Template
+	galat      *template.Template
+	sumberNama atomic.Pointer[func() string]
+}
+
+// namaSekolahBawaan sama dengan master.NamaSekolahBawaan; ditulis ulang agar tampilan tidak
+// bergantung pada master.
+const namaSekolahBawaan = "CBT Sekolah"
+
+// AturSumberNamaSekolah memasang sumber nama sekolah untuk fungsi template namaSekolah.
+// Sumber dibaca saat template dieksekusi, jadi perubahan langsung tampil tanpa restart.
+func (r *Renderer) AturSumberNamaSekolah(f func() string) {
+	if f == nil {
+		r.sumberNama.Store(nil)
+		return
+	}
+	r.sumberNama.Store(&f)
+}
+
+func (r *Renderer) namaSekolah() string {
+	if f := r.sumberNama.Load(); f != nil {
+		return (*f)()
+	}
+	return namaSekolahBawaan
 }
 
 // Baru mem-parsing seluruh layout, partial, galat, dan halaman saat startup.
@@ -64,8 +87,9 @@ func Baru(fsys fs.FS, dev bool, versiAset string) (*Renderer, error) {
 		fsys:      fsys,
 		dev:       dev,
 		versiAset: versiAset,
-		funcMap:   buatFuncMap(versiAset),
 	}
+	r.funcMap = buatFuncMap(versiAset)
+	r.funcMap["namaSekolah"] = r.namaSekolah
 	halaman, galat, err := r.parseSemua()
 	if err != nil {
 		return nil, err
