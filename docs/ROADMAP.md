@@ -3,7 +3,7 @@
 Rincian per komponen, dependensi, dan kriteria terima ada di `docs/TODO.md` (sumber kebenaran, G-013). Kode F di bawah hanya ringkasan fase; jangan dipakai sebagai ID kerja. Pemetaan F/E ke ID TODO ada di `docs/TODO.md` bagian F.
 
 Aturan: satu item sekali, berurutan. Item selesai = `make check` hijau + review Claude lulus. **Urutan kerja aktif hanya di `docs/TODO.md` bagian C (antrean kerja)**; fase di bawah bukan urutan.
-Eksekutor: **G** = Gemini (tunggal sejak G-067), **C** = Codex (tidak dipakai sampai owner memutuskan lain), **U** = User, **Cl** = Claude.
+Eksekutor: **Cl** = Claude untuk semua item terbuka (G-078), **U** = User. Kolom G/C di tabel fase di bawah adalah rencana awal (riwayat), bukan penugasan.
 
 ## F0: Fondasi (selesai 2026-12-07, Claude)
 - [x] Skeleton Go, config, router + healthz + CrossOriginProtection, runner migrasi, skema inti 00001, kontrak pelanggaran, dokumen tim

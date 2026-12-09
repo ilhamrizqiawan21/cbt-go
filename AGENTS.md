@@ -1,4 +1,4 @@
-# AGENTS.md: aturan bersama semua agen (Claude, Codex/ChatGPT, Gemini)
+# AGENTS.md: aturan bersama agen di repo ini
 
 Proyek: **cbt-go**, aplikasi ujian berbasis komputer untuk LAN sekolah (Go 1.26, MySQL 8, HTML + JS tanpa framework).
 Referensi perilaku: `~/Projects/CBT-Sekolah` (Node): **read-only**, jangan diubah.
@@ -6,28 +6,26 @@ Referensi perilaku: `~/Projects/CBT-Sekolah` (Node): **read-only**, jangan diuba
 ## Tim dan wewenang
 | Peran | Agen | Tugas | Tidak boleh |
 |---|---|---|---|
-| Owner | User | Keputusan akhir produk, centang `docs/eksekusi/02-KEPUTUSAN.md`, aksi destruktif |: |
-| Mastermind: senior engineer, arsitek, desainer, shadow decision maker, evaluator | **Claude** | Blueprint, kontrak (interface/tipe/error/migrasi), desain UI, pecah tugas, review WAJIB semua diff | Menyetujui hasil tanpa bukti tes |
-| Asisten Claude + eksekutor kode sulit | **ChatGPT / Codex** | Konkurensi, transaksi DB, WebSocket hub, race, keamanan, bug sulit; second opinion; review lapis pertama hasil Gemini | Mengubah kontrak/arsitektur tanpa persetujuan Claude |
-| Eksekutor kode utama | **Gemini** | Handler CRUD, template/halaman, JS UI, tes tabel, migrasi yang sudah dirancang | Menyentuh `internal/sesi`, `internal/realtime`, migrasi baru, atau kontrak tanpa tiket |
+| Owner | User | Keputusan produk, centang `docs/eksekusi/02-KEPUTUSAN.md`, aksi destruktif, `git push`, memilih model sesi | – |
+| Arsitek + eksekutor + reviewer | **Claude** | Merinci item di `docs/TODO.md`, kontrak (interface/tipe/error/migrasi), desain UI, menulis kode + tes, review terpisah sebelum commit | Menandai `[x]` tanpa bukti tes; mengubah file `*_kontrak.go` di tengah eksekusi tanpa mencatat alasannya |
 
-Pembagian default: lihat kolom **Eks** di `docs/TODO.md`. Bila ragu, tugas yang menyentuh goroutine, `FOR UPDATE`, token perangkat, atau penilaian → Codex.
+Sejak G-078 Claude mengerjakan semua item kode langsung (owner memilih model per sesi, mis. Sonnet untuk eksekusi). Gemini dan Codex tidak dipakai; `GEMINI.md` dan kolom Eks G/C di item lama hanya riwayat.
 
 ## Pencatatan wajib (G-014)
 - **Pekerjaan** → tambahkan entri ke `docs/HANDOFF.md` setiap selesai atau berhenti (template ada di file itu). Pekerjaan tanpa entri HANDOFF dianggap belum dikerjakan.
 - **Keputusan** → tambahkan baris ke `docs/DECISION.md`. Eksekutor hanya boleh mengusulkan; Claude atau owner yang menetapkan.
 - **Status tugas** → perbarui checkbox di `docs/TODO.md` (`[~]` saat mulai, `[r]` menunggu review, `[x]` setelah review Claude LULUS), dan centang setiap subtugas item di bagian E. Definition of Done (bagian A.2) wajib disalin ke laporan.
 
-## Alur kerja satu tiket
-1. Claude menulis tiket (`docs/tiket/<ID>.md`, format di `docs/WORKFLOW_TIM_AI.md`) berisi kontrak & kriteria terima.
-2. Eksekutor: cocokkan tiket dengan kode → tulis tes gagal → implementasi sekecil mungkin → `make check` (+ `make test-race` bila menyentuh sesi/realtime).
-3. Eksekutor menulis laporan (format di WORKFLOW) dengan keluaran perintah ASLI.
-4. Hasil Gemini → review Codex (opsional untuk tiket ringan) → review Claude (wajib) → User merge.
+## Alur kerja satu item (tanpa tiket, G-078)
+1. Ambil item teratas di `docs/TODO.md` bagian C. Rincian (subtugas, tes wajib, file, di luar scope) ada di bagian E; bila belum lengkap, lengkapi di sana dulu.
+2. Cocokkan rincian dengan kode → tulis tes gagal → implementasi sekecil mungkin → `make check` (+ `make test-race` bila menyentuh sesi/goroutine/`FOR UPDATE`).
+3. Tulis entri `docs/HANDOFF.md` dengan keluaran perintah ASLI dan DoD (TODO A.2); status `[r]`.
+4. Review terpisah dengan "Prompt review" `docs/eksekusi/04-PROMPT.md` → LULUS: `[x]` + commit; push oleh owner.
 
 ## Aturan keras
-- Kerjakan HANYA tiket yang diberikan. Jangan refactor di luar scope.
-- Jangan commit/push, jangan baca `.env`, jangan pakai data siswa asli.
-- Jangan ubah migrasi yang sudah ada; tambah file `migrations/0000N_*.sql` baru (hanya bila tiket menyuruh).
+- Kerjakan HANYA item teratas antrean. Jangan refactor di luar scope item.
+- Commit hanya sesudah review LULUS; jangan push (owner). Jangan baca `.env`, jangan pakai data siswa asli.
+- Jangan ubah migrasi yang sudah ada; tambah file `migrations/0000N_*.sql` baru (hanya bila rincian item menyuruh, dengan baris DECISION).
 - Semua query pakai placeholder `?`. Tidak ada string SQL dari input.
 - Error tidak boleh ditelan; bungkus dengan `fmt.Errorf("konteks: %w", err)`.
 - Event realtime dikirim SESUDAH commit transaksi.
@@ -38,10 +36,10 @@ Pembagian default: lihat kolom **Eks** di `docs/TODO.md`. Bila ragu, tugas yang 
 
 ## Perintah
 ```
-make db-up        # MySQL dev di 127.0.0.1:3307
-cp .env.example .env
-make run          # http://localhost:8080
-make check        # gofmt + vet + test
+cp .env.example .env && chmod 600 .env   # pilih MySQL A (docker, make db-up, :3307) atau B (terpasang, :3306); lihat komentar di file
+make run          # http://localhost:8080 (membaca .env)
+export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env | cut -d= -f2- | tr -d "'\"")"
+CBT_WAJIB_DB=1 make check   # gofmt + vet + test; tanpa DSN tes DB dilewati diam-diam
 make test-race
 bash docs/eksekusi/scripts/verifikasi.sh   # gerbang penuh (butuh git + govulncheck)
 ```
@@ -55,8 +53,7 @@ cmd/server/          entrypoint, graceful shutdown
 internal/config/     env → Config (G-032 default LAN)
 internal/db/         koneksi MySQL + runner migrasi ter-embed
 internal/httpx/      router, middleware, CrossOriginProtection
-internal/sesi/       aturan sesi ujian & pelanggaran (KONTRAK: zona Codex)
-internal/realtime/   (F4) WebSocket hub: zona Codex
+internal/sesi/       aturan sesi ujian & pelanggaran (wajib -race)
 internal/auth/       (F1) login admin/guru/siswa
 internal/master/     data kelas, siswa, guru, mapel, pengaturan
 internal/bank/       soal + validator bentuk JSON

@@ -1,37 +1,36 @@
-# Workflow tim AI
+# Alur kerja (G-078)
 
-## Format tiket (`docs/tiket/<ID>.md`, ditulis Claude)
+Acuan tunggal: `docs/TODO.md`. Bagian C = urutan, bagian E = spesifikasi item. `docs/tiket/` hanya arsip item lama; tiket baru tidak ditulis.
+
+## Rincian item di TODO bagian E (wajib sebelum kode)
 ```
-# <ID>: <judul>
-Eksekutor: Gemini | Codex
-Konteks: <temuan/keputusan terkait, mis. A7, G-005>
-Kontrak: <interface/fungsi/rute/JSON/migrasi yang WAJIB diikuti>
-File boleh diubah: <daftar>
-Tes wajib: <nama tes>
-Kriteria terima: <terukur>
-Di luar scope: <yang jangan disentuh>
+#### <ID> <judul>
+<konteks: PRD/keputusan G-xxx; kontrak yang dipakai; pola acuan>
+- [ ] subtugas 1 ... (terukur, menyebut file/rute/aturan)
+- Tes wajib: daftar bernomor (tanda [DB], -race)
+- Mutasi: perubahan yang harus membuat tes FAIL (untuk logika penting)
+- Playwright: skenario + ukuran (item [UI])
+- File boleh diubah: ...
+- Di luar scope: ...
 ```
 
-## Format laporan eksekutor
+## Entri HANDOFF (sesudah eksekusi)
 ```
-## Laporan <ID>: <agen>
+### HO-<n> | <tanggal> | Claude | <ID>: <judul>
+Status: [r] menunggu review
 File diubah: ...
-Tes ditambah: ... (bukti gagal sebelum implementasi: tempel)
-make check: <tempel keluaran asli>
-make test-race: <bila relevan>
-Risiko / belum diverifikasi: ...
-Pertanyaan ke Claude: ...
+Bukti gagal sebelum implementasi: <tempel>
+Bukti sesudah edit terakhir: gofmt, go vet, make check (DSN + CBT_WAJIB_DB=1), -race, Playwright (angka asli)
+Mutasi: ...
+DoD A.2 (+ DoD UI): dicentang
+Belum diverifikasi: ...
+Keputusan terkait: G-...
 ```
 
-## Review Claude
-Gunakan "Prompt review" di `docs/eksekusi/04-PROMPT.md`. Hasil: LULUS / REVISI (daftar temuan file:baris + BLOCKER/MAJOR/MINOR).
-Maksimal 2 putaran revisi per tiket; lebih dari itu Claude mengambil alih atau memecah tiket.
+## Review
+"Prompt review" di `docs/eksekusi/04-PROMPT.md`, dikerjakan sebagai putaran tersendiri (sebaiknya sesi/model terpisah dari eksekusi). Hasil LULUS / REVISI (file:baris + BLOCKER/MAJOR/MINOR). Maksimal 2 putaran revisi per item; lebih dari itu item dipecah.
 
-## Cara memanggil
-- Codex: `codex exec "$(cat docs/eksekusi/04-PROMPT.md)" ` lalu ganti `<ID>`.
-- Gemini: buka repo, minta "Kerjakan tiket docs/tiket/<ID>.md sesuai GEMINI.md".
-
-## Setelah bekerja
-1. Tambah entri `docs/HANDOFF.md`.
-2. Perbarui status di `docs/TODO.md`.
-3. Bila ada keputusan, tambah baris di `docs/DECISION.md`.
+## Setelah review LULUS
+1. Status `[x]` di bagian E, baris dihapus dari bagian C dan dicatat di "Selesai terakhir".
+2. Entri HANDOFF review.
+3. Commit (pesan: `<ID> <ringkasan>; HO-<n>`). Push oleh owner.

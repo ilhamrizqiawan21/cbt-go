@@ -10605,3 +10605,12 @@ Keputusan terkait: G-073, G-075, G-076
 Lanjutan sesi berikut:
 1. Claude menulis `docs/tiket/MS-09.md` (tes: bawaan saat tabel kosong, satu query, CRLF, batas rune, audit, `namaSekolah` berubah tanpa restart dengan -race, semua literal hilang; Playwright ubah nama -> sidebar/judul/login berubah, 360/1280 terang/gelap) + prompt Gemini HO-197.
 2. Sesudah MS-09: MS-05 kartu login, membawa 3 catatan MINOR HO-195.
+
+### HO-197 | 2026-12-09 | Claude | eksekutor Claude (G-077), alur tanpa tiket (G-078), rincian MS-09 di TODO
+Status: MS-09 `[ ]`, rincian siap di `docs/TODO.md` bagian E (antrean C no. 1, `rinci siap`).
+- Owner menetapkan Claude sebagai eksekutor langsung (model dipilih owner per sesi; Sonnet untuk eksekusi) dan meniadakan tiket. Draf `docs/tiket/MS-09.md` yang sempat ditulis dihapus sebelum commit; isinya dipindah ke rincian MS-09 di TODO.
+- Dokumen diperbarui: `AGENTS.md` (peran, alur satu item, aturan commit), `CLAUDE.md`, `GEMINI.md` (nonaktif), `docs/WORKFLOW_TIM_AI.md` (format rincian item + HANDOFF), `docs/eksekusi/04-PROMPT.md`, `docs/ROADMAP.md`, `docs/TODO.md` (A.1 alur, legenda Eks, aturan C, status `rinci siap`/`perlu rinci`, semua item terbuka Eks Cl, kolom Tiket -> Rujukan).
+- Catatan rancangan MS-09: `buatFuncMap` fungsi bebas sehingga `namaSekolah` perlu menutup `Renderer` (termasuk parse ulang dev mode); migrasi jalan di `siapkanDB` sebelum deps, jadi `AmbilPengaturan` saat start aman.
+Bukti: hanya dokumen yang berubah; tidak ada kode, tes tidak dijalankan.
+Keputusan terkait: G-075, G-076, G-077, G-078
+Lanjutan: eksekusi MS-09 (laporan HO-198), lalu review terpisah.
