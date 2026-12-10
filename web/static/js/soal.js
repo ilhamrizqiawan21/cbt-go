@@ -7,7 +7,7 @@
   var pertanyaan = form.querySelector("[name=pertanyaan]");
   var arah = form.querySelector("[data-arah-soal]");
 
-  function perbaruiPG() {
+  function perbaruiPratinjauDasar() {
     var kunci = form.querySelectorAll("[name=kunci]");
     var pratinjauPertanyaan = form.querySelector("[data-pratinjau-pertanyaan]");
     if (pratinjauPertanyaan && pertanyaan) {
@@ -199,8 +199,8 @@
     refresh();
   }
 
-  form.addEventListener("input", perbaruiPG);
-  form.addEventListener("change", perbaruiPG);
+  form.addEventListener("input", perbaruiPratinjauDasar);
+  form.addEventListener("change", perbaruiPratinjauDasar);
   if (form.querySelector("[data-editor-jodoh]")) initJodoh();
-  else perbaruiPG();
+  else perbaruiPratinjauDasar();
 })();

@@ -119,6 +119,19 @@ func formJodoh() string {
 	return v.Encode()
 }
 
+func formEssay(overrides map[string]string) string {
+	v := url.Values{
+		"tipe":       {"essay_kertas"},
+		"pertanyaan": {"Jelaskan langkahnya"},
+		"arah_teks":  {"rtl"},
+		"bobot":      {"4,25"},
+	}
+	for k, value := range overrides {
+		v.Set(k, value)
+	}
+	return v.Encode()
+}
+
 func opsiJodohJSON() (json.RawMessage, json.RawMessage) {
 	return json.RawMessage(`{"kiri":[{"id":"k1","teks":"Satu"},{"id":"k2","teks":"Dua"}],"kanan":[{"id":"n1","teks":"Jawaban satu"},{"id":"n2","teks":"Jawaban dua"},{"id":"n3","teks":"Pengecoh"}]}`), json.RawMessage(`{"k1":"n2","k2":"n1"}`)
 }
@@ -284,6 +297,77 @@ func TestSoalHalaman_DaftarMenjodohkanEscape(t *testing.T) {
 	}
 }
 
+func TestSoalHalaman_BuatDanUbahEssayKertas(t *testing.T) {
+	sp := &soalHalamanPalsu{}
+	h := routerSoal(t, sp, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/guru/ujian/7/soal", formEssay(nil), "tok-guru"))
+	if rec.Code != http.StatusSeeOther || sp.panggilBuat != 1 || sp.masukan.Tipe != bank.TipeEssayKertas {
+		t.Fatalf("buat essay: status=%d panggil=%d tipe=%s", rec.Code, sp.panggilBuat, sp.masukan.Tipe)
+	}
+	if len(sp.masukan.Opsi) != 0 || len(sp.masukan.Kunci) != 0 || sp.masukan.ArahTeks != "rtl" || sp.masukan.BobotSeratus != 425 {
+		t.Fatalf("masukan essay: %+v", sp.masukan)
+	}
+
+	sp.daftar = []bank.Soal{{ID: 6, UjianID: 7, Urutan: 1, Tipe: bank.TipeEssayKertas, Pertanyaan: "Lama", ArahTeks: "ltr", BobotSeratus: 275}}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodGet, "/guru/ujian/7/soal?ubah=6", "", "tok-guru"))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET ubah essay = %d: %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	for _, want := range []string{`action="/guru/ujian/7/soal/6"`, `value="2.75"`, "Ubah soal essay kertas", "Jawab soal ini di lembar jawaban kertas"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("form essay tidak memuat %q", want)
+		}
+	}
+	if strings.Contains(body, `name="opsi_A"`) || strings.Contains(body, `name="kunci"`) {
+		t.Fatal("form essay memuat pilihan atau kunci")
+	}
+
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/guru/ujian/7/soal/6", formEssay(map[string]string{"tipe": "pg", "pertanyaan": "Baru"}), "tok-guru"))
+	if rec.Code != http.StatusSeeOther || sp.panggilUbah != 1 || sp.soalID != 6 || sp.masukan.Tipe != bank.TipeEssayKertas || sp.masukan.Pertanyaan != "Baru" {
+		t.Fatalf("ubah essay: status=%d panggil=%d id=%d masukan=%+v", rec.Code, sp.panggilUbah, sp.soalID, sp.masukan)
+	}
+}
+
+func TestSoalHalaman_ValidasiEssayKertas(t *testing.T) {
+	sp := &soalHalamanPalsu{}
+	h := routerSoal(t, sp, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/admin/ujian/7/soal", formEssay(map[string]string{"pertanyaan": "", "arah_teks": "diagonal", "bobot": "0"}), "tok-admin"))
+	if rec.Code != http.StatusBadRequest || sp.panggilBuat != 0 {
+		t.Fatalf("validasi essay: status=%d panggil=%d", rec.Code, sp.panggilBuat)
+	}
+	for _, want := range []string{"Pertanyaan wajib diisi", "Pilih arah teks", "Bobot harus"} {
+		if !strings.Contains(rec.Body.String(), want) {
+			t.Fatalf("galat essay tidak memuat %q", want)
+		}
+	}
+}
+
+func TestSoalHalaman_DaftarEssayKertasEscape(t *testing.T) {
+	sp := &soalHalamanPalsu{daftar: []bank.Soal{{
+		ID: 11, UjianID: 7, Urutan: 1, Tipe: bank.TipeEssayKertas, Pertanyaan: "<script>alert(1)</script>", BobotSeratus: 400,
+	}}}
+	h := routerSoal(t, sp, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodGet, "/admin/ujian/7/soal", "", "tok-admin"))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status daftar essay = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{"Essay kertas", "&lt;script&gt;alert(1)&lt;/script&gt;", "4.00", "Ubah soal 1"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("daftar essay tidak memuat %q", want)
+		}
+	}
+	if strings.Contains(body, "<script>alert(1)</script>") {
+		t.Fatal("pertanyaan essay tidak di-escape")
+	}
+}
+
 func TestSoalHalaman_UbahPG(t *testing.T) {
 	sp := &soalHalamanPalsu{daftar: []bank.Soal{{
 		ID: 4, UjianID: 7, Urutan: 1, Tipe: bank.TipePG, Pertanyaan: "Lama", ArahTeks: "rtl",
@@ -343,16 +427,12 @@ func TestSoalHalaman_AksiDanGalatDomain(t *testing.T) {
 	}
 }
 
-func TestSoalHalaman_UbahTolakNonPGDanSoalLuarUjian(t *testing.T) {
-	sp := &soalHalamanPalsu{daftar: []bank.Soal{
-		{ID: 2, UjianID: 7, Urutan: 1, Tipe: bank.TipeEssayKertas, Pertanyaan: "Uraian"},
-	}}
+func TestSoalHalaman_UbahTolakSoalLuarUjian(t *testing.T) {
+	sp := &soalHalamanPalsu{}
 	h := routerSoal(t, sp, nil)
-	for _, soalID := range []string{"2", "99"} {
-		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, reqToken(http.MethodPost, "/admin/ujian/7/soal/"+soalID, formPG(nil), "tok-admin"))
-		if rec.Code != http.StatusNotFound || sp.panggilUbah != 0 {
-			t.Fatalf("ubah soal %s: status=%d panggilUbah=%d, harus 404 tanpa memanggil domain", soalID, rec.Code, sp.panggilUbah)
-		}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/admin/ujian/7/soal/99", formEssay(nil), "tok-admin"))
+	if rec.Code != http.StatusNotFound || sp.panggilUbah != 0 {
+		t.Fatalf("ubah soal luar ujian: status=%d panggilUbah=%d, harus 404 tanpa memanggil domain", rec.Code, sp.panggilUbah)
 	}
 }

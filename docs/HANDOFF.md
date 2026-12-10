@@ -11177,3 +11177,64 @@ Status: LULUS. BS-03 `[x]`.
 - MINOR (dibiarkan): mengubah ID kanan di editor mengosongkan pilihan kunci yang merujuknya (perilaku wajar). Domain mengizinkan dua baris kiri berpasangan ke kanan yang sama; tidak dibatasi di UI.
 - Verifikasi reviewer: `go test -race ./internal/halaman -run TestSoalHalaman_` PASS; `CBT_WAJIB_DB=1 make check` PASS (DSN uji, gate DB tidak dilewati); `node --check` PASS; `git diff --check` PASS. Belum diverifikasi: perbaikan label JS di browser (tidak dijalankan ulang Playwright); bukti Playwright 390/1280 px dari HO-212.
 
+### HO-214 | 2026-12-10 | Codex | BS-10 Essay kertas
+Status: menunggu review
+
+## Ringkasan
+- Merinci BS-10 di bagian E TODO dan menambahkan editor essay kertas pada halaman bank soal yang sudah ada. Tidak mengubah kontrak/domain `internal/bank`, migrasi, atau alur penilaian NL-04.
+- Menambahkan tambah/ubah essay kertas dengan pertanyaan, arah teks, dan bobot; editor tidak menampilkan pilihan/kunci dan meneruskan `opsi/kunci` null ke domain.
+- Daftar menampilkan label essay kertas dan aksi ubah; preview menjelaskan jawaban ditulis di lembar kertas dengan teks yang di-escape.
+- Renderer siswa untuk `essay_kertas` sudah tersedia di `ujian.js`: tanpa input jawaban, tidak dihitung sebagai soal belum dijawab, dan tidak dikirim sebagai jawaban. File tersebut tidak perlu diubah.
+
+## File
+- `docs/TODO.md`: rincian BS-10, subtugas selesai, status item `[r]`.
+- `internal/halaman/soal.go`: dukungan tipe essay kertas pada daftar, form, validasi, tambah, dan ubah.
+- `internal/halaman/soal_test.go`: tes tambah/ubah, null opsi/kunci, validasi, escape, dan guard soal luar ujian.
+- `web/templates/halaman/soal.html`: tautan tambah, editor essay, keterangan preview, dan label tipe.
+- `web/static/js/soal.js`: penamaan preview dasar agar berlaku untuk PG dan essay.
+- `docs/HANDOFF.md`: laporan sesi ini.
+
+## Verifikasi
+- Tes ditulis lebih dulu. Sebelum implementasi: `GOCACHE=/tmp/cbt-go-bs10-cache go test ./internal/halaman -run '^TestSoalHalaman_(BuatDanUbahEssayKertas|ValidasiEssayKertas|DaftarEssayKertasEscape|UbahTolakSoalLuarUjian)$' -count=1` gagal karena handler masih 400, validasi belum merender galat essay, dan daftar belum memberi aksi ubah essay.
+- `GOCACHE=/tmp/cbt-go-bs10-cache go test -race ./internal/halaman -run '^TestSoalHalaman_' -count=1` -> PASS.
+- `GOCACHE=/tmp/cbt-go-bs10-cache make check` -> PASS (`go vet ./...` dan `go test -count=1 ./...`).
+- `CBT_WAJIB_DB=1 GOCACHE=/tmp/cbt-go-bs10-cache make check` -> gagal karena `TEST_DATABASE_DSN` kosong; tes database menolak berjalan tanpa DSN. Tidak membaca atau mengubah `.env`.
+- `node --check web/static/js/soal.js` dan `node --check web/static/js/ujian.js` -> PASS.
+- `GOCACHE=/tmp/cbt-go-bs10-cache go test ./internal/sesi -run '^TestMuat_TanpaKunci$' -count=1` -> PASS sesuai perilaku skip tanpa DSN.
+- `git diff --check` -> PASS.
+- Playwright CLI -> PASS pada fixture lokal terautentikasi: dialog tambah essay kertas, textarea fokus, tanpa field opsi/kunci, keterangan lembar jawaban, tema terang/gelap, dan overflow `false` pada 390x844 serta 1280x900; console tidak memiliki error/warning. Screenshot: `/tmp/cbt-go-bs10-390-light.png`, `/tmp/cbt-go-bs10-390-dark.png`, `/tmp/cbt-go-bs10-1280-light.png`.
+
+## Definition of Done (TODO A.2)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan.
+- [ ] `CBT_WAJIB_DB=1 make check` dengan DSN uji hijau; environment sesi ini tidak menyediakan `TEST_DATABASE_DSN`.
+- [x] Race test targeted halaman hijau. `make test-race` penuh tidak dijalankan karena perubahan tidak menyentuh sesi, goroutine, atau `FOR UPDATE`.
+- [x] Tidak ada query atau migrasi baru; `essay_kertas` memakai kontrak domain yang sudah ada dengan `opsi/kunci` null.
+- [x] Tidak ada dependensi baru.
+- [x] File perubahan berada dalam daftar file yang diizinkan BS-10.
+- [x] Status TODO `[r]` dan HANDOFF ditulis; commit dan push tidak dilakukan.
+
+## Design Gate
+- Standar dibaca: `docs/DESIGN.md`, `/home/ilhamzp/Projects/standar-ui-project/admin-panel-standards/README.md`, rules standar admin panel 01 sampai 08, `/home/ilhamzp/Projects/standar-ui-project/projects/cbt-sekolah/theme.md`, serta skill `admin-panel-ui`, `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-copywriting`, `antislop-code`, dan `playwright-cli`.
+- Komponen/token dipakai ulang: layout bank soal, `.dialog`, `.field`, `.textarea`, `.select`, `.tabel`, `.tombol`, token warna/radius/spacing, dan preview existing. Baru dibuat: cabang template editor/preview essay; tidak ada aset atau dependensi baru.
+- Delivery Gate antislop: PASS. Tidak ada inline script, gradien, glassmorphism, teks generik, atau aset baru; teks preview tetap text-only.
+- Screenshot: `/tmp/cbt-go-bs10-390-light.png` (390px terang), `/tmp/cbt-go-bs10-390-dark.png` (390px gelap), `/tmp/cbt-go-bs10-1280-light.png` (1280px terang).
+- State diverifikasi: daftar/escape/validasi melalui tes, dialog/fokus, tema, dan layout melalui Playwright. Renderer siswa diaudit pada cabang `essay_kertas` yang sudah ada; tidak ada loading async baru.
+- Deviasi dari standar: tidak ada. Gate DB belum dapat dibuktikan karena DSN uji tidak tersedia.
+
+## Keputusan & asumsi
+- Tidak ada keputusan produk baru. Dukungan `essay_kertas` mengikuti GV-04, PRD §5, dan kontrak domain yang sudah disetujui.
+- NL-04 tetap di luar scope; editor hanya menyimpan pertanyaan, arah teks, bobot, serta null untuk opsi/kunci.
+- `docs/DECISION.md` tidak diubah.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Review terpisah Claude belum dilakukan. Status TODO sengaja `[r]`, bukan `[x]`; jangan commit sebelum review LULUS.
+- Gate `CBT_WAJIB_DB=1 make check` perlu diulang dengan `TEST_DATABASE_DSN` MySQL uji aktif.
+- Tidak ada pertanyaan produk yang perlu dieskalasikan pada sesi ini.
+
+### HO-215 | 2026-12-10 | Claude | Review BS-10 (HO-214)
+Status: LULUS. BS-10 `[x]`.
+
+- Dibaca: diff `internal/halaman/soal.go`, template, `soal.js`, tes baru, dan `internal/bank` (`validasiMasukanSoal` melewati opsi/kunci untuk essay_kertas, `Validasi` menerima nil/null; kolom disimpan NULL). `bacaFormEssay` hanya memakai pertanyaan/arah/bobot; tipe ubah tetap dari DB; soal luar ujian jalur ditolak 404 tanpa domain. Renderer siswa `ujian.js` (baris 288, 324, 524) memang tidak memberi input dan mengecualikan essay dari hitungan belum dijawab.
+- BLOCKER/MAJOR/MINOR: tidak ada temuan.
+- Verifikasi reviewer, DSN uji aktif: `go test -race ./internal/halaman -run TestSoalHalaman_` PASS; `CBT_WAJIB_DB=1 make check` PASS (gate DB yang gagal di HO-214 karena DSN kosong kini terbukti); `node --check` PASS; `git diff --check` PASS. Playwright tidak diulang; bukti 390/1280 px dari HO-214.
+

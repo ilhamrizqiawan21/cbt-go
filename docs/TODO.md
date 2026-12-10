@@ -76,7 +76,7 @@ Aturan antrean:
 | 4 | `mapel`, `guru_mapel` | MS-08a [x] | `/admin/mapel` [x] | – |
 | 5 | `sesi_login` | AU-03, AU-11 [x] | – | – |
 | 6 | `ujian`, `ujian_kelas` | UJ-01..02, UJ-06 [x] | `/admin/ujian`, `/guru/ujian` [x] | – |
-| 7 | `soal` | BS-01, BS-02a, BS-02b, BS-03 [x] | belum | BS-10, BS-07 |
+| 7 | `soal` | BS-01, BS-02a, BS-02b, BS-03, BS-10 [x] | belum | BS-07 |
 | 8 | `sesi_ujian` | SE-02..SE-10 [x] | halaman ujian UI-03/04, monitor PW-01/02 [x] | – |
 | 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | UI-06, UI-08 |
 | 10 | `nilai_essay` | NL-01/02 [x] (skor) | belum | NL-04 |
@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 6 | 7 `soal` | BS-10 soal `essay_kertas` [UI] | Cl | perlu rinci | |
 | 7 | 7 `soal` | BS-07 kunci soal saat sesi berjalan + hitung ulang [DB] | Cl | perlu rinci | Wajib sebelum ujian nyata |
 | 8 | 9 `jawaban` | UI-06 anggaran aset halaman ujian | Cl | perlu rinci | |
 | 9 | 9 `jawaban` | UI-08 ukuran teks soal | Cl | perlu rinci | |
@@ -536,7 +535,7 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | [ ] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | Cl | BS-02, NL-02, GV-01 | P0 | – |
 | [ ] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | – |
 | [ ] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | – |
-| [ ] BS-10 | Soal `essay_kertas` [UI] | Cl | BS-02, GV-04 | P0 | – |
+| [x] BS-10 | Soal `essay_kertas` [UI] | Cl | BS-02, GV-04 | P0 | HO-214, review HO-215 |
 
 #### BS-01 Kontrak (Claude), implementasi Codex
 Riwayat: HO-042, HO-045, review HO-049.
@@ -598,8 +597,16 @@ Rincian sesi ini: memperluas halaman bank soal BS-02b tanpa mengubah kontrak/dom
 - Tes ⚡ [DB]: `TestSoal_DitolakSaatUjianBerjalan`, `_ParalelMulaiDanUbah`, `_HitungUlangSetelahUbah`
 
 #### BS-10 Essay kertas
-- [ ] Soal tampil ke siswa tanpa input jawaban ("Jawab di lembar kertas")
-- [ ] Bobot per soal; dipakai NL-04
+Rincian sesi ini: menambahkan editor `essay_kertas` pada halaman bank soal BS-02b tanpa mengubah kontrak/domain `internal/bank` atau alur penilaian NL-04. Implementasi selesai, menunggu review HO-214.
+- [x] Rute admin/guru tetap memakai halaman `/ujian/{id}/soal`; tambah essay kertas dibuka lewat `?tambah=1&tipe=essay_kertas`, ubah lewat `?ubah={soalID}` hanya untuk soal bertipe `essay_kertas` yang ada di ujian URL.
+- [x] Daftar menampilkan label `Essay kertas`, pertanyaan ter-escape, bobot, serta aksi ubah/hapus/urut yang nyata.
+- [x] Editor essay kertas memuat pertanyaan, arah teks, dan bobot; tidak menampilkan pilihan atau kunci jawaban; penyimpanan mengirim `opsi` dan `kunci` null melalui kontrak domain.
+- [x] Preview menampilkan pertanyaan dan keterangan bahwa jawaban ditulis di lembar jawaban kertas, memakai DOM text-only dan arah teks.
+- [x] Renderer siswa tetap menampilkan pertanyaan tanpa input jawaban, teks "Jawab soal ini di lembar jawaban kertas", tidak menghitung essay sebagai soal belum dijawab, dan tidak mengirim jawaban essay.
+- [x] State kosong, validasi/domain error, dialog hapus, fokus keyboard, tema terang/gelap, dan layout 390/1280 px diverifikasi.
+- Tes wajib: handler akses anonim/peran salah, daftar kosong/berisi/escape XSS, tambah/ubah essay kertas, validasi pertanyaan/arah/bobot, `opsi/kunci` null, tipe selain essay atau soal luar ujian ditolak tanpa domain ubah, hapus/urut, galat domain, IDOR guru, dan renderer siswa tanpa input jawaban.
+- File boleh diubah: `internal/halaman/{soal,soal_test}.go`, `web/templates/halaman/soal.html`, `web/static/{css/app.css,js/soal.js}`, `docs/{TODO,HANDOFF}.md`. `web/static/js/ujian.js` hanya bila verifikasi menemukan perilaku essay siswa yang belum sesuai.
+- Di luar scope: perubahan `internal/bank`, migrasi, gambar, impor/salin soal, essay diketik B2, input/impor nilai NL-04, perubahan kontrak penilaian/jawaban, dependensi baru, dan navigasi di luar halaman bank soal.
 
 ---
 

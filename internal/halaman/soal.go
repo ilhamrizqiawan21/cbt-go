@@ -166,6 +166,8 @@ func susunBarisSoal(soal []bank.Soal) ([]barisSoal, error) {
 					b.Pengecoh = append(b.Pengecoh, item.Teks)
 				}
 			}
+		} else if s.Tipe == bank.TipeEssayKertas {
+			b.BisaEdit = true
 		}
 		baris[i] = b
 	}
@@ -192,6 +194,9 @@ func tipeFormSoal(raw string) (bank.Tipe, bool) {
 	if raw == string(bank.TipeMenjodohkan) {
 		return bank.TipeMenjodohkan, true
 	}
+	if raw == string(bank.TipeEssayKertas) {
+		return bank.TipeEssayKertas, true
+	}
 	return "", false
 }
 
@@ -211,13 +216,16 @@ func inisialisasiFormSoal(data *dataSoal, awal string, tambah bool, tipe bank.Ti
 }
 
 func isiFormSoal(data *dataSoal, s bank.Soal) bool {
-	if s.Tipe != bank.TipePG && s.Tipe != bank.TipeMenjodohkan {
+	if s.Tipe != bank.TipePG && s.Tipe != bank.TipeMenjodohkan && s.Tipe != bank.TipeEssayKertas {
 		return false
 	}
 	data.FormTipe = s.Tipe
 	data.FormPertanyaan = s.Pertanyaan
 	data.FormArah = s.ArahTeks
 	data.FormBobot = formatBobotForm(s.BobotSeratus)
+	if s.Tipe == bank.TipeEssayKertas {
+		return true
+	}
 	if s.Tipe == bank.TipeMenjodohkan {
 		var opsi bank.OpsiJodoh
 		var kunci bank.KunciJodoh
@@ -490,6 +498,16 @@ func bacaFormJodoh(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
 	return masukan, true
 }
 
+func bacaFormEssay(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
+	masukan, validDasar := bacaDasarFormSoal(r, data)
+	masukan.Tipe = bank.TipeEssayKertas
+	if !validDasar {
+		data.GalatUmum = "Periksa isian soal."
+		return masukan, false
+	}
+	return masukan, true
+}
+
 func tanganiSoalDaftar(d Deps, awal string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		pelaku, ok := auth.PelakuDari(r.Context())
@@ -621,7 +639,7 @@ func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 		} else {
 			soalID, valid := parseIDKelas(r.PathValue("soalID"))
 			tipe, ada := tipeSoalDiDaftar(data.Daftar, soalID)
-			if !valid || !ada || (tipe != bank.TipePG && tipe != bank.TipeMenjodohkan) {
+			if !valid || !ada || (tipe != bank.TipePG && tipe != bank.TipeMenjodohkan && tipe != bank.TipeEssayKertas) {
 				// Domain Ubah mengganti tipe tanpa syarat; hanya tipe editor yang didukung boleh diubah.
 				d.Renderer.Galat(w, http.StatusNotFound)
 				return
@@ -634,6 +652,8 @@ func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 		var valid bool
 		if data.FormTipe == bank.TipeMenjodohkan {
 			m, valid = bacaFormJodoh(r, &data)
+		} else if data.FormTipe == bank.TipeEssayKertas {
+			m, valid = bacaFormEssay(r, &data)
 		} else {
 			m, valid = bacaFormPG(r, &data)
 		}
@@ -664,6 +684,9 @@ func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 			data.GalatUmum = "Ujian sedang berjalan. Soal belum dapat diubah."
 		} else {
 			data.GalatUmum = "Periksa isian soal dan opsi."
+			if data.FormTipe == bank.TipeEssayKertas {
+				data.GalatUmum = "Periksa isian soal."
+			}
 		}
 		renderSoal(w, d, pelaku, awal, status, &data)
 	}

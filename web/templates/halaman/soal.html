@@ -13,6 +13,7 @@
       <span>Tambah soal pilihan ganda</span>
     </a>
     <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=menjodohkan">Tambah soal menjodohkan</a>
+    <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=essay_kertas">Tambah soal essay kertas</a>
   </div>
 </div>
 
@@ -91,6 +92,7 @@
   <div class="aksi-kosong">
     <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1">Tambah soal pilihan ganda</a>
     <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=menjodohkan">Tambah soal menjodohkan</a>
+    <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=essay_kertas">Tambah soal essay kertas</a>
   </div>
 </div>
 {{end}}
@@ -111,7 +113,7 @@
   <form method="post" action="{{.FormAction}}" class="form-soal" data-form-soal>
     <div class="isi">
       <input type="hidden" name="tipe" value="{{.FormTipe}}">
-      <h2 class="judul-kartu" id="dsf-judul">{{if .FormTambah}}Tambah{{else}}Ubah{{end}} soal {{if eq .FormTipe "menjodohkan"}}menjodohkan{{else}}pilihan ganda{{end}}</h2>
+      <h2 class="judul-kartu" id="dsf-judul">{{if .FormTambah}}Tambah{{else}}Ubah{{end}} soal {{if eq .FormTipe "menjodohkan"}}menjodohkan{{else if eq .FormTipe "essay_kertas"}}essay kertas{{else}}pilihan ganda{{end}}</h2>
       {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
       <div class="field"{{if .GalatPertanyaan}} data-galat{{end}}>
         <label class="label wajib" for="soal-pertanyaan">Pertanyaan</label>
@@ -171,6 +173,10 @@
           </div>
         </fieldset>
       </div>
+      {{else if eq .FormTipe "essay_kertas"}}
+      <div class="keterangan-editor">
+        <p class="meta">Jawaban soal ini ditulis siswa di lembar jawaban kertas. Tidak ada pilihan atau kunci jawaban di sistem.</p>
+      </div>
       {{else}}
       <fieldset class="field opsi-editor">
         <legend class="label wajib">Pilihan jawaban</legend>
@@ -191,9 +197,9 @@
       </fieldset>
       {{end}}
       <section class="pratinjau-soal" aria-labelledby="judul-pratinjau">
-        <div class="pratinjau-kepala"><h3 class="judul-kartu" id="judul-pratinjau">Pratinjau</h3><span class="meta">{{if eq .FormTipe "menjodohkan"}}Pasangan mengikuti kunci yang dipilih.{{else}}Pilihan yang ditandai adalah kunci.{{end}}</span></div>
+        <div class="pratinjau-kepala"><h3 class="judul-kartu" id="judul-pratinjau">Pratinjau</h3><span class="meta">{{if eq .FormTipe "menjodohkan"}}Pasangan mengikuti kunci yang dipilih.{{else if eq .FormTipe "essay_kertas"}}Jawaban ditulis di lembar jawaban kertas.{{else}}Pilihan yang ditandai adalah kunci.{{end}}</span></div>
         <div class="pertanyaan-soal" data-pratinjau-pertanyaan dir="{{.FormArah}}">{{if .FormPertanyaan}}{{.FormPertanyaan}}{{else}}Tulis pertanyaan untuk melihat pratinjau.{{end}}</div>
-        {{if eq .FormTipe "menjodohkan"}}<div class="pratinjau-jodoh" data-pratinjau-jodoh></div>{{else}}
+        {{if eq .FormTipe "menjodohkan"}}<div class="pratinjau-jodoh" data-pratinjau-jodoh></div>{{else if eq .FormTipe "essay_kertas"}}<p class="meta">Jawab soal ini di lembar jawaban kertas.</p>{{else}}
         <ul class="opsi pratinjau-opsi">
           {{range $i, $id := .FormOpsi}}{{$h := index $.HurufOpsi $i}}<li><div class="opsi-pratinjau-baris{{if eq $.FormKunci $h}} terpilih{{end}}" data-pratinjau-opsi="{{$h}}"><span class="penanda">{{$h}}</span><span data-pratinjau-teks="{{$h}}">{{$id}}</span></div></li>{{end}}
         </ul>
