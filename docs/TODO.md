@@ -88,7 +88,7 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 9 | 9 `jawaban` | UI-08 ukuran teks soal | Cl | perlu rinci | |
+| 9 | 9 `jawaban` | UI-08 ukuran teks soal | Cl | perlu rinci | Wajib sertakan fixture siswa sintetis untuk Playwright (lihat bagian E UI-08) |
 | 10 | 10 `nilai_essay` | NL-04 input nilai essay [UI] [DB] | Cl | perlu rinci | Butuh BS-10 |
 | 11 | 11 `pelanggaran` | AC-03 klien lapor pelanggaran | Cl | perlu rinci | |
 | 12 | 11 `pelanggaran` | AC-04 + AC-05 pindah tab, klik kanan, salin | Cl | perlu rinci | Dikerjakan bersama |
@@ -995,6 +995,8 @@ Konteks: PRD NFR-03, `docs/DESIGN.md` §Aset/Verifikasi, `docs/tiket/UI-03.md` L
 
 #### UI-08 Ukuran teks
 - [ ] Tombol A-/A+ (3 tingkat), tersimpan di `localStorage`, berlaku juga untuk teks Arab
+- [ ] Fixture Playwright siswa sintetis (arahan owner 2026-12-10, bagian dari item ini): resep atau skrip yang membuat, pada database uji berprefiks `cbt_test_` (bukan `cbt_go`), satu kelas, satu siswa, satu ujian berjalan dengan soal PG, menjodohkan, dan essay kertas, lalu mencetak NIS dan PIN uji ke terminal agar sesi siswa nyata dapat dibuka di browser. Syarat: tidak membaca atau menampilkan isi `.env` selain ekspor DSN yang diizinkan, tidak memakai data siswa asli, tidak menambah rute/endpoint produksi, tidak menambah migrasi atau dependensi, tidak terkompilasi ke binary server (letakkan di `scripts/` atau berkas `_test`/build tag), dan dapat dibersihkan (drop database uji). Dokumentasikan perintahnya di `AGENTS.md` bagian Perintah. Bila sandbox Chrome menghalangi `playwright-cli`, catat galat persisnya di HANDOFF dan jalankan skenario dengan cara lain yang tersedia; jangan menulis PASS tanpa bukti.
+- [ ] Dengan fixture itu, bayar utang UI-06 sekaligus: Playwright halaman `/siswa/sesi/{id}` pada 360 dan 1280 px, terang dan gelap: semua request satu origin, konsol tanpa galat, `scrollWidth` tidak melebihi viewport, target sentuh minimal 44 px, keyboard (Tab, fokus terlihat, dialog selesai), plus uji A-/A+ pada teks soal dan teks Arab. Catat hasilnya di HANDOFF; bila lulus, centang utang di baris UI-05.
 
 #### UI-09 Cache soal offline (P1)
 - [ ] Simpan muatan soal sesi (tanpa kunci, sudah dijamin SE-09) per sesi di klien; reload saat offline menampilkan soal + jawaban antrean, sinkron saat online
