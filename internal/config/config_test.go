@@ -18,8 +18,16 @@ func TestLoad_DefaultLAN(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.CookieSecure || c.TrustProxy {
-		t.Fatalf("default G-032 harus COOKIE_SECURE=false, TRUST_PROXY=false; dapat %+v", c)
+	if c.CookieSecure {
+		t.Fatalf("default G-032 harus COOKIE_SECURE=false; dapat %+v", c)
+	}
+}
+
+func TestLoad_TrustProxyDiabaikan(t *testing.T) {
+	t.Setenv("DATABASE_DSN", "u:p@tcp(localhost:3306)/x")
+	t.Setenv("TRUST_PROXY", "bukan-bool")
+	if _, err := Load(); err != nil {
+		t.Fatalf("TRUST_PROXY lama harus diabaikan, dapat error: %v", err)
 	}
 }
 

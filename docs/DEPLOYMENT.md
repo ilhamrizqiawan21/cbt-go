@@ -85,15 +85,25 @@ SHOW GRANTS FOR 'cbt_app'@'127.0.0.1';
 
 ## 4. Siapkan binary dan konfigurasi aplikasi
 
-Jalankan build di komputer pengembang yang memiliki Go dan checkout repository yang sudah ditinjau. Perintah ini menghasilkan `bin/cbt-go` sesuai target yang ada di `Makefile`.
+Jalankan rilis di komputer pengembang yang memiliki Go dan checkout repository yang sudah ditinjau. `make release` menghasilkan binary Linux amd64 berversi dan `SHA256SUMS`.
 
 ```sh
-make build
+VERSI=20261210-01
+make release VERSI="$VERSI"
 ssh <admin>@<ip-server> 'install -d -m 0700 /tmp/cbt-go'
-scp bin/cbt-go .env.example <admin>@<ip-server>:/tmp/cbt-go/
+scp "dist/cbt-go-${VERSI}-linux-amd64" dist/SHA256SUMS .env.example \
+  deploy/cbt-go.service <admin>@<ip-server>:/tmp/cbt-go/
 ```
 
 Lanjutkan perintah berikut pada server sebagai administrator. Jangan menjalankan `make build` di server kecuali server memang disiapkan sebagai mesin pengembang.
+
+Periksa checksum di server sebelum memasang binary:
+
+```sh
+cd /tmp/cbt-go
+sha256sum -c SHA256SUMS
+VERSI=20261210-01
+```
 
 Buat user sistem non-root dan folder aplikasi pada server. Jika user sudah ada, lewati perintah `useradd`.
 
@@ -108,7 +118,7 @@ Simpan binary dengan nama berversi. Nama versi di bawah hanya contoh, bukan flag
 ```sh
 VERSI=20261210-01
 sudo install -o cbt-go -g cbt-go -m 0750 \
-  "/tmp/cbt-go/cbt-go" "/opt/cbt-go/cbt-go-${VERSI}"
+  "/tmp/cbt-go/cbt-go-${VERSI}-linux-amd64" "/opt/cbt-go/cbt-go-${VERSI}"
 sudo ln -sfn "/opt/cbt-go/cbt-go-${VERSI}" /opt/cbt-go/cbt-go
 sudo install -o cbt-go -g cbt-go -m 0644 \
   /tmp/cbt-go/.env.example /opt/cbt-go/.env.example
@@ -134,13 +144,12 @@ Profil produksi membaca variabel berikut dari environment:
 | `DATABASE_DSN` | DSN `cbt_app` ke `127.0.0.1:3306/cbt_sekolah_go` | Koneksi aplikasi ke MySQL. Pertahankan `parseTime=true`, `loc=Asia%2FJakarta`, `multiStatements=false`, dan `time_zone=%27%2B07%3A00%27`. |
 | `AUTO_MIGRATE` | `true` | Menjalankan migrasi yang tertanam saat aplikasi mulai. |
 | `COOKIE_SECURE` | `false` | Cookie login tetap dikirim melalui HTTP LAN. |
-| `TRUST_PROXY` | `false` | Jangan mempercayai header proxy pada topologi LAN langsung. Saat ini config ini belum berpengaruh di kode. |
 
 Jangan menyalin `TEST_DATABASE_DSN` ke server sekolah. Pastikan hanya ada satu `DATABASE_DSN` aktif dan sandinya bukan `cbt_dev_only`.
 
 `COOKIE_SECURE=false` wajib untuk topologi G-008 karena akses siswa adalah `http://`. Jika diubah menjadi `true` tanpa HTTPS, browser tidak mengirim cookie login sehingga login gagal. Nilai `false` juga berarti cookie melintas pada HTTP tanpa enkripsi, sehingga akses jaringan harus dibatasi oleh WiFi bersandi, pemisahan jaringan tamu, dan firewall.
 
-`TRUST_PROXY=false` sesuai topologi LAN langsung dan mencegah operator menganggap `X-Forwarded-For` sebagai sumber IP yang tepercaya. Di kode saat ini nilai tersebut belum mengubah perilaku, karena IP diambil dari koneksi langsung. Keputusan tentang penggunaan reverse proxy berada di OP-07, bukan panduan ini.
+IP klien diambil dari koneksi langsung sesuai topologi G-008 tanpa reverse proxy.
 
 ## 5. Atur firewall
 
@@ -166,7 +175,30 @@ sudo ufw --force enable
 sudo ufw status verbose
 ```
 
-## 6. Buat admin pertama
+## 6. Jalankan sebagai layanan
+
+Pasang unit systemd dari artefak yang sudah disalin ke `/tmp/cbt-go/`, lalu aktifkan layanan setelah binary dan `.env` siap:
+
+```sh
+sudo install -o root -g root -m 0644 \
+  /tmp/cbt-go/cbt-go.service /etc/systemd/system/cbt-go.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now cbt-go
+sudo systemctl status cbt-go --no-pager
+sudo journalctl -u cbt-go -f
+```
+
+Layanan berjalan sebagai user non-root `cbt-go`, membaca konfigurasi yang sama dari `/opt/cbt-go/.env`, dan otomatis dimulai ulang bila proses berhenti.
+
+Untuk diagnosis interaktif yang harus menjalankan binary manual, hentikan layanan terlebih dahulu:
+
+```sh
+sudo systemctl stop cbt-go
+```
+
+Jangan menjalankan proses manual bersamaan dengan layanan karena keduanya memakai port 8080.
+
+## 7. Buat admin pertama
 
 Tidak ada akun bawaan. Jalankan perintah berikut dari terminal interaktif sebagai administrator biasa. `sudo` menjalankan proses sebagai `cbt-go`, memuat environment dari `/opt/cbt-go/.env`, dan meneruskan terminal sehingga sandi dibaca dua kali oleh `term.ReadPassword`. Jangan memakai pipe, redirection, atau mode tanpa TTY.
 
@@ -174,7 +206,7 @@ Tidak ada akun bawaan. Jalankan perintah berikut dari terminal interaktif sebaga
 sudo -u cbt-go sh -c 'cd /opt/cbt-go && set -a && . ./.env && set +a && exec ./cbt-go admin buat --username <nama>'
 ```
 
-## 7. Cek kesehatan dan login dari LAN
+## 8. Cek kesehatan dan login dari LAN
 
 Dari server atau perangkat yang berada di subnet LAN:
 
@@ -186,31 +218,25 @@ Kondisi sehat menghasilkan HTTP `200` dengan JSON `{"status":"ok"}`. Jika aplika
 
 Dari HP atau laptop di LAN, buka `http://<ip-server>:8080/login`, lalu login memakai admin yang baru dibuat. Jika halaman tidak terbuka, periksa IP tetap, subnet WiFi, firewall port 8080, dan apakah proses aplikasi masih berjalan.
 
-## 8. Rollback binary
+## 9. Rollback binary
 
-Simpan setiap binary lama dengan nama versi. Untuk rollback pada proses manual:
+Simpan setiap binary lama dengan nama versi. Untuk rollback layanan:
 
 ```sh
 sudo ln -sfn /opt/cbt-go/cbt-go-<versi-lama> /opt/cbt-go/cbt-go
+sudo systemctl restart cbt-go
+sudo systemctl status cbt-go --no-pager
+sudo -u cbt-go sh -c 'cd /opt/cbt-go && ./cbt-go versi'
 ```
 
-Hentikan proses cbt-go yang sedang berjalan dengan `Ctrl-C` pada terminalnya, kemudian jalankan binary yang ditunjuk symlink menggunakan langkah manual pada bagian 9. Verifikasi lagi `/healthz` dan login admin.
+Verifikasi lagi `/healthz` dan login admin.
 
 Rollback binary tidak membalikkan migrasi database secara otomatis. Jika binary baru sudah menjalankan migrasi, jangan kembali ke binary lama sebelum database dipulihkan dari backup yang sesuai. Prosedur backup dan uji restore ada di OP-03.
 
-## 9. Belum tersedia
+## 10. Belum tersedia
 
-Fitur berikut belum ada di repository ini dan tidak dibuat dalam OP-02:
+Fitur berikut belum tersedia di repository ini:
 
-- Unit `systemd` untuk menjalankan dan me-restart aplikasi otomatis, serta target `make release`, dikerjakan di OP-07.
 - Backup terjadwal dan latihan restore dikerjakan di OP-03.
 - Pengecekan koneksi dari setiap area jaringan sekolah dikerjakan di OP-05.
 - Panduan operasional hari H dikerjakan di OP-06.
-
-Sementara itu, jalankan aplikasi secara manual dari folder instalasi:
-
-```sh
-sudo -u cbt-go sh -c 'cd /opt/cbt-go && set -a && . ./.env && set +a && exec ./cbt-go'
-```
-
-Perintah ini bisa disalin langsung oleh administrator biasa yang memiliki sudo. Proses tetap berjalan sebagai user sistem `cbt-go`; simpan terminal dan log stdout selama ujian berlangsung.

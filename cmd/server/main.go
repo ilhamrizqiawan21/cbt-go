@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -32,19 +33,35 @@ import (
 	"cbt-go/web"
 )
 
+var versi = "dev"
+
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	if len(os.Args) > 1 && os.Args[1] == "admin" {
-		if err := runAdmin(os.Args[2:]); err != nil {
-			log.Error("perintah admin gagal", "err", err)
-			os.Exit(1)
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "versi":
+			if err := tulisVersi(os.Stdout); err != nil {
+				log.Error("perintah versi gagal", "err", err)
+				os.Exit(1)
+			}
+			return
+		case "admin":
+			if err := runAdmin(os.Args[2:]); err != nil {
+				log.Error("perintah admin gagal", "err", err)
+				os.Exit(1)
+			}
+			return
 		}
-		return
 	}
 	if err := run(log); err != nil {
 		log.Error("server berhenti", "err", err)
 		os.Exit(1)
 	}
+}
+
+func tulisVersi(w io.Writer) error {
+	_, err := fmt.Fprintln(w, versi)
+	return err
 }
 
 func run(log *slog.Logger) error {
@@ -145,7 +162,7 @@ func run(log *slog.Logger) error {
 
 	errc := make(chan error, 1)
 	go func() {
-		log.Info("server jalan", "addr", cfg.Addr)
+		log.Info("server mulai", "addr", cfg.Addr, "versi", versi)
 		errc <- srv.ListenAndServe()
 	}()
 

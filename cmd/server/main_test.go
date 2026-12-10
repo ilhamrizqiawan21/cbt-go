@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"io"
 	"log/slog"
 	"net/http"
@@ -16,6 +17,16 @@ import (
 	"cbt-go/internal/tampilan"
 	"cbt-go/web"
 )
+
+func TestTulisVersi(t *testing.T) {
+	var got bytes.Buffer
+	if err := tulisVersi(&got); err != nil {
+		t.Fatalf("tulisVersi: %v", err)
+	}
+	if got.String() != versi+"\n" {
+		t.Fatalf("keluaran versi = %q, mau %q", got.String(), versi+"\n")
+	}
+}
 
 func TestPasangRute_Lengkap(t *testing.T) {
 	rend, err := tampilan.Baru(web.Templates(), false, "uji")

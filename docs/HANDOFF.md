@@ -11788,3 +11788,118 @@ Status: LULUS. OP-02 `[x]`.
 - Sisa (tidak memblokir): langkah MySQL, firewall, dan sudo belum diuji di server nyata; spesifikasi 450 peserta masih perkiraan (QA-02). Diuji saat OP-05/QA-06.
 - Subtugas bagian E: 2/2, isi wajib 1-9 ada dan bisa disalin. Tidak ada kode berubah; `make check` lulus di HO-244.
 - Alur G-091 (Codex eksekusi, Claude review) berjalan: 1 putaran perbaikan.
+
+## HO-248 | 2026-12-10 | Codex | OP-07 rilis + systemd
+Status: menunggu review. OP-07 `[r]`, tanpa commit/push.
+
+Dikerjakan:
+- Menambahkan versi binary `dev`/`-ldflags`, subperintah `versi` tanpa membaca config/DB, dan atribut `versi` pada log `server mulai`.
+- Menambahkan target `make release` untuk binary statis Linux amd64 berversi dan `dist/SHA256SUMS`; target `build` ikut mengisi versi dan `dist/` diabaikan Git.
+- Menghapus `Config.TrustProxy` dan pembacaan `TRUST_PROXY`; menghapus dua rujukan variabel dari `.env.example` dan rujukan operasional dari deployment.
+- Menambahkan `deploy/cbt-go.service` dengan user/group `cbt-go`, `EnvironmentFile` `/opt/cbt-go/.env`, `TZ=Asia/Jakarta`, `Restart=always`, `TimeoutStopSec=20`, `LimitNOFILE=65536`, dan pengerasan dasar.
+- Memperbarui `docs/DEPLOYMENT.md` untuk `make release` + `sha256sum -c`, pemasangan/aktivasi systemd, status/log, dan rollback berbasis symlink + restart + `versi`; pola `sudo -u cbt-go sh -c` dipertahankan.
+
+File:
+- `Makefile`, `.gitignore`, `cmd/server/main.go`, `cmd/server/main_test.go`
+- `internal/config/config.go`, `internal/config/config_test.go`, `.env.example`
+- `deploy/cbt-go.service`, `docs/DEPLOYMENT.md`, `docs/TODO.md`, `docs/HANDOFF.md`
+
+Bukti gagal → lulus:
+- Tes config sebelum implementasi: `GOCACHE=<tmp> go test ./internal/config` gagal pada `TestLoad_TrustProxyDiabaikan` karena `TRUST_PROXY: nilai boolean tidak sah "bukan-bool"`; sesudah implementasi paket `internal/config` `ok`.
+- Tes versi sebelum implementasi: `GOCACHE=<tmp> go test ./cmd/server` gagal build dengan `undefined: tulisVersi` dan `undefined: versi`; sesudah implementasi paket `cmd/server` `ok`.
+- Tes target sesudah implementasi: `GOCACHE=<tmp> go test ./internal/config ./cmd/server` lulus.
+
+Bukti lain:
+- `make release VERSI=uji-1` dengan `GOCACHE` sementara lulus dan menghasilkan `dist/cbt-go-uji-1-linux-amd64` serta `dist/SHA256SUMS`.
+- `cd dist && sha256sum -c SHA256SUMS` menghasilkan `cbt-go-uji-1-linux-amd64: OK`.
+- `file dist/cbt-go-uji-1-linux-amd64` menyebut `ELF 64-bit ... statically linked`.
+- `./dist/cbt-go-uji-1-linux-amd64 versi` mencetak `uji-1`.
+- `CBT_WAJIB_DB=1 make check` lulus: `go vet ./...` dan seluruh paket `go test -count=1 ./...`, termasuk `internal/auth`, `internal/bank`, `internal/db`, `internal/master`, `internal/sesi`, `internal/testdb`, dan paket lain; paket tanpa tes berstatus `[no test files]`.
+- `gofmt -l .` kosong dan `git diff --check` lulus.
+- `systemd-analyze verify deploy/cbt-go.service` membaca unit tetapi keluar 1 dengan pesan `Command /opt/cbt-go/cbt-go is not executable: No such file or directory`; path binary produksi memang belum ada di mesin pengembang, sesuai pengecualian bukti OP-07. Tidak ada galat sintaks unit yang dilaporkan.
+- Artefak uji `dist/` dihapus setelah verifikasi.
+
+Definition of Done (TODO A.2):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan.
+- [x] `make check` hijau (keluaran asli: `go vet ./...` dan `go test -count=1 ./...` lulus; seluruh paket DB lulus, tanpa skip).
+- [x] `make test-race` tidak diwajibkan: item tidak menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`.
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan; tidak ada query yang diubah.
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim sesudah commit; tidak ada alur ini yang diubah.
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis; tidak ada keputusan bisnis yang diubah.
+- [x] Otorisasi dicek di lapisan domain; tidak ada otorisasi yang diubah.
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas`; tidak ada aksi domain yang diubah.
+- [x] Tidak ada file di luar daftar "File boleh diubah" item yang berubah dan tidak ada refactor di luar scope.
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION.
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur.
+
+Belum diverifikasi (jujur): systemd belum dijalankan di server nyata; pemasangan unit, daemon-reload, enable/start, health check, rollback, dan journal belum diuji pada server sekolah. `systemd-analyze verify` lokal hanya bisa memvalidasi unit dengan target `/opt/cbt-go/cbt-go` yang belum ada.
+
+Keputusan & asumsi:
+- Mengikuti G-092: `TRUST_PROXY` dihapus, versi ditanam lewat `-ldflags`, dan layanan membaca `.env` yang sama.
+- `systemd-analyze verify` diperlakukan sebagai pemeriksaan struktur lokal dengan keterbatasan path executable yang disebutkan di atas; tidak membuat file dummy di `/opt`.
+
+Risiko / sisa pekerjaan / pertanyaan untuk Claude:
+- Mohon review terpisah atas unit systemd dan urutan deployment. Setelah LULUS, Claude memperbarui status sesuai alur review; owner menangani commit/push.
+
+## HO-249 | 2026-12-10 | Claude | Review OP-07 (HO-248)
+Status: TIDAK LULUS (2 MAJOR, dokumen saja). OP-07 tetap `[r]`, dikembalikan ke Codex.
+
+Kode LULUS: `cmd/server/main.go` (`versi`, `tulisVersi`, log `server mulai` + `versi`), `Makefile` (`release`, `-ldflags`), `internal/config` (`TrustProxy` hapus, tes `TestLoad_TrustProxyDiabaikan` gagal-dulu benar), `.env.example`, `.gitignore`. `ProtectSystem=strict` aman: tidak ada penulisan berkas di kode produksi (satu-satunya `os.MkdirTemp` di `scripts/fixture-sesi.go`). `systemd-analyze verify` hanya mengeluh binary `/opt/cbt-go/cbt-go` belum ada, dapat diterima.
+
+Temuan:
+- MAJOR 1 `docs/DEPLOYMENT.md:97,153-160`: server tidak punya checkout (build di komputer pengembang lalu `scp`), tetapi pemasangan unit memakai `deploy/cbt-go.service` dari checkout dan `scp` tidak menyalin unit. Sertakan `deploy/cbt-go.service` di `scp` ke `/tmp/cbt-go/` dan pasang dari `/tmp/cbt-go/cbt-go.service`.
+- MAJOR 2 `docs/DEPLOYMENT.md:226-240`: bagian 9 masih menyuruh menjalankan aplikasi manual sebagai cara "sementara", bentrok dengan layanan systemd (port 8080 sudah dipakai, operator bingung). Hapus blok jalan manual; bila perlu untuk diagnosis, beri catatan "hentikan layanan dulu (`systemctl stop cbt-go`)".
+- MINOR 1 `docs/DEPLOYMENT.md:153`: judul "## Jalankan sebagai layanan" tanpa nomor dan diletakkan sebelum firewall/admin. Jadikan bagian bernomor dan urutkan ulang (mis. firewall -> layanan -> admin -> cek sehat), perbarui rujukan "bagian 9" bila nomor bergeser.
+- MINOR 2 `deploy/cbt-go.service:3-4`: rincian meminta `Wants=mysql.service`; tambahkan agar MySQL ikut dinyalakan bila belum aktif.
+- MINOR 3 `docs/DEPLOYMENT.md:229`: kalimat "tidak dibuat dalam OP-02" sudah tidak tepat; ganti menjadi netral ("belum tersedia").
+
+## HO-250 | 2026-12-10 | Codex | OP-07 perbaikan HO-249
+Status: menunggu review. OP-07 tetap `[r]`, tanpa commit/push.
+
+## Ringkasan
+- MAJOR 1 -> menambahkan `deploy/cbt-go.service` ke transfer artefak ke `/tmp/cbt-go/` dan memasang unit dari `/tmp/cbt-go/cbt-go.service` (`docs/DEPLOYMENT.md:94-95,180-184`).
+- MAJOR 2 -> menghapus instruksi menjalankan aplikasi manual; menambahkan catatan diagnosis agar layanan dihentikan lebih dulu (`docs/DEPLOYMENT.md:193-199,236-242`).
+- MINOR 1 -> mengurutkan dan menomori bagian menjadi firewall 5, layanan 6, admin 7, kesehatan 8, rollback 9, dan Belum tersedia 10 (`docs/DEPLOYMENT.md:154,178,201,209,221,236`).
+- MINOR 2 -> menambahkan `Wants=mysql.service` pada unit systemd (`deploy/cbt-go.service:3-4`).
+- MINOR 3 -> mengganti kalimat terkait OP-02 menjadi netral, yaitu “belum tersedia” (`docs/DEPLOYMENT.md:238`).
+
+## File
+- `docs/DEPLOYMENT.md` - memperbaiki transfer/pemasangan unit, urutan bagian, alur layanan, dan wording fitur yang belum tersedia.
+- `deploy/cbt-go.service` - menambahkan ketergantungan `Wants=mysql.service` dan memperbarui contoh perintah pemasangan agar memakai `/tmp/cbt-go/`.
+- `docs/HANDOFF.md` - menambahkan entri HO-250.
+
+## Verifikasi
+- `systemd-analyze verify deploy/cbt-go.service` -> gagal, exit code 1. Keluaran asli: `cbt-go.service: Command /opt/cbt-go/cbt-go is not executable: No such file or directory`.
+- `git diff --check` -> lulus, exit code 0, tanpa keluaran.
+- Pemeriksaan rujukan bagian dengan `rg` -> heading `## 1` sampai `## 10` berurutan; tidak ada rujukan “bagian N” tersisa di `docs/DEPLOYMENT.md`.
+- `make check` dan `make test-race` -> tidak dijalankan karena perubahan putaran ini hanya dokumentasi/unit systemd; kode Go tidak disentuh.
+
+Definition of Done (TODO A.2):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan - tidak berlaku untuk perubahan dokumentasi/unit systemd.
+- [x] `make check` hijau - tidak diperlukan untuk perubahan putaran ini; kode Go tidak berubah.
+- [x] `make test-race` hijau - tidak berlaku; tidak ada perubahan kode, sesi, goroutine, atau `FOR UPDATE`.
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan - tidak ada query atau kode yang diubah.
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim sesudah commit - tidak berlaku, tidak ada kode transaksi/event yang diubah.
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis - tidak berlaku, tidak ada kode bisnis yang diubah.
+- [x] Otorisasi dicek di lapisan domain - tidak berlaku, tidak ada kode otorisasi yang diubah.
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` - tidak berlaku, tidak ada kode aksi yang diubah.
+- [x] Perubahan putaran ini hanya menyentuh file yang diizinkan: `docs/DEPLOYMENT.md`, `deploy/cbt-go.service`, dan `docs/HANDOFF.md`.
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION - tidak ada dependensi atau `go.mod` yang diubah.
+- [x] Entri `HANDOFF.md` ditulis, termasuk hasil verifikasi yang jujur.
+
+## Keputusan & asumsi
+- Server produksi tidak memiliki checkout repository; semua artefak yang diperlukan server dikirim ke `/tmp/cbt-go/` dan perintah pemasangan hanya merujuk path tersebut.
+- Kegagalan `systemd-analyze verify` diterima sebagai keterbatasan lingkungan pengembang karena `/opt/cbt-go/cbt-go` belum tersedia; keluaran asli dicatat di atas.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Pemasangan dan pengaktifan systemd, health check, rollback, serta journal belum diuji pada server sekolah nyata.
+- Menunggu review terpisah Claude; setelah LULUS, Claude memperbarui status OP-07 sesuai alur review.
+
+## HO-251 | 2026-12-10 | Claude | Review ulang OP-07 (HO-250)
+Status: LULUS. OP-07 `[x]`.
+
+- MAJOR 1 selesai: `scp` menyertakan `deploy/cbt-go.service`, unit dipasang dari `/tmp/cbt-go/cbt-go.service` (DEPLOYMENT bagian 4 dan 6, komentar unit).
+- MAJOR 2 selesai: jalan manual dihapus dari "Belum tersedia"; bagian 6 memberi `systemctl stop cbt-go` sebelum diagnosis manual dan peringatan bentrok port.
+- MINOR 1-3 selesai: bagian layanan bernomor 6 (sesudah firewall, sebelum admin), nomor 7-10 bergeser tanpa rujukan rusak; `Wants=mysql.service network-online.target`; kalimat "Belum tersedia" netral.
+- Bukti Claude sebelum commit: `gofmt -l .` kosong, `go vet` + `go test -count=1 ./cmd/server ./internal/config` ok. Kode Go tidak berubah sejak `CBT_WAJIB_DB=1 make check` lulus di HO-248.
+- Belum diverifikasi: unit belum dijalankan di server nyata (`systemd-analyze verify` hanya mengeluh binary `/opt/cbt-go/cbt-go` belum ada). Diuji saat pemasangan pertama (OP-05/QA-06).

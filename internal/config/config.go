@@ -13,7 +13,6 @@ type Config struct {
 	Addr         string
 	DatabaseDSN  string
 	CookieSecure bool // G-032: false untuk ujian lewat LAN HTTP
-	TrustProxy   bool // G-032: false; jangan percaya X-Forwarded-For
 	AutoMigrate  bool
 	LogLevel     slog.Level
 	AppEnv       string
@@ -26,9 +25,6 @@ func Load() (Config, error) {
 	}
 	var err error
 	if c.CookieSecure, err = envBool("COOKIE_SECURE", false); err != nil {
-		return c, err
-	}
-	if c.TrustProxy, err = envBool("TRUST_PROXY", false); err != nil {
 		return c, err
 	}
 	if c.AutoMigrate, err = envBool("AUTO_MIGRATE", true); err != nil {
