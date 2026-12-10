@@ -11697,3 +11697,94 @@ Status: LULUS. LP-02 `[x]`.
 - MINOR 2: `laporan.LabelStatus` cabang "Belum" duplikat dengan `halaman.labelStatusKoreksi`; tidak menyimpang hari ini, satukan bila label koreksi berubah.
 - MINOR 3: map per baris di `tulisXLSX` dipakai demi ringkas; untuk ~450 baris tidak berarti.
 - Subtugas bagian E: 6/6 dengan bukti HO-242.
+
+## HO-244 | 2026-12-10 | Codex | OP-02 Deployment
+Status: menunggu review
+
+Dikerjakan: Menulis panduan deployment LAN sekolah dalam bahasa Indonesia, mencakup topologi G-008, spesifikasi server perkiraan untuk 450 peserta, MySQL 8.4, user database hak minimum, profil produksi, firewall, admin pertama, health check, rollback binary, dan bagian Belum tersedia untuk OP-03/OP-05/OP-06/OP-07.
+
+File: `docs/DEPLOYMENT.md`, `docs/TODO.md`, `docs/HANDOFF.md`
+
+Pencocokan fakta dengan kode dan konfigurasi:
+- [x] Target `make build` menghasilkan `bin/cbt-go`: `Makefile:20-21`.
+- [x] Perintah manual `set -a; . ./.env; set +a; ./cbt-go` mengikuti target `run` dan entrypoint: `Makefile:25-26`, `cmd/server/main.go:35-48`.
+- [x] Subperintah admin `admin buat --username <nama>`, input sandi terminal, dan tidak ada akun bawaan: `cmd/server/main.go:37-42`, `cmd/server/admin.go:42-81`.
+- [x] Rute `/healthz`, batas ping DB, status `ok`/`db_down`, dan kode 200/503: `internal/httpx/router.go:26-29`, `internal/httpx/router.go:53-64`.
+- [x] Variabel produksi `APP_ENV`, `ADDR`, `LOG_LEVEL`, `DATABASE_DSN`, `AUTO_MIGRATE`, `COOKIE_SECURE`, dan `TRUST_PROXY`: `.env.example:107-122`, `internal/config/config.go:22-46`.
+- [x] Parameter DSN produksi dan database `cbt_sekolah_go`: `.env.example:110-116`.
+- [x] `AUTO_MIGRATE=true` menyebabkan migrasi saat start: `cmd/server/main.go:171-188`.
+- [x] Topologi HTTP LAN, `COOKIE_SECURE=false`, `TRUST_PROXY=false`, tanpa port internet: `docs/DECISION.md:38` (G-008).
+
+Bukti: perintah `export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env | cut -d= -f2- | tr -d "'\"")"; export PATH=$HOME/.local/go/bin:$PATH; CBT_WAJIB_DB=1 make check` selesai dengan exit code 0. Output asli: `go vet ./...` lulus, lalu `go test -count=1 ./...` lulus untuk seluruh paket; paket [DB] `internal/auth`, `internal/bank`, `internal/db`, `internal/halaman`, `internal/laporan`, `internal/master`, `internal/penilaian`, `internal/sesi`, `internal/testdb`, dan `internal/ujian` berstatus `ok`. Paket tanpa tes dilaporkan `[no test files]`.
+
+Belum diverifikasi: langkah pemasangan MySQL, konfigurasi timezone, pembuatan user DB, dan firewall belum diuji di server. Kapasitas 450 peserta belum diuji beban dan ditandai `perkiraan, dikonfirmasi QA-0x` di dokumen.
+
+Keputusan terkait: G-008; tidak ada keputusan baru.
+
+Lanjutan: Claude melakukan review terpisah. Setelah LULUS, Claude memperbarui status sesuai alur review dan owner menangani commit/push.
+
+## HO-245 | 2026-12-10 | Claude | Review OP-02 (HO-244)
+Status: TIDAK LULUS (1 MAJOR). OP-02 tetap `[r]`, dikembalikan ke Codex.
+
+Dicek ke kode: `Makefile:2,25-26` (`bin/cbt-go`), `internal/httpx/router.go:53-64` (200 `ok` / 503 `db_down`, 2 detik), `cmd/server/admin.go:87-91` (sandi dari terminal), `internal/config/config.go:16,31` (`TRUST_PROXY` dibaca, tidak dipakai), migrasi tanpa TRIGGER/VIEW/PROCEDURE sehingga GRANT cukup. Pencocokan HO-244 benar.
+
+Temuan:
+- MAJOR 1 `docs/DEPLOYMENT.md:97,158-160,182,202-204`: folder `/opt/cbt-go` 0750 dan `.env` 0600 milik `cbt-go` (shell `nologin`), tetapi perintah bagian 6, 8, 9 ditulis untuk dijalankan langsung oleh operator (`cd /opt/cbt-go; . ./.env; ./cbt-go`). Disalin apa adanya hasilnya "Permission denied"; kalimat "jalankan sebagai user cbt-go" tanpa perintah yang bisa dipakai. Perbaiki dengan `sudo -u cbt-go sh -c '...'` (terminal tetap ada untuk input sandi) dan rollback tanpa `cd`.
+- MINOR 1 `docs/DEPLOYMENT.md:140-151`: peringatan risiko terkunci SSH ada SESUDAH blok yang memuat `ufw --force enable`. Pindahkan ke depan dan pisahkan `enable` sebagai langkah terakhir setelah `ufw show added`.
+- MINOR 2 `docs/DEPLOYMENT.md:111-116`: `.env` berisi sandi produksi tertinggal di folder checkout. Salin templat lalu edit langsung di server (`sudoedit`), atau hapus salinan lokal.
+- MINOR 3 `docs/DEPLOYMENT.md:65-80`: heredoc berisi sandi DB yang diketik di shell masuk history. Sarankan sesi `sudo mysql` interaktif lalu tempel SQL.
+- MINOR 4 `docs/DEPLOYMENT.md:86-90`: tidak jelas `make build` dijalankan di mana (butuh Go). Tulis: build di komputer pengembang, salin `bin/cbt-go` dan `.env.example` ke server (mis. `scp`).
+- Subtugas bagian E: 2/2 tercentang; isi wajib 1-9 ada, tetapi no. 6, 8, 9 belum bisa dipakai (MAJOR 1).
+
+## HO-246 | 2026-12-10 | Codex | OP-02 perbaikan HO-245
+Status: menunggu review. Status OP-02 tetap `[r]`.
+
+Ringkasan:
+- Memperbaiki semua temuan MAJOR 1 dan MINOR 1-4 dari HO-245 di `docs/DEPLOYMENT.md`.
+- Tidak mengubah scope OP-02: systemd, `make release`, backup, restore, pengecekan seluruh area jaringan, dan panduan hari H tetap di bagian "Belum tersedia".
+
+Perubahan per temuan:
+- MAJOR 1: bagian admin pertama dan menjalankan aplikasi memakai `sudo -u cbt-go sh -c '...'` dengan `cd`, pemuatan `.env`, dan `exec` di dalam shell user aplikasi; rollback memakai symlink absolut tanpa `cd` (`docs/DEPLOYMENT.md:172-175`, `docs/DEPLOYMENT.md:192-198`, `docs/DEPLOYMENT.md:211-217`).
+- MINOR 1: peringatan risiko terkunci SSH dipindah sebelum aturan firewall; `ufw --force enable` dipisahkan sebagai langkah terakhir sesudah `ufw show added` (`docs/DEPLOYMENT.md:148-168`).
+- MINOR 2: build developer dan pemasangan server dipisah; `.env.example` disalin ke server, `.env` dibuat dan diedit langsung di server dengan `sudoedit`, tanpa membuat salinan `.env` di checkout (`docs/DEPLOYMENT.md:89-126`).
+- MINOR 3: pembuatan database dan user diubah dari heredoc menjadi sesi `sudo mysql` interaktif dengan SQL ditempel pada prompt (`docs/DEPLOYMENT.md:63-83`).
+- MINOR 4: instruksi build menyebut komputer pengembang dan menambahkan transfer `bin/cbt-go` serta `.env.example` melalui `scp` sebelum langkah pemasangan server (`docs/DEPLOYMENT.md:89-97`).
+
+File:
+- `docs/DEPLOYMENT.md` — perbaikan panduan deployment sesuai HO-245.
+- `docs/HANDOFF.md` — entri HO-246.
+
+Verifikasi:
+- `git diff --check` — lulus, exit code 0.
+- `make check` — tidak dijalankan, sesuai brief karena perubahan hanya dokumentasi.
+- Pengujian server, MySQL, firewall, dan kapasitas 450 peserta — belum diverifikasi di server nyata.
+
+Definition of Done A.2 (item dokumentasi):
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan — tidak berlaku untuk perubahan dokumentasi.
+- [x] `make check` hijau — tidak diperlukan untuk perubahan dokumentasi, sesuai brief.
+- [x] `make test-race` hijau — tidak berlaku, tidak ada perubahan kode/sesi/goroutine/`FOR UPDATE`.
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan — tidak ada query atau kode yang diubah.
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit — tidak berlaku, tidak ada kode transaksi/event yang diubah.
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis — tidak berlaku, tidak ada kode bisnis yang diubah.
+- [x] Otorisasi dicek di lapisan domain — tidak berlaku, tidak ada kode otorisasi yang diubah.
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` — tidak berlaku, tidak ada kode aksi yang diubah.
+- [x] Tidak ada file di luar daftar "File boleh diubah" item yang berubah — hanya `docs/DEPLOYMENT.md` dan `docs/HANDOFF.md` yang disentuh untuk putaran ini.
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION — tidak ada dependensi atau `go.mod` yang diubah.
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur.
+
+Keputusan & asumsi:
+- Mengikuti pola shell yang diminta HO-245 agar admin biasa dengan sudo dapat menjalankan proses sebagai `cbt-go`, termasuk menjaga terminal interaktif untuk `admin buat`.
+- `.env.example` boleh berada di `/opt/cbt-go`; hanya `.env` yang dibatasi 0600 dan dimiliki `cbt-go`.
+
+Risiko / sisa pekerjaan / pertanyaan untuk Claude:
+- Panduan belum diuji pada server Linux nyata; review Claude perlu memeriksa kembali perintah dan line reference di atas.
+- Tidak ada pertanyaan blocking; menunggu review terpisah Claude.
+
+## HO-247 | 2026-12-10 | Claude | Review ulang OP-02 (HO-246)
+Status: LULUS. OP-02 `[x]`.
+
+- MAJOR 1 selesai: bagian 6 dan 9 memakai `sudo -u cbt-go sh -c 'cd /opt/cbt-go && set -a && . ./.env && set +a && exec ./cbt-go ...'` (TTY tetap untuk `term.ReadPassword`); rollback bagian 8 tanpa `cd`.
+- MINOR 1-4 selesai: peringatan SSH sebelum blok, `ufw --force enable` jadi langkah terpisah setelah `ufw show added`; `.env` dibuat di server dengan `sudoedit`; SQL ditempel di prompt `mysql>`; build di komputer pengembang lalu `scp` ke `/tmp/cbt-go`.
+- Sisa (tidak memblokir): langkah MySQL, firewall, dan sudo belum diuji di server nyata; spesifikasi 450 peserta masih perkiraan (QA-02). Diuji saat OP-05/QA-06.
+- Subtugas bagian E: 2/2, isi wajib 1-9 ada dan bisa disalin. Tidak ada kode berubah; `make check` lulus di HO-244.
+- Alur G-091 (Codex eksekusi, Claude review) berjalan: 1 putaran perbaikan.

@@ -1,0 +1,216 @@
+# Deployment cbt-go di LAN sekolah
+
+Panduan ini untuk pemasangan satu server cbt-go di jaringan sekolah. Jalankan perintah sebagai administrator server kecuali jika disebutkan lain. Ganti semua nilai dalam tanda `<...>` sebelum menjalankan perintah.
+
+## 1. Topologi LAN
+
+Tempatkan server pada LAN router sekolah dengan IP tetap, misalnya `192.168.10.10`. Aplikasi memakai HTTP di LAN, bukan port yang dibuka ke internet.
+
+```text
+HP/laptop siswa dan admin
+          |
+WiFi sekolah bersandi, bukan jaringan tamu
+          |
+Router sekolah ---- LAN ---- server cbt-go:8080
+                              |
+                              +-- MySQL:3306, hanya 127.0.0.1
+```
+
+WiFi sekolah harus memakai sandi dan dipisahkan dari jaringan tamu. Atur DHCP reservation atau konfigurasi IP tetap agar alamat server tidak berubah. Jangan meneruskan port aplikasi atau port MySQL ke internet. HTTP tanpa enkripsi adalah risiko yang diterima untuk ujian pertama di LAN sekolah, sesuai G-008. Karena itu, siapa pun yang dapat mengakses jaringan yang sama dapat mengamati lalu lintas HTTP.
+
+## 2. Spesifikasi minimum server
+
+Untuk 450 peserta serentak, gunakan spesifikasi berikut sebagai titik awal:
+
+| Komponen | Minimum perkiraan |
+|---|---|
+| CPU | 4 core |
+| RAM | 8 GiB |
+| Disk | 100 GB SSD, dengan ruang kosong untuk database dan log |
+| Sistem operasi | Linux 64-bit |
+
+Spesifikasi ini adalah **perkiraan, dikonfirmasi QA-0x**. Beban 450 peserta belum diuji sehingga belum menjadi jaminan kapasitas.
+
+## 3. Pasang MySQL 8.4
+
+Gunakan repositori MySQL resmi yang menyediakan MySQL Community Server 8.4 untuk distro Linux yang dipakai. Contoh berikut berlaku setelah repositori tersebut dipilih pada Debian/Ubuntu:
+
+```sh
+sudo apt update
+sudo apt install -y mysql-server
+sudo systemctl enable --now mysql
+mysql --version
+```
+
+Hentikan pemasangan jika `mysql --version` bukan seri 8.4. Jangan mengganti MySQL dengan MariaDB.
+
+Tambahkan dua pengaturan berikut pada blok `[mysqld]` konfigurasi MySQL. Pada Debian/Ubuntu, berkas yang umum adalah `/etc/mysql/mysql.conf.d/mysqld.cnf`. Jangan menghapus pengaturan lain yang sudah ada.
+
+```ini
+bind-address = 127.0.0.1
+default-time-zone = '+07:00'
+```
+
+Jika blok `[mysqld]` belum ada, buat blok itu. Setelah menyimpan:
+
+```sh
+sudo systemctl restart mysql
+sudo ss -ltnp | grep ':3306'
+```
+
+Hasil pemeriksaan harus menunjukkan MySQL mendengar di `127.0.0.1:3306`, bukan di alamat LAN.
+
+Buat database dan user aplikasi dari akun administrator MySQL. Ganti `<password-kuat>` dengan sandi acak yang berbeda dari sandi pengembangan. Buka sesi MySQL interaktif, lalu tempel SQL berikut pada prompt `mysql>`. Jangan menaruhnya dalam heredoc atau satu baris shell agar sandi tidak masuk history shell. Perintah ini memberi hak hanya pada `cbt_sekolah_go.*`; tidak ada hak global.
+
+```sh
+sudo mysql
+```
+
+```sql
+CREATE DATABASE IF NOT EXISTS cbt_sekolah_go
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER IF NOT EXISTS 'cbt_app'@'127.0.0.1'
+  IDENTIFIED BY '<password-kuat>';
+ALTER USER 'cbt_app'@'127.0.0.1'
+  IDENTIFIED BY '<password-kuat>';
+GRANT SELECT, INSERT, UPDATE, DELETE,
+      CREATE, ALTER, DROP, INDEX, REFERENCES,
+      CREATE TEMPORARY TABLES, LOCK TABLES
+  ON cbt_sekolah_go.* TO 'cbt_app'@'127.0.0.1';
+FLUSH PRIVILEGES;
+SHOW GRANTS FOR 'cbt_app'@'127.0.0.1';
+```
+
+`CREATE`, `ALTER`, `DROP`, dan `INDEX` diperlukan karena profil produksi memakai `AUTO_MIGRATE=true`. User aplikasi tidak boleh diberi `GRANT ALL ON *.*`, `CREATE USER`, atau hak administrasi MySQL.
+
+## 4. Siapkan binary dan konfigurasi aplikasi
+
+Jalankan build di komputer pengembang yang memiliki Go dan checkout repository yang sudah ditinjau. Perintah ini menghasilkan `bin/cbt-go` sesuai target yang ada di `Makefile`.
+
+```sh
+make build
+ssh <admin>@<ip-server> 'install -d -m 0700 /tmp/cbt-go'
+scp bin/cbt-go .env.example <admin>@<ip-server>:/tmp/cbt-go/
+```
+
+Lanjutkan perintah berikut pada server sebagai administrator. Jangan menjalankan `make build` di server kecuali server memang disiapkan sebagai mesin pengembang.
+
+Buat user sistem non-root dan folder aplikasi pada server. Jika user sudah ada, lewati perintah `useradd`.
+
+```sh
+sudo useradd --system --home-dir /opt/cbt-go --create-home \
+  --shell /usr/sbin/nologin cbt-go
+sudo install -d -o cbt-go -g cbt-go -m 0750 /opt/cbt-go
+```
+
+Simpan binary dengan nama berversi. Nama versi di bawah hanya contoh, bukan flag aplikasi.
+
+```sh
+VERSI=20261210-01
+sudo install -o cbt-go -g cbt-go -m 0750 \
+  "/tmp/cbt-go/cbt-go" "/opt/cbt-go/cbt-go-${VERSI}"
+sudo ln -sfn "/opt/cbt-go/cbt-go-${VERSI}" /opt/cbt-go/cbt-go
+sudo install -o cbt-go -g cbt-go -m 0644 \
+  /tmp/cbt-go/.env.example /opt/cbt-go/.env.example
+```
+
+Jangan membuat `.env` di checkout pengembang karena file itu berisi sandi produksi. Buat salinannya langsung di server dari templat yang sudah disalin, lalu edit dengan `sudoedit`. Pilih profil produksi di `.env.example`, bukan nilai pengembangan yang aktif di bagian atas file. Pada server, hanya user aplikasi yang boleh membacanya.
+
+```sh
+sudo install -o cbt-go -g cbt-go -m 0600 \
+  /opt/cbt-go/.env.example /opt/cbt-go/.env
+sudoedit /opt/cbt-go/.env
+sudo chown cbt-go:cbt-go /opt/cbt-go/.env
+sudo chmod 600 /opt/cbt-go/.env
+```
+
+Profil produksi membaca variabel berikut dari environment:
+
+| Variabel | Nilai produksi | Fungsi |
+|---|---|---|
+| `APP_ENV` | `produksi` | Memakai template yang tertanam di binary. |
+| `ADDR` | `:8080` | Alamat HTTP aplikasi. Firewall membatasi aksesnya ke subnet LAN. |
+| `LOG_LEVEL` | `info` | Tingkat log JSON yang ditulis ke stdout. |
+| `DATABASE_DSN` | DSN `cbt_app` ke `127.0.0.1:3306/cbt_sekolah_go` | Koneksi aplikasi ke MySQL. Pertahankan `parseTime=true`, `loc=Asia%2FJakarta`, `multiStatements=false`, dan `time_zone=%27%2B07%3A00%27`. |
+| `AUTO_MIGRATE` | `true` | Menjalankan migrasi yang tertanam saat aplikasi mulai. |
+| `COOKIE_SECURE` | `false` | Cookie login tetap dikirim melalui HTTP LAN. |
+| `TRUST_PROXY` | `false` | Jangan mempercayai header proxy pada topologi LAN langsung. Saat ini config ini belum berpengaruh di kode. |
+
+Jangan menyalin `TEST_DATABASE_DSN` ke server sekolah. Pastikan hanya ada satu `DATABASE_DSN` aktif dan sandinya bukan `cbt_dev_only`.
+
+`COOKIE_SECURE=false` wajib untuk topologi G-008 karena akses siswa adalah `http://`. Jika diubah menjadi `true` tanpa HTTPS, browser tidak mengirim cookie login sehingga login gagal. Nilai `false` juga berarti cookie melintas pada HTTP tanpa enkripsi, sehingga akses jaringan harus dibatasi oleh WiFi bersandi, pemisahan jaringan tamu, dan firewall.
+
+`TRUST_PROXY=false` sesuai topologi LAN langsung dan mencegah operator menganggap `X-Forwarded-For` sebagai sumber IP yang tepercaya. Di kode saat ini nilai tersebut belum mengubah perilaku, karena IP diambil dari koneksi langsung. Keputusan tentang penggunaan reverse proxy berada di OP-07, bukan panduan ini.
+
+## 5. Atur firewall
+
+Ganti `<subnet-lan>` dengan subnet siswa dan admin, misalnya `192.168.10.0/24`. SSH dan aplikasi dibuka hanya dari subnet tersebut. Jangan membuka port 3306 ke LAN.
+
+Sebelum mengaktifkan firewall, pastikan Anda masih memiliki sesi SSH aktif dan aturan SSH dari subnet administrator sudah benar. Jalankan blok berikut tanpa `ufw --force enable`, lalu periksa aturan yang akan dipakai. Jangan lanjut jika port 22 dari subnet administrator belum terlihat.
+
+```sh
+sudo apt install -y ufw
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow from <subnet-lan> to any port 22 proto tcp
+sudo ufw allow from <subnet-lan> to any port 8080 proto tcp
+sudo ufw deny 3306/tcp
+sudo ufw status verbose
+sudo ufw show added
+```
+
+Periksa dan hapus aturan lama yang membuka port 22 atau 8080 dari semua alamat. `ufw default deny incoming` menolak koneksi masuk lain. Pemeriksaan MySQL pada langkah sebelumnya harus tetap menunjukkan `127.0.0.1:3306`. Setelah hasil `ufw show added` benar, aktifkan firewall sebagai langkah terakhir:
+
+```sh
+sudo ufw --force enable
+sudo ufw status verbose
+```
+
+## 6. Buat admin pertama
+
+Tidak ada akun bawaan. Jalankan perintah berikut dari terminal interaktif sebagai administrator biasa. `sudo` menjalankan proses sebagai `cbt-go`, memuat environment dari `/opt/cbt-go/.env`, dan meneruskan terminal sehingga sandi dibaca dua kali oleh `term.ReadPassword`. Jangan memakai pipe, redirection, atau mode tanpa TTY.
+
+```sh
+sudo -u cbt-go sh -c 'cd /opt/cbt-go && set -a && . ./.env && set +a && exec ./cbt-go admin buat --username <nama>'
+```
+
+## 7. Cek kesehatan dan login dari LAN
+
+Dari server atau perangkat yang berada di subnet LAN:
+
+```sh
+curl -i http://<ip-server>:8080/healthz
+```
+
+Kondisi sehat menghasilkan HTTP `200` dengan JSON `{"status":"ok"}`. Jika aplikasi hidup tetapi koneksi MySQL gagal, hasilnya HTTP `503` dengan JSON `{"status":"db_down"}`. Rute ini melakukan ping database dengan batas dua detik dan tidak memerlukan login.
+
+Dari HP atau laptop di LAN, buka `http://<ip-server>:8080/login`, lalu login memakai admin yang baru dibuat. Jika halaman tidak terbuka, periksa IP tetap, subnet WiFi, firewall port 8080, dan apakah proses aplikasi masih berjalan.
+
+## 8. Rollback binary
+
+Simpan setiap binary lama dengan nama versi. Untuk rollback pada proses manual:
+
+```sh
+sudo ln -sfn /opt/cbt-go/cbt-go-<versi-lama> /opt/cbt-go/cbt-go
+```
+
+Hentikan proses cbt-go yang sedang berjalan dengan `Ctrl-C` pada terminalnya, kemudian jalankan binary yang ditunjuk symlink menggunakan langkah manual pada bagian 9. Verifikasi lagi `/healthz` dan login admin.
+
+Rollback binary tidak membalikkan migrasi database secara otomatis. Jika binary baru sudah menjalankan migrasi, jangan kembali ke binary lama sebelum database dipulihkan dari backup yang sesuai. Prosedur backup dan uji restore ada di OP-03.
+
+## 9. Belum tersedia
+
+Fitur berikut belum ada di repository ini dan tidak dibuat dalam OP-02:
+
+- Unit `systemd` untuk menjalankan dan me-restart aplikasi otomatis, serta target `make release`, dikerjakan di OP-07.
+- Backup terjadwal dan latihan restore dikerjakan di OP-03.
+- Pengecekan koneksi dari setiap area jaringan sekolah dikerjakan di OP-05.
+- Panduan operasional hari H dikerjakan di OP-06.
+
+Sementara itu, jalankan aplikasi secara manual dari folder instalasi:
+
+```sh
+sudo -u cbt-go sh -c 'cd /opt/cbt-go && set -a && . ./.env && set +a && exec ./cbt-go'
+```
+
+Perintah ini bisa disalin langsung oleh administrator biasa yang memiliki sudo. Proses tetap berjalan sebagai user sistem `cbt-go`; simpan terminal dan log stdout selama ujian berlangsung.

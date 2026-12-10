@@ -40,7 +40,7 @@ Tambahan untuk item UI (lapisan **[UI]**):
 
 ### A.3 Legenda
 - Status: `[ ]` belum, `[~]` dikerjakan (agen + tanggal), `[r]` menunggu review, `[x]` selesai (review LULUS), `[-]` batal (alasan di DECISION), `[!]` terblokir (alasan di HANDOFF).
-- Eks: **Cl** Claude (eksekutor kode sejak G-078), **U** User/owner. **G** Gemini dan **C** Codex hanya muncul di item lama yang sudah selesai (riwayat).
+- Eks: **Cx** Codex eksekusi + Claude review (sejak G-091), **Cl** Claude (eksekutor kode G-078..G-090), **U** User/owner. **G** Gemini dan **C** Codex di item lama yang sudah selesai adalah riwayat.
 - Pri: **P0** wajib untuk ujian pertama, **P1** penting, **P2** setelah G3 dan hanya bila dicentang owner.
 - ⚡ = wajib `make test-race`. **[UI]** = punya halaman/JS, berlaku DoD UI. **[DB]** = butuh MySQL nyata (helper `testdb` dari PL-09).
 - `Gerbang` = keputusan owner yang harus ada lebih dulu (lihat bagian B).
@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 16 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Prasyarat NL-04 sudah selesai (HO-233) |
 | 17 | Pemasangan | OP-07 rilis + systemd + `.env.example` final | Cl | perlu rinci | Butuh OP-02 |
 | 18 | Pemasangan | OP-03 backup + uji restore | Cl | perlu rinci | Butuh OP-02 |
 | 19 | Pemasangan | OP-06 panduan hari H | Cl | belum | |
@@ -102,7 +101,7 @@ Aturan antrean:
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: LP-02 ekspor XLSX/CSV (HO-242, review HO-243), LP-01 rekap nilai (HO-240, review HO-241), AC-06 layar penuh laptop (HO-238, review HO-239), AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: OP-02 `docs/DEPLOYMENT.md` (Codex HO-244/HO-246, review HO-245/HO-247), LP-02 ekspor XLSX/CSV (HO-242, review HO-243), LP-01 rekap nilai (HO-240, review HO-241), AC-06 layar penuh laptop (HO-238, review HO-239), AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -1130,7 +1129,7 @@ Dirinci Claude (G-090). Riwayat: HO-242, review HO-243. Sumber data tunggal `lap
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [ ] OP-01 | memtest86+ mesin dev dan server (E0.1) | U | – | P0 | – |
-| [ ] OP-02 | `docs/DEPLOYMENT.md` LAN (G-032) | Cl | GV-01 | P0 | – |
+| [x] OP-02 | `docs/DEPLOYMENT.md` LAN (G-032) | Cx | GV-01 | P0 | – |
 | [ ] OP-03 | Backup tiap 10 menit + uji restore (E2.5) | Cl | OP-02 | P0 | – |
 | [ ] OP-04 | Backup/restore lewat UI admin (B7) [UI] | Cl | OP-03 | P1 | – |
 | [ ] OP-05 | Server, IP tetap, cek jaringan per area (E2.1-E2.3) | U | OP-02 | P0 | – |
@@ -1138,8 +1137,21 @@ Dirinci Claude (G-090). Riwayat: HO-242, review HO-243. Sumber data tunggal `lap
 | [ ] OP-07 | Unit systemd, `.env.example` final, skrip rilis binary | Cl | OP-02 | P0 | – |
 
 #### OP-02 Deployment
-- [ ] Spesifikasi server minimum, instalasi MySQL 8.4 + TZ, pembuatan user DB hak minimum, firewall (hanya port aplikasi di LAN), `COOKIE_SECURE=false` dan alasannya
-- [ ] Langkah buat admin pertama (AU-09), cek `/healthz`, rollback ke binary sebelumnya
+- [x] Spesifikasi server minimum, instalasi MySQL 8.4 + TZ, pembuatan user DB hak minimum, firewall (hanya port aplikasi di LAN), `COOKIE_SECURE=false` dan alasannya
+- [x] Langkah buat admin pertama (AU-09), cek `/healthz`, rollback ke binary sebelumnya
+- Isi wajib `docs/DEPLOYMENT.md` (bahasa Indonesia, untuk operator sekolah, perintah bisa disalin):
+  1. Topologi LAN (G-008): server di LAN router sekolah, HTTP, tanpa port ke internet; WiFi bersandi, terpisah dari jaringan tamu; IP server tetap.
+  2. Spesifikasi minimum server untuk 450 peserta serentak (CPU, RAM, disk, OS Linux 64-bit), ditandai "perkiraan, dikonfirmasi QA-0x" karena belum diuji beban.
+  3. MySQL 8.4: pemasangan, `default-time-zone='+07:00'`, buat DB `cbt_sekolah_go` utf8mb4, user `cbt_app@127.0.0.1` hanya hak DML+DDL di DB itu (DDL perlu untuk `AUTO_MIGRATE=true`), tanpa hak global; MySQL hanya mendengar `127.0.0.1`.
+  4. Pemasangan aplikasi: user sistem non-root, folder (mis. `/opt/cbt-go`), binary dari `make build`, `.env` dari profil produksi `.env.example` (`chmod 600`), penjelasan tiap variabel profil itu (rujuk `.env.example`, jangan salin ulang komentar). `COOKIE_SECURE=false` dan `TRUST_PROXY=false` beserta alasan (G-008) dan risikonya.
+  5. Firewall (`ufw` atau `nftables`): izinkan port `ADDR` dari subnet LAN saja + SSH; tolak sisanya; port 3306 tidak terbuka.
+  6. Admin pertama: `cbt-go admin buat --username <nama>` (AU-09) dengan `.env` termuat; tidak ada akun bawaan.
+  7. Cek sehat: `curl http://<ip>:8080/healthz` dan arti jawabannya (baca `internal/httpx/router.go` `healthz`), login admin dari HP di LAN.
+  8. Rollback: simpan binary lama berversi, ganti symlink/berkas, restart; peringatan bahwa migrasi tidak dibalik otomatis, jadi rollback setelah migrasi baru butuh restore backup (rujuk OP-03).
+  9. Bagian "Belum tersedia" yang menunjuk item lanjutan: unit systemd dan `make release` (OP-07), backup terjadwal (OP-03), cek jaringan per area (OP-05), panduan hari H (OP-06). Untuk sementara tulis cara menjalankan manual (`set -a; . ./.env; set +a; ./cbt-go`).
+- Bukti: setiap perintah, nama variabel, subperintah CLI, rute, dan nama target `make` di dokumen dicocokkan dengan kode/`Makefile`/`.env.example` (daftar cek di entri HO); `make check` tetap hijau (tidak ada kode berubah). Langkah MySQL dan firewall tidak dijalankan di mesin pengembang; tulis sebagai "belum diuji di server" di HO.
+- File boleh diubah: `docs/DEPLOYMENT.md` (baru), `docs/HANDOFF.md` (entri HO), status OP-02 di `docs/TODO.md` bagian E. Komentar `.env.example` hanya bila ada rujukan yang salah.
+- Di luar scope: kode Go, `Makefile`, unit systemd, skrip rilis (OP-07), skrip backup (OP-03), keputusan `TRUST_PROXY` (OP-07), HTTPS.
 
 #### OP-03 Backup
 - [ ] `mysqldump --single-transaction` tiap 10 menit saat ujian (systemd timer), rotasi 24 jam, salin ke media kedua
