@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 1 | 1 `pengguna` (P1 dimajukan owner) | AU-10 ganti/reset sandi [UI] [DB] | C | rinci siap | Arahan langsung owner, G-081 |
 | 5 | 7 `soal` | BS-03 soal menjodohkan [UI] | Cl | perlu rinci | |
 | 6 | 7 `soal` | BS-10 soal `essay_kertas` [UI] | Cl | perlu rinci | |
 | 7 | 7 `soal` | BS-07 kunci soal saat sesi berjalan + hitung ulang [DB] | Cl | perlu rinci | Wajib sebelum ujian nyata |
@@ -286,7 +285,7 @@ Riwayat: Claude HO-190.
 | [x] AU-07 | `device_type` dari User-Agent (A7) | G | AU-06 | P0 | [AU-07](tiket/AU-07.md) |
 | [x] AU-08 | Rate limit login sadar NAT ⚡ | G | AU-06 | P0 | AU-08a [x] ([tiket](tiket/AU-08a.md), HO-088, review HO-090, G-048); AU-08b staf di AU-04, siswa di AU-12b (review HO-156) |
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
-| [r] AU-10 | Ganti password sendiri, reset oleh admin [UI] | C | AU-05 | P1 | Codex 2026-12-10, arahan langsung owner, G-081 |
+| [x] AU-10 | Ganti password sendiri, reset oleh admin [UI] | C | AU-05 | P1 | Codex 2026-12-10, arahan langsung owner, G-081 |
 | [x] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
 | [x] AU-12 | Halaman login siswa + beranda siswa + rute `POST /siswa/login` [UI] | G/C | AU-06, UJ-06, UI-02 | P0 | dipecah G-062: AU-12a [x] (HO-142, Revisi 1 HO-144; review HO-143, HO-148) API JSON siswa (C, [tiket](tiket/AU-12a.md)); AU-12b [x] langkah A+B (Gemini HO-147, review HO-148), putaran 2 (Gemini HO-155, review HO-156: langkah C pemasangan apisiswa + D1 GET / per peran + D2 zona WIB; G-064, HO-150); login + beranda + mulai + pemasangan main.go (G, [tiket](tiket/AU-12b.md), G-063) |
 | [x] AU-13 | Kunci login per (akun, IP) + buka kunci lewat reset PIN ⚡ [DB] | G | AU-08a, AU-12b, MS-02b | P0 | [AU-13](tiket/AU-13.md) (G-068; HO-167, review HO-168 LULUS) |
@@ -357,7 +356,7 @@ Riwayat: Codex HO-057, review HO-059.
 - [x] Admin mereset sandi guru/admin lain; tercatat `log_aktivitas`
 - [x] Panjang minimal 8
 
-Persiapan Codex 2026-12-10 atas permintaan langsung owner: AU-10 didahulukan dari antrean P0. Rincian disetujui owner dalam sesi 2026-12-10; Codex mengeksekusi atas arahan langsung owner. Implementasi dan verifikasi selesai; status `[r]`, menunggu review terpisah (HO-205).
+Persiapan Codex 2026-12-10 atas permintaan langsung owner: AU-10 didahulukan dari antrean P0. Rincian disetujui owner dalam sesi 2026-12-10; Codex mengeksekusi atas arahan langsung owner. Implementasi dan verifikasi selesai; review Claude LULUS (HO-211); bukti eksekusi HO-205, verifikasi lanjutan HO-210.
 
 Temuan awal:
 - Reset sandi guru sudah ada di MS-06 (`master.ResetSandiGuru`, `/admin/guru`): sandi acak tampil sekali, sesi dihapus dalam transaksi, audit ditulis, pembatas login dibuka sesudah sukses. Pertahankan alur ini.

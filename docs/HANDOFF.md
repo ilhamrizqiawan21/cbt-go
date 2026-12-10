@@ -11084,3 +11084,32 @@ Status: LULUS. BS-02b `[x]`.
 - Subtugas TODO dicek terhadap kode dan tes; HANDOFF HO-208 ada. Playwright tidak diulang oleh reviewer; bukti memakai laporan HO-208.
 - Verifikasi: `go test -race ./internal/halaman -run TestSoalHalaman_` PASS; `CBT_WAJIB_DB=1 make check` PASS (DSN uji); `git diff --check` PASS.
 
+### HO-210 | 2026-12-10 | Codex | verifikasi lanjutan AU-10
+Status: sebagian; menunggu review final
+
+## Ringkasan
+- AU-10 sudah memiliki implementasi lengkap pada commit sebelumnya HO-205: ganti sandi staf, reset admin lain, audit atomik, pencabutan sesi, rute HTML, dialog, dan tautan header.
+- Sesi ini tidak mengubah kode. Pemeriksaan dilakukan terhadap implementasi yang sudah ada dan status tetap `[r]` sampai review final Claude.
+
+## Verifikasi
+- `GOCACHE=/tmp/au10-review-cache go test -race ./internal/auth ./internal/halaman ./cmd/server -run '^Test(Sandi|PasangRute)' -count=1` -> PASS.
+- `GOCACHE=/tmp/au10-review-cache make check` -> PASS (`go vet ./...` dan `go test -count=1 ./...`). Tanpa `TEST_DATABASE_DSN`, tes yang membutuhkan MySQL mengikuti perilaku skip repo; bukti MySQL dan race penuh sudah tercatat di HO-205.
+- `git diff --check` -> PASS.
+- Working tree bersih sebelum penambahan entri ini. Playwright tidak diulang karena tidak ada perubahan source sejak bukti visual HO-205; screenshot dan Delivery Gate AU-10 tetap dirujuk dari HO-205.
+
+## Keputusan & asumsi
+- Tidak ada temuan baru pada pemeriksaan handler, kontrak, wiring rute, atau layanan auth.
+- Status TODO tetap `[r]`, bukan `[x]`, karena sesi ini bukan review final Claude.
+
+## Lanjutan
+- Claude melakukan review final AU-10 dan hanya setelah LULUS memperbarui TODO menjadi `[x]` serta membuat commit bila diperlukan.
+
+### HO-211 | 2026-12-10 | Claude | Review AU-10 (HO-205, HO-210)
+Status: LULUS. AU-10 `[x]`.
+
+- Kode dibaca langsung: `internal/auth/sandi.go`, `internal/halaman/sandi.go`, `web/templates/halaman/{sandi,reset-sandi}.html`. Otorisasi peran dan sesi diperiksa ulang di domain dalam transaksi, hash dicek ulang setelah kunci pengguna, hash+hapus sesi+audit atomik, reset diri sendiri ditolak (target tidak ditemukan), sandi acak tampil sekali dengan `no-store`, template ter-escape, autocomplete benar, `rows.Close()` eksplisit sebelum query lanjutan.
+- BLOCKER/MAJOR: tidak ada.
+- MINOR (tidak memblokir): `GantiSandi` tidak membatasi percobaan sandi lama per sesi. Penyerang butuh sesi aktif dan Argon2 membatasi laju; pertimbangkan pembatas bila ada keluhan.
+- Subtugas TODO dicek terhadap kode dan tes; HANDOFF HO-205 dan HO-210 ada. Playwright tidak diulang (tidak ada perubahan sumber sejak HO-205).
+- Verifikasi reviewer, DSN uji aktif (tes DB tidak dilewati): `CBT_WAJIB_DB=1 go test -race ./internal/auth -run '^TestSandi_'` PASS (6 fungsi); `go test -race ./internal/halaman ./cmd/server -run 'TestSandi_|TestPasangRute'` PASS.
+
