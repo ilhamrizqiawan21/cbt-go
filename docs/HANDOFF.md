@@ -10956,7 +10956,7 @@ Delivery Gate antislop (mode during, session override):
 - antislop-code PASS: komentar baru menjelaskan kontrak, hashing di luar kunci, urutan kunci dan rollback tes; tidak menambah komentar narasi per baris.
 
 ### HO-206 | 2026-12-10 | Codex | eksekusi MS-04 aksi massal siswa
-Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`. Remote `platform/pl-11` terverifikasi menunjuk ke `b5744f1` (implementasi MS-04 dan catatan verifikasi); checkout lokal masih menampilkan basis `98b7431` karena metadata `.git` read-only.
+Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`. Remote `platform/pl-11` terverifikasi menunjuk ke `1dd028e` (perbaikan temuan review MS-04); checkout lokal masih menampilkan basis `98b7431` karena metadata `.git` read-only.
 
 ## Ringkasan
 - Menambahkan `master.AksiMassalSiswa` untuk `aktifkan`, `nonaktifkan`, `pindah_kelas`, dan `reset_pin`; batas 50 ID, ID asing menggagalkan seluruh aksi, siswa dikunci dalam satu query `FOR UPDATE`, mutasi dan satu audit `siswa.massal` berada dalam `db.DalamTx`.
