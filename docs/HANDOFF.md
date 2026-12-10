@@ -11352,3 +11352,31 @@ Status: rincian DISETUJUI dengan tambahan; keputusan G-083.
 - Ditambah: ambang dinilai pada byte mentah (< 51.200), gzip hanya dilaporkan; tes Go permanen `internal/tampilan/anggaran_aset_test.go` (daftar JS dari tag `<script src>`, tolak URL non-lokal); kode aplikasi tidak diubah bila baseline lolos.
 - Tidak ada kode diubah pada sesi ini.
 
+### HO-222 | 2026-12-10 | Codex | UI-06 anggaran aset halaman ujian
+Status: menunggu review
+Dikerjakan: Menambahkan guard test permanen untuk anggaran JS halaman ujian dan aset lokal. Tes membaca tag `<script src>` dari `layout/siswa.html` dan `halaman/siswa-sesi.html`, menghitung berkas JS unik secara mentah, mensyaratkan `defer` untuk script async, serta menolak URL eksternal pada template siswa dan CSS. Kode aplikasi tidak diubah karena baseline lolos.
+File: `internal/tampilan/anggaran_aset_test.go`, `docs/TODO.md`, `docs/HANDOFF.md`
+Bukti gagal sebelum implementasi: `GOCACHE=/tmp/cbt-go-ui06-cache go test ./internal/tampilan -run 'Test(AnggaranAset|Aset_HalamanSiswa)' -count=1` gagal build dengan `undefined: anggaranAsetHalamanSiswa` dan `undefined: asetHalamanSiswaLokal`.
+Bukti sesudah edit terakhir:
+- `GOCACHE=/tmp/cbt-go-ui06-cache go test ./internal/tampilan -run 'Test(AnggaranAset|Aset_HalamanSiswa)' -count=1` -> PASS.
+- `GOCACHE=/tmp/cbt-go-ui06-cache go test -race ./internal/tampilan -run 'Test(AnggaranAset|Aset_HalamanSiswa)' -count=1` -> PASS.
+- `CBT_WAJIB_DB=1 GOCACHE=/tmp/cbt-go-ui06-cache make check` dengan DSN hasil ekspor resmi -> PASS; seluruh paket lulus, termasuk `internal/tampilan`.
+- `node --check` pada `tema-awal.js`, `dasar.js`, `antrean.js`, dan `ujian.js` -> PASS; `git diff --check` -> PASS.
+- Pengukuran akhir: `tema-awal.js` 321 B mentah/263 B gzip, `dasar.js` 3.723/1.243, `antrean.js` 4.340/1.257, `ujian.js` 26.744/5.949; total 35.128 B mentah/8.712 B gzip. Ambang mentah 51.200 B lulus.
+Mutasi: tes memuat daftar script dari tag template, sehingga script baru ikut dihitung; URL eksternal pada template/CSS dan total mentah >= 51.200 B ditolak oleh guard. Mutasi sumber tidak diterapkan ke working tree karena baseline sudah lulus dan tidak ada perubahan aplikasi yang perlu diuji.
+Belum diverifikasi: Playwright penuh pada halaman `/siswa/sesi/{id}` belum dapat dijalankan karena CLI terkena EROFS/sandbox Chrome dan server yang tersedia tidak memiliki sesi siswa sintetis; percobaan URL sesi 1 mengarah kembali ke login. Fallback Playwright langsung hanya memverifikasi halaman login siswa: 390 px scrollWidth 390, 1280 px scrollWidth 1280, request lintas origin 0; console hanya mencatat 404 favicon yang sudah ada, tanpa pelanggaran CSP/galat JS. Screenshot fallback: `/tmp/ui06-390-light-login.png`, `/tmp/ui06-1280-dark-login.png`.
+Definition of Done A.2: tes gagal dulu [x]; `make check` dengan `CBT_WAJIB_DB=1` [x]; race test relevan [x] targeted; query/transisi/waktu/otorisasi/audit [n/a, tidak ada kode aplikasi/DB]; file scope [x]; dependensi baru [x] tidak ada; HANDOFF [x].
+DoD UI: mockup/token [x] tidak berubah; state [x] diwarisi UI-03 dan tidak disentuh; Playwright 360/1280 terang/gelap, keyboard, klik per elemen [belum penuh]; kontras [belum diukur ulang]; target sentuh/overflow [terukur hanya login fallback, halaman sesi belum]; copy/aset lokal [x] tidak ada copy atau aset baru; Delivery Gate antislop [belum penuh karena browser halaman sesi belum terverifikasi].
+Design Gate: standar dibaca `docs/DESIGN.md`, README dan rules 01-08 admin-panel, `projects/cbt-sekolah/theme.md`, `overrides.md`, `routes.md`, serta skill UI/antislop/playwright. Komponen dan token tidak berubah; tidak ada aset atau dependensi baru. Deviasi: bukti browser halaman sesi tertunda karena fixture/sandbox, bukan karena perubahan UI.
+Keputusan terkait: G-083.
+Lanjutan: Review Claude terhadap guard test dan bukti ukuran. Jika bukti browser sesi wajib untuk penerimaan, jalankan ulang dengan fixture siswa sintetis dan browser yang dapat diluncurkan.
+
+### HO-223 | 2026-12-10 | Claude | Review UI-06 (HO-222)
+Status: LULUS dengan utang tercatat. UI-06 `[x]`.
+
+- Dibaca: `internal/tampilan/anggaran_aset_test.go`. Daftar JS diturunkan dari tag `<script src>` kedua template siswa (bukan daftar tetap), total mentah < 51.200, `defer` wajib selain `tema-awal.js`, URL non-lokal ditolak di template dan CSS. JS sesi tidak memuat URL, WebSocket/EventSource, atau script dinamis (grep kosong); partial `toast` tanpa URL.
+- BLOCKER/MAJOR/MINOR: tidak ada temuan.
+- Mutasi dijalankan reviewer (sumber dikembalikan, working tree bersih): src eksternal -> FAIL; hapus `defer` -> FAIL; tambah 20 KB ke `ujian.js` -> FAIL. Tes asli PASS.
+- Verifikasi reviewer: `go test -race ./internal/tampilan` PASS; `go vet` dan gofmt bersih. `CBT_WAJIB_DB=1 make check` penuh dari HO-222 (kode aplikasi tidak berubah).
+- Utang: Playwright halaman sesi (origin sama, 360/1280 px, keyboard, target sentuh) tidak terverifikasi karena sandbox Chrome Codex dan belum ada fixture siswa sintetis; dilimpahkan ke UI-05 di TODO. Risiko rendah: guard statis menutup aset, dan tidak ada kode aplikasi yang berubah.
+
