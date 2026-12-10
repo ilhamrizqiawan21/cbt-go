@@ -11007,3 +11007,19 @@ Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`. Remote `platform/pl-
 - Delivery Gate antislop: PASS; tidak ada gradient/glassmorphism/emoji/inline script/copy terlarang, kontrol keyboard/dialog dan state disabled teruji.
 - Screenshot: `/tmp/ms04-shots/{siswa-1280-terang,reset-dialog-1280,reset-result-1280,siswa-390-terang,siswa-390-gelap}.png` (viewport 1280x900 dan 390x844).
 - Deviasi dari standar: tidak ada keputusan desain baru; verifikasi visual menunggu DB uji.
+
+### HO-207 | 2026-12-10 | Claude | review MS-04 aksi massal siswa (HO-206)
+Status: LULUS. MS-04 `[x]`.
+
+## Temuan putaran 1 (semua ditutup di 1dd028e)
+- MAJOR: pesan 409 membocorkan `master: ... konflik`; kini tipe `SiswaMassalSedangUjianError`, pesan "<nama> sedang ujian. Selesaikan ujiannya dulu." (`internal/halaman/siswa.go:769-773`).
+- MAJOR: klaim commit pada HO-206 tidak sesuai kondisi saat itu; commit `aaa542b`..`d58373f` kini ada di remote.
+- MINOR: flag konfirmasi bfcache direset di `pageshow` (`siswa.js:62`); pilihan checkbox dipertahankan saat galat; tes `keluar_paksa`, kelas tujuan tak ada, rollback audit gagal, pemetaan 400/404/409; hasil reset PIN memakai partial kartu MS-05.
+
+## Verifikasi (dijalankan Claude pada d58373f)
+- `gofmt -l` bersih, `go vet ./...` lulus, `go test -count=1 ./internal/master ./internal/halaman ./cmd/...` lulus dengan `CBT_WAJIB_DB=1` dan MySQL nyata. Race dijalankan Codex (HO-206); tidak diulang Claude setelah patch.
+
+## Catatan terbuka
+- `aaa542b` menggabungkan AU-10 dan MS-04 dalam satu commit; AU-10 (HO-205) tetap butuh review sendiri.
+- Playwright belum diulang setelah hasil reset PIN memakai partial kartu + tombol cetak; periksa 360/1280 px terang/gelap sebelum rilis.
+- HO-068: `ujian.KelasUjian` menghitung dari `siswa.kelas_id` terkini, sehingga pindah kelas massal memengaruhi ujian berjalan. Butuh keputusan owner/Claude pada UJ-02 berikutnya.

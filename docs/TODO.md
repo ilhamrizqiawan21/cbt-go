@@ -415,7 +415,7 @@ Setiap item CRUD mencakup: repository + handler + halaman [UI] + log aktivitas +
 | [x] MS-01 | CRUD kelas [UI] [DB] | G | AU-05 | P0 | MS-01a [x] ([tiket](tiket/MS-01a.md), HO-065, review HO-068); MS-01b [x] [tiket](tiket/MS-01b.md), G-060, HO-138 |
 | [x] MS-02 | CRUD siswa, filter, cari, paginasi [UI] [DB] | G | MS-01 | P0 | MS-02a [x] ([tiket](tiket/MS-02a.md), HO-072, review HO-073); MS-02b [x] [tiket](tiket/MS-02b.md), G-061, HO-141, review HO-145 |
 | [x] MS-03 | Impor siswa CSV/XLSX [UI] [DB] | G | MS-02 | P0 | MS-03a [x] ([tiket](tiket/MS-03a.md), HO-091, HO-093, HO-097, review HO-092, HO-094, HO-098, G-049); MS-03b [tiket](tiket/MS-03b.md) (G-074; HO-192, review HO-195) |
-| [ ] MS-04 | Aksi massal siswa [UI] [DB] | Cl | MS-02 | P1 | – (G-073) |
+| [x] MS-04 | Aksi massal siswa [UI] [DB] | Cl | MS-02 | P1 | Codex HO-206, review Claude HO-207 LULUS (G-073) |
 | [x] MS-05 | Cetak kartu login siswa [UI] [DB] | Cl | MS-03b, MS-09 | P0 | – (naik P0 G-075) |
 | [x] MS-06 | CRUD guru oleh admin [UI] [DB] | G | AU-05 | P0 | [MS-06](tiket/MS-06.md) (G-071; HO-181, Revisi 1 HO-183; review HO-184) |
 | [ ] MS-07 | Tahun ajaran dan kenaikan kelas (B4) | Cl | GV-01 | P2 | Dibekukan G-011 (B4) sampai G3 |
@@ -446,9 +446,9 @@ Riwayat: MS-03a Gemini HO-091/093/097, review HO-092/094/098; MS-03b Gemini HO-1
 - [x] Dependensi XLSX dicatat di DECISION (`G-049`, `github.com/xuri/excelize/v2 v2.11.1`)
 - Tes: file rusak, NIS duplikat, kelas tidak ada, 2001 baris ditolak
 
-#### MS-04 Aksi massal [r]
+#### MS-04 Aksi massal [x]
 PRD FR-17 (Should). Dep MS-02b.
-- Status eksekusi: [r] Implementasi MS-04 selesai, menunggu review terpisah.
+- Status eksekusi: [x] Review Claude HO-207 LULUS (commit d58373f). Sisa: Playwright visual hasil reset PIN berbasis partial kartu belum diulang.
 - [x] Domain `master`: `AksiMassalSiswa(ctx, pelakuID, ids []uint64, aksi, kelasID)` dengan aksi `aktifkan | nonaktifkan | pindah_kelas | reset_pin`; maks 50 id (satu halaman daftar); satu `db.DalamTx`, satu baris audit (`siswa.massal`, detail aksi + jumlah + id); satu id tidak ada -> seluruh aksi ditolak tanpa perubahan
 - [x] `nonaktifkan` ditolak untuk SELURUH aksi bila ada siswa terpilih yang sesinya `sedang_ujian`/`terkunci` (siswa nonaktif tidak bisa login lagi dan kehilangan ujiannya); galat menyebut nama siswa itu
 - [x] `nonaktifkan` dan `reset_pin` menghapus `sesi_login` siswa terpilih di tx yang sama (pola `ResetPIN`); `reset_pin` juga `PembatasMasuk.BukaSiswa` per NIS sesudah commit
