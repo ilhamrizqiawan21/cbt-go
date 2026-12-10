@@ -11421,3 +11421,68 @@ Status: rincian DISETUJUI dengan perubahan; keputusan G-084.
 - Ditambah: tes Go ringan kontrol A-/A+ dan tes unit pengaman nama database.
 - Tidak ada kode diubah pada sesi ini.
 
+### HO-226 | 2026-12-10 | Codex | Implementasi UI-08 ukuran teks soal
+Status: menunggu review
+
+## Ringkasan
+- Menambah kontrol A-/A+ tiga tingkat pada halaman sesi siswa. Ukuran hanya diterapkan pada pertanyaan, pilihan, pasangan menjodohkan, dan keterangan essay kertas; kontrol memiliki nama aksesibel Indonesia dan target minimal 44 px.
+- Menambah persistensi `localStorage` yang fail-safe saat storage diblokir/penuh, clamp tingkat 0..2, pemulihan saat reload, serta cakupan teks Arab tanpa mengubah `dir`, font, atau escaping.
+- Menambah fixture generik `scripts/fixture-sesi.go`: database sintetis `cbt_test_*`, data dibuat lewat layanan domain, jadwal memakai `NOW()` database, server dibangun sebagai biner sementara dengan `DATABASE_DSN` eksplisit, grup proses + `Pdeathsig`, dan guard `DROP DATABASE`.
+- Memperbaiki overflow header/isi pada viewport 360 px dengan `min-width: 0`; tidak mengubah kontrak API, domain, migrasi, antrean, timer, atau penilaian.
+
+## File
+- `AGENTS.md` — mengganti contoh `go run` dengan build dan eksekusi biner fixture langsung agar proses anak tidak yatim.
+- `scripts/fixture-sesi.go` — fixture siswa sintetis dan harness server sementara.
+- `scripts/fixture_sesi_test.go` — tes unit guard nama database fixture.
+- `internal/tampilan/ukuran_teks_test.go` — tes kontrak tombol A-/A+ dan aria-label Indonesia.
+- `web/templates/halaman/siswa-sesi.html` — kontrol ukuran dan kelas keterangan essay.
+- `web/static/js/ujian.js` — baca/simpan/clamp/terapkan tingkat ukuran dan handler keyboard/click.
+- `web/static/css/app.css` — token skala teks soal, selector cakupan, target sentuh, dan perbaikan overflow kecil.
+- `docs/TODO.md`, `docs/HANDOFF.md` — status, bukti, dan sisa utang browser.
+
+## Verifikasi
+- Tes gagal dulu: `GOCACHE=/tmp/cbt-go-ui08-cache go test ./internal/tampilan -run TestTemplateSiswaSesi_MemuatKontrolUkuranTeks -count=1` -> FAIL karena empat kontrol/aria-label belum ada; `go test ./scripts -run TestValidasiNamaDatabaseFixture -count=1` -> FAIL `undefined: validasiNamaDatabaseFixture`.
+- Tes setelah implementasi: `GOCACHE=/tmp/cbt-go-ui08-cache go test ./internal/tampilan ./scripts -run 'Test(TemplateSiswaSesi_MemuatKontrolUkuranTeks|ValidasiNamaDatabaseFixture)' -count=1` -> PASS.
+- `CBT_WAJIB_DB=1 make check` dengan `TEST_DATABASE_DSN` dari ekspor resmi -> PASS penuh (`go vet ./...` dan `go test -count=1 ./...`). DSN tidak dicetak.
+- `node --check web/static/js/ujian.js` -> PASS; `git diff --check` -> PASS.
+- Mutasi guard statis -> PASS: aria-label diubah sementara dan tes template gagal; guard nama database dinonaktifkan sementara dan tes unit gagal; URL non-lokal disisipkan sementara dan tes aset lokal gagal. Semua perubahan mutasi dikembalikan.
+- Fixture direct-binary dengan `timeout --signal=TERM --kill-after=10s` pada port uji -> server berhenti setelah SIGTERM dan port bebas; fixture memiliki defer cleanup database dengan guard nama. Tidak ada DSN atau isi `.env` yang dicetak.
+- Fallback Chrome CDP terhadap fixture -> PASS untuk login, ukuran biasa `16 -> 18`, Arab `18 -> 20`, reload memulihkan tingkat `2`, empat kombinasi viewport/tema, origin lintas `0`, galat JS/CSP `0`, overflow `0`, target sentuh lulus, fokus keyboard terlihat, dan dialog selesai terbuka. Screenshot: `/tmp/ui08-360-light.png`, `/tmp/ui08-360-dark.png`, `/tmp/ui08-1280-light.png`, `/tmp/ui08-1280-dark.png`.
+- Playwright CLI -> BELUM DIVERIFIKASI. Galat persis: `EROFS: read-only file system, open '/home/ilhamzp/.cache/ms-playwright/daemon/3f2b9ed56f515fa5/default.err'`. CUA fallback juga melaporkan `The browser access host is unavailable`; bukti browser di atas memakai Chrome sistem/CDP dan tidak ditulis sebagai PASS Playwright CLI.
+
+## Definition of Done (TODO A.2)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel.
+- [x] `CBT_WAJIB_DB=1 make check` dengan DSN uji aktif lulus.
+- [x] Query, transaksi, skema, penilaian, dan sesi produksi tidak diubah; fixture memakai layanan domain dan migrasi yang sudah ada.
+- [x] Tidak ada dependensi baru.
+- [x] File perubahan berada dalam daftar file yang diizinkan UI-08.
+- [x] HANDOFF ditulis dan TODO UI-08 berstatus `[r]`; commit/push tidak dilakukan.
+
+## Design Gate
+- Standar dibaca: `docs/DESIGN.md`, README dan rules 01-08 `admin-panel-standards`, `projects/cbt-sekolah/theme.md`, `overrides.md`, `routes.md`, serta skill `admin-panel-ui`, `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-copywriting`, `antislop-code`, dan `playwright-cli`.
+- Komponen/token dipakai ulang: `.tombol`, `.tombol-sentuh`, `--touch`, token teks dan warna yang sudah ada; baru dibuat: kontrol ukuran teks dan atribut data skala karena fitur UI-08 belum ada.
+- Delivery Gate antislop: lulus untuk implementasi dan fallback browser; verifikasi Playwright CLI tertunda karena EROFS.
+- Screenshot: `/tmp/ui08-360-light.png`, `/tmp/ui08-360-dark.png`, `/tmp/ui08-1280-light.png`, `/tmp/ui08-1280-dark.png` (360/1280 px, terang/gelap).
+- Deviasi dari standar: tidak ada; utang UI-05 tetap terbuka sampai Playwright CLI/browser standar dapat dijalankan.
+
+## Keputusan & asumsi
+- G-084 diterapkan. Tidak ada keputusan produk baru dan `docs/DECISION.md` tidak diubah.
+- Tiga tingkat direpresentasikan sebagai 0, 1, 2 dengan skala 1, 1.125, 1.25; detail ini tidak mengubah ukuran timer, navigasi, atau layout.
+- Command fixture di `AGENTS.md` sengaja membangun biner ke direktori sementara; percobaan `go run` sebelumnya dapat meninggalkan wrapper/proses server pada lingkungan eksekusi, sehingga tidak dipakai sebagai bukti lifecycle.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Review terpisah belum dilakukan; jangan commit sebelum review LULUS.
+- Utang UI-05 belum dicentang karena Playwright CLI gagal EROFS. Fallback Chrome/CDP memberi bukti fungsional yang sama, tetapi tidak menggantikan gate browser standar.
+- Mutasi sumber terpisah untuk localStorage, clamp/tiga tingkat, selector Arab, dan penghilangan tipe fixture belum dijalankan; tes asli dan assertion browser untuk perilaku tersebut lulus.
+
+### HO-227 | 2026-12-10 | Claude | Review UI-08 (HO-226)
+Status: LULUS. UI-08 `[x]`; utang UI-06 lunas.
+
+- Dibaca: `ujian.js`, `app.css`, `siswa-sesi.html`, `ukuran_teks_test.go`, `scripts/fixture-sesi.go` + tesnya. Tiga tingkat (16/18/20 px), kunci `cbt:ukuran-teks-soal`, clamp nilai rusak ke bawaan, try/catch pada akses localStorage, tombol berlabel Indonesia dan nonaktif di batas. Fixture memakai layanan domain, biner sementara, `Setpgid`+`Pdeathsig`, pengaman nama `cbt_test_`.
+- MAJOR 1 (diperbaiki): `.ujian-atas` meluap horizontal di 360 px (scrollWidth 565 > 360; 465 bahkan tanpa tombol A-/A+, jadi cacat UI-03 yang baru terlihat); tes wajib UI-08 menuntut 360 px. Perbaikan `app.css`: `flex-wrap: wrap` pada `.ujian-atas` dan `.ujian-atas .dorong`. Sesudah: scrollWidth 360 di 360 px terang/gelap.
+- MAJOR 2 (diperbaiki): `scripts/fixture-sesi.go` baru memeriksa port bebas di AKHIR. Bila port sudah dipegang proses lain, health check dijawab proses itu dan fixture mencetak "siap" padahal servernya sendiri gagal bind (terbukti: port 18088 dipegang server fixture lama, log `address already in use`). Pemeriksaan dipindah ke awal `jalankan`; tes `TestPastikanPortBebas_MenolakPortTerpakai` ditambah.
+- Verifikasi reviewer (Playwright CLI, server fixture sendiri di :18091, bukan sandbox Codex): 1280 dan 360 px x terang/gelap: A- nonaktif di tingkat 0, A+ nonaktif di tingkat 2, ukuran pertanyaan 16->18->20, nilai tersimpan "2" dan pulih setelah reload, nilai "99" jatuh ke 0, teks Arab (rtl, Amiri) ikut 20 px beserta pilihan, tanpa request lintas origin, tanpa target sentuh <44 px (radio native tertutup label 52 px), scrollWidth = viewport. Keyboard: Tab mencapai A-, tombol tema, ragu-ragu, opsi, navigasi dengan outline 2 px; A+ nonaktif dilewati. Screenshot `/tmp/claude-1000/s/431104134807/scratchpad/ui08-360.png`.
+- Gate: `CBT_WAJIB_DB=1 make check` PASS (dijalankan sebelum perbaikan saya); setelah perbaikan: gofmt, `go vet ./...`, `CBT_WAJIB_DB=1 go test ./internal/tampilan ./scripts ./cmd/server`, `git diff --check` PASS.
+- Belum dijalankan: tiga mutasi sumber browser (hapus localStorage, ubah clamp, hapus selector rtl) dan mutasi tipe soal fixture; browser tidak terotomasi di `make check`, jadi tidak ada penjaga permanen selain tes template. Bukti mutasi tidak langsung: uji 360 px gagal sebelum perbaikan CSS. localStorage-diblokir hanya terbukti lewat kode (try/catch), bukan diuji di browser.
+- Temuan operasional (bukan kode): Codex meninggalkan tiga server fixture hidup (port 18088, 18089, 18090) dengan tiga database `cbt_test_fixture*` tersisa. Tidak dihentikan reviewer karena bukan proses reviewer.
+

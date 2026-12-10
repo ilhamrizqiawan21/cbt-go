@@ -275,13 +275,13 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 
 /* Layar ujian siswa (kiosk, kepadatan lega) */
 .ujian { max-width: 760px; margin: 0 auto; min-height: 100vh; display: grid; grid-template-rows: auto auto 1fr auto; font-size: var(--text-base); line-height: var(--lh-base); }
-.ujian-atas { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: var(--z-sticky); }
+.ujian-atas { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: var(--z-sticky); min-width: 0; flex-wrap: wrap; }
 .ujian-atas .nama { font-size: var(--text-sm); font-weight: 600; }
 .timer { display: inline-flex; align-items: center; gap: var(--s-2); height: var(--touch); padding: 0 var(--s-3); border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary); font-size: var(--text-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
 .timer[data-kritis] { background: color-mix(in oklab, var(--destructive) 14%, var(--card)); color: var(--destructive-text); }
 .progres { height: 4px; background: var(--border); }
 .progres > span { display: block; height: 100%; background: var(--primary); }
-.ujian-isi { padding: var(--s-4); display: grid; gap: var(--s-4); align-content: start; }
+.ujian-isi { padding: var(--s-4); display: grid; gap: var(--s-4); align-content: start; min-width: 0; }
 .status-simpan { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-sm); }
 .kartu-soal { display: grid; gap: var(--s-4); }
 .kartu-soal .kepala { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); }
@@ -310,7 +310,9 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 
 /* Beranda dan konfirmasi siswa (44 px) */
 .kerangka-siswa { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
-.ujian-atas .dorong { display: flex; gap: var(--s-2); align-items: center; }
+.ujian-atas .dorong { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); align-items: center; min-width: 0; }
+.kontrol-ukuran-teks { display: flex; gap: var(--s-1); }
+.tombol-ukuran-teks { min-width: var(--touch); padding: 0 var(--s-2); font-weight: 600; }
 .isi-siswa { max-width: 680px; width: 100%; margin: 0 auto; padding: var(--s-5) var(--s-4); display: grid; gap: var(--s-5); align-content: start; }
 .daftar-ujian-siswa { display: grid; gap: var(--s-4); }
 .kartu-ujian-siswa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); }
@@ -331,6 +333,13 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .panel-navigasi { display: grid; gap: var(--s-3); }
 .ujian-bawah-laptop { display: none; justify-content: space-between; gap: var(--s-3); padding-top: var(--s-2); }
 .kartu-soal fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ujian[data-ukuran-teks="1"] { --skala-teks-soal: 1.125; }
+.ujian[data-ukuran-teks="2"] { --skala-teks-soal: 1.25; }
+.pertanyaan-soal,
+.kartu-soal .opsi,
+.kartu-soal .jodoh-daftar,
+.kartu-soal .teks-essay-kertas { font-size: calc(var(--text-base) * var(--skala-teks-soal, 1)); line-height: 1.6; }
+.kartu-soal .jodoh-baris .input { font-size: calc(var(--text-sm) * var(--skala-teks-soal, 1)); }
 .pertanyaan-soal { white-space: pre-wrap; overflow-wrap: anywhere; }
 .gambar-soal { max-width: 100%; height: auto; border-radius: var(--radius-card); border: 1px solid var(--border); }
 .tombol-ragu[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-foreground); }

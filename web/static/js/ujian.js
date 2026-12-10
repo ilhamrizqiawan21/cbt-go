@@ -22,6 +22,8 @@
   var elKartuSoal = document.getElementById("kartu-soal");
   var elPanelNav = document.getElementById("panel-navigasi");
   var elBarBawah = document.getElementById("bar-bawah-hp");
+  var elUkuranKurang = document.getElementById("tombol-ukuran-kurang");
+  var elUkuranTambah = document.getElementById("tombol-ukuran-tambah");
   var elNomorJudul = document.getElementById("nomor-soal-judul");
   var elTombolRagu = document.getElementById("tombol-ragu");
   var elPertanyaan = document.getElementById("wadah-pertanyaan");
@@ -71,6 +73,62 @@
   var intervalSinkron = null;
   var intervalDetak = null;
   var intervalTimer = null;
+  var kunciUkuranTeks = "cbt:ukuran-teks-soal";
+  var tingkatUkuranTeks = 0;
+
+  function bacaTingkatUkuranTeks() {
+    try {
+      var raw = window.localStorage.getItem(kunciUkuranTeks);
+      var nilai = Number.parseInt(raw, 10);
+      if (nilai >= 0 && nilai <= 2) {
+        return nilai;
+      }
+    } catch (_err) {
+      return 0;
+    }
+    return 0;
+  }
+
+  function simpanTingkatUkuranTeks() {
+    try {
+      window.localStorage.setItem(kunciUkuranTeks, String(tingkatUkuranTeks));
+    } catch (_err) {
+      // Penyimpanan browser yang penuh/diblokir tidak boleh mengganggu ujian.
+    }
+  }
+
+  function terapkanUkuranTeks() {
+    akar.dataset.ukuranTeks = String(tingkatUkuranTeks);
+    if (elUkuranKurang) {
+      elUkuranKurang.disabled = tingkatUkuranTeks === 0;
+    }
+    if (elUkuranTambah) {
+      elUkuranTambah.disabled = tingkatUkuranTeks === 2;
+    }
+  }
+
+  function ubahUkuranTeks(delta) {
+    var berikut = tingkatUkuranTeks + delta;
+    if (berikut < 0 || berikut > 2 || berikut === tingkatUkuranTeks) {
+      return;
+    }
+    tingkatUkuranTeks = berikut;
+    simpanTingkatUkuranTeks();
+    terapkanUkuranTeks();
+  }
+
+  tingkatUkuranTeks = bacaTingkatUkuranTeks();
+  terapkanUkuranTeks();
+  if (elUkuranKurang) {
+    elUkuranKurang.addEventListener("click", function () {
+      ubahUkuranTeks(-1);
+    });
+  }
+  if (elUkuranTambah) {
+    elUkuranTambah.addEventListener("click", function () {
+      ubahUkuranTeks(1);
+    });
+  }
 
   var antrean = window.CBT_ANTREAN(sesiId, function () {
     tampilToast("Penyimpanan perangkat penuh. Jangan muat ulang halaman sampai jawaban terkirim.");
@@ -523,7 +581,7 @@
       elJawaban.appendChild(wadahJodoh);
     } else if (soal.tipe === "essay_kertas") {
       var pEssay = document.createElement("p");
-      pEssay.className = "meta";
+      pEssay.className = "meta teks-essay-kertas";
       pEssay.textContent = "Jawab soal ini di lembar jawaban kertas.";
       elJawaban.appendChild(pEssay);
     }

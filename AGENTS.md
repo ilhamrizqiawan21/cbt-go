@@ -39,7 +39,7 @@ Sejak G-078 Claude mengerjakan semua item kode langsung (owner memilih model per
 cp .env.example .env && chmod 600 .env   # pilih MySQL A (docker, make db-up, :3307) atau B (terpasang, :3306); lihat komentar di file
 make run          # http://localhost:8080 (membaca .env)
 export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env | cut -d= -f2- | tr -d "'\"")"
-go run ./scripts/fixture-sesi.go --serve --addr :18088  # fixture cbt_test_* sintetis + server sementara; Ctrl-C membersihkan DB, DSN tidak dicetak
+fixture_dir="$(mktemp -d /tmp/cbt-fixture-sesi.XXXXXX)"; trap 'rm -rf "$fixture_dir"' EXIT; GOCACHE="$fixture_dir/go-cache" go build -o "$fixture_dir/fixture-sesi" ./scripts/fixture-sesi.go; "$fixture_dir/fixture-sesi" --serve --addr :18088  # biner fixture langsung; server anak dibangun internal, Ctrl-C/SIGTERM membersihkan DB, DSN tidak dicetak
 CBT_WAJIB_DB=1 make check   # gofmt + vet + test; tanpa DSN tes DB dilewati diam-diam
 make test-race
 bash docs/eksekusi/scripts/verifikasi.sh   # gerbang penuh (butuh git + govulncheck)

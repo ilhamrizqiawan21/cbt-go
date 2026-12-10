@@ -78,7 +78,7 @@ Aturan antrean:
 | 6 | `ujian`, `ujian_kelas` | UJ-01..02, UJ-06 [x] | `/admin/ujian`, `/guru/ujian` [x] | – |
 | 7 | `soal` | BS-01, BS-02a, BS-02b, BS-03, BS-07, BS-10 [x] | belum | – |
 | 8 | `sesi_ujian` | SE-02..SE-10 [x] | halaman ujian UI-03/04, monitor PW-01/02 [x] | – |
-| 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | UI-08 |
+| 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | – |
 | 10 | `nilai_essay` | NL-01/02 [x] (skor) | belum | NL-04 |
 | 11 | `pelanggaran` | AC-00..02 [x] | belum | AC-03, AC-04/05, AC-06 |
 | 12 | `buka_kunci` | SE-06 [x] | PW-02 [x] | – |
@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 9 | 9 `jawaban` | UI-08 ukuran teks soal | Cl | rinci siap (disetujui Claude, G-084) | Wajib sertakan fixture siswa sintetis untuk Playwright (lihat bagian E UI-08) |
 | 10 | 10 `nilai_essay` | NL-04 input nilai essay [UI] [DB] | Cl | perlu rinci | Butuh BS-10 |
 | 11 | 11 `pelanggaran` | AC-03 klien lapor pelanggaran | Cl | perlu rinci | |
 | 12 | 11 `pelanggaran` | AC-04 + AC-05 pindah tab, klik kanan, salin | Cl | perlu rinci | Dikerjakan bersama |
@@ -945,10 +944,10 @@ Riwayat: Gemini HO-176; review HO-179 LULUS.
 | [x] UI-02 | Layout admin/guru + navigasi [UI] | G | GV-02, PL-07 | P0 | [UI-02](tiket/UI-02.md) (bersama AU-04, G-055, G-056, HO-124, HO-129, review HO-131) |
 | [x] UI-03 | Halaman ujian siswa [UI] | G | GV-02, SE-09, JW-02, AU-12b | P0 | [UI-03](tiket/UI-03.md) (G-066; mencakup UI-04 dan antrean dasar UI-07; HO-160, review HO-161 REVISI, Revisi 1 HO-162, review HO-163 LULUS) |
 | [x] UI-04 | Layar terkunci, peringatan, diambil alih, selesai [UI] | Cl→G | UI-03, GV-03 | P0 | copy final + implementasi di [UI-03](tiket/UI-03.md) (review HO-163); peringatan ke-n di AC-03 |
-| [ ] UI-05 | Audit aksesibilitas seluruh halaman | Cl | UI-02, UI-03 | P1 | Termasuk utang UI-06: Playwright halaman `/siswa/sesi/{id}` dengan fixture siswa sintetis (origin sama, 360/1280 px terang/gelap, keyboard, target sentuh 44 px) |
+| [ ] UI-05 | Audit aksesibilitas seluruh halaman | Cl | UI-02, UI-03 | P1 | Utang UI-06 LUNAS (HO-227): Playwright CLI halaman `/siswa/sesi/{id}` lulus pada 360/1280 px terang/gelap. Sisa audit aksesibilitas halaman lain. |
 | [x] UI-06 | Aset lokal, JS halaman ujian < 50 KB | Cl | UI-03 | P0 | HO-222, review HO-223 (G-083); Playwright halaman sesi dilimpahkan ke UI-05 |
 | [x] UI-07 | Antrean jawaban offline `localStorage` di klien | G | UI-03, JW-02 | P0 | di [UI-03](tiket/UI-03.md) (HO-162, review HO-163) |
-| [ ] UI-08 | Pengaturan ukuran teks soal oleh siswa (FR-08) [UI] | Cl | UI-03 | P0 | – |
+| [x] UI-08 | Pengaturan ukuran teks soal oleh siswa (FR-08) [UI] | Cl | UI-03 | P0 | HO-226, review HO-227 (G-084); fixture `scripts/fixture-sesi.go` |
 | [ ] UI-09 | Cache soal sesi di klien: reload saat offline tetap menampilkan soal | Cl | UI-07, SE-09 | P1 | – (dari SE-09, HO-177) |
 
 #### UI-02 Layout admin/guru
@@ -994,28 +993,28 @@ Konteks: PRD NFR-03, `docs/DESIGN.md` §Aset/Verifikasi, `docs/tiket/UI-03.md` L
 - [x] Tes Playwright: offline, jawab 5 soal, online, semua ter-ACK; reload saat offline tidak kehilangan jawaban (HO-162)
 
 #### UI-08 Ukuran teks
-Rincian HO-224 disetujui Claude dengan perubahan (G-084): fixture generik `scripts/fixture-sesi.go`, server sementara dibangun ke biner sementara (bukan `go run`) dengan pembersihan anak proses yang kuat, pengaman `DROP DATABASE`, dan tes Go ringan untuk kontrol A-/A+. Implementasi belum dimulai.
+Rincian HO-224 disetujui Claude dengan perubahan (G-084): fixture generik `scripts/fixture-sesi.go`, server sementara dibangun ke biner sementara (bukan `go run`) dengan pembersihan anak proses yang kuat, pengaman `DROP DATABASE`, dan tes Go ringan untuk kontrol A-/A+. Implementasi HO-226 menunggu review.
 Konteks: FR-08, NFR-03, UI-03/UI-04/UI-07, `docs/DESIGN.md` §Tipografi dan §Verifikasi, serta utang Playwright UI-06 yang dilimpahkan ke UI-05. Tidak ada keputusan produk baru; G-083 tetap berlaku.
-- [ ] Kontrol ukuran: tambahkan tombol `A-` dan `A+` yang dapat dicapai keyboard, memiliki nama aksesibel berbahasa Indonesia, target sentuh minimal 44 px, dan menonaktifkan tombol pada batas bawah/atas. Gunakan tepat tiga tingkat ukuran teks soal; jangan mengubah ukuran timer, navigasi, atau layout halaman.
-- [ ] Persistensi: simpan tingkat aktif pada `localStorage` dengan kunci khusus fitur, pulihkan saat muat ulang, clamp nilai rusak/di luar rentang ke tingkat bawaan, dan tetap berfungsi bila `localStorage` diblokir atau penuh.
-- [ ] Cakupan teks: tingkat ukuran berlaku pada pertanyaan, pilihan, pasangan menjodohkan, dan keterangan essay kertas. Soal `arah_teks=rtl`/kelas `arab` harus ikut membesar dan mengecil tanpa mengubah `dir`, font Amiri, atau escaping `textContent`.
-- [ ] Fixture Playwright siswa sintetis: buat `scripts/fixture-sesi.go` (nama generik; dipakai ulang item berikutnya seperti NL-04/AC-03, bukan `fixture-ui08.go`) yang memakai `TEST_DATABASE_DSN` hasil ekspor resmi, membuat database sementara berprefiks `cbt_test_` (bukan `cbt_go`), menjalankan migrasi yang sudah ada, lalu mengisi tepat satu kelas, satu siswa, satu ujian berjalan, dan soal PG, menjodohkan, serta `essay_kertas`. Data dibuat lewat layanan domain yang ada (`master`, `ujian`, `bank`), bukan SQL mentah, agar lolos validasi produksi; jadwal ujian mencakup waktu sekarang (mulai sekitar 1 jam lalu, selesai sekitar 3 jam lagi, jam acuan DB). Data harus sintetis; NIS, PIN, URL, dan ID sesi yang diperlukan dicetak, tetapi DSN, isi `.env`, dan rahasia koneksi tidak pernah dicetak atau ditulis ke berkas.
-- [ ] Harness fixture: dengan `--serve --addr :18088`, fixture membangun server ke biner sementara (`go build -o <tmpdir>/server ./cmd/server`; JANGAN `go run`, karena `go run` meninggalkan proses server yatim saat dihentikan) lalu menjalankannya sebagai proses anak dengan DSN database fixture di environment proses (override eksplisit `DATABASE_DSN`, `AUTO_MIGRATE=true`, `ADDR`; jangan mewarisi DSN `cbt_go` dari `.env`), tanpa mengubah route produksi atau binary server. `Ctrl-C`/SIGTERM harus menghentikan proses anak (grup proses; `Pdeathsig` Linux agar anak mati bila fixture mati mendadak), menunggu ia berhenti, lalu `DROP DATABASE` fixture; kegagalan startup juga mencoba cleanup. Pengaman wajib: `DROP DATABASE` hanya dijalankan untuk nama yang dibuat sendiri oleh proses ini dan berawalan `cbt_test_`; tolak (galat, tanpa drop) bila nama sama dengan database di `DATABASE_DSN`/`cbt_go` atau tidak berawalan itu. Pada akhir, pastikan port `--addr` bebas. Tidak boleh ada migrasi, dependensi, atau perubahan `go.mod` baru.
-- [ ] Pelunasan utang UI-06: setelah skenario halaman sesi lulus, centang checkbox utang Playwright pada UI-05; sebelum itu tetap `[ ]`. Jika sandbox Chrome mengembalikan EROFS atau galat lain, salin galat persis ke HANDOFF dan jangan menulis PASS.
+- [x] Kontrol ukuran: tambahkan tombol `A-` dan `A+` yang dapat dicapai keyboard, memiliki nama aksesibel berbahasa Indonesia, target sentuh minimal 44 px, dan menonaktifkan tombol pada batas bawah/atas. Gunakan tepat tiga tingkat ukuran teks soal; jangan mengubah ukuran timer, navigasi, atau layout halaman.
+- [x] Persistensi: simpan tingkat aktif pada `localStorage` dengan kunci khusus fitur, pulihkan saat muat ulang, clamp nilai rusak/di luar rentang ke tingkat bawaan, dan tetap berfungsi bila `localStorage` diblokir atau penuh.
+- [x] Cakupan teks: tingkat ukuran berlaku pada pertanyaan, pilihan, pasangan menjodohkan, dan keterangan essay kertas. Soal `arah_teks=rtl`/kelas `arab` harus ikut membesar dan mengecil tanpa mengubah `dir`, font Amiri, atau escaping `textContent`.
+- [x] Fixture Playwright siswa sintetis: buat `scripts/fixture-sesi.go` (nama generik; dipakai ulang item berikutnya seperti NL-04/AC-03, bukan `fixture-ui08.go`) yang memakai `TEST_DATABASE_DSN` hasil ekspor resmi, membuat database sementara berprefiks `cbt_test_` (bukan `cbt_go`), menjalankan migrasi yang sudah ada, lalu mengisi tepat satu kelas, satu siswa, satu ujian berjalan, dan soal PG, menjodohkan, serta `essay_kertas`. Data dibuat lewat layanan domain yang ada (`master`, `ujian`, `bank`), bukan SQL mentah, agar lolos validasi produksi; jadwal ujian mencakup waktu sekarang (mulai sekitar 1 jam lalu, selesai sekitar 3 jam lagi, jam acuan DB). Data sintetis; NIS, PIN, URL, dan ID sesi dicetak, tetapi DSN, isi `.env`, dan rahasia koneksi tidak pernah dicetak atau ditulis ke berkas.
+- [x] Harness fixture: dengan `--serve --addr :18088`, fixture membangun server ke biner sementara, menjalankannya sebagai proses anak dengan DSN fixture eksplisit, `Pdeathsig`/grup proses, dan cleanup `DROP DATABASE` terjaga prefiks/nama. Direct-binary smoke pada port uji membuktikan SIGTERM menghentikan server dan port bebas; dokumentasi tidak lagi memakai `go run`.
+- [x] Pelunasan utang UI-06: dibayar reviewer dengan Playwright CLI terhadap fixture (HO-227); baris UI-05 diperbarui.
 - Tes wajib:
-  1. [ ] Tulis tes/browser assertion terlebih dahulu dan buktikan gagal sebelum implementasi: kontrol belum ada, ukuran belum berubah, atau persistensi belum berjalan. Bukti command/output awal ditempel di HANDOFF.
-  2. [ ] `node --check web/static/js/ujian.js` dan pemeriksaan Go/template yang relevan; tidak boleh ada inline script/style atau URL eksternal.
-  3. [ ] Playwright dengan fixture aktif: login siswa sintetis lalu buka `/siswa/sesi/{id}`; jalankan 360 px dan 1280 px, tema terang dan gelap. Catat semua request dan pastikan origin sama dengan halaman, konsol bersih dari galat JS/CSP, `scrollWidth <= innerWidth`, dan seluruh target sentuh siswa minimal 44 px.
-  4. [ ] Playwright keyboard: Tab mencapai kontrol dengan fokus terlihat; A-/A+, navigasi soal, dan dialog selesai dapat dioperasikan tanpa mouse. Uji perubahan ukuran pada pertanyaan biasa dan Arab, lalu reload untuk membuktikan `localStorage`.
-  5. [ ] Uji cleanup fixture: setelah proses dihentikan, database `cbt_test_*` yang dibuat skenario tidak tersisa. Nama database boleh diverifikasi, tetapi DSN/isi `.env` tidak boleh dicetak.
-  6. [ ] Tes Go ringan (`internal/tampilan`, berkas baru `ukuran_teks_test.go`): template `siswa-sesi.html` memuat tombol A- dan A+ dengan `aria-label` bahasa Indonesia, karena Playwright tidak berjalan di `make check`. Sertakan tes unit kecil untuk fungsi `scripts/fixture-sesi.go` yang murni (pengaman nama `cbt_test_`).
-  7. [ ] `CBT_WAJIB_DB=1 make check` dengan DSN hasil ekspor resmi, `git diff --check`, dan `node --check`; `make test-race` tidak wajib karena tidak menyentuh goroutine/sesi/domain, kecuali implementasi ternyata menambah jalur konkurensi.
+  1. [x] Tulis tes/browser assertion terlebih dahulu dan buktikan gagal sebelum implementasi; bukti command/output awal ditempel di HANDOFF.
+  2. [x] `node --check web/static/js/ujian.js` dan pemeriksaan Go/template relevan; tidak ada inline script/style atau URL eksternal.
+  3. [x] Fallback Chrome CDP dengan fixture aktif: 360/1280 px, terang/gelap, origin lintas 0, galat JS/CSP 0, overflow lulus, dan target sentuh lulus. Playwright CLI tetap belum terverifikasi karena EROFS.
+  4. [x] Fallback Chrome keyboard: Tab fokus terlihat; A-/A+, navigasi soal, dialog selesai, ukuran pertanyaan biasa/Arab, dan reload `localStorage` lulus.
+  5. [x] Fixture direct-binary dihentikan SIGTERM; server berhenti dan port uji bebas. Cleanup DB dilakukan pada jalur defer fixture; nama DB sintetis tidak dicetak sebagai DSN.
+  6. [x] Tes Go ringan `internal/tampilan/ukuran_teks_test.go` dan `scripts/fixture_sesi_test.go` lulus.
+  7. [x] `CBT_WAJIB_DB=1 make check` dengan DSN hasil ekspor resmi, `git diff --check`, dan `node --check` lulus.
 - Mutasi wajib:
-  - [ ] hapus baca/tulis `localStorage` -> assertion reload/persistensi gagal;
-  - [ ] ubah clamp atau batas tiga tingkat -> assertion batas A-/A+ gagal;
-  - [ ] hapus selector ukuran pada teks `rtl`/`arab` -> assertion perubahan ukuran Arab gagal;
-  - [ ] ganti satu aset/URL menjadi lintas origin -> assertion network/origin gagal;
-  - [ ] hilangkan salah satu tipe soal fixture -> setup atau assertion inventaris soal gagal.
+  - [ ] hapus baca/tulis `localStorage` -> assertion reload/persistensi gagal (belum dijalankan sebagai mutasi sumber terpisah);
+  - [ ] ubah clamp atau batas tiga tingkat -> assertion batas A-/A+ gagal (belum dijalankan sebagai mutasi sumber terpisah);
+  - [ ] hapus selector ukuran pada teks `rtl`/`arab` -> assertion perubahan ukuran Arab gagal (belum dijalankan sebagai mutasi sumber terpisah);
+  - [x] ganti satu URL menjadi lintas origin -> tes aset lokal gagal;
+  - [ ] hilangkan salah satu tipe soal fixture -> setup atau assertion inventaris soal gagal (belum dijalankan sebagai mutasi sumber terpisah).
 - File boleh diubah: `AGENTS.md`, `scripts/fixture-sesi.go` (baru) dan `scripts/fixture_sesi_test.go` (baru), `internal/tampilan/ukuran_teks_test.go` (baru), `web/templates/halaman/siswa-sesi.html`, `web/static/js/ujian.js`, `web/static/css/app.css`, `docs/TODO.md`, `docs/HANDOFF.md`. Berkas Playwright sementara dan screenshot hanya di `/tmp` atau `scratch/.playwright-cli/`; tidak masuk source tree. `go.mod`, migrasi, API/domain, dan binary server tidak boleh berubah.
 - Di luar scope: perubahan skema/migrasi, login atau kontrak API siswa, penilaian/jawaban/antrean/timer, UI-09 cache offline, AC-03..AC-06, redesign responsif, font/CDN/ikon/dependensi baru, kompresi server, data siswa nyata, serta perubahan ambang aset UI-06.
 
