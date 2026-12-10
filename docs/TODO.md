@@ -574,17 +574,40 @@ Rincian sesi ini: memperluas halaman bank soal BS-02b tanpa mengubah kontrak/dom
 - [x] Di luar scope: perubahan `internal/bank`, migrasi, gambar, impor/salin soal, essay kertas, perubahan domain penilaian/jawaban, dependensi baru, dan perubahan navigasi di luar halaman bank soal.
 
 #### BS-04 Gambar
-- [ ] MIME dari isi file (`http.DetectContentType`): jpeg/png/webp saja; maks 2 MB
-- [ ] Nama file acak, disimpan di direktori unggahan di luar `web/`, disajikan dengan `Content-Type` tetap dan `nosniff`
-- [ ] Kompres/resize ke lebar maks 1200 px
-- Tes: file .php berganti nama .png ditolak, 3 MB ditolak
+Status antrean: `perlu rinci` -> rinci siap kecuali satu pertanyaan owner (webp). Kolom `soal.gambar` sudah ada (path relatif, SCHEMA); `MasukanSoal` belum memuatnya.
+- [ ] Paket baru `internal/gambar`: `Simpan(ctx, io.Reader) (path string, err)` dan `Buka(path)`. Baca maks 2 MiB + 1 byte (lebih -> `ErrInputSoal`/400); jenis dari isi file lewat `http.DetectContentType`, bukan nama atau header klien; jpeg dan png memakai stdlib (`image/jpeg`, `image/png`).
+- [ ] Decode lalu encode ulang (membuang EXIF/metadata dan payload tersisip); sisi terpanjang dibatasi lebar maks 1200 px dengan perbandingan tetap; batas dimensi decode (mis. 8000 x 8000) dicek lewat `image.DecodeConfig` SEBELUM decode penuh agar bom dekompresi ditolak.
+- [ ] Nama file acak 128 bit hex + ekstensi sesuai jenis terdeteksi; direktori unggahan dari config baru `UPLOAD_DIR` (bawaan `./data/unggahan`, di luar `web/`, izin 0750), path soal disimpan relatif; tolak path dengan `..` atau absolut saat `Buka`.
+- [ ] Rute baca `GET /media/soal/{nama}`: hanya pelaku masuk (staf, atau siswa dengan sesi sah), `Content-Type` tetap sesuai ekstensi, `X-Content-Type-Options: nosniff`, `Cache-Control: private, max-age=3600`; tidak pernah menyajikan berkas lain di luar direktori.
+- [ ] Domain: `bank.MasukanSoal` menambah `Gambar string` (path atau kosong); `LayananSoal.Hapus`/`Ubah` menghapus berkas hanya bila tidak ada soal lain yang merujuk path itu (G-051; hitung dalam transaksi, hapus berkas setelah commit); `Salin` memakai path yang sama tanpa menggandakan berkas.
+- [ ] Form soal: input berkas opsional (PG, menjodohkan, essay kertas), pratinjau gambar, tombol hapus gambar, teks alternatif tidak diperlukan v1; renderer siswa menampilkan gambar dengan `alt=""` dekoratif bila tanpa keterangan dan tidak melebihi lebar kolom di 360 px.
+- Tes wajib: `.php` bernama `.png` ditolak; 3 MB ditolak; GIF/SVG ditolak; png valid lolos dan hasil encode ulang tidak memuat metadata uji; dimensi raksasa ditolak tanpa lonjakan memori; lebar 3000 px menjadi 1200 px; path traversal di `Buka` ditolak; hapus soal tidak menghapus berkas yang masih dirujuk soal lain; anonim 401/403 pada rute media; IDOR guru lain pada unggah; tes browser 360/1280 px terang/gelap.
+- File boleh diubah: `internal/gambar/` (baru), `internal/bank/{soal,soal_test,salin,salin_test}.go`, `internal/config/`, `internal/halaman/{soal,soal_test,pasang,kontrak}.go`, `internal/apisiswa/` (hanya menyertakan path gambar pada soal), `web/templates/halaman/soal.html` dan template sesi siswa, `web/static/{css/app.css,js/soal.js,js/ujian.js}`, `cmd/server/main.go`, `.env.example`, `docs/{TODO,HANDOFF,API,SCHEMA}.md`.
+- Di luar scope: gambar pada opsi (BS-08), logo sekolah (MS-09b, memakai paket ini setelah BS-04 selesai), editor gambar/crop, CDN, dependensi baru tanpa persetujuan.
+- Pertanyaan owner: webp membutuhkan `golang.org/x/image` (dependensi baru). Usulan Claude: v1 jpeg + png saja, webp dibuka bila owner menyetujui dependensi.
 
 #### BS-05 Impor soal
-- [ ] Template XLSX (dan DOCX bila sanggup; bila tidak, tulis alasan dan minta keputusan)
-- [ ] Pratinjau + galat per baris, simpan dalam satu transaksi, tunduk pada BS-07
+Status antrean: `perlu rinci` -> rinci siap kecuali satu pertanyaan owner (DOCX). Pola mengikuti impor siswa MS-03b (`internal/master/impor*.go`, `internal/halaman/impor.go`); `excelize` sudah ada di `go.mod`.
+- [ ] Format: XLSX dan CSV (UTF-8, `;` atau `,` terdeteksi). Satu baris = satu soal. Kolom: `tipe` (pg | menjodohkan | essay_kertas), `pertanyaan`, `arah` (ltr | rtl, kosong = ltr), `bobot` (kosong = 2; koma atau titik desimal), `A`,`B`,`C`,`D`, `kunci`, `pasangan`, `pengecoh`.
+- [ ] pg: A-D wajib terisi, `kunci` salah satu huruf. menjodohkan: `pasangan` berisi satu pasangan per baris sel dengan format `kiri => kanan`, `pengecoh` satu teks kanan tambahan per baris sel; ID item dibuat otomatis (k1.., n1..) lalu divalidasi `bank.Validasi`. essay_kertas: kolom opsi/kunci harus kosong.
+- [ ] Alur dua langkah: unggah -> pratinjau (tabel baris dengan galat per baris dan nomor baris, jumlah sah/gagal) -> simpan. Simpan hanya bila SEMUA baris sah; satu transaksi, tunduk pada BS-07 (`kunciUjianDanCekBerjalan`, hitung ulang bila ada sesi selesai), satu audit `soal.impor` (jumlah, format; tanpa isi soal).
+- [ ] Batas: berkas maks 1 MiB, maks 200 baris data dan total soal ujian maks `MaksSoalPerUjian`; sel diperlakukan teks polos (rumus `=`/`@` tidak dievaluasi dan tidak ditulis ulang), teks dipangkas `TrimSpace`; pratinjau di-escape.
+- [ ] Domain: `LayananSoal.Impor(ctx, p, ujianID, []MasukanSoal)` (atomik, validasi lewat jalur yang sama dengan `Buat`) dan pembaca berkas di `internal/bank/impor_baca.go`; template `GET .../soal/impor/template.xlsx` dan `template.csv` berisi satu contoh baris tiap tipe.
+- [ ] Rute: `GET/POST {/admin|/guru}/ujian/{id}/soal/impor`, `POST .../impor/simpan`, tombol "Impor soal" di halaman bank soal. Data pratinjau dibawa tanpa menyimpan berkas di disk (token sesi/hidden field bertanda tangan seperti MS-03b).
+- Tes wajib: tiap tipe sah; kunci di luar A-D; pasangan tanpa `=>`; ID/teks > batas; baris campur sah dan gagal -> tidak ada yang tersimpan; > 200 baris; > 1 MiB; ujian berjalan 409; guru lain 403; rumus injeksi tidak dieksekusi; ujian dengan sesi selesai memicu hitung ulang; template dapat diunggah balik tanpa galat; Playwright 360/1280 px.
+- File boleh diubah: `internal/bank/` (baru `impor.go`, `impor_baca.go`, tes), `internal/halaman/{soal_impor,soal_impor_test,pasang,kontrak}.go`, `internal/audit/audit.go` (tambah `AksiSoalImpor`), `web/templates/halaman/{soal,soal-impor}.html`, `web/static/css/app.css`, `cmd/server/main.go`, `docs/{TODO,HANDOFF}.md`.
+- Di luar scope: gambar pada impor (BS-04 lebih dulu), opsi E (BS-08), essay diketik (BS-09), ekspor soal, migrasi, dependensi baru.
+- Pertanyaan owner: DOCX. Struktur bebas (tabel, gambar, numbering otomatis) membuat penguraian rapuh dan butuh parser XML sendiri. Usulan Claude: v1 XLSX + CSV saja, DOCX ditunda; butuh persetujuan owner karena mengurangi cakupan "DOCX/XLSX" di PRD.
 
 #### BS-06 Salin soal
-- [ ] Pilih soal dari ujian lain satu mapel, salin ke ujian tujuan; tunduk pada BS-07
+BS-06a domain `[x]` (HO-100, review HO-102, G-051). Sisa BS-06b = pemilih soal, status `perlu rinci` -> rinci siap.
+- [ ] Rute `GET {/admin|/guru}/ujian/{id}/soal/salin` (pilih ujian asal satu mapel dengan tujuan, daftar soal asal dengan centang, pratinjau ringkas) dan `POST` yang memanggil `LayananSoal.Salin`; tujuan = `{id}` di URL.
+- [ ] Daftar ujian asal hanya ujian yang bisa dikelola pelaku (guru: mapel yang diampu) dan satu mapel dengan tujuan; ujian asal boleh sedang berjalan.
+- [ ] Galat domain dipetakan ke pesan Indonesia: `ErrSalinBedaMapel`, `ErrSoalTerkunci` (409), melebihi `MaksSoalPerUjian`, tidak ada soal dipilih; isian centang tidak hilang.
+- [ ] Sesudah sukses: kembali ke daftar soal dengan pesan jumlah soal tersalin.
+- Tes wajib: anonim/peran salah, IDOR guru lain pada asal dan tujuan, beda mapel, tujuan sedang berjalan, tanpa pilihan, > 200 soal, sukses menyalin urutan di akhir, escape XSS, Playwright 360/1280 px.
+- File boleh diubah: `internal/halaman/{soal_salin,soal_salin_test,pasang,kontrak}.go`, `web/templates/halaman/{soal,soal-salin}.html`, `web/static/{css/app.css,js/soal.js}`, `cmd/server/main.go` bila perlu, `docs/{TODO,HANDOFF}.md`.
+- Di luar scope: perubahan `internal/bank` (kecuali menambah metode baca daftar ujian asal bila belum ada, dicatat di HANDOFF), gambar (BS-04), impor (BS-05).
 
 #### BS-07 Kunci soal
 Rincian HO-216 disetujui Claude dengan perubahan (G-082): `Mulai` TIDAK diubah, hitung ulang tidak dilakukan untuk `AturUrutan`, seam berupa fungsi terinjeksi fail-closed. Implementasi HO-218, review Claude LULUS (HO-219).
@@ -603,6 +626,26 @@ Rincian HO-216 disetujui Claude dengan perubahan (G-082): `Mulai` TIDAK diubah, 
   6. Jalankan tes penilaian yang memastikan jalur tx-aware identik dengan `HitungUlangUjian` lama dan tidak menambah query baca di dalam loop/N+1.
 - File boleh diubah: `internal/bank/soal.go`, `internal/bank/soal_test.go`, `internal/bank/salin.go`, `internal/bank/salin_test.go`, `internal/sesi/mulai_test.go` (hanya tes balapan; `mulai.go` tidak diubah), `internal/penilaian/simpan.go`, `internal/penilaian/simpan_test.go`, `cmd/server/main.go`, `docs/TODO.md`, `docs/HANDOFF.md`, dan `docs/tiket/NL-02.md` untuk kontrak tx-aware. Jika perlu mengubah file kontrak lain, berhenti dan minta persetujuan.
 - Di luar scope: perubahan aturan skor, input nilai essay NL-04, status/transisi sesi selain lock order yang diperlukan, event realtime, UI/JavaScript, gambar/impor baru, migrasi/skema, dependensi baru, perubahan `internal/db`/`internal/testdb`, dan refactor arsitektur penilaian yang tidak diperlukan seam transaksi.
+
+#### BS-08 Opsi E, gambar opsi, Benar/Salah (B3)
+Dibekukan G-011 (P2, hanya bila owner mencentang B3). Rincian disiapkan agar tidak ada lubang bila dicentang; tidak boleh dikerjakan sebelum itu.
+- [ ] Skema: ubah `soal.opsi` bentuk JSON (opsi E opsional, `gambar` per opsi) dan ENUM `tipe` menambah `benar_salah` lewat migrasi baru `0000N_*.sql` (bukan menyunting 00001 karena DB-07 membekukannya setelah dipasang); kontrak di `docs/SCHEMA.md` dan `internal/bank/tipe.go`, `Validasi`, `ValidasiJawaban`, `TanpaKunci` diperbarui satu jalur.
+- [ ] pg: A-D tetap wajib, E opsional (jika ada, kunci boleh E); `IDOpsiPG` menjadi A-E bersyarat; skor `penilaian.Hitung` tidak berubah (benar = bobot).
+- [ ] benar_salah: dua opsi tetap `B`/`S` (label "Benar"/"Salah"), kunci salah satu, skor sama dengan pg; editor, pratinjau, renderer siswa dan impor (BS-05) diperluas.
+- [ ] Gambar opsi memakai `internal/gambar` BS-04 (wajib selesai lebih dulu); aturan hapus berkas rujukan diperluas ke opsi.
+- Tes wajib: validator tiap bentuk baru, pg 4 opsi lama tetap sah (regresi), skor benar_salah, migrasi naik pada DB berisi, tampilan siswa 360 px, impor memuat E.
+- File boleh diubah: `migrations/` (baru), `internal/bank/`, `internal/penilaian/skor.go` hanya bila perlu tipe baru, `internal/halaman/soal*.go`, `web/templates/halaman/soal.html`, template sesi siswa, `web/static/js/{soal,ujian}.js`, `docs/{SCHEMA,API,TODO,HANDOFF}.md`.
+- Di luar scope: opsi lebih dari lima, jawaban ganda, pembobotan per opsi, essay diketik (BS-09).
+
+#### BS-09 Essay diketik (B2)
+Dibekukan G-011 dan G-027 (v1 hanya `essay_kertas`; P2 bila owner mencentang B2).
+- [ ] Skema: tipe `essay_diketik` pada ENUM lewat migrasi baru; `jawaban.isi` memuat `{"teks":"..."}` (maks 20000 rune, `ValidasiJawaban`); tanpa kunci/opsi.
+- [ ] Klien siswa: textarea dengan simpan otomatis lewat antrean offline UI-07 yang sama, hitung karakter, `dir` mengikuti `arah_teks`; kontrak sinkron JW-01 tidak berubah selain isi.
+- [ ] Penilaian: `Hitung` memperlakukannya seperti essay kertas (menunggu_essay sampai dinilai NL-04); NL-04b menampilkan jawaban siswa di sel nilai (teks di-escape, dapat dilipat).
+- [ ] Anti-plagiat/analitik di luar scope; tidak ada penilaian otomatis.
+- Tes wajib: validasi jawaban (panjang, tipe), simpan dan pulih saat reload, antrean offline, tampilan guru ter-escape, skor tidak otomatis, migrasi.
+- File boleh diubah: `migrations/` (baru), `internal/bank/`, `internal/sesi/` (hanya validasi jawaban), `internal/penilaian/`, `internal/halaman/{soal,nilai_essay}*.go`, `web/templates/`, `web/static/js/{ujian,soal}.js`, `docs/{SCHEMA,API,TODO,HANDOFF}.md`.
+- Di luar scope: penilaian otomatis teks, pemeriksa ejaan, lampiran berkas.
 
 #### BS-10 Essay kertas
 Rincian sesi ini: menambahkan editor `essay_kertas` pada halaman bank soal BS-02b tanpa mengubah kontrak/domain `internal/bank` atau alur penilaian NL-04. Implementasi HO-214, review Claude LULUS (HO-215).
