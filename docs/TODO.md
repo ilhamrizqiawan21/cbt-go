@@ -88,6 +88,9 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
+| 20 | Pemantauan | PW-05 ujian berlangsung lintas ujian | Cl | `[r]` HO-263, menunggu review | G-095. Memakai ulang agregat monitor; membuat grup sidebar "Pemantauan". Prioritas owner (G-101): dikerjakan paling dulu; menu "Ujian berlangsung" masuk sidebar bersama halamannya |
+| 21 | Pemantauan | PW-06 daftar pelanggaran | Cl | `[r]` HO-263, menunggu review | G-095. Prioritas owner (G-101): log kecurangan; menu "Pelanggaran" masuk sidebar bersama halamannya |
+| 23 | Pemantauan | LP-05 hasil dan rekap lintas ujian, PW-04 berita acara | Cl | `[r]` HO-263, menunggu review | G-095. LP-05 rinci siap; PW-04 dirinci saat dimulai. Prioritas owner (G-101): menu "Hasil & rekap" (laporan) masuk sidebar bersama halamannya; PW-04 menyusul setelah LP-05 |
 | 18 | Pemasangan | OP-03 backup + uji restore | Cx | rinci siap | Rincian G-093 di bagian E |
 | 19 | Pemantauan | LP-04 log aktivitas + AU-14 catat login | Cl | selesai | G-095. Admin saja; datanya sudah ada |
 | 19a | Menu CRUD | UI-10a komponen tabel CRUD bersama | Cl | `[r]` HO-255, menunggu review | G-097. Sticky header, elipsis, angka rata kanan, partial toast + dialog hapus, tautan antarhalaman |
@@ -95,11 +98,9 @@ Aturan antrean:
 | 19c | Menu CRUD | UI-10c hub ujian (detail + tab), baris ujian 3 aksi | Cl | `[r]` HO-259, menunggu review | G-097. Butuh UI-10a; berlaku admin dan guru |
 | 19d | Menu CRUD | UI-10d audit akhir menu CRUD | Cl | `[r]` HO-260, HO-261, menunggu review | G-097. Playwright 360/1280 terang/gelap + antislop + keyboard + kontras; menutup "hasil proper" |
 | 19e | Menu CRUD | UI-10e sisa audit menu CRUD (dipecah dari UI-10d) | Cl | `[r]` HO-261, menunggu review | G-100. Fokus Esc, urutan Tab, kontras AA, antislop-ui + Delivery Gate, hub ujian dan `/guru/*`, dialog POST Mapel/Kelas/Ujian di browser |
-| 20 | Pemantauan | PW-05 ujian berlangsung lintas ujian | Cl | rinci siap | G-095. Memakai ulang agregat monitor; membuat grup sidebar "Pemantauan" |
-| 21 | Pemantauan | PW-06 daftar pelanggaran | Cl | rinci siap | G-095 |
 | 22 | Pemantauan | PW-07 sesi dan perangkat (baca saja) | Cl | rinci siap | G-095. Paksa keluar ditunda sampai owner setuju |
-| 23 | Pemantauan | LP-05 hasil dan rekap lintas ujian, PW-04 berita acara | Cl | perlu rinci | G-095. LP-05 rinci siap; PW-04 dirinci saat dimulai |
 | 24 | Pemantauan | PW-08 kesehatan sistem | Cl | perlu rinci | G-095. Butuh keluaran OP-03 (lokasi backup) |
+| 24b | Sistem | AU-15 akun admin (daftar, tambah, reset sandi, nonaktif) | Cl | perlu rinci | Usulan menu admin lengkap. Menu "Akun admin" `/admin/akun` di grup Sistem ditambah saat item ini dikerjakan. Kartu login sudah masuk sidebar (grup Data master) |
 | 25 | Pemasangan | OP-06 panduan hari H | Cl | belum | |
 | 26 | Pemasangan | OP-01 memtest, OP-05 jaringan per area | U | belum | Owner; boleh paralel kapan saja |
 | 27 | Uji | QA-01 alat uji beban | Cl | perlu rinci | |

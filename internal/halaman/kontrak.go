@@ -125,6 +125,8 @@ type Deps struct {
 	Dasbor PembacaDasbor
 	// LP-04: log aktivitas admin. *laporan.Layanan. nil = rute 404.
 	LogAktivitas PembacaLog
+	// PW-05, PW-06, LP-05: pemantauan live, log kecurangan, hasil lintas ujian. *laporan.Layanan. nil = rute 404.
+	Pantau PembacaPantau
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)

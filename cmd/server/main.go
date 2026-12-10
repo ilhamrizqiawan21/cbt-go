@@ -138,6 +138,7 @@ func run(log *slog.Logger) error {
 		Rekap:        layananLaporan,
 		Dasbor:       layananLaporan,
 		LogAktivitas: layananLaporan,
+		Pantau:       layananLaporan,
 		Pengaturan:   masterLayanan,
 		Sekolah:      sekolah,
 		MasukSiswa: func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error) {

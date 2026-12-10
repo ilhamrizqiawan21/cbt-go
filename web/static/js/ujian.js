@@ -153,9 +153,7 @@
     }
     wadah.appendChild(div);
     setTimeout(function () {
-      if (div.parentNode) {
-        div.parentNode.removeChild(div);
-      }
+      window.CBT_TUTUP_TOAST(div);
     }, peringatan ? 8000 : 5000);
   }
 

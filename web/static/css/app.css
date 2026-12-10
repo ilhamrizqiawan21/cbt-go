@@ -228,13 +228,17 @@ th[aria-sort="descending"] .urut-ikon { opacity: 1; }
 }
 
 /* Toast */
-.wilayah-toast { position: fixed; top: var(--s-4); right: var(--s-4); z-index: var(--z-toast); display: grid; gap: var(--s-2); width: min(360px, calc(100vw - 32px)); }
+.wilayah-toast { position: fixed; top: calc(var(--s-4) + env(safe-area-inset-top)); right: var(--s-4); z-index: var(--z-toast); display: grid; gap: var(--s-2); width: min(360px, calc(100vw - 32px)); }
 .toast { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s-3); align-items: start; padding: var(--s-3) var(--s-4); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-elevated); }
 .toast > .ikon { color: var(--st-teks); margin-top: 2px; }
 .toast strong { font-weight: 600; display: block; }
+.toast { transition: opacity var(--dur-panel) var(--ease), transform var(--dur-panel) var(--ease); animation: toast-masuk var(--dur-panel) var(--ease); }
+.toast.is-keluar { animation: none; opacity: 0; transform: translateY(var(--toast-y, -8px)); pointer-events: none; }
+@keyframes toast-masuk { from { opacity: 0; transform: translateY(var(--toast-y, -8px)); } }
+.wilayah-toast .toast { --toast-y: -8px; }
 /* Toast halaman ujian siswa (AC-03): bawah tengah, di atas bar navigasi HP, tidak menutup timer. */
 .wadah-toast { position: fixed; left: 50%; bottom: calc(var(--touch) + var(--s-8)); transform: translateX(-50%); z-index: var(--z-toast); display: grid; gap: var(--s-2); width: min(420px, calc(100vw - 32px)); }
-.wadah-toast .toast { grid-template-columns: minmax(0, 1fr); }
+.wadah-toast .toast { --toast-y: 8px; grid-template-columns: minmax(0, 1fr); }
 .wadah-toast .toast-peringatan { grid-template-columns: auto minmax(0, 1fr); border-color: var(--warning); font-weight: 500; }
 .toast-peringatan > .ikon { color: var(--warning-text); }
 
@@ -631,3 +635,6 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 /* Daftar ujian: bilah filter berbagi baris dengan tombol tambah; kolom cari penuh di ponsel */
 .bilah-ujian .bilah-filter { flex: 1 1 auto; min-width: 0; }
 @media (max-width: 600px) { .bilah-ujian .bilah-filter-label > :first-child { grid-column: 1 / -1; } .bilah-ujian .dorong { width: 100%; margin-left: 0; } .bilah-ujian .dorong .tombol { flex: 1; justify-content: center; } }
+
+/* PW-05: batang progres soal terjawab */
+.progres { width: 96px; height: 8px; vertical-align: middle; accent-color: var(--primary); }

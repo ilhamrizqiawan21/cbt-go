@@ -1,0 +1,102 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Pelanggaran</h1>
+  <p class="meta">Log kecurangan semua ujian. Waktu dalam WIB.</p>
+</div>
+
+{{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
+
+<form method="get" action="/admin/pelanggaran" class="bilah-alat bilah-filter bilah-filter-label" aria-label="Saring pelanggaran">
+  <div>
+    <label class="label" for="f-pl-ujian">Ujian</label>
+    <select class="select select-auto" id="f-pl-ujian" name="ujian">
+      <option value="">Semua ujian</option>
+      {{range .DaftarUjian}}<option value="{{.ID}}"{{if eq $.Filter.UjianID .ID}} selected{{end}}>{{.Judul}}</option>{{end}}
+    </select>
+  </div>
+  <div>
+    <label class="label" for="f-pl-kelas">Kelas</label>
+    <select class="select select-auto" id="f-pl-kelas" name="kelas">
+      <option value="">Semua kelas</option>
+      {{range .DaftarKelas}}<option value="{{.ID}}"{{if eq $.Filter.KelasID .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
+    </select>
+  </div>
+  <div>
+    <label class="label" for="f-pl-jenis">Jenis</label>
+    <select class="select select-auto" id="f-pl-jenis" name="jenis">
+      <option value="">Semua jenis</option>
+      {{range .DaftarJenis}}<option value="{{.Nilai}}"{{if eq $.Filter.Jenis .Nilai}} selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+  </div>
+  <div>
+    <label class="label" for="f-pl-dari">Dari tanggal</label>
+    <input class="input select-auto" type="date" id="f-pl-dari" name="dari" value="{{.Filter.Dari}}">
+  </div>
+  <div>
+    <label class="label" for="f-pl-sampai">Sampai tanggal</label>
+    <input class="input select-auto" type="date" id="f-pl-sampai" name="sampai" value="{{.Filter.Sampai}}">
+  </div>
+  <div class="bilah-filter">
+    <button class="tombol tombol-utama" type="submit">Tampilkan</button>
+    {{if .AdaFilter}}<a class="tombol" href="/admin/pelanggaran">Hapus filter</a>{{end}}
+  </div>
+</form>
+
+{{if not .Baris}}
+<div class="kartu kosong">
+  <div class="lencana-ikon kat-pelanggaran" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-shield-alert"></use></svg>
+  </div>
+  <p><strong>{{if .AdaFilter}}Tidak ada pelanggaran yang cocok{{else}}Belum ada pelanggaran tercatat{{end}}</strong></p>
+  <p class="meta">{{if .AdaFilter}}Ubah atau hapus filter untuk melihat pelanggaran lain.{{else}}Pelanggaran yang dilaporkan peserta saat ujian akan muncul di sini.{{end}}</p>
+</div>
+{{else}}
+<dl class="ringkas-master">
+  <div><dt>Total</dt><dd>{{.Total}}</dd></div>
+  {{range .Ringkasan}}<div><dt>{{.Label}}</dt><dd>{{.Jumlah}}</dd></div>
+  {{end}}
+</dl>
+<div class="tabel-bungkus">
+  <table class="tabel">
+    <thead>
+      <tr>
+        <th scope="col" class="kiri">Waktu</th>
+        <th scope="col" class="kiri">Siswa</th>
+        <th scope="col" class="kiri">Kelas</th>
+        <th scope="col" class="kiri">Ujian</th>
+        <th scope="col" class="kiri">Jenis</th>
+        <th scope="col" class="kiri">Perangkat</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Baris}}
+      <tr>
+        <td class="kiri" data-label="Waktu">{{.Waktu}}</td>
+        <th scope="row" class="kiri">{{.Siswa}}<br><span class="meta">NIS {{.NIS}}</span></th>
+        <td class="kiri" data-label="Kelas">{{.Kelas}}</td>
+        <td class="kiri" data-label="Ujian"><a href="/admin/ujian/{{.UjianID}}/rekap">{{.Ujian}}</a></td>
+        <td class="kiri" data-label="Jenis">{{.Jenis}}</td>
+        <td class="kiri" data-label="Perangkat">{{.Perangkat}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{if gt .JumlahHalaman 1}}
+  <div class="paginasi">
+    <p class="meta">Menampilkan {{.MulaiNomor}}-{{.AkhirNomor}} dari {{.Total}} pelanggaran</p>
+    <nav aria-label="Halaman">
+      {{if .AdaSebelumnya}}<a class="tombol tombol-ikon tombol-kecil" href="{{.URLSebelumnya}}" aria-label="Halaman sebelumnya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg></a>
+      {{else}}<span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman sebelumnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg></span>{{end}}
+      {{range .DaftarHalaman}}<a class="tombol tombol-kecil tombol-ikon" href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Nomor}}</a>
+      {{end}}
+      {{if .AdaBerikutnya}}<a class="tombol tombol-ikon tombol-kecil" href="{{.URLBerikutnya}}" aria-label="Halaman berikutnya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></a>
+      {{else}}<span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></span>{{end}}
+    </nav>
+  </div>
+  {{else}}
+  <p class="meta paginasi">{{.Total}} pelanggaran</p>
+  {{end}}
+</div>
+{{end}}
+{{end}}

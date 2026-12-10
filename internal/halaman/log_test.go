@@ -131,3 +131,23 @@ func TestMenu_AdminPunyaLog(t *testing.T) {
 		}
 	}
 }
+
+func TestMenu_AdminPunyaKartuLogin(t *testing.T) {
+	var aktif, siswaAktif bool
+	for _, m := range halaman.MenuUntuk(auth.PeranAdmin, "/admin/siswa/kartu") {
+		if m.Href == "/admin/siswa/kartu" && m.Aktif && m.Grup == "Data master" {
+			aktif = true
+		}
+		if m.Href == "/admin/siswa" && m.Aktif {
+			siswaAktif = true
+		}
+	}
+	if !aktif || siswaAktif {
+		t.Fatalf("Kartu login harus satu-satunya item aktif di /admin/siswa/kartu (kartu=%v siswa=%v)", aktif, siswaAktif)
+	}
+	for _, m := range halaman.MenuUntuk(auth.PeranGuru, "/guru") {
+		if m.Href == "/admin/siswa/kartu" {
+			t.Fatal("guru tidak boleh punya menu kartu login")
+		}
+	}
+}

@@ -12085,3 +12085,93 @@ Belum/dibatasi:
 - Dialog POST Kelas/Ujian/Guru/Siswa di browser memakai kode dialog yang sama dengan Mapel; diuji lewat tes handler, tidak diulang di browser. Tab diaudit lewat skrip (urutan DOM, tabindex), bukan menekan Tab per elemen.
 - `make check` penuh dan `make test-race` tidak dijalankan (perubahan JS + tes statis, tanpa sesi/goroutine).
 - Working tree masih campur dengan pekerjaan lain; jangan `git add .`, pisahkan hunk saat commit.
+
+
+## HO-262 | 2026-12-11 | Claude | Menu Kartu login di sidebar admin + prioritas PW-05, PW-06, LP-05 (G-101)
+Status: perubahan kecil tanpa item TODO sendiri (arahan langsung owner). Menu Kartu login selesai; PW-05/PW-06/LP-05 baru dipindah ke atas antrean, belum dikerjakan. Belum direview terpisah.
+
+Yang dikerjakan:
+- `internal/halaman/menu.go`: item "Kartu login" (`/admin/siswa/kartu`, grup Data master, ikon `i-id-card`). Pencocokan Href terpanjang membuatnya satu-satunya item aktif di rute itu (Siswa tidak ikut aktif).
+- `web/static/icons/ikon.svg`: sprite `i-id-card` baru (tes `menu_ikon_test.go` mensyaratkan ikon unik per item).
+- Tes: `TestMenu_AdminPunyaKartuLogin` (`log_test.go`); `halaman_test.go` jumlah item menu admin 8 -> 9.
+- `docs/TODO.md` C.2: PW-05, PW-06, LP-05 dipindah ke atas, mendahului OP-03, bercatatan "Prioritas owner (G-101)"; baris 24b AU-15 akun admin (perlu rinci). `docs/DECISION.md`: G-101.
+- Menu lain dari usulan (Ujian berlangsung, Pelanggaran, Sesi & perangkat, Hasil & rekap, Berita acara, Akun admin, Kesehatan sistem) sengaja TIDAK ditambah sekarang: rutenya belum ada dan akan 404. Masing-masing masuk bersama halamannya.
+
+Bukti:
+- `gofmt -l internal/` kosong; `go test ./internal/halaman/ ./web/...` hijau (sebelum `halaman_test.go` diperbarui, tes gagal "len(MenuUntuk) = 9, harap 8").
+
+Belum diverifikasi:
+- `make check` penuh dan `make test-race` tidak dijalankan.
+- Tampilan sidebar di browser (Playwright 360/1280 px terang/gelap) belum dilihat; ikon `i-id-card` belum dicek visual.
+- Working tree masih campur dengan pekerjaan lain (`app.css`, `dasar.js`, `monitor.js`, `ujian.js`, `.claude/`, `deploy/backup_test.go`); jangan `git add .`.
+
+Langkah berikutnya: PW-05 (teratas antrean C.2), lalu PW-06, lalu LP-05.
+
+
+## HO-263 | 2026-12-11 | Codex | Toast masuk/keluar halus dan dapat muncul kembali
+Status: `[r]`, menunggu review Claude.
+
+Yang dikerjakan:
+- `web/static/css/app.css`: toast memakai animasi masuk singkat, transisi opacity/posisi saat keluar, arah masuk berbeda untuk toast admin dan toast ujian, safe-area atas, serta tetap mengikuti `prefers-reduced-motion`.
+- `web/static/js/dasar.js`: penutupan toast memakai helper bersama yang menunggu 220 ms sebelum melepas elemen. Ini mengganti `.remove()` langsung yang memutus animasi dan membuat lifecycle toast tidak konsisten.
+- `web/static/js/ujian.js` dan `web/static/js/monitor.js`: timeout otomatis memakai helper yang sama, sehingga toast baru tetap dianimasikan dan dapat muncul setelah toast sebelumnya keluar.
+
+Bukti:
+- `node --check web/static/js/dasar.js`, `node --check web/static/js/ujian.js`, `node --check web/static/js/monitor.js` -> PASS.
+- `go test ./internal/tampilan` -> PASS; anggaran aset siswa 51.155 byte (< 51.200). Percobaan awal melewati batas 52.085 byte, lalu implementasi diringkas tanpa mengubah perilaku.
+- `git diff --check` -> PASS.
+- Playwright pada server `:8080`: toast masuk opacity 1; setelah klik tutup elemen terlepas; toast berikutnya kembali tampil opacity 1. Desktop 1440x900 dan mobile 390x844 tanpa overflow; reduced-motion menghasilkan transition `0.01ms`.
+- Screenshot: `/tmp/cbt-toast-desktop-final.png` (1440x900, terang), `/tmp/cbt-toast-mobile-final.png` (390x844, terang).
+
+Definition of Done A.2:
+- [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan (verifikasi browser ad hoc, belum menjadi tes repo).
+- [ ] `make check` hijau (tidak dijalankan; test paket tampilan dijalankan).
+- [x] `make test-race` tidak relevan: perubahan hanya CSS/JavaScript tanpa sesi, goroutine, atau query.
+- [x] Semua query/error/transisi status/otorisasi/log aktivitas/waktu database tidak disentuh.
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur.
+
+Design Gate:
+- Standar dibaca: `docs/DESIGN.md`, `standar-ui-project/admin-panel-standards/README.md`, `rules/01-foundation.md`, `rules/04-feedback-forms-auth.md`, `rules/06-accessibility-quality.md`, `projects/cbt-sekolah/theme.md`, `projects/cbt-sekolah/overrides.md`, serta skill `admin-panel-ui`, `antislop`, `antislop-ui`, `antislop-human`, `antislop-code`, `playwright-cli`.
+- Komponen/token dipakai ulang: `.toast`, `.wilayah-toast`, `.wadah-toast`, `--dur-panel`, `--ease`, `--z-toast`; baru dibuat: state `.is-keluar` dan helper lifecycle toast.
+- Delivery Gate antislop: lulus untuk motion terarah, reduced-motion, safe-area, dan tidak ada token/ikon/dependensi baru.
+- Deviasi dari standar: tidak ada.
+
+Belum diverifikasi: `make check` penuh; tema gelap, navigasi keyboard penuh, dan pengujian semua jalur klik toast di browser.
+
+
+## HO-264 | 2026-12-11 | Codex | Data demo menu admin dilengkapi
+Status: `[r]`, menunggu review Claude.
+
+Yang dikerjakan:
+- Audit port `8080` menemukan data demo master, ujian, hasil, dan pelanggaran sudah ada, tetapi ujian demo sebelumnya sudah selesai sehingga Beranda dan Pemantauan terlihat kosong.
+- Melalui alur admin dibuat `Demo Ujian Aktif Hari Ini` untuk mapel Matematika, jadwal aktif sekitar dua jam, durasi 90 menit, dan acak soal/pilihan aktif.
+- Kelas `VIII-A Demo` ditautkan sebagai peserta. Aksi ini juga menambah jejak aktivitas sesuai alur aplikasi.
+
+Verifikasi Playwright pada `http://127.0.0.1:8080`:
+- `/admin`: `1 ujian berlangsung` dan memuat `Demo Ujian Aktif Hari Ini`.
+- `/admin/pemantauan`: memuat ujian aktif tersebut.
+- `/admin/ujian/5`: status `Berlangsung` dan kelas `VIII-A Demo`.
+
+Belum diverifikasi: partisipasi siswa demo secara langsung dan login siswa ke ujian aktif.
+
+
+## HO-263 | 2026-12-11 | Claude | PW-05 + PW-06 + LP-05: pemantauan live, log pelanggaran, hasil lintas ujian (G-101)
+Status: PW-05, PW-06, LP-05 `[r]` (versi pertama, menunggu review terpisah). PW-04 berita acara belum dikerjakan.
+
+Yang dikerjakan (arahan owner: menu laporan, pemantauan progres live, log kecurangan harus ada):
+- `internal/laporan/pantau.go`: `Pemantauan` (satu query agregat per ujian: peserta, mengerjakan, terkunci, selesai, online/offline, pelanggaran, progres soal), `DaftarPelanggaran` (+ `OpsiFilterPelanggaran`; filter ujian, kelas, jenis, rentang tanggal; paginasi 50; ringkasan per jenis), `HasilLintas` (daftar ujian terbaru dulu, angka dari `StatusUjian` yang sama dengan beranda). Semua admin saja (`hanyaAdmin`).
+- `internal/halaman/pantau.go` + `web/templates/halaman/{pantau,pelanggaran,hasil}.html`; rute `GET /admin/pemantauan`, `/admin/pelanggaran`, `/admin/hasil` (`pasang.go`); `Deps.Pantau` diisi `layananLaporan` di `cmd/server/main.go`.
+- Menu admin: Pemantauan > Ujian berlangsung (`i-monitor-check`), Pelanggaran (`i-shield-alert`); Ujian > Hasil & rekap (`i-chart-column`). Semua ikon sudah ada di sprite.
+- `web/static/js/pantau.js`: layar pemantauan mengambil ulang halamannya tiap 10 detik (jeda saat tab tersembunyi) dan mengganti isi `[data-pantau]`; tanpa endpoint API baru. `app.css`: aturan `.progres` (+3 baris, di berkas yang juga berisi perubahan lain yang belum di-commit).
+- Tes baru: `internal/laporan/pantau_test.go` (akses, hanya ujian berlangsung dengan angka sesi, filter/ringkasan pelanggaran, hasil lintas = StatusUjian), `internal/halaman/pantau_test.go` (akses 403/303, escape HTML, tautan, menu aktif). `halaman_test.go`: jumlah menu admin 9 -> 12.
+
+Bukti:
+- `gofmt -l` kosong, `go vet ./...` bersih, `CBT_WAJIB_DB=1 go test ./cmd/... ./internal/...` hijau.
+- Playwright (fixture `--demo` :8791): tiga halaman tampil dengan data demo, menu aktif benar, tanpa overflow dokumen di 1280 dan 360 px; tabel menggulir di dalam pembungkusnya di 360 px.
+
+Belum diverifikasi / batasan:
+- Tes ditulis bersamaan dengan implementasi, bukti gagal dulu TIDAK diambil. `make check` penuh dan `make test-race` tidak dijalankan.
+- Tema gelap, kontras AA terukur, navigasi keyboard, dan antislop Delivery Gate belum diperiksa. Polling `pantau.js` belum dilihat memperbarui angka di browser. Hanya data demo (sedikit baris); paginasi dan hitung statement konstan belum diuji.
+- Progres soal = soal terjawab / (jumlah soal x peserta mengerjakan+terkunci); belum divalidasi dengan data ujian besar.
+- Yang menyimpang dari rincian TODO: PW-05 tanpa `GET /api/staf/pemantauan` (memakai ambil-ulang halaman); PW-06 tanpa tautan per siswa ke rekap (tautan ke rekap ujian); LP-05 tanpa filter dan tanpa ekspor lintas ujian (ekspor tetap per ujian di rekap).
+- Working tree masih campur; jangan `git add .`.

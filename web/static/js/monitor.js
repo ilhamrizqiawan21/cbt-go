@@ -589,9 +589,7 @@
     t.appendChild(teks);
     elWilayahToast.appendChild(t);
     setTimeout(function () {
-      if (t.parentNode === elWilayahToast) {
-        elWilayahToast.removeChild(t);
-      }
+      window.CBT_TUTUP_TOAST(t);
     }, 3500);
   }
 

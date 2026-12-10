@@ -4,6 +4,8 @@
   var akar = document.documentElement;
   // Tema awal dipasang oleh tema-awal.js di <head>.
 
+  window.CBT_TUTUP_TOAST = function (toast) { if (!toast) return; toast.classList.add("is-keluar"); window.setTimeout(function () { toast.remove(); }, 220); };
+
   function setTema(t) {
     akar.dataset.tema = t;
     try { localStorage.setItem("tema", t); } catch (e) { /* abaikan */ }
@@ -72,7 +74,7 @@
       el.setAttribute("aria-pressed", String(lihat));
       el.setAttribute("aria-label", lihat ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
     } else if (el.hasAttribute("data-tutup-toast")) {
-      el.closest(".toast").remove();
+      window.CBT_TUTUP_TOAST(el.closest(".toast"));
     } else if (el.getAttribute("role") === "tab") {
       el.parentElement.querySelectorAll("[role=tab]").forEach(function (t) {
         t.setAttribute("aria-selected", String(t === el));

@@ -9,12 +9,16 @@ import (
 var menuPerPeran = map[auth.Peran][]ItemMenu{
 	auth.PeranAdmin: {
 		{Label: "Beranda", Href: "/admin", Ikon: "i-house"},
+		{Grup: "Pemantauan", Label: "Ujian berlangsung", Href: "/admin/pemantauan", Ikon: "i-monitor-check"},
+		{Grup: "Pemantauan", Label: "Pelanggaran", Href: "/admin/pelanggaran", Ikon: "i-shield-alert"},
 		{Grup: "Pemantauan", Label: "Log aktivitas", Href: "/admin/log", Ikon: "i-history"},
 		{Grup: "Data master", Label: "Kelas", Href: "/admin/kelas", Ikon: "i-school"},
 		{Grup: "Data master", Label: "Siswa", Href: "/admin/siswa", Ikon: "i-users"},
 		{Grup: "Data master", Label: "Guru", Href: "/admin/guru", Ikon: "i-graduation-cap"},
 		{Grup: "Data master", Label: "Mapel", Href: "/admin/mapel", Ikon: "i-book-open"},
+		{Grup: "Data master", Label: "Kartu login", Href: "/admin/siswa/kartu", Ikon: "i-id-card"},
 		{Grup: "Ujian", Label: "Daftar ujian", Href: "/admin/ujian", Ikon: "i-clipboard-list"},
+		{Grup: "Ujian", Label: "Hasil & rekap", Href: "/admin/hasil", Ikon: "i-chart-column"},
 		{Grup: "Sistem", Label: "Pengaturan", Href: "/admin/pengaturan", Ikon: "i-settings"},
 	},
 	auth.PeranGuru: {
