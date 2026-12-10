@@ -526,12 +526,12 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | [x] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
 | [x] BS-02 | CRUD soal PG [UI] [DB] | Cl | BS-01, UJ-01 | P0 | BS-02a [x] ([tiket](tiket/BS-02a.md), HO-077, review HO-080); BS-02b [x] (HO-208, review HO-209) |
 | [x] BS-03 | Soal menjodohkan [UI] | Cl | BS-02 | P0 | HO-212, review HO-213 |
-| [ ] BS-04 | Gambar soal: upload aman | Cl | BS-02 | P1 | Hapus berkas hanya bila tidak dirujuk soal lain (G-051) |
-| [ ] BS-05 | Impor soal DOCX/XLSX [UI] | Cl | BS-02 | P1 | – |
-| [~] BS-06 | Salin soal antarujian | Cl | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI belum (P1) |
+| [ ] BS-04 | Gambar soal: upload aman | Cl | BS-02 | P1 | Rincian di bawah (`#### BS-04`); status `perlu rinci`; hapus berkas hanya bila tidak dirujuk soal lain (G-051); membuka MS-09b logo |
+| [ ] BS-05 | Impor soal DOCX/XLSX [UI] | Cl | BS-02 | P1 | Rincian di bawah (`#### BS-05`); status `perlu rinci`; tunduk pada BS-07; pola impor siswa MS-03b |
+| [~] BS-06 | Salin soal antarujian | Cl | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI belum (P1, status `perlu rinci`, rincian di `#### BS-06`) |
 | [x] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | Cl | BS-02, NL-02, GV-01 | P0 | HO-218, review HO-219 (G-082) |
-| [ ] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | – |
-| [ ] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | – |
+| [ ] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | Dibekukan G-011 (B3 tidak dicentang owner); tanpa rincian sampai dicentang |
+| [ ] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | Dibekukan G-011 dan G-027 (B2 tidak didukung v1); tanpa rincian sampai dicentang |
 | [x] BS-10 | Soal `essay_kertas` [UI] | Cl | BS-02, GV-04 | P0 | HO-214, review HO-215 |
 
 #### BS-01 Kontrak (Claude), implementasi Codex
