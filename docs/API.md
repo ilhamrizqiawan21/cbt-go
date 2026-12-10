@@ -162,6 +162,7 @@ v1 tidak memakai WebSocket atau SSE. Semua pembaruan lewat polling HTTP ke rute 
 | Jawaban berubah | `POST /api/sesi/{id}/jawaban` setelah debounce 1 detik | Maks 100 item per batch, satu request berjalan sekaligus |
 | Setiap 5 detik (`sesi.JedaSinkronKlien`) | `POST /api/sesi/{id}/jawaban` | Batch kosong `{"item":[]}` boleh: dipakai untuk menyelaraskan timer dan mendeteksi perubahan status |
 | Setiap 15 detik (`sesi.JedaDetak`) | `POST /api/sesi/{id}/detak` | Menandai online di monitor |
+| Pelanggaran terdeteksi (AC-03, G-086) | `POST /api/sesi/{id}/pelanggaran` | Antrean `localStorage` `cbt:pelanggaran:{id}` maks 20, dikirim satu per satu berjeda >= 3,1 detik; tetap di antrean bila offline/5xx, dibuang saat terkunci, diambil alih, atau selesai |
 | Saat terkunci | `GET /api/sesi/{id}/soal` setiap 5 detik | Sinkron ditolak `sesi_tidak_aktif` selama terkunci; jawaban tetap di antrean |
 | Selesai | antrean dikosongkan dulu (semua item ber-ACK), lalu `POST /api/sesi/{id}/selesai` | |
 

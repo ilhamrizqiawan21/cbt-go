@@ -80,7 +80,7 @@ Aturan antrean:
 | 8 | `sesi_ujian` | SE-02..SE-10 [x] | halaman ujian UI-03/04, monitor PW-01/02 [x] | – |
 | 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | – |
 | 10 | `nilai_essay` | NL-01/02, NL-04a [x] | papan nilai NL-04b, impor NL-04c [x] | – |
-| 11 | `pelanggaran` | AC-00..02 [x] | belum | AC-03, AC-04/05, AC-06 |
+| 11 | `pelanggaran` | AC-00..02 [x] | klien lapor AC-03 [x] | AC-04/05, AC-06 |
 | 12 | `buka_kunci` | SE-06 [x] | PW-02 [x] | – |
 | 13 | `log_aktivitas` | PL-11 [x] | (LP-04, P1) | – |
 | 14 | `pengaturan` | DB-04 [x] | belum | MS-09 nama + kop (dimajukan G-075 karena kartu login butuh nama sekolah) |
@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 11 | 11 `pelanggaran` | AC-03 klien lapor pelanggaran | Cl | rinci siap | Rincian G-086 |
 | 12 | 11 `pelanggaran` | AC-04 + AC-05 pindah tab, klik kanan, salin | Cl | perlu rinci | Dikerjakan bersama |
 | 13 | 11 `pelanggaran` | AC-06 layar penuh laptop | Cl | perlu rinci | |
 | 14 | Laporan | LP-01 rekap nilai [UI] | Cl | perlu rinci | |
@@ -107,7 +106,7 @@ Aturan antrean:
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -882,7 +881,7 @@ Dipecah Claude (G-073/G-078, keputusan teknis) menjadi tiga bagian berurutan; sa
 | [x] AC-00 | Kontrak `PencatatPelanggaran` | Cl | – | P0 | – |
 | [x] AC-01 | Implementasi `Catat` (A1, A2, A5) ⚡ [DB] | C | AC-00, PL-09, SE-02 | P0 | [AC-01](tiket/AC-01.md), G-059, HO-135, review HO-139 |
 | [x] AC-02 | `POST /api/sesi/{id}/pelanggaran` (A4) | C | AC-01, GV-01 | P0 | digabung ke [AU-12a](tiket/AU-12a.md) (G-062: `POST /api/sesi/{id}/pelanggaran`) |
-| [ ] AC-03 | Klien `laporkanPelanggaran` HTTP → antrean (G-066) | Cl | AC-02, UI-03 | P0 | G-066, G-086 |
+| [x] AC-03 | Klien `laporkanPelanggaran` HTTP → antrean (G-066) | Cl | AC-02, UI-03 | P0 | G-066, G-086, HO-234, review HO-235 |
 | [ ] AC-04 | visibilitychange + blur (A6) | Cl | AC-03 | P0 | – |
 | [ ] AC-05 | contextmenu, keydown, drag/drop (A3) | Cl | AC-03 | P0 | – |
 | [ ] AC-06 | Fullscreen wajib laptop, abaikan HP | Cl | AC-03, AU-07 | P0 | – |
@@ -899,14 +898,14 @@ Dipecah Claude (G-073/G-078, keputusan teknis) menjadi tiga bagian berurutan; sa
 
 #### AC-03 Klien
 Dirinci Claude (G-086). AC-03 hanya jalur pelaporan; pemicu (pindah tab, salin, layar penuh) dipasang AC-04..06 dengan memanggil `pelapor.lapor(jenis)`.
-- [ ] Modul baru `web/static/js/pelanggaran.js` dengan pola `antrean.js`: `window.CBT_PELANGGARAN(sesiId, opsi)` mengembalikan `{lapor, kirimAntrean, kosongkan, jumlah}`. `opsi`: `kirim(jenis)` (Promise `{ok,status,body}`, diisi `kirimJSON` dari `ujian.js`), `bolehLapor()`, `onHasil(body)`, `onGalat(status, body)` (true bila sudah ditangani), `onGagalJaringan()`. Tidak ada fungsi `laporkanPelanggaran` global; dirangkai di `ujian.js` dan dimuat lewat `<script defer>` sebelum `ujian.js`.
-- [ ] `lapor(jenis)`: jenis di luar `pindah_tab`, `blur`, `keluar_fullscreen`, `copy_paste` diabaikan tanpa request (contextmenu tidak pernah dikirim). No-op bila `bolehLapor()` false: soal belum tampil, terkunci, diambil alih, waktu habis, atau selesai. Jenis sama dalam 3 detik di jam klien tidak diantre (cermin `sesi.JedaDedup`). Item `{jenis, t}` masuk antrean lalu `kirimAntrean()`.
-- [ ] Antrean di `localStorage` kunci `cbt:pelanggaran:{sesiId}`, dibaca ulang setiap operasi agar bertahan saat muat ulang; bila storage gagal, memakai memori. Maks 20 item (`ujian.MaksBatasPelanggaran`), item ke-21 dibuang.
-- [ ] `kirimAntrean()`: satu request berjalan sekaligus, item terdepan dulu, jeda antar item >= 3,1 detik agar dedup server 3 detik tidak menggabungkan pelanggaran yang menumpuk saat offline. Item dihapus sesudah 200 (termasuk `diabaikan:true`) atau galat 4xx; tetap di antrean bila gagal jaringan atau 5xx, lalu coba lagi dengan backoff 2..30 detik. Dipicu juga oleh event `online`, oleh `setOffline(false)` di `ujian.js`, dan sekali saat halaman dimuat sesudah soal tampil.
-- [ ] Respons 200 `status:"keluar_paksa"`: kosongkan antrean, `tampilTerkunci()`. 200 `sedang_ujian` dengan `diabaikan:false`: toast peringatan `role="alert"`: **"Pelanggaran ke-{n} dari {batas} tercatat. Pada pelanggaran ke-{batas} ujian dikunci."** (n = `pelanggaran`). `diabaikan:true`: tanpa pesan. 200 `selesai`: alur terkirim yang ada.
-- [ ] Galat lewat `prosesGalatHTTP` yang ada (401, 409 `token_lama`/`sudah_selesai`, 403 `waktu_habis`). 403 `sesi_tidak_aktif`: kosongkan antrean lalu `muatSoal()` (menampilkan layar terkunci bila memang terkunci). Antrean juga dikosongkan saat `tampilTerkunci`, `tampilDiambilAlih`, dan `pindahKeTerkirim`, agar pelanggaran lama tidak terhitung lagi sesudah buka kunci.
-- [ ] Tes Go ringan (`internal/tampilan`): `siswa-sesi.html` memuat `js/pelanggaran.js` ber-`defer` sebelum `ujian.js`; `TestAnggaranAset_HalamanSiswa` tetap lulus (< 51.200 byte).
-- [ ] Playwright memakai `scripts/fixture-sesi.go` (batas 3). Pemicu lewat `page.evaluate`: membuat instance `CBT_PELANGGARAN` sendiri ber-sesi sama untuk tes modul, atau mengisi kunci antrean lalu memicu event `online` untuk tes rangkaian `ujian.js`. Skenario wajib: (1) online, satu laporan menghasilkan satu baris dan toast ke-1 dari 3; (2) konteks offline, dua laporan beda waktu 3+ detik masuk antrean dan 0 request sampai online, lalu tepat 2 request POST dan hitungan monitor naik 2 (tidak dobel, tidak digabung dedup); (3) muat ulang saat antrean berisi, antrean terkirim sesudah soal tampil; (4) laporan ke-3 menampilkan layar terkunci tanpa menunggu polling 5 detik dan antrean kosong; (5) jenis `contextmenu` tidak membuat request. Tangkapan 360/1280 px terang/gelap untuk toast peringatan.
+- [x] Modul baru `web/static/js/pelanggaran.js` dengan pola `antrean.js`: `window.CBT_PELANGGARAN(sesiId, opsi)` mengembalikan `{lapor, kirimAntrean, kosongkan, jumlah}`. `opsi`: `kirim(jenis)` (Promise `{ok,status,body}`, diisi `kirimJSON` dari `ujian.js`), `bolehLapor()`, `onHasil(body)`, `onGalat(status, body)` (true bila sudah ditangani), `onGagalJaringan()`. Tidak ada fungsi `laporkanPelanggaran` global; dirangkai di `ujian.js` dan dimuat lewat `<script defer>` sebelum `ujian.js`.
+- [x] `lapor(jenis)`: jenis di luar `pindah_tab`, `blur`, `keluar_fullscreen`, `copy_paste` diabaikan tanpa request (contextmenu tidak pernah dikirim). No-op bila `bolehLapor()` false: soal belum tampil, terkunci, diambil alih, waktu habis, atau selesai. Jenis sama dalam 3 detik di jam klien tidak diantre (cermin `sesi.JedaDedup`). Item `{jenis, t}` masuk antrean lalu `kirimAntrean()`.
+- [x] Antrean di `localStorage` kunci `cbt:pelanggaran:{sesiId}`, dibaca ulang setiap operasi agar bertahan saat muat ulang; bila storage gagal, memakai memori. Maks 20 item (`ujian.MaksBatasPelanggaran`), item ke-21 dibuang.
+- [x] `kirimAntrean()`: satu request berjalan sekaligus, item terdepan dulu, jeda antar item >= 3,1 detik agar dedup server 3 detik tidak menggabungkan pelanggaran yang menumpuk saat offline. Item dihapus sesudah 200 (termasuk `diabaikan:true`) atau galat 4xx; tetap di antrean bila gagal jaringan atau 5xx, lalu coba lagi dengan backoff 2..30 detik. Dipicu juga oleh event `online`, oleh `setOffline(false)` di `ujian.js`, dan sekali saat halaman dimuat sesudah soal tampil.
+- [x] Respons 200 `status:"keluar_paksa"`: kosongkan antrean, `tampilTerkunci()`. 200 `sedang_ujian` dengan `diabaikan:false`: toast peringatan `role="alert"`: **"Pelanggaran ke-{n} dari {batas} tercatat. Pada pelanggaran ke-{batas} ujian dikunci."** (n = `pelanggaran`). `diabaikan:true`: tanpa pesan. 200 `selesai`: alur terkirim yang ada.
+- [x] Galat lewat `prosesGalatHTTP` yang ada (401, 409 `token_lama`/`sudah_selesai`, 403 `waktu_habis`). 403 `sesi_tidak_aktif`: kosongkan antrean lalu `muatSoal()` (menampilkan layar terkunci bila memang terkunci). Antrean juga dikosongkan saat `tampilTerkunci`, `tampilDiambilAlih`, dan `pindahKeTerkirim`, agar pelanggaran lama tidak terhitung lagi sesudah buka kunci.
+- [x] Tes Go ringan (`internal/tampilan`): `siswa-sesi.html` memuat `js/pelanggaran.js` ber-`defer` sebelum `ujian.js`; `TestAnggaranAset_HalamanSiswa` tetap lulus (< 51.200 byte).
+- [x] Playwright memakai `scripts/fixture-sesi.go` (batas 3). Pemicu lewat `page.evaluate`: membuat instance `CBT_PELANGGARAN` sendiri ber-sesi sama untuk tes modul, atau mengisi kunci antrean lalu memicu event `online` untuk tes rangkaian `ujian.js`. Skenario wajib: (1) online, satu laporan menghasilkan satu baris dan toast ke-1 dari 3; (2) konteks offline, dua laporan beda waktu 3+ detik masuk antrean dan 0 request sampai online, lalu tepat 2 request POST dan hitungan monitor naik 2 (tidak dobel, tidak digabung dedup); (3) muat ulang saat antrean berisi, antrean terkirim sesudah soal tampil; (4) laporan ke-3 menampilkan layar terkunci tanpa menunggu polling 5 detik dan antrean kosong; (5) jenis `contextmenu` tidak membuat request. Tangkapan 360/1280 px terang/gelap untuk toast peringatan.
 - File boleh diubah: `web/static/js/pelanggaran.js` (baru), `web/static/js/ujian.js`, `web/templates/halaman/siswa-sesi.html`, `web/static/css/app.css` (hanya varian toast peringatan bila perlu), `internal/tampilan/` (tes), `docs/API.md` (baris siklus klien pelanggaran).
 - Di luar scope: listener `visibilitychange`/`blur`/`keydown`/`contextmenu`/`drag`/layar penuh (AC-04..06), perubahan API/domain/migrasi (termasuk waktu kejadian dari klien), WebSocket/SSE, Service Worker.
 

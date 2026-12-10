@@ -92,6 +92,8 @@
   </div>
 </dialog>
 
+<template id="ikon-peringatan"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-triangle-alert"></use></svg></template>
+
 <section id="layar-terkunci" class="layar-blokir" aria-labelledby="judul-terkunci" hidden>
   <span class="lencana-ikon lencana-bahaya"><svg class="ikon ikon-24" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-lock"></use></svg></span>
   <h1 id="judul-terkunci" class="judul-halaman" tabindex="-1">Ujian dikunci</h1>
@@ -114,6 +116,7 @@
 {{end}}
 {{define "skrip"}}
 <script src="{{aset "js/antrean.js"}}" defer></script>
+<script src="{{aset "js/pelanggaran.js"}}" defer></script>
 <script src="{{aset "js/ujian.js"}}" defer></script>
 {{end}}
 {{define "konten"}}{{end}}

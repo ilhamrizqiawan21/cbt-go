@@ -212,6 +212,11 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
 .toast { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s-3); align-items: start; padding: var(--s-3) var(--s-4); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: var(--shadow-elevated); }
 .toast > .ikon { color: var(--st-teks); margin-top: 2px; }
 .toast strong { font-weight: 600; display: block; }
+/* Toast halaman ujian siswa (AC-03): bawah tengah, di atas bar navigasi HP, tidak menutup timer. */
+.wadah-toast { position: fixed; left: 50%; bottom: calc(var(--touch) + var(--s-8)); transform: translateX(-50%); z-index: var(--z-toast); display: grid; gap: var(--s-2); width: min(420px, calc(100vw - 32px)); }
+.wadah-toast .toast { grid-template-columns: minmax(0, 1fr); }
+.wadah-toast .toast-peringatan { grid-template-columns: auto minmax(0, 1fr); border-color: var(--warning); font-weight: 500; }
+.toast-peringatan > .ikon { color: var(--warning-text); }
 
 /* Layout admin/guru */
 .kerangka-admin { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }

@@ -2,7 +2,7 @@
   "use strict";
 
   var akar = document.getElementById("akar-ujian");
-  if (!akar || typeof window.CBT_ANTREAN !== "function") {
+  if (!akar || typeof window.CBT_ANTREAN !== "function" || typeof window.CBT_PELANGGARAN !== "function") {
     return;
   }
 
@@ -134,22 +134,64 @@
     tampilToast("Penyimpanan perangkat penuh. Jangan muat ulang halaman sampai jawaban terkirim.");
   });
 
-  function tampilToast(pesan) {
+  function tampilToast(pesan, peringatan) {
     var wadah = document.getElementById("wadah-toast");
     if (!wadah) {
       return;
     }
     var div = document.createElement("div");
-    div.className = "toast";
-    div.setAttribute("role", "status");
-    div.textContent = pesan;
+    div.className = peringatan ? "toast toast-peringatan" : "toast";
+    div.setAttribute("role", peringatan ? "alert" : "status");
+    var tplIkon = peringatan ? document.getElementById("ikon-peringatan") : null;
+    if (tplIkon && tplIkon.content) {
+      div.appendChild(tplIkon.content.cloneNode(true));
+      var teks = document.createElement("span");
+      teks.textContent = pesan;
+      div.appendChild(teks);
+    } else {
+      div.textContent = pesan;
+    }
     wadah.appendChild(div);
     setTimeout(function () {
       if (div.parentNode) {
         div.parentNode.removeChild(div);
       }
-    }, 5000);
+    }, peringatan ? 8000 : 5000);
   }
+
+  var pelapor = window.CBT_PELANGGARAN(sesiId, {
+    kirim: function (jenis) {
+      return kirimJSON("/api/sesi/" + sesiId + "/pelanggaran", "POST", { jenis: jenis });
+    },
+    bolehLapor: function () {
+      return soalList.length > 0 && !terkunci && !diambilAlih && !selesai && !waktuHabis;
+    },
+    onHasil: function (hasil) {
+      if (!hasil) {
+        return;
+      }
+      setOffline(false);
+      prosesStatusSesi(hasil);
+      if (hasil.status === "sedang_ujian" && !hasil.diabaikan) {
+        var batas = hasil.batas_pelanggaran;
+        tampilToast("Pelanggaran ke-" + hasil.pelanggaran + " dari " + batas +
+          " tercatat. Pada pelanggaran ke-" + batas + " ujian dikunci.", true);
+      }
+    },
+    onGalat: function (status, body) {
+      if (prosesGalatHTTP(status, body, false)) {
+        return;
+      }
+      var kode = body && body.error ? body.error.kode : "";
+      if (status === 403 && kode === "sesi_tidak_aktif") {
+        pelapor.kosongkan();
+        muatSoal();
+      }
+    },
+    onGagalJaringan: function () {
+      setOffline(true);
+    }
+  });
 
   function perbaruiStatusSimpan() {
     var jml = antrean.jumlahAntre();
@@ -173,6 +215,7 @@
   }
 
   function setOffline(statusOffline) {
+    var tadinyaOffline = offline;
     offline = statusOffline;
     if (elPitaOffline) {
       elPitaOffline.hidden = !statusOffline;
@@ -185,6 +228,9 @@
       }
       if (elGalatSelesai) {
         elGalatSelesai.hidden = true;
+      }
+      if (tadinyaOffline) {
+        pelapor.kirimAntrean();
       }
     }
     perbaruiStatusSimpan();
@@ -323,6 +369,7 @@
       return;
     }
     terkunci = true;
+    pelapor.kosongkan();
     bukaLayar(layarTerkunci, "judul-terkunci");
   }
 
@@ -331,6 +378,7 @@
       return;
     }
     diambilAlih = true;
+    pelapor.kosongkan();
     hentikanSemuaPolling();
     bukaLayar(layarDiambilAlih, "judul-diambil-alih");
   }
@@ -339,6 +387,7 @@
     selesai = true;
     hentikanSemuaPolling();
     antrean.hapusSesi();
+    pelapor.kosongkan();
     window.location.replace("/siswa/ujian/" + ujianId);
   }
 
@@ -755,6 +804,7 @@
         elPanelNav.hidden = false;
         elBarBawah.hidden = false;
         perbaruiStatusSimpan();
+        pelapor.kirimAntrean();
       }
     }).catch(function () {
       setOffline(true);
