@@ -26,6 +26,7 @@ const (
 	AksiSoalAturUrutan   Aksi = "soal.atur_urutan"
 	AksiSoalSalin        Aksi = "soal.salin" // BS-06a: satu baris per salin, objek ujian tujuan, detail {asal_id, jumlah}
 	AksiSesiBukaKunci    Aksi = "sesi.buka_kunci"
+	AksiNilaiEssay       Aksi = "nilai.essay"        // NL-04: satu baris per simpan, objek ujian, detail {jumlah, dikosongkan, sesi}; tanpa NIS/nama
 	AksiSesiTambahWaktu  Aksi = "sesi.tambah_waktu"  // SE-10: satu baris per panggilan, objek ujian, detail {sesi_id (0 = semua), menit, jumlah}
 	AksiSesiPaksaSelesai Aksi = "sesi.paksa_selesai" // SE-10: objek sesi, detail {ujian_id, status_asal}
 	AksiSiswaResetPIN    Aksi = "siswa.reset_pin"

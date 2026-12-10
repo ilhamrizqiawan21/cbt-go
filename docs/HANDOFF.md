@@ -11486,3 +11486,22 @@ Status: LULUS. UI-08 `[x]`; utang UI-06 lunas.
 - Belum dijalankan: tiga mutasi sumber browser (hapus localStorage, ubah clamp, hapus selector rtl) dan mutasi tipe soal fixture; browser tidak terotomasi di `make check`, jadi tidak ada penjaga permanen selain tes template. Bukti mutasi tidak langsung: uji 360 px gagal sebelum perbaikan CSS. localStorage-diblokir hanya terbukti lewat kode (try/catch), bukan diuji di browser.
 - Temuan operasional (bukan kode): Codex meninggalkan tiga server fixture hidup (port 18088, 18089, 18090) dengan tiga database `cbt_test_fixture*` tersisa. Tidak dihentikan reviewer karena bukan proses reviewer.
 
+
+### HO-228 | 2026-12-10 | Claude | NL-04a domain nilai essay (menunggu review terpisah)
+Status: `[r]`. Claude mengeksekusi langsung (permintaan owner), tanpa delegasi Codex.
+
+- `internal/penilaian/essay.go`: `LayananEssay.Papan` dan `Simpan`; `MasukanSkor`, `PapanEssay`. Otorisasi `akses.BolehKelolaUjian`; atomik; hanya sesi `selesai` dan soal `essay_kertas` ujian itu; skor 0..bobot (satuan seratusan), `nil` menghapus; kunci ujian lalu sesi berurutan id; hitung ulang `HitungBanyak` (final otomatis); audit `nilai.essay` baru di `internal/audit/audit.go` tanpa NIS/nama.
+- `internal/penilaian/essay_test.go`: 6 tes [DB] (final bertahap 50 lalu 90, skor > bobot dan negatif ditolak atomik, guru lain terlarang untuk `Simpan` dan `Papan`, sesi belum selesai/soal bukan essay/soal ujian lain ditolak, pengosongan skor + audit, papan).
+- Bukti: tes gagal dulu (undefined `LayananEssay`); `CBT_WAJIB_DB=1 go test ./internal/penilaian ./internal/audit` PASS; gofmt rapi, `go vet` PASS; mutasi batas bobot (`> maks+1000`) membuat `TestEssay_SkorMelebihiBobotDitolakSemua` gagal, sudah dikembalikan.
+- Belum: `make check` penuh dan `make test-race` (tidak menyentuh goroutine), review terpisah, NL-04b/NL-04c. Tidak ada UI pada bagian ini, jadi Playwright tidak berlaku.
+- Risiko untuk reviewer: `INSERT ... AS baru ON DUPLICATE KEY UPDATE` (MySQL >= 8.0.19; produksi 8.4); `Simpan` memakai `kunciSesiNilai` sehingga sesi selesai satu ujian terkunci selama transaksi (≤ ~450 baris).
+
+### HO-229 | 2026-12-10 | Claude | Review NL-04a (HO-228)
+Status: LULUS. NL-04a `[x]`; NL-04 belum tuntas (sisa NL-04b halaman, NL-04c impor).
+
+- Catatan kejujuran: pengimplementasi dan reviewer sama-sama Claude dalam satu sesi (owner meminta eksekusi langsung), jadi ini bukan review independen. Dibaca ulang `essay.go`, `essay_test.go`, perubahan `audit.go` terhadap rincian NL-04a.
+- Otorisasi (`essay.go` `Papan`/`Simpan`): `BolehKelolaUjian` dijalankan sebelum akses data; admin lolos, guru non-pengampu dan peran lain ditolak; tes `GuruLainTerlarang` mencakup keduanya.
+- Validasi dan transaksi: skor negatif, > bobot, sel ganda, sesi bukan `selesai`, soal bukan `essay_kertas` atau milik ujian lain ditolak, atomik; urutan kunci ujian lalu sesi berurutan id sama dengan `bank`. Tanpa N+1: statement disiapkan sekali, hitung ulang satu `HitungBanyak`.
+- MINOR 1: `Papan` membaca tiga query tanpa transaksi bersama; saat simpan bersamaan bisa menampilkan skor sedikit usang. Tidak berbahaya, form menimpa lewat `Simpan`; dibiarkan.
+- MINOR 2: belum ada tes jalur admin dan tes simpan bersamaan; admin hanya lewat cabang di `akses`. Ditambahkan bila NL-04b menyentuhnya.
+- Gate: `CBT_WAJIB_DB=1 make check` PASS penuh; tes essay PASS; mutasi batas bobot tertangkap; gofmt rapi.
