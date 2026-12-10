@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -103,6 +104,25 @@ func formPG(overrides map[string]string) string {
 	return b.String()
 }
 
+func formJodoh() string {
+	v := url.Values{
+		"tipe":       {"menjodohkan"},
+		"pertanyaan": {"Pasangkan istilah"},
+		"arah_teks":  {"rtl"},
+		"bobot":      {"3,5"},
+		"kiri_id":    {"k1", "k2"},
+		"kiri_teks":  {"Satu", "Dua"},
+		"kanan_id":   {"n1", "n2", "n3"},
+		"kanan_teks": {"Jawaban satu", "Jawaban dua", "Pengecoh"},
+		"kunci":      {"n2", "n1"},
+	}
+	return v.Encode()
+}
+
+func opsiJodohJSON() (json.RawMessage, json.RawMessage) {
+	return json.RawMessage(`{"kiri":[{"id":"k1","teks":"Satu"},{"id":"k2","teks":"Dua"}],"kanan":[{"id":"n1","teks":"Jawaban satu"},{"id":"n2","teks":"Jawaban dua"},{"id":"n3","teks":"Pengecoh"}]}`), json.RawMessage(`{"k1":"n2","k2":"n1"}`)
+}
+
 func TestSoalHalaman_Akses(t *testing.T) {
 	h := routerSoal(t, &soalHalamanPalsu{}, nil)
 	for _, tc := range []struct {
@@ -174,6 +194,93 @@ func TestSoalHalaman_BuatDanValidasi(t *testing.T) {
 	h.ServeHTTP(rec, reqToken(http.MethodPost, "/admin/ujian/7/soal", formPG(map[string]string{"opsi_C": ""}), "tok-admin"))
 	if rec.Code != http.StatusBadRequest || sp.panggilBuat != 0 || !strings.Contains(rec.Body.String(), "Periksa isian soal") {
 		t.Fatalf("validasi: status=%d panggil=%d body=%s", rec.Code, sp.panggilBuat, rec.Body.String())
+	}
+}
+
+func TestSoalHalaman_BuatDanUbahMenjodohkan(t *testing.T) {
+	sp := &soalHalamanPalsu{}
+	h := routerSoal(t, sp, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/guru/ujian/7/soal?tipe=menjodohkan", formJodoh(), "tok-guru"))
+	if rec.Code != http.StatusSeeOther || sp.panggilBuat != 1 || sp.masukan.Tipe != bank.TipeMenjodohkan || sp.masukan.BobotSeratus != 350 {
+		t.Fatalf("buat menjodohkan: status=%d panggil=%d tipe=%s bobot=%d", rec.Code, sp.panggilBuat, sp.masukan.Tipe, sp.masukan.BobotSeratus)
+	}
+	var opsi bank.OpsiJodoh
+	var kunci bank.KunciJodoh
+	if err := json.Unmarshal(sp.masukan.Opsi, &opsi); err != nil || len(opsi.Kiri) != 2 || len(opsi.Kanan) != 3 {
+		t.Fatalf("opsi menjodohkan: %s, err=%v", sp.masukan.Opsi, err)
+	}
+	if err := json.Unmarshal(sp.masukan.Kunci, &kunci); err != nil || kunci["k1"] != "n2" || kunci["k2"] != "n1" {
+		t.Fatalf("kunci menjodohkan: %s, err=%v", sp.masukan.Kunci, err)
+	}
+
+	opsiRaw, kunciRaw := opsiJodohJSON()
+	sp.daftar = []bank.Soal{{ID: 4, UjianID: 7, Urutan: 1, Tipe: bank.TipeMenjodohkan, Pertanyaan: "Lama", ArahTeks: "rtl", Opsi: opsiRaw, Kunci: kunciRaw, BobotSeratus: 275}}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodGet, "/guru/ujian/7/soal?ubah=4", "", "tok-guru"))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET ubah menjodohkan = %d: %s", rec.Code, rec.Body.String())
+	}
+	body := rec.Body.String()
+	for _, want := range []string{`action="/guru/ujian/7/soal/4"`, `value="k1"`, `value="n3"`, `value="n2" selected`, `value="2.75"`, "Ubah soal menjodohkan"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("form menjodohkan tidak memuat %q", want)
+		}
+	}
+
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/guru/ujian/7/soal/4", formJodoh(), "tok-guru"))
+	if rec.Code != http.StatusSeeOther || sp.panggilUbah != 1 || sp.soalID != 4 || sp.masukan.Tipe != bank.TipeMenjodohkan {
+		t.Fatalf("ubah menjodohkan: status=%d panggil=%d id=%d tipe=%s", rec.Code, sp.panggilUbah, sp.soalID, sp.masukan.Tipe)
+	}
+}
+
+func TestSoalHalaman_ValidasiMenjodohkan(t *testing.T) {
+	v := url.Values{
+		"tipe":       {"menjodohkan"},
+		"pertanyaan": {"Pasangkan"},
+		"arah_teks":  {"ltr"},
+		"bobot":      {"2"},
+		"kiri_id":    {"K!", "k1"},
+		"kiri_teks":  {"Satu", "Dua"},
+		"kanan_id":   {"n1"},
+		"kanan_teks": {"Jawaban"},
+		"kunci":      {"", "n9"},
+	}
+	sp := &soalHalamanPalsu{}
+	h := routerSoal(t, sp, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/admin/ujian/7/soal", v.Encode(), "tok-admin"))
+	if rec.Code != http.StatusBadRequest || sp.panggilBuat != 0 {
+		t.Fatalf("validasi menjodohkan: status=%d panggil=%d", rec.Code, sp.panggilBuat)
+	}
+	for _, want := range []string{"ID 1 sampai 8", "Pilih pasangan kanan"} {
+		if !strings.Contains(rec.Body.String(), want) {
+			t.Fatalf("galat validasi tidak memuat %q", want)
+		}
+	}
+}
+
+func TestSoalHalaman_DaftarMenjodohkanEscape(t *testing.T) {
+	opsi, kunci := opsiJodohJSON()
+	sp := &soalHalamanPalsu{daftar: []bank.Soal{{
+		ID: 8, UjianID: 7, Urutan: 1, Tipe: bank.TipeMenjodohkan, Pertanyaan: "<script>alert(1)</script>",
+		Opsi: opsi, Kunci: kunci, BobotSeratus: 200,
+	}}}
+	h := routerSoal(t, sp, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodGet, "/admin/ujian/7/soal", "", "tok-admin"))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status daftar menjodohkan = %d", rec.Code)
+	}
+	body := rec.Body.String()
+	for _, want := range []string{"Menjodohkan", "Lihat pasangan", "&lt;script&gt;alert(1)&lt;/script&gt;", "Jawaban dua", "Pengecoh"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("daftar menjodohkan tidak memuat %q: %s", want, body)
+		}
+	}
+	if strings.Contains(body, "<script>alert(1)</script>") {
+		t.Fatal("pertanyaan menjodohkan tidak di-escape")
 	}
 }
 

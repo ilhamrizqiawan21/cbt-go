@@ -120,7 +120,8 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
 .tabel .kanan { text-align: right; }
 .aksi { display: inline-flex; gap: var(--s-1); }
 .bilah-alat { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin-bottom: var(--s-3); }
-.bilah-alat .dorong { margin-left: auto; display: flex; gap: var(--s-2); }
+.bilah-alat > * { min-width: 0; }
+.bilah-alat .dorong { margin-left: auto; display: flex; flex-wrap: wrap; gap: var(--s-2); min-width: 0; max-width: 100%; }
 .bilah-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-3); margin-bottom: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .bilah-aksi .meta { margin-right: auto; }
 .kolom-pilih { width: 44px; }
@@ -177,6 +178,20 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
 .opsi-ringkas li[data-kunci] { color: var(--primary); font-weight: 600; }
 .soal-konten { min-width: 220px; max-width: 560px; }
 .soal-aksi form { display: inline-flex; }
+.aksi-kosong { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
+.editor-jodoh { display: grid; gap: var(--s-5); }
+.jodoh-sisi { display: grid; gap: var(--s-3); min-width: 0; }
+.jodoh-sisi-kepala { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+.jodoh-sisi-kepala > div { min-width: 0; }
+.jodoh-baris-editor { display: grid; gap: var(--s-2); }
+.jodoh-item-editor { display: grid; grid-template-columns: auto minmax(72px, 0.25fr) minmax(0, 1fr) auto; gap: var(--s-2); align-items: start; min-width: 0; }
+.jodoh-item-editor > .tombol { min-height: var(--touch); }
+.kunci-jodoh-editor { display: grid; gap: var(--s-3); border: 0; margin: 0; padding: 0; min-width: 0; }
+.baris-kunci-jodoh { display: grid; grid-template-columns: auto minmax(64px, 0.35fr) minmax(0, 1fr); gap: var(--s-2); align-items: center; min-width: 0; }
+.baris-kunci-jodoh .galat { grid-column: 2 / -1; }
+.pratinjau-jodoh { display: grid; gap: var(--s-2); }
+.pratinjau-jodoh-baris { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--s-2); align-items: baseline; min-height: 44px; padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--card); }
+.pratinjau-jodoh-baris > :last-child { font-weight: 600; }
 
 @media (max-width: 600px) {
   .baris-field { grid-template-columns: 1fr; }
@@ -184,6 +199,12 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
   .dialog-soal .isi { padding: var(--s-4); max-height: calc(100vh - 96px); }
   .dialog-soal .kaki { padding: var(--s-3) var(--s-4); }
   .soal-konten { min-width: 180px; }
+  .jodoh-sisi-kepala { align-items: stretch; flex-direction: column; }
+  .jodoh-item-editor { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .jodoh-item-editor > .field:nth-child(3) { grid-column: 2 / -1; }
+  .baris-kunci-jodoh { grid-template-columns: auto minmax(0, 1fr); }
+  .baris-kunci-jodoh .select, .baris-kunci-jodoh .galat { grid-column: 2; }
+  .pratinjau-jodoh-baris { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 
 /* Toast */
@@ -216,6 +237,7 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
 :root[data-tema="gelap"] .ikon-terang { display: none; }
 :root[data-tema="gelap"] .ikon-gelap { display: block; }
 .konten { padding: var(--s-6); display: grid; gap: var(--s-6); align-content: start; }
+.konten > * { min-width: 0; }
 .tombol-menu, .tombol-tutup-menu { display: none; }
 .kepala-halaman { display: grid; gap: var(--s-1); }
 .baris-ringkas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s-4); }

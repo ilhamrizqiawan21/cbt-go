@@ -530,7 +530,7 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 |---|---|---|---|---|---|
 | [x] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
 | [x] BS-02 | CRUD soal PG [UI] [DB] | Cl | BS-01, UJ-01 | P0 | BS-02a [x] ([tiket](tiket/BS-02a.md), HO-077, review HO-080); BS-02b [x] (HO-208, review HO-209) |
-| [ ] BS-03 | Soal menjodohkan [UI] | Cl | BS-02 | P0 | – |
+| [x] BS-03 | Soal menjodohkan [UI] | Cl | BS-02 | P0 | HO-212, review HO-213 |
 | [ ] BS-04 | Gambar soal: upload aman | Cl | BS-02 | P1 | Hapus berkas hanya bila tidak dirujuk soal lain (G-051) |
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | Cl | BS-02 | P1 | – |
 | [~] BS-06 | Salin soal antarujian | Cl | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI belum (P1) |
@@ -565,7 +565,18 @@ Riwayat: BS-02a Gemini HO-077, review HO-080. BS-02b dikerjakan Codex (HO-208), 
 - [x] Sanitasi: teks disimpan polos; render selalu escape (tanpa HTML dari guru di v1)
 
 #### BS-03 Menjodohkan
-- [ ] Editor kiri/kanan, kanan boleh lebih banyak dari kiri (pengecoh), kunci per baris kiri
+Rincian sesi ini: memperluas halaman bank soal BS-02b tanpa mengubah kontrak/domain `internal/bank`. Implementasi HO-212, review Claude LULUS (HO-213).
+- [x] Rute admin/guru tetap memakai halaman `/ujian/{id}/soal`; tambah menjodohkan dibuka lewat `?tambah=1&tipe=menjodohkan`, ubah lewat `?ubah={soalID}` hanya untuk soal bertipe `menjodohkan` yang ada di ujian URL.
+- [x] Daftar menampilkan ringkasan pasangan kiri/kanan untuk soal menjodohkan, tetap escape teks, dan menampilkan aksi ubah/hapus/urut yang nyata.
+- [x] Editor memuat pertanyaan, arah teks, dan bobot yang sama dengan PG; pasangan kiri minimal 1 maksimal 50, kanan minimal 1 maksimal 50, kanan boleh lebih banyak dari kiri sebagai pengecoh.
+- [x] Setiap item memiliki ID huruf kecil/angka 1 sampai 8 dan teks maksimal 500 rune; galat per baris tampil inline tanpa menghapus input.
+- [x] Kunci memilih satu ID kanan untuk setiap baris kiri; semua ID kiri wajib memiliki kunci dan setiap kunci harus merujuk ID kanan yang ada.
+- [x] Tambah/hapus baris kiri dan kanan memakai JavaScript statis tanpa inline script; kontrol minimum memiliki label, state fokus, dan target sentuh yang layak.
+- [x] Pratinjau langsung menampilkan pertanyaan, baris kiri, dan pilihan kanan terpilih; teks masuk ke DOM sebagai text-only dan mengikuti arah teks.
+- [x] State kosong, galat validasi/domain, dialog hapus, fokus keyboard, tema terang/gelap, dan layout 390/1280 px diverifikasi.
+- [x] Tes wajib: handler akses anonim/peran salah, daftar kosong/berisi/escape XSS, tambah/ubah menjodohkan, validasi jumlah/ID/teks/kunci, kanan sebagai pengecoh, soal non-menjodohkan/soal luar ujian ditolak tanpa domain ubah, hapus/urut, galat domain, dan IDOR guru.
+- [x] File boleh diubah: `internal/halaman/{soal,soal_test}.go`, `web/templates/halaman/soal.html`, `web/static/{css/app.css,js/soal.js}`, `docs/{TODO,HANDOFF}.md`.
+- [x] Di luar scope: perubahan `internal/bank`, migrasi, gambar, impor/salin soal, essay kertas, perubahan domain penilaian/jawaban, dependensi baru, dan perubahan navigasi di luar halaman bank soal.
 
 #### BS-04 Gambar
 - [ ] MIME dari isi file (`http.DetectContentType`): jpeg/png/webp saja; maks 2 MB

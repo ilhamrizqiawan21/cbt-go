@@ -11113,3 +11113,67 @@ Status: LULUS. AU-10 `[x]`.
 - Subtugas TODO dicek terhadap kode dan tes; HANDOFF HO-205 dan HO-210 ada. Playwright tidak diulang (tidak ada perubahan sumber sejak HO-205).
 - Verifikasi reviewer, DSN uji aktif (tes DB tidak dilewati): `CBT_WAJIB_DB=1 go test -race ./internal/auth -run '^TestSandi_'` PASS (6 fungsi); `go test -race ./internal/halaman ./cmd/server -run 'TestSandi_|TestPasangRute'` PASS.
 
+### HO-212 | 2026-12-10 | Codex | BS-03 Soal menjodohkan
+Status: menunggu review
+
+## Ringkasan
+- Merinci BS-03 di bagian E TODO, lalu menambahkan editor menjodohkan pada halaman bank soal yang sudah ada. Kontrak/domain `internal/bank`, migrasi, dan dependensi tidak diubah.
+- Menambahkan daftar pasangan kiri/kanan yang ter-escape, dukungan tambah/ubah untuk `menjodohkan`, validasi ID dan teks per baris, kunci setiap kiri ke ID kanan, serta dukungan kanan lebih banyak sebagai pengecoh.
+- Menambahkan kontrol tambah/hapus baris dan pratinjau DOM text-only di JavaScript statis, beserta gaya responsif untuk dialog dan toolbar.
+- Menolak ubah bila soal bukan menjodohkan atau tidak berada pada ujian di URL, tanpa memanggil domain ubah.
+
+## File
+- `docs/TODO.md`: rincian BS-03, subtugas selesai, status item `[r]`.
+- `internal/halaman/soal.go`: form, parsing, validasi handler, daftar, dan rute tambah/ubah menjodohkan.
+- `internal/halaman/soal_test.go`: tes tambah/ubah, validasi, escape, akses, IDOR, aksi, dan galat domain.
+- `web/templates/halaman/soal.html`: tombol, daftar ringkas pasangan, editor, kunci, dan pratinjau.
+- `web/static/js/soal.js`: manipulasi baris dan pratinjau tanpa inline script.
+- `web/static/css/app.css`: layout editor menjodohkan dan containment mobile.
+- `docs/HANDOFF.md`: laporan sesi ini.
+
+## Verifikasi
+- Tes ditulis lebih dulu. Sebelum implementasi: `GOCACHE=/tmp/cbt-go-bs03-cache go test ./internal/halaman -run 'TestSoalHalaman_(BuatDanUbahMenjodohkan|DaftarMenjodohkanEscape)' -count=1` gagal: POST tambah mendapat 400 tanpa panggilan domain dan daftar belum memuat teks `Lihat pasangan`.
+- `GOCACHE=/tmp/cbt-go-bs03-cache go test -race ./internal/halaman -run '^TestSoalHalaman_' -count=1` -> PASS.
+- `GOCACHE=/tmp/cbt-go-bs03-cache make check` -> PASS (`go vet ./...` dan `go test -count=1 ./...`). Percobaan sebelumnya sempat gagal pada `internal/auth/TestHash_Serentak` yang flaky; rerun targeted dan rerun penuh lulus, tanpa perubahan di luar scope.
+- `CBT_WAJIB_DB=1 GOCACHE=/tmp/cbt-go-bs03-cache make check` -> tidak lulus karena `TEST_DATABASE_DSN` kosong; tes DB melaporkan DSN wajib dan proses suite kemudian dihentikan setelah tidak menghasilkan progres. Tidak membaca atau mengubah `.env`.
+- `node --check web/static/js/soal.js` -> PASS.
+- `git diff --check` -> PASS.
+- Playwright CLI -> PASS pada fixture lokal terautentikasi: dialog tambah menjodohkan, state terang/gelap, tambah/hapus baris, preview, dan overflow `false` pada 390x844 serta 1280x900; console tidak memiliki error/warning. Screenshot: `/tmp/cbt-go-bs03-390-light.png`, `/tmp/cbt-go-bs03-390-dark.png`, `/tmp/cbt-go-bs03-1280-light.png`.
+
+## Definition of Done (TODO A.2)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan.
+- [ ] `CBT_WAJIB_DB=1 make check` dengan DSN uji hijau; environment sesi ini tidak menyediakan `TEST_DATABASE_DSN`.
+- [x] Race test targeted halaman hijau. `make test-race` penuh tidak dijalankan karena perubahan tidak menyentuh sesi, goroutine, atau `FOR UPDATE`.
+- [x] Tidak ada query atau migrasi baru; error handler tetap dikembalikan atau dibungkus sesuai pola yang ada.
+- [x] Tidak ada dependensi baru.
+- [x] File perubahan berada dalam daftar file yang diizinkan BS-03.
+- [x] Status TODO `[r]` dan laporan HANDOFF ditulis; commit dan push tidak dilakukan.
+
+## Design Gate
+- Standar dibaca: `docs/DESIGN.md`, `/home/ilhamzp/Projects/standar-ui-project/admin-panel-standards/README.md`, rules standar admin panel 01 sampai 08, `/home/ilhamzp/Projects/standar-ui-project/projects/cbt-sekolah/theme.md`, serta skill `admin-panel-ui`, `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-copywriting`, `antislop-code`, dan `playwright-cli`.
+- Komponen/token dipakai ulang: layout admin, topbar, `.tombol`, `.dialog`, `.tabel`, `.field`, `.input`, `.select`, `.penanda`, token warna/radius/spacing, dan ikon lokal. Baru dibuat: kelas editor/pratinjau menjodohkan dan perilaku baris di `soal.js`, karena pola matching belum tersedia.
+- Delivery Gate antislop: PASS. Tidak ada aset baru, dependensi baru, inline script, gradien, glassmorphism, atau copy generik; teks pratinjau memakai `textContent`.
+- Screenshot: `/tmp/cbt-go-bs03-390-light.png` (390px terang), `/tmp/cbt-go-bs03-390-dark.png` (390px gelap), `/tmp/cbt-go-bs03-1280-light.png` (1280px terang).
+- State diverifikasi: kosong/daftar melalui tes, validasi melalui tes, dialog hapus dan fokus melalui pola halaman/tes, tema terang/gelap, serta layout 390/1280 melalui Playwright. Halaman SSR tidak memiliki loading asynchronous.
+- Deviasi dari standar: tidak ada. Gate DB belum dapat dibuktikan karena DSN uji tidak tersedia.
+
+## Keputusan & asumsi
+- Tidak ada keputusan produk baru. Hak kanan lebih banyak sebagai pengecoh mengikuti kontrak/schema dan rincian BS-03 yang sudah ada.
+- Teks matching tetap polos dan di-escape pada daftar; pratinjau menggunakan DOM text-only.
+- `docs/DECISION.md` tidak diubah karena tidak ada keputusan baru.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Review terpisah Claude belum dilakukan. Status TODO sengaja `[r]`, bukan `[x]`; jangan commit sebelum review LULUS.
+- Gate `CBT_WAJIB_DB=1 make check` perlu diulang dengan `TEST_DATABASE_DSN` MySQL uji aktif.
+- Tidak ada pertanyaan produk yang perlu dieskalasikan pada sesi ini.
+
+### HO-213 | 2026-12-10 | Claude | Review BS-03 (HO-212)
+Status: LULUS. BS-03 `[x]`.
+
+- Dibaca: diff `internal/halaman/soal.go`, template, `soal.js`, tes baru, dan validator domain `internal/bank/validasi.go`. Handler memetakan form ke `OpsiJodoh`/`KunciJodoh` dengan batas sama seperti domain (1..50 item, ID `[a-z0-9]{1,8}` unik lintas kiri-kanan, teks 500 rune, kunci wajib merujuk ID kanan). Tipe ubah diambil dari DB, bukan dari form; tipe selain pg/menjodohkan atau soal luar ujian jalur ditolak 404 tanpa memanggil domain (menutup pola MAJOR HO-209). Teks di-escape di daftar dan pratinjau memakai `textContent`.
+- BLOCKER: tidak ada.
+- MAJOR (diperbaiki oleh reviewer): baris kiri/kanan yang ditambah lewat JS tidak punya `id`/`for` pada label sehingga input tanpa nama aksesibel, dan label/aria baris dari server bernomor 0 ("ID kiri 0"). `refresh()` di `web/static/js/soal.js` kini menetapkan id, `for`, teks label, dan aria-label hapus 1-based untuk semua baris.
+- MINOR (diperbaiki): teks pratinjau "Pilihan yang ditandai adalah kunci" salah untuk menjodohkan; kini kondisional.
+- MINOR (dibiarkan): mengubah ID kanan di editor mengosongkan pilihan kunci yang merujuknya (perilaku wajar). Domain mengizinkan dua baris kiri berpasangan ke kanan yang sama; tidak dibatasi di UI.
+- Verifikasi reviewer: `go test -race ./internal/halaman -run TestSoalHalaman_` PASS; `CBT_WAJIB_DB=1 make check` PASS (DSN uji, gate DB tidak dilewati); `node --check` PASS; `git diff --check` PASS. Belum diverifikasi: perbaikan label JS di browser (tidak dijalankan ulang Playwright); bukti Playwright 390/1280 px dari HO-212.
+

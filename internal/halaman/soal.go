@@ -26,12 +26,26 @@ var pesanSoalMap = map[string]string{
 type barisSoal struct {
 	bank.Soal
 	Opsi      []bank.OpsiPG
+	Pasangan  []pasanganRingkas
+	Pengecoh  []string
 	KunciPG   string
 	BobotTeks string
 	TipeLabel string
 	BisaEdit  bool
 	BisaNaik  bool
 	BisaTurun bool
+}
+
+type pasanganRingkas struct {
+	Kiri  string
+	Kanan string
+}
+
+type itemJodohForm struct {
+	ID        string
+	Teks      string
+	GalatID   string
+	GalatTeks string
 }
 
 type dataSoal struct {
@@ -44,6 +58,7 @@ type dataSoal struct {
 	DialogFormBuka  bool
 	FormTambah      bool
 	FormAction      string
+	FormTipe        bank.Tipe
 	FormPertanyaan  string
 	FormArah        string
 	FormBobot       string
@@ -56,6 +71,10 @@ type dataSoal struct {
 	GalatOpsi       [4]string
 	GalatKunci      string
 	HurufOpsi       [4]string
+	FormKiri        []itemJodohForm
+	FormKanan       []itemJodohForm
+	FormKunciJodoh  []string
+	GalatKunciJodoh []string
 
 	DialogHapusBuka bool
 	HapusID         uint64
@@ -65,6 +84,9 @@ type dataSoal struct {
 
 func renderSoal(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataSoal) {
 	data.HurufOpsi = [4]string{"A", "B", "C", "D"}
+	if data.FormTipe == "" {
+		data.FormTipe = bank.TipePG
+	}
 	data.Awal = awal
 	data.Layout = Layout{
 		Judul:  "Bank soal",
@@ -99,13 +121,13 @@ func jawabGalatSoal(w http.ResponseWriter, d Deps, err error, konteks string) (i
 	return 0, false
 }
 
-func soalPGDiDaftar(daftar []barisSoal, id uint64) bool {
+func tipeSoalDiDaftar(daftar []barisSoal, id uint64) (bank.Tipe, bool) {
 	for _, s := range daftar {
 		if s.ID == id {
-			return s.Tipe == bank.TipePG
+			return s.Tipe, true
 		}
 	}
-	return false
+	return "", false
 }
 
 func susunBarisSoal(soal []bank.Soal) ([]barisSoal, error) {
@@ -119,6 +141,30 @@ func susunBarisSoal(soal []bank.Soal) ([]barisSoal, error) {
 			}
 			if err := json.Unmarshal(s.Kunci, &b.KunciPG); err != nil {
 				return nil, fmt.Errorf("decode kunci soal %d: %w", s.ID, err)
+			}
+		} else if s.Tipe == bank.TipeMenjodohkan {
+			b.BisaEdit = true
+			var opsi bank.OpsiJodoh
+			var kunci bank.KunciJodoh
+			if err := json.Unmarshal(s.Opsi, &opsi); err != nil {
+				return nil, fmt.Errorf("decode opsi menjodohkan %d: %w", s.ID, err)
+			}
+			if err := json.Unmarshal(s.Kunci, &kunci); err != nil {
+				return nil, fmt.Errorf("decode kunci menjodohkan %d: %w", s.ID, err)
+			}
+			kanan := make(map[string]string, len(opsi.Kanan))
+			terpakai := make(map[string]bool, len(opsi.Kiri))
+			for _, item := range opsi.Kanan {
+				kanan[item.ID] = item.Teks
+			}
+			for _, item := range opsi.Kiri {
+				terpakai[kunci[item.ID]] = true
+				b.Pasangan = append(b.Pasangan, pasanganRingkas{Kiri: item.Teks, Kanan: kanan[kunci[item.ID]]})
+			}
+			for _, item := range opsi.Kanan {
+				if !terpakai[item.ID] {
+					b.Pengecoh = append(b.Pengecoh, item.Teks)
+				}
 			}
 		}
 		baris[i] = b
@@ -139,21 +185,58 @@ func labelTipeSoal(t bank.Tipe) string {
 	}
 }
 
-func inisialisasiFormSoal(data *dataSoal, awal string, tambah bool) {
+func tipeFormSoal(raw string) (bank.Tipe, bool) {
+	if raw == "" || raw == string(bank.TipePG) {
+		return bank.TipePG, true
+	}
+	if raw == string(bank.TipeMenjodohkan) {
+		return bank.TipeMenjodohkan, true
+	}
+	return "", false
+}
+
+func inisialisasiFormSoal(data *dataSoal, awal string, tambah bool, tipe bank.Tipe) {
 	data.DialogFormBuka = true
 	data.FormTambah = tambah
+	data.FormTipe = tipe
 	data.FormAction = fmt.Sprintf("%s/ujian/%d/soal", awal, data.Ujian.ID)
 	data.FormArah = "ltr"
 	data.FormBobot = "2.00"
+	if tipe == bank.TipeMenjodohkan {
+		data.FormKiri = []itemJodohForm{{ID: "k1"}}
+		data.FormKanan = []itemJodohForm{{ID: "n1"}}
+		data.FormKunciJodoh = []string{""}
+		data.GalatKunciJodoh = []string{""}
+	}
 }
 
 func isiFormSoal(data *dataSoal, s bank.Soal) bool {
-	if s.Tipe != bank.TipePG {
+	if s.Tipe != bank.TipePG && s.Tipe != bank.TipeMenjodohkan {
 		return false
 	}
+	data.FormTipe = s.Tipe
 	data.FormPertanyaan = s.Pertanyaan
 	data.FormArah = s.ArahTeks
 	data.FormBobot = formatBobotForm(s.BobotSeratus)
+	if s.Tipe == bank.TipeMenjodohkan {
+		var opsi bank.OpsiJodoh
+		var kunci bank.KunciJodoh
+		if err := json.Unmarshal(s.Opsi, &opsi); err != nil {
+			return false
+		}
+		if err := json.Unmarshal(s.Kunci, &kunci); err != nil {
+			return false
+		}
+		for _, item := range opsi.Kiri {
+			data.FormKiri = append(data.FormKiri, itemJodohForm{ID: item.ID, Teks: item.Teks})
+			data.FormKunciJodoh = append(data.FormKunciJodoh, kunci[item.ID])
+		}
+		for _, item := range opsi.Kanan {
+			data.FormKanan = append(data.FormKanan, itemJodohForm{ID: item.ID, Teks: item.Teks})
+		}
+		data.GalatKunciJodoh = make([]string, len(data.FormKiri))
+		return true
+	}
 	if err := json.Unmarshal(s.Kunci, &data.FormKunci); err != nil {
 		return false
 	}
@@ -201,7 +284,7 @@ func parseBobotForm(raw string) (int, error) {
 	return v, nil
 }
 
-func bacaFormPG(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
+func bacaDasarFormSoal(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
 	data.FormPertanyaan = r.PostForm.Get("pertanyaan")
 	data.FormArah = r.PostForm.Get("arah_teks")
 	if data.FormArah == "" {
@@ -214,9 +297,7 @@ func bacaFormPG(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
 	for i, id := range bank.IDOpsiPG {
 		data.FormOpsi[i] = r.PostForm.Get("opsi_" + id)
 	}
-	data.FormKunci = r.PostForm.Get("kunci")
-
-	masukan := bank.MasukanSoal{Tipe: bank.TipePG, Pertanyaan: data.FormPertanyaan, ArahTeks: data.FormArah, Kunci: json.RawMessage(strconv.Quote(data.FormKunci))}
+	masukan := bank.MasukanSoal{Tipe: data.FormTipe, Pertanyaan: data.FormPertanyaan, ArahTeks: data.FormArah}
 	if n := utf8.RuneCountInString(strings.TrimSpace(data.FormPertanyaan)); n < 1 || n > bank.MaksRunePertanyaan {
 		data.GalatPertanyaan = fmt.Sprintf("Pertanyaan wajib diisi, maksimal %d karakter.", bank.MaksRunePertanyaan)
 	}
@@ -229,6 +310,14 @@ func bacaFormPG(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
 	} else {
 		masukan.BobotSeratus = bobot
 	}
+	return masukan, data.GalatPertanyaan == "" && data.GalatArah == "" && data.GalatBobot == ""
+}
+
+func bacaFormPG(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
+	masukan, validDasar := bacaDasarFormSoal(r, data)
+	data.FormKunci = r.PostForm.Get("kunci")
+	masukan.Tipe = bank.TipePG
+	masukan.Kunci = json.RawMessage(strconv.Quote(data.FormKunci))
 	opsi := make([]bank.OpsiPG, 4)
 	for i, id := range bank.IDOpsiPG {
 		opsi[i] = bank.OpsiPG{ID: id, Teks: data.FormOpsi[i]}
@@ -245,7 +334,7 @@ func bacaFormPG(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
 	if data.FormKunci != "A" && data.FormKunci != "B" && data.FormKunci != "C" && data.FormKunci != "D" {
 		data.GalatKunci = "Pilih kunci jawaban A sampai D."
 	}
-	if data.GalatPertanyaan != "" || data.GalatArah != "" || data.GalatBobot != "" || data.GalatKunci != "" {
+	if !validDasar || data.GalatKunci != "" {
 		data.GalatUmum = "Periksa isian soal dan opsi."
 		return masukan, false
 	}
@@ -254,6 +343,149 @@ func bacaFormPG(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
 			data.GalatUmum = "Periksa isian soal dan opsi."
 			return masukan, false
 		}
+	}
+	return masukan, true
+}
+
+func idJodohSah(id string) bool {
+	if len(id) < 1 || len(id) > bank.MaksPanjangIDItem {
+		return false
+	}
+	for _, r := range id {
+		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9') {
+			return false
+		}
+	}
+	return true
+}
+
+func formItems(ids, teks []string) []itemJodohForm {
+	n := len(ids)
+	if len(teks) > n {
+		n = len(teks)
+	}
+	if n == 0 {
+		n = 1
+	}
+	if n > bank.MaksPasangan+1 {
+		n = bank.MaksPasangan + 1
+	}
+	items := make([]itemJodohForm, n)
+	for i := range items {
+		if i < len(ids) {
+			items[i].ID = ids[i]
+		}
+		if i < len(teks) {
+			items[i].Teks = teks[i]
+		}
+	}
+	return items
+}
+
+func bacaFormJodoh(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
+	masukan, validDasar := bacaDasarFormSoal(r, data)
+	masukan.Tipe = bank.TipeMenjodohkan
+	data.FormKiri = formItems(r.PostForm["kiri_id"], r.PostForm["kiri_teks"])
+	data.FormKanan = formItems(r.PostForm["kanan_id"], r.PostForm["kanan_teks"])
+	data.FormKunciJodoh = append([]string(nil), r.PostForm["kunci"]...)
+	for len(data.FormKunciJodoh) < len(data.FormKiri) {
+		data.FormKunciJodoh = append(data.FormKunciJodoh, "")
+	}
+	if len(data.FormKunciJodoh) > len(data.FormKiri) {
+		data.FormKunciJodoh = data.FormKunciJodoh[:len(data.FormKiri)]
+	}
+	data.GalatKunciJodoh = make([]string, len(data.FormKiri))
+
+	if len(r.PostForm["kiri_id"]) < 1 || len(r.PostForm["kiri_id"]) > bank.MaksPasangan {
+		validDasar = false
+		data.GalatUmum = "Jumlah baris kiri harus 1 sampai 50."
+	}
+	if len(r.PostForm["kanan_id"]) < 1 || len(r.PostForm["kanan_id"]) > bank.MaksPasangan {
+		validDasar = false
+		data.GalatUmum = "Jumlah baris kanan harus 1 sampai 50."
+	}
+	seen := map[string]bool{}
+	for i := range data.FormKiri {
+		if !idJodohSah(data.FormKiri[i].ID) {
+			data.FormKiri[i].GalatID = "ID 1 sampai 8 karakter: huruf kecil atau angka."
+			validDasar = false
+		} else if seen[data.FormKiri[i].ID] {
+			data.FormKiri[i].GalatID = "ID harus unik."
+			validDasar = false
+		} else {
+			seen[data.FormKiri[i].ID] = true
+		}
+		if n := utf8.RuneCountInString(strings.TrimSpace(data.FormKiri[i].Teks)); n < 1 || n > bank.MaksTeksJodoh {
+			data.FormKiri[i].GalatTeks = "Teks wajib diisi, maksimal 500 karakter."
+			validDasar = false
+		}
+	}
+	kanan := map[string]bool{}
+	for i := range data.FormKanan {
+		if !idJodohSah(data.FormKanan[i].ID) {
+			data.FormKanan[i].GalatID = "ID 1 sampai 8 karakter: huruf kecil atau angka."
+			validDasar = false
+		} else if seen[data.FormKanan[i].ID] || kanan[data.FormKanan[i].ID] {
+			data.FormKanan[i].GalatID = "ID harus unik di kedua sisi."
+			validDasar = false
+		} else {
+			seen[data.FormKanan[i].ID] = true
+			kanan[data.FormKanan[i].ID] = true
+		}
+		if n := utf8.RuneCountInString(strings.TrimSpace(data.FormKanan[i].Teks)); n < 1 || n > bank.MaksTeksJodoh {
+			data.FormKanan[i].GalatTeks = "Teks wajib diisi, maksimal 500 karakter."
+			validDasar = false
+		}
+	}
+
+	opsi := bank.OpsiJodoh{Kiri: make([]bank.ItemJodoh, len(data.FormKiri)), Kanan: make([]bank.ItemJodoh, len(data.FormKanan))}
+	for i, item := range data.FormKiri {
+		opsi.Kiri[i] = bank.ItemJodoh{ID: item.ID, Teks: item.Teks}
+		if i >= len(data.FormKunciJodoh) || data.FormKunciJodoh[i] == "" || !kanan[data.FormKunciJodoh[i]] {
+			data.GalatKunciJodoh[i] = "Pilih pasangan kanan yang tersedia."
+			validDasar = false
+		}
+	}
+	for i, item := range data.FormKanan {
+		opsi.Kanan[i] = bank.ItemJodoh{ID: item.ID, Teks: item.Teks}
+	}
+	kunci := make(bank.KunciJodoh, len(data.FormKiri))
+	for i, item := range data.FormKiri {
+		if i < len(data.FormKunciJodoh) && data.FormKunciJodoh[i] != "" {
+			kunci[item.ID] = data.FormKunciJodoh[i]
+		}
+	}
+	var err error
+	masukan.Opsi, err = json.Marshal(opsi)
+	if err != nil {
+		data.GalatUmum = "Form soal tidak dapat diproses."
+		return masukan, false
+	}
+	masukan.Kunci, err = json.Marshal(kunci)
+	if err != nil {
+		data.GalatUmum = "Form soal tidak dapat diproses."
+		return masukan, false
+	}
+	for _, item := range data.FormKiri {
+		if item.GalatID != "" || item.GalatTeks != "" {
+			data.GalatUmum = "Periksa pasangan kiri dan kanan."
+		}
+	}
+	for _, item := range data.FormKanan {
+		if item.GalatID != "" || item.GalatTeks != "" {
+			data.GalatUmum = "Periksa pasangan kiri dan kanan."
+		}
+	}
+	for _, item := range data.GalatKunciJodoh {
+		if item != "" {
+			data.GalatUmum = "Periksa kunci setiap baris kiri."
+		}
+	}
+	if !validDasar {
+		if data.GalatUmum == "" {
+			data.GalatUmum = "Periksa isian soal dan pasangan."
+		}
+		return masukan, false
 	}
 	return masukan, true
 }
@@ -272,17 +504,22 @@ func tanganiSoalDaftar(d Deps, awal string) http.HandlerFunc {
 		q := r.URL.Query()
 		switch {
 		case q.Get("tambah") == "1":
-			inisialisasiFormSoal(&data, awal, true)
+			tipe, ok := tipeFormSoal(q.Get("tipe"))
+			if !ok {
+				d.Renderer.Galat(w, http.StatusNotFound)
+				return
+			}
+			inisialisasiFormSoal(&data, awal, true, tipe)
 		case q.Get("ubah") != "":
 			id, ok := parseIDKelas(q.Get("ubah"))
 			if !ok {
 				d.Renderer.Galat(w, http.StatusNotFound)
 				return
 			}
-			inisialisasiFormSoal(&data, awal, false)
 			found := false
 			for _, s := range data.Daftar {
 				if s.ID == id && isiFormSoal(&data, s.Soal) {
+					data.DialogFormBuka = true
 					data.FormAction = fmt.Sprintf("%s/ujian/%d/soal/%d", awal, data.Ujian.ID, id)
 					found = true
 					break
@@ -369,22 +606,37 @@ func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
 		}
-		data := dataSoal{Ujian: ujian.Ujian{ID: id}, FormTambah: tambah}
+		data := dataSoal{Ujian: ujian.Ujian{ID: id}, FormTambah: tambah, FormTipe: bank.TipePG}
 		if !muatDataSoalDenganWriter(w, r, d, pelaku, awal, &data) {
 			return
 		}
 		data.FormAction = fmt.Sprintf("%s/ujian/%d/soal", awal, id)
-		if !tambah {
+		if tambah {
+			tipe, validTipe := tipeFormSoal(r.PostForm.Get("tipe"))
+			if !validTipe {
+				d.Renderer.Galat(w, http.StatusBadRequest)
+				return
+			}
+			data.FormTipe = tipe
+		} else {
 			soalID, valid := parseIDKelas(r.PathValue("soalID"))
-			if !valid || !soalPGDiDaftar(data.Daftar, soalID) {
-				// Domain Ubah mengganti tipe tanpa syarat; hanya PG milik ujian ini yang boleh diubah.
+			tipe, ada := tipeSoalDiDaftar(data.Daftar, soalID)
+			if !valid || !ada || (tipe != bank.TipePG && tipe != bank.TipeMenjodohkan) {
+				// Domain Ubah mengganti tipe tanpa syarat; hanya tipe editor yang didukung boleh diubah.
 				d.Renderer.Galat(w, http.StatusNotFound)
 				return
 			}
+			data.FormTipe = tipe
 			data.FormAction = fmt.Sprintf("%s/ujian/%d/soal/%d", awal, id, soalID)
 		}
 		data.DialogFormBuka = true
-		m, valid := bacaFormPG(r, &data)
+		var m bank.MasukanSoal
+		var valid bool
+		if data.FormTipe == bank.TipeMenjodohkan {
+			m, valid = bacaFormJodoh(r, &data)
+		} else {
+			m, valid = bacaFormPG(r, &data)
+		}
 		if !valid {
 			renderSoal(w, d, pelaku, awal, http.StatusBadRequest, &data)
 			return

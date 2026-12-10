@@ -12,6 +12,7 @@
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
       <span>Tambah soal pilihan ganda</span>
     </a>
+    <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=menjodohkan">Tambah soal menjodohkan</a>
   </div>
 </div>
 
@@ -38,6 +39,14 @@
             <summary>Lihat pilihan dan kunci</summary>
             <ul class="opsi-ringkas">
               {{range .Opsi}}<li{{if eq .ID $baris.KunciPG}} data-kunci>{{.ID}}. {{.Teks}} <span class="meta">(kunci)</span>{{else}}>{{.ID}}. {{.Teks}}{{end}}</li>{{end}}
+            </ul>
+          </details>
+          {{else if .Pasangan}}
+          <details class="ringkas-opsi">
+            <summary>Lihat pasangan</summary>
+            <ul class="opsi-ringkas">
+              {{range .Pasangan}}<li>{{.Kiri}} <span class="meta">dengan</span> {{.Kanan}}</li>{{end}}
+              {{if .Pengecoh}}<li><span class="meta">Pengecoh:</span> {{range $i, $teks := .Pengecoh}}{{if $i}}, {{end}}{{$teks}}{{end}}</li>{{end}}
             </ul>
           </details>
           {{end}}
@@ -79,7 +88,10 @@
     <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
   </div>
   <p>Belum ada soal untuk ujian ini.</p>
-  <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1">Tambah soal pilihan ganda</a>
+  <div class="aksi-kosong">
+    <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1">Tambah soal pilihan ganda</a>
+    <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=menjodohkan">Tambah soal menjodohkan</a>
+  </div>
 </div>
 {{end}}
 
@@ -98,7 +110,8 @@
 <dialog class="dialog dialog-soal" id="dlg-soal-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="dsf-judul">
   <form method="post" action="{{.FormAction}}" class="form-soal" data-form-soal>
     <div class="isi">
-      <h2 class="judul-kartu" id="dsf-judul">{{if .FormTambah}}Tambah soal pilihan ganda{{else}}Ubah soal pilihan ganda{{end}}</h2>
+      <input type="hidden" name="tipe" value="{{.FormTipe}}">
+      <h2 class="judul-kartu" id="dsf-judul">{{if .FormTambah}}Tambah{{else}}Ubah{{end}} soal {{if eq .FormTipe "menjodohkan"}}menjodohkan{{else}}pilihan ganda{{end}}</h2>
       {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
       <div class="field"{{if .GalatPertanyaan}} data-galat{{end}}>
         <label class="label wajib" for="soal-pertanyaan">Pertanyaan</label>
@@ -120,6 +133,45 @@
           {{if .GalatBobot}}<p class="galat" id="g-soal-bobot">{{.GalatBobot}}</p>{{end}}
         </div>
       </div>
+      {{if eq .FormTipe "menjodohkan"}}
+      <div class="editor-jodoh" data-editor-jodoh>
+        <div class="jodoh-sisi">
+          <div class="jodoh-sisi-kepala"><div><h3 class="judul-kartu">Sisi kiri</h3><p class="meta">Istilah atau pertanyaan yang harus dipasangkan.</p></div><button class="tombol" type="button" data-tambah-jodoh="kiri">Tambah baris</button></div>
+          <div class="jodoh-baris-editor" data-jodoh-daftar="kiri">
+            {{range $i, $item := .FormKiri}}
+            <div class="jodoh-item-editor" data-jodoh-baris>
+              <span class="penanda" data-jodoh-nomor>{{$i}}</span>
+              <div class="field"><label class="sr-only" for="jodoh-kiri-id-{{$i}}">ID kiri {{$i}}</label><input class="input" id="jodoh-kiri-id-{{$i}}" name="kiri_id" value="{{$item.ID}}" maxlength="8" placeholder="ID" required data-jodoh-id>{{if $item.GalatID}}<p class="galat">{{$item.GalatID}}</p>{{end}}</div>
+              <div class="field"><label class="sr-only" for="jodoh-kiri-teks-{{$i}}">Teks kiri {{$i}}</label><input class="input" id="jodoh-kiri-teks-{{$i}}" name="kiri_teks" value="{{$item.Teks}}" maxlength="500" placeholder="Teks kiri" required data-jodoh-teks>{{if $item.GalatTeks}}<p class="galat">{{$item.GalatTeks}}</p>{{end}}</div>
+              <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" data-hapus-jodoh aria-label="Hapus baris kiri {{$i}}" title="Hapus baris"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg></button>
+            </div>
+            {{end}}
+          </div>
+        </div>
+        <div class="jodoh-sisi">
+          <div class="jodoh-sisi-kepala"><div><h3 class="judul-kartu">Sisi kanan</h3><p class="meta">Jawaban pasangan, boleh ditambah sebagai pengecoh.</p></div><button class="tombol" type="button" data-tambah-jodoh="kanan">Tambah baris</button></div>
+          <div class="jodoh-baris-editor" data-jodoh-daftar="kanan">
+            {{range $i, $item := .FormKanan}}
+            <div class="jodoh-item-editor" data-jodoh-baris>
+              <span class="penanda" data-jodoh-nomor>{{$i}}</span>
+              <div class="field"><label class="sr-only" for="jodoh-kanan-id-{{$i}}">ID kanan {{$i}}</label><input class="input" id="jodoh-kanan-id-{{$i}}" name="kanan_id" value="{{$item.ID}}" maxlength="8" placeholder="ID" required data-jodoh-id>{{if $item.GalatID}}<p class="galat">{{$item.GalatID}}</p>{{end}}</div>
+              <div class="field"><label class="sr-only" for="jodoh-kanan-teks-{{$i}}">Teks kanan {{$i}}</label><input class="input" id="jodoh-kanan-teks-{{$i}}" name="kanan_teks" value="{{$item.Teks}}" maxlength="500" placeholder="Teks kanan" required data-jodoh-teks>{{if $item.GalatTeks}}<p class="galat">{{$item.GalatTeks}}</p>{{end}}</div>
+              <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" data-hapus-jodoh aria-label="Hapus baris kanan {{$i}}" title="Hapus baris"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg></button>
+            </div>
+            {{end}}
+          </div>
+        </div>
+        <fieldset class="field kunci-jodoh-editor">
+          <legend class="label wajib">Kunci pasangan</legend>
+          <p class="meta">Pilih satu jawaban kanan untuk setiap baris kiri.</p>
+          <div data-kunci-jodoh>
+            {{range $i, $kunci := .FormKunciJodoh}}
+            <div class="baris-kunci-jodoh" data-kunci-jodoh-baris><span class="penanda" data-jodoh-nomor>{{$i}}</span><span data-kunci-jodoh-kiri>{{with index $.FormKiri $i}}{{.ID}}{{end}}</span><select class="select" name="kunci" required data-kunci-jodoh-select><option value="">Pilih pasangan</option>{{range $.FormKanan}}<option value="{{.ID}}"{{if eq .ID $kunci}} selected{{end}}>{{.ID}} · {{.Teks}}</option>{{end}}</select>{{if index $.GalatKunciJodoh $i}}<p class="galat">{{index $.GalatKunciJodoh $i}}</p>{{end}}</div>
+            {{end}}
+          </div>
+        </fieldset>
+      </div>
+      {{else}}
       <fieldset class="field opsi-editor">
         <legend class="label wajib">Pilihan jawaban</legend>
         <p class="meta">Pilih satu kunci jawaban.</p>
@@ -137,12 +189,15 @@
         </div>
         {{end}}
       </fieldset>
+      {{end}}
       <section class="pratinjau-soal" aria-labelledby="judul-pratinjau">
-        <div class="pratinjau-kepala"><h3 class="judul-kartu" id="judul-pratinjau">Pratinjau</h3><span class="meta">Pilihan yang ditandai adalah kunci.</span></div>
+        <div class="pratinjau-kepala"><h3 class="judul-kartu" id="judul-pratinjau">Pratinjau</h3><span class="meta">{{if eq .FormTipe "menjodohkan"}}Pasangan mengikuti kunci yang dipilih.{{else}}Pilihan yang ditandai adalah kunci.{{end}}</span></div>
         <div class="pertanyaan-soal" data-pratinjau-pertanyaan dir="{{.FormArah}}">{{if .FormPertanyaan}}{{.FormPertanyaan}}{{else}}Tulis pertanyaan untuk melihat pratinjau.{{end}}</div>
+        {{if eq .FormTipe "menjodohkan"}}<div class="pratinjau-jodoh" data-pratinjau-jodoh></div>{{else}}
         <ul class="opsi pratinjau-opsi">
           {{range $i, $id := .FormOpsi}}{{$h := index $.HurufOpsi $i}}<li><div class="opsi-pratinjau-baris{{if eq $.FormKunci $h}} terpilih{{end}}" data-pratinjau-opsi="{{$h}}"><span class="penanda">{{$h}}</span><span data-pratinjau-teks="{{$h}}">{{$id}}</span></div></li>{{end}}
         </ul>
+        {{end}}
       </section>
     </div>
     <div class="kaki">
