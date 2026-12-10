@@ -76,7 +76,7 @@ Aturan antrean:
 | 4 | `mapel`, `guru_mapel` | MS-08a [x] | `/admin/mapel` [x] | – |
 | 5 | `sesi_login` | AU-03, AU-11 [x] | – | – |
 | 6 | `ujian`, `ujian_kelas` | UJ-01..02, UJ-06 [x] | `/admin/ujian`, `/guru/ujian` [x] | – |
-| 7 | `soal` | BS-01, BS-02a, BS-02b [x] | belum | BS-03, BS-10, BS-07 |
+| 7 | `soal` | BS-01, BS-02a, BS-02b, BS-03 [x] | belum | BS-10, BS-07 |
 | 8 | `sesi_ujian` | SE-02..SE-10 [x] | halaman ujian UI-03/04, monitor PW-01/02 [x] | – |
 | 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | UI-06, UI-08 |
 | 10 | `nilai_essay` | NL-01/02 [x] (skor) | belum | NL-04 |
@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 5 | 7 `soal` | BS-03 soal menjodohkan [UI] | Cl | perlu rinci | |
 | 6 | 7 `soal` | BS-10 soal `essay_kertas` [UI] | Cl | perlu rinci | |
 | 7 | 7 `soal` | BS-07 kunci soal saat sesi berjalan + hitung ulang [DB] | Cl | perlu rinci | Wajib sebelum ujian nyata |
 | 8 | 9 `jawaban` | UI-06 anggaran aset halaman ujian | Cl | perlu rinci | |
