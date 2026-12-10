@@ -425,3 +425,17 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
   body.cetak-kartu .kartu-login { background: white; color: black; border: 1px dashed black; border-radius: 0; padding: 6mm; }
   body.cetak-kartu .kartu-login-judul, body.cetak-kartu .kartu-login-data dt { color: black; }
 }
+
+/* NL-04b: papan nilai essay. Di layar sempit tiap siswa menjadi satu kartu agar kolom skor tidak tersembunyi. */
+.tabel-nilai-essay .input { min-width: 6rem; text-align: right; }
+.tabel-nilai-essay th[scope="row"] .meta { display: block; }
+@media (max-width: 600px) {
+  .tabel-nilai-essay { overflow: visible; border: 0; background: transparent; }
+  .tabel-nilai-essay .tabel, .tabel-nilai-essay tbody, .tabel-nilai-essay tr, .tabel-nilai-essay th[scope="row"], .tabel-nilai-essay td { display: block; width: 100%; }
+  .tabel-nilai-essay thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tabel-nilai-essay tr { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); padding: var(--s-3); margin-bottom: var(--s-3); }
+  .tabel-nilai-essay th[scope="row"] { background: transparent; height: auto; white-space: normal; padding: 0 0 var(--s-2); }
+  .tabel-nilai-essay td { height: auto; border: 0; padding: var(--s-2) 0 0; text-align: left; }
+  .tabel-nilai-essay td[data-label]::before { content: attr(data-label); display: block; margin-bottom: var(--s-1); font-size: var(--text-xs); font-weight: 600; color: var(--muted-foreground); }
+  .tabel-nilai-essay .input { width: 100%; min-height: var(--touch); text-align: left; }
+}

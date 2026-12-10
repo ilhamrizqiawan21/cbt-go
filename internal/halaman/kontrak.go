@@ -14,6 +14,7 @@ import (
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
 	"cbt-go/internal/master"
+	"cbt-go/internal/penilaian"
 	"cbt-go/internal/sesi"
 	"cbt-go/internal/tampilan"
 	"cbt-go/internal/ujian"
@@ -50,6 +51,13 @@ type PengelolaSoal interface {
 	AturUrutan(ctx context.Context, p auth.Pelaku, ujianID uint64, urutanID []uint64) error
 }
 
+// PengelolaEssay adalah bagian penilaian.LayananEssay untuk halaman nilai essay (NL-04b).
+// Otorisasi ujian tetap di domain, bukan di handler.
+type PengelolaEssay interface {
+	Papan(ctx context.Context, p auth.Pelaku, ujianID uint64) (penilaian.PapanEssay, error)
+	Simpan(ctx context.Context, p auth.Pelaku, ujianID uint64, masukan []penilaian.MasukanSkor) error
+}
+
 // Deps dirakit di cmd/server/main.go (composition root, G-056). httpx TIDAK
 // mengimpor halaman maupun auth: auth sudah mengimpor httpx (siklus).
 type Deps struct {
@@ -81,6 +89,8 @@ type Deps struct {
 	KelolaUjian PengelolaUjian
 	// BS-02b: daftar dan CRUD soal pada satu ujian. *bank.LayananSoal.
 	Soal PengelolaSoal
+	// NL-04b: papan dan simpan nilai essay kertas. *penilaian.LayananEssay.
+	Essay PengelolaEssay
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)

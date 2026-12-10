@@ -88,7 +88,7 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 10 | 10 `nilai_essay` | NL-04 input nilai essay [UI] [DB] | Cl | rinci siap | NL-04a `[x]` (HO-228, review HO-229); sisa NL-04b halaman, NL-04c impor (bagian E) |
+| 10 | 10 `nilai_essay` | NL-04 input nilai essay [UI] [DB] | Cl | rinci siap | NL-04a `[x]`, NL-04b `[x]` (HO-230, review HO-231); sisa NL-04c impor (bagian E) |
 | 11 | 11 `pelanggaran` | AC-03 klien lapor pelanggaran | Cl | perlu rinci | |
 | 12 | 11 `pelanggaran` | AC-04 + AC-05 pindah tab, klik kanan, salin | Cl | perlu rinci | Dikerjakan bersama |
 | 13 | 11 `pelanggaran` | AC-06 layar penuh laptop | Cl | perlu rinci | |
@@ -871,7 +871,7 @@ Riwayat: Codex HO-067, review HO-068.
 #### NL-04 Nilai essay
 Dipecah Claude (G-073/G-078, keputusan teknis) menjadi tiga bagian berurutan; satu tabel `nilai_essay` dianggap tuntas bila ketiganya `[x]`.
 - [x] NL-04a domain `penilaian.LayananEssay` (`Papan`, `Simpan`): HO-228, review HO-229. Skor 0..bobot per sel, `nil` mengosongkan, atomik (satu masukan tidak sah membatalkan semua), hanya sesi `selesai` dan soal `essay_kertas` milik ujian itu, kunci ujian lalu sesi berurutan id (sama dengan `bank`), hitung ulang lewat `HitungBanyak` sehingga `status_koreksi=final` otomatis saat semua essay terisi, audit `nilai.essay` satu baris per simpan tanpa NIS/nama.
-- [ ] NL-04b halaman `GET/POST {/admin|/guru}/ujian/{id}/nilai-essay`: tabel siswa x soal essay, input angka (`inputmode=decimal`, koma/titik), tampil bobot per kolom, status koreksi per baris, simpan satu form. Tes wajib: IDOR guru lain 403, skor > bobot menampilkan galat Indonesia tanpa kehilangan isian, CSRF. UI: Playwright 360/1280 px terang/gelap memakai `scripts/fixture-sesi.go` (perlu soal essay + sesi selesai di fixture). Tautan dari daftar ujian. File boleh diubah: `internal/halaman/` (baru `nilai_essay.go` + tes, `pasang.go`, `kontrak.go` hanya menambah antarmuka), `web/templates/`, `web/static/css/app.css`, `scripts/fixture-sesi.go`, `cmd/server/main.go` (pemasangan).
+- [x] NL-04b halaman (HO-230, review HO-231) `GET/POST {/admin|/guru}/ujian/{id}/nilai-essay`: tabel siswa x soal essay, input angka (`inputmode=decimal`, koma/titik), tampil bobot per kolom, status koreksi per baris, simpan satu form. Tes wajib: IDOR guru lain 403, skor > bobot menampilkan galat Indonesia tanpa kehilangan isian, CSRF. UI: Playwright 360/1280 px terang/gelap memakai `scripts/fixture-sesi.go` (perlu soal essay + sesi selesai di fixture). Tautan dari daftar ujian. File boleh diubah: `internal/halaman/` (baru `nilai_essay.go` + tes, `pasang.go`, `kontrak.go` hanya menambah antarmuka), `web/templates/`, `web/static/css/app.css`, `scripts/fixture-sesi.go`, `cmd/server/main.go` (pemasangan).
 - [ ] NL-04c impor XLSX/CSV: template (NIS, nama, kolom per soal essay), pratinjau + validasi skor <= bobot sebelum simpan (pola impor siswa MS-03b), memanggil `Simpan`. Tes wajib: skor > bobot, NIS tidak ada di ujian, IDOR.
 - Di luar scope seluruh NL-04: nilai essay diketik siswa (B2), perubahan aturan skor, migrasi.
 

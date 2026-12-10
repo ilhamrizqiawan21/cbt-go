@@ -31,6 +31,7 @@ import (
 	"cbt-go/internal/bank"
 	"cbt-go/internal/db"
 	"cbt-go/internal/master"
+	"cbt-go/internal/penilaian"
 	"cbt-go/internal/sesi"
 	"cbt-go/internal/ujian"
 )
@@ -178,11 +179,13 @@ func bukaFixture(ctx context.Context) (*sql.DB, *fixtureDatabase, error) {
 }
 
 type fixtureData struct {
-	database string
-	nis      string
-	pin      string
-	ujianID  uint64
-	sesiID   uint64
+	database  string
+	nis       string
+	pin       string
+	ujianID   uint64
+	sesiID    uint64
+	guruUser  string
+	guruSandi string
 }
 
 func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string) (fixtureData, error) {
@@ -318,7 +321,46 @@ func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string) (fi
 	if err != nil {
 		return fixtureData{}, fmt.Errorf("mulai sesi fixture: %w", err)
 	}
-	return fixtureData{database: namaDatabase, nis: siswa.NIS, pin: pin, ujianID: u.ID, sesiID: info.SesiID}, nil
+	if err := buatSesiSelesaiFixture(ctx, conn, masterLayanan, pelakuGuru, kelas.ID, u.ID); err != nil {
+		return fixtureData{}, err
+	}
+	return fixtureData{database: namaDatabase, nis: siswa.NIS, pin: pin, ujianID: u.ID, sesiID: info.SesiID, guruUser: "fixture-sesi-guru", guruSandi: "FixtureSandi123!"}, nil
+}
+
+// buatSesiSelesaiFixture membuat dua siswa dengan sesi selesai untuk halaman nilai essay (NL-04b).
+// Sesi selesai tidak bisa dibuat lewat Mulai karena jendela waktu; barisnya ditulis langsung lalu
+// dinilai oleh penilaian.HitungSesi. Skor essay siswa pertama diisi lewat LayananEssay.
+func buatSesiSelesaiFixture(ctx context.Context, conn *sql.DB, m *master.Layanan, guru auth.Pelaku, kelasID, ujianID uint64) error {
+	var essayID uint64
+	if err := conn.QueryRowContext(ctx, `SELECT id FROM soal WHERE ujian_id=? AND tipe='essay_kertas' LIMIT 1`, ujianID).Scan(&essayID); err != nil {
+		return fmt.Errorf("cari soal essay fixture: %w", err)
+	}
+	var sesiPertama uint64
+	for i, nama := range []string{"Siswa Fixture Selesai Satu", "Siswa Fixture Selesai Dua"} {
+		sw, _, err := m.BuatSiswa(ctx, 0, master.MasukanSiswa{NIS: fmt.Sprintf("FIX-S-%03d", i+2), Nama: nama, KelasID: kelasID, PIN: "135790"})
+		if err != nil {
+			return fmt.Errorf("buat siswa selesai fixture: %w", err)
+		}
+		res, err := conn.ExecContext(ctx, `INSERT INTO sesi_ujian (ujian_id,siswa_id,status,seed_acak,mulai_pada,selesai_pada,cara_selesai) VALUES (?,?,'selesai',?,NOW()-INTERVAL 2 HOUR,NOW()-INTERVAL 1 HOUR,'siswa')`, ujianID, sw.ID, 7+i)
+		if err != nil {
+			return fmt.Errorf("buat sesi selesai fixture: %w", err)
+		}
+		id, err := res.LastInsertId()
+		if err != nil {
+			return fmt.Errorf("id sesi selesai fixture: %w", err)
+		}
+		if i == 0 {
+			sesiPertama = uint64(id)
+		}
+		if err := db.DalamTx(ctx, conn, func(tx *sql.Tx) error { return penilaian.HitungSesi(ctx, tx, uint64(id)) }); err != nil {
+			return fmt.Errorf("hitung sesi selesai fixture: %w", err)
+		}
+	}
+	skor := 250
+	if err := penilaian.BaruLayananEssay(conn, akses.Baru(conn)).Simpan(ctx, guru, ujianID, []penilaian.MasukanSkor{{SesiID: sesiPertama, SoalID: essayID, SkorSeratus: &skor}}); err != nil {
+		return fmt.Errorf("isi skor essay fixture: %w", err)
+	}
+	return nil
 }
 
 type serverProcess struct {
@@ -523,6 +565,9 @@ func jalankan(args []string) (runErr error) {
 	fmt.Printf("Sesi ID: %d\n", data.sesiID)
 	fmt.Printf("NIS: %s\n", data.nis)
 	fmt.Printf("PIN: %s\n", data.pin)
+	fmt.Printf("URL login guru: %s/login\n", baseURL)
+	fmt.Printf("Guru: %s / %s\n", data.guruUser, data.guruSandi)
+	fmt.Printf("URL nilai essay: %s/guru/ujian/%d/nilai-essay\n", baseURL, data.ujianID)
 	fmt.Println("Hentikan dengan Ctrl-C untuk menghentikan server dan menghapus database fixture.")
 
 	<-ctx.Done()

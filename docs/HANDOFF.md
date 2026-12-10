@@ -11505,3 +11505,29 @@ Status: LULUS. NL-04a `[x]`; NL-04 belum tuntas (sisa NL-04b halaman, NL-04c imp
 - MINOR 1: `Papan` membaca tiga query tanpa transaksi bersama; saat simpan bersamaan bisa menampilkan skor sedikit usang. Tidak berbahaya, form menimpa lewat `Simpan`; dibiarkan.
 - MINOR 2: belum ada tes jalur admin dan tes simpan bersamaan; admin hanya lewat cabang di `akses`. Ditambahkan bila NL-04b menyentuhnya.
 - Gate: `CBT_WAJIB_DB=1 make check` PASS penuh; tes essay PASS; mutasi batas bobot tertangkap; gofmt rapi.
+
+### HO-230 | 2026-12-10 | Claude | NL-04b halaman nilai essay (menunggu review terpisah)
+Status: `[r]`. Claude mengeksekusi langsung (permintaan owner).
+
+- Halaman `GET/POST {/admin|/guru}/ujian/{id}/nilai-essay` (`internal/halaman/nilai_essay.go`, template `nilai-essay.html`): tabel siswa x soal essay, kolom berbobot "Maks N", status koreksi per baris dengan nilai akhir, input `inputmode=decimal` (koma atau titik), simpan satu form.
+- Hanya sel yang berubah dikirim ke `LayananEssay.Simpan` (input tersembunyi `awal_{sesi}_{soal}`), supaya skor lama tidak ditimpa dan `dinilai_oleh` tidak berpindah ke guru lain tanpa perubahan. Tanpa perubahan: tidak memanggil domain. Skor tidak sah (huruf, negatif, > 2 desimal, > bobot) -> 400, galat inline, seluruh isian dipertahankan. Sukses -> redirect + toast.
+- Otorisasi tetap di domain (`BolehKelolaUjian`); rute admin/guru dipisah `hanyaAdmin`/`hanyaGuru`. `Deps.Essay` + `PengelolaEssay` ditambah di `kontrak.go`; dipasang di `cmd/server/main.go`.
+- Daftar ujian: ditambah dua tombol ikon "Bank soal" dan "Nilai essay". Temuan: sebelumnya daftar ujian TIDAK punya tautan ke Bank soal sama sekali (halaman soal hanya terjangkau lewat URL); ikut diperbaiki, tanpa mengubah kontrak.
+- CSS (`app.css`, blok baru di akhir): di <= 600 px tiap siswa menjadi kartu agar kolom skor tidak tersembunyi di balik scroll horizontal; input 44 px di ponsel.
+- Fixture `scripts/fixture-sesi.go`: ditambah dua siswa dengan sesi selesai (satu skor essay diisi lewat `LayananEssay`) dan cetak login guru sintetis + URL nilai essay. Deviasi dari G-084: sesi selesai ditulis langsung lewat SQL lalu dinilai `penilaian.HitungSesi`, karena `Mulai` terikat jendela waktu; siswa dibuat lewat layanan master.
+- Tes: `internal/halaman/nilai_essay_test.go`, 9 tes (akses peran, escape XSS, keadaan kosong, galat domain 403, hanya sel berubah, skor tidak sah x4, tanpa perubahan, siswa ditolak). Gagal dulu (`unknown field Essay in Deps`), lalu PASS.
+- Browser (Playwright CLI, fixture sintetis di :18092, SIGTERM, port bebas, tidak ada database fixture tersisa): login guru; skor 9 (> maks 4.00) -> galat "Skor harus angka 0 sampai 4.00." dengan isian tetap; skor "3,5" -> tersimpan "3.50", toast, status "Final (nilai 35)". 360 dan 1280 px x terang/gelap: scrollWidth = viewport, tanpa galat konsol, tanpa request lintas origin; input 44 px di 360 px; fokus tampil lewat box-shadow (pola desain yang sama). Screenshot: `/tmp/claude-1000/s/425970119541/scratchpad/nl04b-{360,1280}-{terang,gelap}.png`.
+- Catatan jujur: pengukuran browser pertama saya ternyata diambil di halaman /login (sesi hilang setelah fixture di-restart); sudah diulang dengan login valid, hasil di atas dari pengukuran ulang. Overflow 4 px di 360 px dan kolom skor tersembunyi ditemukan lalu diperbaiki dengan tata letak kartu.
+- Belum: review terpisah, mutasi sumber (hapus perbandingan `awal_`, longgarkan `> BobotSeratus`), tes Playwright otomatis permanen (QA-04), NL-04c impor.
+- Risiko untuk reviewer: halaman memuat seluruh sesi selesai dalam satu form (450 siswa x N soal; batas domain 20000 sel per simpan, tapi hanya sel berubah yang dikirim); tidak ada paginasi.
+
+### HO-231 | 2026-12-10 | Claude | Review NL-04b (HO-230)
+Status: LULUS. NL-04b `[x]`; sisa NL-04c (impor).
+
+- Catatan kejujuran: pengimplementasi dan reviewer sama-sama Claude dalam satu sesi (owner meminta eksekusi langsung), bukan review independen. Dibaca ulang `nilai_essay.go`, `nilai_essay_test.go`, `nilai-essay.html`, perubahan `kontrak.go`, `pasang.go`, `main.go`, `ujian.html`, `app.css`, fixture.
+- Otorisasi: handler tidak memutuskan akses; `Papan`/`Simpan` memanggil `BolehKelolaUjian`, rute dipisah admin/guru, siswa ditolak 403, anonim redirect. Escape: semua teks lewat `html/template`, tes XSS lulus.
+- Validasi: `parseSkorForm` menolak huruf, tanda, > 2 desimal, > 100; bobot per soal dicek di handler dan lagi di domain. Tanpa perubahan -> domain tidak dipanggil.
+- MINOR 1: pembanding `awal_` berasal dari form, bukan dari DB; bila dua guru mengisi sel yang sama bersamaan, yang terakhir menyimpan menang tanpa peringatan. Risiko rendah (satu mapel biasanya satu guru), dibiarkan; versi kolom bisa ditambah bila muncul keluhan.
+- MINOR 2: tanpa paginasi (450 siswa dalam satu form), dan belum ada tes Playwright permanen (QA-04).
+- MINOR 3: mutasi sumber (hapus perbandingan `awal_`, longgarkan batas bobot di handler) belum dijalankan; tes perilaku terkait lulus.
+- Gate: `CBT_WAJIB_DB=1 make check` PASS penuh (20 paket ok); gofmt rapi, `git diff --check` PASS; bukti browser di HO-230.
