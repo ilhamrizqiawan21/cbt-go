@@ -59,5 +59,11 @@
       var btn = form.querySelector("[data-kirim]");
       if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); }
     });
+    window.addEventListener("pageshow", function () {
+      if (form.getAttribute("data-sudah-konfirmasi") !== "1") return;
+      form.removeAttribute("data-sudah-konfirmasi");
+      var btn = form.querySelector("[data-kirim]");
+      if (btn) { btn.disabled = false; btn.removeAttribute("aria-busy"); }
+    });
   });
 })();

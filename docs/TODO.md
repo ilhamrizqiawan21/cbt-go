@@ -449,17 +449,17 @@ Riwayat: MS-03a Gemini HO-091/093/097, review HO-092/094/098; MS-03b Gemini HO-1
 #### MS-04 Aksi massal [r]
 PRD FR-17 (Should). Dep MS-02b.
 - Status eksekusi: [r] Implementasi MS-04 selesai, menunggu review terpisah.
-- [ ] Domain `master`: `AksiMassalSiswa(ctx, pelakuID, ids []uint64, aksi, kelasID)` dengan aksi `aktifkan | nonaktifkan | pindah_kelas | reset_pin`; maks 50 id (satu halaman daftar); satu `db.DalamTx`, satu baris audit (`siswa.massal`, detail aksi + jumlah + id); satu id tidak ada -> seluruh aksi ditolak tanpa perubahan
-- [ ] `nonaktifkan` ditolak untuk SELURUH aksi bila ada siswa terpilih yang sesinya `sedang_ujian`/`terkunci` (siswa nonaktif tidak bisa login lagi dan kehilangan ujiannya); galat menyebut nama siswa itu
-- [ ] `nonaktifkan` dan `reset_pin` menghapus `sesi_login` siswa terpilih di tx yang sama (pola `ResetPIN`); `reset_pin` juga `PembatasMasuk.BukaSiswa` per NIS sesudah commit
-- [ ] `reset_pin`: PIN baru dibangkitkan, hash sebelum tx (pola `SimpanImpor`, pekerja paralel), tampil SEKALI sebagai tabel hasil (pola hasil impor MS-03b, no-store)
-- [ ] Halaman `/admin/siswa`: checkbox per baris + "pilih semua di halaman ini", bilah aksi muncul bila ada pilihan, dialog konfirmasi menyebut jumlah; `pindah_kelas` memilih kelas tujuan
-- Tes: [DB] tiap aksi, batas 50, id asing -> tolak semua, nonaktif saat ujian -> tolak, audit satu baris, tanpa N+1 (`testdb.BaruHitung`); halaman: PIN hanya di respons hasil
+- [x] Domain `master`: `AksiMassalSiswa(ctx, pelakuID, ids []uint64, aksi, kelasID)` dengan aksi `aktifkan | nonaktifkan | pindah_kelas | reset_pin`; maks 50 id (satu halaman daftar); satu `db.DalamTx`, satu baris audit (`siswa.massal`, detail aksi + jumlah + id); satu id tidak ada -> seluruh aksi ditolak tanpa perubahan
+- [x] `nonaktifkan` ditolak untuk SELURUH aksi bila ada siswa terpilih yang sesinya `sedang_ujian`/`terkunci` (siswa nonaktif tidak bisa login lagi dan kehilangan ujiannya); galat menyebut nama siswa itu
+- [x] `nonaktifkan` dan `reset_pin` menghapus `sesi_login` siswa terpilih di tx yang sama (pola `ResetPIN`); `reset_pin` juga `PembatasMasuk.BukaSiswa` per NIS sesudah commit
+- [x] `reset_pin`: PIN baru dibangkitkan, hash sebelum tx (pola `SimpanImpor`, pekerja paralel), tampil SEKALI sebagai tabel hasil (pola hasil impor MS-03b, no-store) dan dapat dicetak memakai komponen kartu MS-05
+- [x] Halaman `/admin/siswa`: checkbox per baris + "pilih semua di halaman ini", bilah aksi muncul bila ada pilihan, dialog konfirmasi menyebut jumlah; `pindah_kelas` memilih kelas tujuan; pilihan dipertahankan saat galat
+- [x] Tes: [DB] tiap aksi, batas 50, id asing -> tolak semua, nonaktif saat ujian/keluar paksa -> tolak, kelas tujuan asing -> tolak, rollback audit, audit satu baris, tanpa N+1 (`testdb.BaruHitung`); halaman: PIN hanya di respons hasil dan galat dipetakan 400/404/409
 - File boleh diubah: `internal/master/siswa_massal.go`, `internal/master/siswa_massal_test.go`, `internal/audit/audit.go`, `internal/halaman/{kontrak,pasang,siswa,siswa_test}.go`, `web/templates/halaman/siswa.html`, `web/templates/layout/admin.html`, `web/static/{css/app.css,js/siswa.js}`, `docs/{TODO,HANDOFF}.md`
 - Di luar scope: migrasi, perubahan PIN per siswa yang sudah ada, kartu login MS-05, route API, dependensi baru, dan perubahan navigasi selain kontrol aksi pada halaman siswa.
 
 #### MS-05 Kartu login
-PRD FR-17 (Should, naik P0 oleh G-075). Rancangan: G-079. Dep MS-03b `[x]`, MS-09 `[x]` (nama sekolah dari `d.Sekolah.Nama()`). MS-04 (reset PIN massal, P1) BELUM ada, jadi sumber 1 hanya hasil impor; saat MS-04 dikerjakan, hasilnya memakai komponen kartu yang sama.
+PRD FR-17 (Should, naik P0 oleh G-075). Rancangan: G-079. Dep MS-03b `[x]`, MS-09 `[x]` (nama sekolah dari `d.Sekolah.Nama()`). MS-04 (reset PIN massal, P1) sudah memakai komponen kartu yang sama untuk hasil reset; sumber 1 tetap hasil impor.
 Pola acuan: `halaman/impor.go` (hasil sekali tampil, no-store), `master/siswa.go` `ResetPIN` (hash sebelum tx, hapus `sesi_login`), `master/impor.go` `hashPINParalel`, `halaman/siswa.go` (`Pembatas.BukaSiswa` sesudah commit).
 Rancangan:
 - Kartu = komponen template `partial/kartu-login.html` (`{{define "kartu-login"}}`): nama sekolah, nama siswa, NIS, kelas, PIN, "Alamat: `<host>/siswa/login`" (host dari `r.Host`, tanpa skema). Lembar = `.lembar` berisi maksimal 8 kartu (grid 2 x 4, A4); `page-break-after` per lembar.

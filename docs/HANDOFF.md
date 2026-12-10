@@ -10956,12 +10956,14 @@ Delivery Gate antislop (mode during, session override):
 - antislop-code PASS: komentar baru menjelaskan kontrak, hashing di luar kunci, urutan kunci dan rollback tes; tidak menambah komentar narasi per baris.
 
 ### HO-206 | 2026-12-10 | Codex | eksekusi MS-04 aksi massal siswa
-Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`. Implementasi sudah didorong pada commit `aaa542b`; verifikasi lanjutan dicatat di bawah.
+Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`. Remote `platform/pl-11` terverifikasi menunjuk ke `b5744f1` (implementasi MS-04 dan catatan verifikasi); checkout lokal masih menampilkan basis `98b7431` karena metadata `.git` read-only.
 
 ## Ringkasan
 - Menambahkan `master.AksiMassalSiswa` untuk `aktifkan`, `nonaktifkan`, `pindah_kelas`, dan `reset_pin`; batas 50 ID, ID asing menggagalkan seluruh aksi, siswa dikunci dalam satu query `FOR UPDATE`, mutasi dan satu audit `siswa.massal` berada dalam `db.DalamTx`.
 - `nonaktifkan` menolak siswa dengan sesi aktif/terkunci (`sedang_ujian`/`keluar_paksa`) dan menyebut nama; `nonaktifkan`/`reset_pin` menghapus `sesi_login`; reset membangkitkan serta meng-hash PIN paralel sebelum transaksi dan mengembalikan PIN mentah sekali.
 - Halaman `/admin/siswa` mendapat checkbox per baris, pilih semua halaman, bilah aksi, pemilihan kelas tujuan, dialog konfirmasi, dan tabel hasil PIN no-store. `Pembatas.BukaSiswa` dipanggil handler sesudah commit.
+- Pesan konflik sesi dipetakan ke kalimat UI yang aman (nama siswa tetap disebut, detail `master:` tidak bocor), pilihan checkbox dipertahankan saat render galat, dan `pageshow` menghapus flag konfirmasi yang tertinggal dari bfcache.
+- Hasil reset massal sekarang juga memakai partial kartu login MS-05 dan tombol cetak tanpa skrip inline.
 
 ## File
 - `internal/master/siswa_massal.go`, `siswa_massal_test.go`: domain, hasil PIN, validasi dan tes DB yang otomatis dilewati bila DSN tidak tersedia.
@@ -10987,6 +10989,7 @@ Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`. Implementasi sudah d
 - Review Claude/owner terpisah belum dilakukan; jangan ubah status menjadi `[x]` sebelum review.
 - Urutan test-first belum terpenuhi karena tes MS-04 ditambahkan setelah implementasi; bukti verifikasi fungsional dan race sudah tersedia.
 - Favicon server uji mengembalikan 404 existing, di luar scope MS-04.
+- HO-068 tetap menjadi risiko lintas modul: `ujian.KelasUjian` saat ini menghitung berdasarkan `siswa.kelas_id` terkini. MS-04 tidak mengubah kontrak UJ-02; owner/Claude perlu memutuskan apakah perpindahan siswa setelah ujian berjalan harus ditolak atau riwayat penugasan perlu disnapshot pada item UJ-02 berikutnya.
 
 ## Definition of Done (TODO A.2)
 - [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan (tes MS-04 ditambahkan setelah implementasi; belum memenuhi urutan test-first).

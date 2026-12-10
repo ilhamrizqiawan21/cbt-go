@@ -88,6 +88,20 @@ func TestAksiMassalSiswa_SemuaAksiAtomik(t *testing.T) {
 	if err := conn.QueryRow(`SELECT kelas_id FROM siswa WHERE id=?`, s1.ID).Scan(&kelasID); err != nil || kelasID != k2.ID {
 		t.Fatalf("kelas siswa=%d err=%v, harap %d", kelasID, err, k2.ID)
 	}
+	if _, err := l.AksiMassalSiswa(ctx, adminID, []uint64{s1.ID}, master.AksiSiswaPindahKelas, 999999999); !errors.Is(err, master.ErrKelasTidakAda) {
+		t.Fatalf("kelas tujuan asing err=%v, harap ErrKelasTidakAda", err)
+	}
+	var sebelumRollback bool
+	if err := conn.QueryRow(`SELECT aktif FROM siswa WHERE id=?`, s1.ID).Scan(&sebelumRollback); err != nil || !sebelumRollback {
+		t.Fatalf("siswa awal rollback aktif=%v err=%v", sebelumRollback, err)
+	}
+	if _, err := l.AksiMassalSiswa(ctx, 999999999, []uint64{s1.ID}, master.AksiSiswaNonaktifkan, 0); err == nil {
+		t.Fatal("audit dengan pelaku asing harus gagal")
+	}
+	var sesudahRollback bool
+	if err := conn.QueryRow(`SELECT aktif FROM siswa WHERE id=?`, s1.ID).Scan(&sesudahRollback); err != nil || !sesudahRollback {
+		t.Fatalf("mutasi tidak di-rollback: aktif=%v err=%v", sesudahRollback, err)
+	}
 
 	if _, err := l.AksiMassalSiswa(ctx, adminID, []uint64{s1.ID, 999999999}, master.AksiSiswaNonaktifkan, 0); !errors.Is(err, master.ErrSiswaTidakAda) {
 		t.Fatalf("ID asing err=%v, harap ErrSiswaTidakAda", err)
@@ -114,6 +128,15 @@ func TestAksiMassalSiswa_SemuaAksiAtomik(t *testing.T) {
 	}
 	if _, err := l.AksiMassalSiswa(ctx, adminID, []uint64{s1.ID, s2.ID}, master.AksiSiswaNonaktifkan, 0); !errors.Is(err, master.ErrSiswaMassalSedangUjian) || !strings.Contains(err.Error(), "Dua") {
 		t.Fatalf("nonaktif saat ujian err=%v, harap konflik dengan nama", err)
+	}
+	if _, err := conn.Exec(`DELETE FROM sesi_ujian WHERE ujian_id=? AND siswa_id=?`, ujianID, s2.ID); err != nil {
+		t.Fatalf("hapus sesi sedang ujian: %v", err)
+	}
+	if _, err := conn.Exec(`INSERT INTO sesi_ujian (ujian_id,siswa_id,status,seed_acak) VALUES (?,?, 'keluar_paksa', 1)`, ujianID, s2.ID); err != nil {
+		t.Fatalf("seed sesi keluar paksa: %v", err)
+	}
+	if _, err := l.AksiMassalSiswa(ctx, adminID, []uint64{s1.ID, s2.ID}, master.AksiSiswaNonaktifkan, 0); !errors.Is(err, master.ErrSiswaMassalSedangUjian) || !strings.Contains(err.Error(), "Dua") {
+		t.Fatalf("nonaktif saat keluar paksa err=%v, harap konflik dengan nama", err)
 	}
 
 	var auditCount int

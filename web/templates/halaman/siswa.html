@@ -103,7 +103,7 @@
       {{range .Daftar}}
       <tr>
         <td class="kolom-pilih">
-          <input type="checkbox" name="siswa_id" value="{{.ID}}" form="form-aksi-massal" data-aksi-massal-pilih aria-label="Pilih {{.Nama}}">
+          <input type="checkbox" name="siswa_id" value="{{.ID}}" form="form-aksi-massal" data-aksi-massal-pilih aria-label="Pilih {{.Nama}}"{{if index $.MassalTerpilih .ID}} checked{{end}}>
         </td>
         <td>{{.Nomor}}</td>
         <td>{{.NIS}}</td>
@@ -216,7 +216,16 @@
   <div class="kaki">
     <a class="tombol tombol-utama" href="{{.URLPinSelesai}}" autofocus>Selesai</a>
   </div>
+  <div class="bilah-alat">
+    <button class="tombol tombol-utama" type="button" data-cetak-kartu>Cetak kartu</button>
+  </div>
 </dialog>
+{{if .MassalPINBuka}}
+<div class="area-kartu tampil">
+  {{template "lembar-kartu" .MassalLembar}}
+</div>
+<script src="{{aset "js/kartu.js"}}" defer></script>
+{{end}}
 
 {{if .PesanSukses}}
 <div class="wilayah-toast" aria-live="polite" aria-atomic="true">

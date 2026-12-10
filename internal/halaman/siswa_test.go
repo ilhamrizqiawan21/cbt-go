@@ -223,8 +223,48 @@ func TestSiswa_AksiMassalDanPINSekaliTampil(t *testing.T) {
 	if !strings.Contains(body, "123456") || !strings.Contains(body, "654321") {
 		t.Fatal("PIN hasil reset tidak tampil")
 	}
+	if strings.Count(body, `class="kartu-login"`) != 2 || !strings.Contains(body, `js/kartu.js`) {
+		t.Fatal("hasil reset belum memakai komponen kartu login")
+	}
 	if strings.Contains(rec.Header().Get("Location"), "123456") {
 		t.Fatal("PIN bocor ke Location")
+	}
+}
+
+func TestSiswa_AksiMassalMemetakanGalatDanMempertahankanPilihan(t *testing.T) {
+	kasus := []struct {
+		nama   string
+		err    error
+		status int
+		pesan  string
+	}{
+		{"input", master.ErrAksiMassalInput, http.StatusBadRequest, "Periksa pilihan dan aksi siswa."},
+		{"kelas tidak ada", master.ErrKelasTidakAda, http.StatusNotFound, "Kelas tujuan tidak ditemukan."},
+		{"sesi siswa", &master.SiswaMassalSedangUjianError{Nama: "Dua"}, http.StatusConflict, "Dua sedang ujian. Selesaikan ujiannya dulu."},
+	}
+	for _, tc := range kasus {
+		t.Run(tc.nama, func(t *testing.T) {
+			sp := &siswaPalsu{
+				halaman: master.HalamanSiswa{Total: 2, Siswa: []master.Siswa{
+					{ID: 11, NIS: "N11", Nama: "Satu", KelasID: 3, NamaKelas: "8A", Aktif: true},
+					{ID: 12, NIS: "N12", Nama: "Dua", KelasID: 3, NamaKelas: "8A", Aktif: true},
+				}},
+				errMassal: tc.err,
+			}
+			h := siapkanRouterSiswa(t, sp, nil)
+			form := url.Values{"siswa_id": {"11", "12"}, "aksi": {master.AksiSiswaNonaktifkan}, "f_hal": {"1"}}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, reqAdmin(http.MethodPost, "/admin/siswa/massal", form.Encode()))
+			if rec.Code != tc.status || !strings.Contains(rec.Body.String(), tc.pesan) {
+				t.Fatalf("status=%d body=%q", rec.Code, rec.Body.String())
+			}
+			if tc.nama == "sesi siswa" && strings.Contains(rec.Body.String(), "master:") {
+				t.Fatal("detail galat domain bocor ke halaman")
+			}
+			if !strings.Contains(rec.Body.String(), `value="11"`) || !strings.Contains(rec.Body.String(), `value="12"`) {
+				t.Fatal("pilihan siswa hilang setelah galat")
+			}
+		})
 	}
 }
 

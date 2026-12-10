@@ -27,6 +27,18 @@ var (
 	ErrSiswaMassalSedangUjian = fmt.Errorf("master: siswa sedang ujian: %w", galat.ErrKonflik)
 )
 
+// SiswaMassalSedangUjianError membawa nama siswa untuk pesan UI tanpa
+// memaksa lapisan HTTP menampilkan detail galat SQL/domain mentah.
+type SiswaMassalSedangUjianError struct {
+	Nama string
+}
+
+func (e *SiswaMassalSedangUjianError) Error() string {
+	return fmt.Sprintf("master: siswa sedang ujian: %s", e.Nama)
+}
+
+func (e *SiswaMassalSedangUjianError) Unwrap() error { return ErrSiswaMassalSedangUjian }
+
 // HasilAksiMassal berisi PIN mentah yang hanya boleh ditampilkan sekali.
 // Untuk aksi selain reset_pin, Siswa kosong.
 type HasilAksiMassal struct {
@@ -123,7 +135,7 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 				 WHERE u.siswa_id IN (`+ph+`) AND u.status IN ('sedang_ujian','keluar_paksa')
 				 ORDER BY s.id LIMIT 1 FOR UPDATE`, args...).Scan(&nama)
 			if err == nil {
-				return fmt.Errorf("%w: %s", ErrSiswaMassalSedangUjian, nama)
+				return &SiswaMassalSedangUjianError{Nama: nama}
 			}
 			if !errors.Is(err, sql.ErrNoRows) {
 				return fmt.Errorf("master: cek sesi siswa massal: %w", err)

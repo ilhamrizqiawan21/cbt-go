@@ -82,8 +82,10 @@ type dataSiswa struct {
 	GalatMassal     string
 	MassalPINBuka   bool
 	MassalPIN       []master.SiswaTerimpor
+	MassalLembar    [][]kartuTampil
 	MassalAksi      string
 	MassalJumlah    int
+	MassalTerpilih  map[uint64]bool
 }
 
 func parseFilterSiswa(cariRaw, kelasRaw, halRaw string) (master.FilterSiswa, bool) {
@@ -713,13 +715,15 @@ func tanganiSiswaMassal(d Deps) http.HandlerFunc {
 			filter.Cari = ""
 		}
 		ids := make([]uint64, 0, len(r.Form["siswa_id"]))
+		terpilih := make(map[uint64]bool, len(r.Form["siswa_id"]))
 		for _, raw := range r.Form["siswa_id"] {
 			id, valid := parseIDKelas(raw)
 			if !valid {
-				renderHalamanSiswa(w, r, d, http.StatusBadRequest, pelaku, nil, dataSiswa{Filter: filter, GalatMassal: "Pilihan siswa tidak sah."}, true)
+				renderHalamanSiswa(w, r, d, http.StatusBadRequest, pelaku, nil, dataSiswa{Filter: filter, GalatMassal: "Pilihan siswa tidak sah.", MassalTerpilih: terpilih}, true)
 				return
 			}
 			ids = append(ids, id)
+			terpilih[id] = true
 		}
 		aksi := strings.TrimSpace(r.PostFormValue("aksi"))
 		kelasID, _ := parseIDKelas(strings.TrimSpace(r.PostFormValue("kelas_id")))
@@ -731,11 +735,16 @@ func tanganiSiswaMassal(d Deps) http.HandlerFunc {
 						d.Pembatas.BukaSiswa(s.NIS)
 					}
 				}
+				namaSekolah := master.NamaSekolahBawaan
+				if d.Sekolah != nil {
+					namaSekolah = d.Sekolah.Nama()
+				}
 				w.Header().Set("Cache-Control", "no-store")
 				renderHalamanSiswa(w, r, d, http.StatusOK, pelaku, nil, dataSiswa{
 					Filter:        filter,
 					MassalPINBuka: true,
 					MassalPIN:     hasil.Siswa,
+					MassalLembar:  susunLembar(namaSekolah, r.Host, hasil.Siswa),
 					MassalAksi:    aksi,
 					MassalJumlah:  len(hasil.Siswa),
 				}, true)
@@ -759,12 +768,15 @@ func tanganiSiswaMassal(d Deps) http.HandlerFunc {
 			pesan = "Ada siswa yang tidak ditemukan. Muat ulang daftar lalu coba lagi."
 		case errors.Is(err, master.ErrSiswaMassalSedangUjian):
 			status = http.StatusConflict
-			pesan = err.Error()
+			var konflik *master.SiswaMassalSedangUjianError
+			if errors.As(err, &konflik) {
+				pesan = fmt.Sprintf("%s sedang ujian. Selesaikan ujiannya dulu.", konflik.Nama)
+			}
 		default:
 			if d.Log != nil {
 				d.Log.Error("aksi massal siswa", "aksi", aksi, "jumlah", len(ids), "err", err)
 			}
 		}
-		renderHalamanSiswa(w, r, d, status, pelaku, nil, dataSiswa{Filter: filter, GalatMassal: pesan}, true)
+		renderHalamanSiswa(w, r, d, status, pelaku, nil, dataSiswa{Filter: filter, GalatMassal: pesan, MassalTerpilih: terpilih}, true)
 	}
 }
