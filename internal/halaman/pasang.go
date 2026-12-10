@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"cbt-go/internal/auth"
+	"cbt-go/internal/laporan"
 	"cbt-go/internal/master"
 	"cbt-go/internal/penilaian"
 )
@@ -48,6 +49,8 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay/impor/template.csv", hanya(tanganiNilaiEssayTemplate(d, penilaian.FormatImporCSV)))
 		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay/impor/template.xlsx", hanya(tanganiNilaiEssayTemplate(d, penilaian.FormatImporXLSX)))
 		mux.Handle("GET "+awal+"/ujian/{id}/rekap", hanya(tanganiRekap(d, awal)))
+		mux.Handle("GET "+awal+"/ujian/{id}/rekap/ekspor.xlsx", hanya(tanganiRekapEkspor(d, laporan.FormatXLSX)))
+		mux.Handle("GET "+awal+"/ujian/{id}/rekap/ekspor.csv", hanya(tanganiRekapEkspor(d, laporan.FormatCSV)))
 	}
 	mux.Handle("GET /admin/kelas", hanyaAdmin(tanganiKelasDaftar(d)))
 	mux.Handle("POST /admin/kelas", hanyaAdmin(tanganiKelasBuat(d)))

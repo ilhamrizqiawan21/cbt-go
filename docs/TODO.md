@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 15 | Laporan | LP-02 ekspor XLSX/CSV | Cl | perlu rinci | |
 | 16 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Prasyarat NL-04 sudah selesai (HO-233) |
 | 17 | Pemasangan | OP-07 rilis + systemd + `.env.example` final | Cl | perlu rinci | Butuh OP-02 |
 | 18 | Pemasangan | OP-03 backup + uji restore | Cl | perlu rinci | Butuh OP-02 |
@@ -103,7 +102,7 @@ Aturan antrean:
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: LP-01 rekap nilai (HO-240, review HO-241), AC-06 layar penuh laptop (HO-238, review HO-239), AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: LP-02 ekspor XLSX/CSV (HO-242, review HO-243), LP-01 rekap nilai (HO-240, review HO-241), AC-06 layar penuh laptop (HO-238, review HO-239), AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -1090,7 +1089,7 @@ Konteks: FR-08, NFR-03, UI-03/UI-04/UI-07, `docs/DESIGN.md` §Tipografi dan §Ve
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [x] LP-01 | Rekap nilai per ujian/kelas [UI] | Cl | NL-02, UI-02 | P0 | G-089, HO-240, review HO-241 |
-| [ ] LP-02 | Ekspor XLSX/CSV | Cl | LP-01 | P0 | – |
+| [x] LP-02 | Ekspor XLSX/CSV | Cl | LP-01 | P0 | G-090, HO-242, review HO-243 |
 | [ ] LP-03 | Laporan PDF/cetak + rincian jawaban siswa [UI] | Cl | LP-01, MS-09 | P1 | – |
 | [ ] LP-04 | Tampilan log aktivitas + filter [UI] | Cl | PL-11, UI-02 | P1 | – |
 
@@ -1107,9 +1106,17 @@ Dirinci Claude (G-089). Riwayat: HO-240, review HO-241. Domain di paket baru `in
 - Di luar scope: ekspor (LP-02), cetak/kop (LP-03), rata-rata/statistik/grafik, rincian jawaban per siswa, paginasi (maks ~450 baris per ujian), menu sidebar "Laporan", perubahan migrasi/aturan skor.
 
 #### LP-02 Ekspor
-- [ ] Kolom sama dengan LP-01 (FR-18); nama file `nilai-<ujian>-<kelas>-<tanggal>.xlsx`
-- [ ] Cegah injeksi formula CSV (nilai berawalan `= + - @` diberi `'`)
-- Tes: injeksi formula, karakter Arab utuh
+Dirinci Claude (G-090). Riwayat: HO-242, review HO-243. Sumber data tunggal `laporan.Layanan.Rekap` (LP-01); ekspor tidak membuat query baru.
+- [x] Domain `internal/laporan/ekspor.go`: `TulisEkspor(w io.Writer, f FormatEkspor, r Rekap) error` (`FormatCSV`, `FormatXLSX`) dan `NamaBerkas(r Rekap, f FormatEkspor, tgl time.Time) string`. Label status dan cara selesai pindah ke `laporan.LabelStatus(BarisRekap)` dan `laporan.LabelCaraSelesai(string)` agar layar dan berkas sama; `halaman` memakainya (kelas badge tetap di `halaman`).
+- [x] Kolom sama dengan LP-01 (FR-18), satu baris header: No, NIS, Nama, Kelas, Skor PG, Skor essay, Nilai akhir, Status, Cara selesai, Pelanggaran. Nilai kosong = sel kosong (bukan "–").
+- [x] XLSX: lembar "Nilai", baris header dibekukan, NIS/Nama/Kelas/Status/Cara sel teks (NIS berawalan nol utuh), skor sel angka format `0.00` (1250 -> 12.5), nilai akhir dan pelanggaran sel bilangan bulat. Sel teks ditulis sebagai string bertipe (tidak pernah rumus), tanpa awalan `'`.
+- [x] CSV: UTF-8 dengan BOM (Excel membaca Arab/Latin benar), pemisah koma, desimal titik ("12.50"), akhir baris CRLF. Injeksi formula: sel teks berawalan `= + - @`, tab, atau CR diberi awalan `'`.
+- [x] Nama berkas `nilai-<ujian>-<kelas>-<YYYY-MM-DD>.<xlsx|csv>`: `<ujian>` slug judul (huruf kecil a-z0-9, lainnya jadi `-`, maks 40 karakter), kosong -> `ujian-<id>`; `<kelas>` slug nama kelas filter atau `semua`; tanggal WIB saat unduh. Header `Content-Disposition: attachment; filename="..."` (slug ASCII saja, aman dari injeksi header).
+- [x] Halaman: `GET {/admin|/guru}/ujian/{id}/rekap/ekspor.xlsx` dan `.csv`, `?kelas=` sama dengan rekap; galat sama dengan rekap (403/404). `Content-Type` XLSX `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, CSV `text/csv; charset=utf-8`; `Cache-Control: no-store`. Berkas ditulis ke buffer dulu: gagal tulis -> 500 halaman galat, bukan berkas terpotong. Di halaman rekap dua tautan "Unduh XLSX" dan "Unduh CSV" membawa `?kelas=` aktif, disembunyikan bila tidak ada peserta.
+- Tes wajib (bukti gagal dulu), tanpa DB di `internal/laporan`: (1) CSV: BOM, header, nama Arab "عبد الله" utuh, `=1+1`/`+62`/`-5`/`@x` diberi `'`, nil -> kosong, skor "12.50"; (2) XLSX dibuka ulang dengan excelize: nama Arab utuh, sel `=1+1` bernilai persis `=1+1` dan `GetCellFormula` kosong, NIS "0012" utuh, skor tipe angka 12.5, panel beku; (3) `NamaBerkas`: judul biasa, judul Arab saja -> `ujian-7`, kelas filter vs `semua`, tanggal WIB (23:30 UTC -> hari berikutnya). Halaman (httptest): Content-Type/Disposition/no-store per format, `kelasID` diteruskan, guru lain 403, id/kelas bukan angka 404, galat tulis tidak ada (format salah tidak dirutekan), halaman rekap memuat kedua tautan dengan `kelas`.
+- UI: Playwright 360/1280 px terang/gelap untuk posisi tautan unduh di halaman rekap (fixture `scripts/fixture-sesi.go`), unduhan XLSX dibuka ulang dengan excelize; skill antislop-ui.
+- File boleh diubah: `internal/laporan/` (baru `ekspor.go`, `label.go` + tes), `internal/halaman/rekap.go`, `rekap_test.go`, `pasang.go`, `web/templates/halaman/rekap.html`, `web/static/css/app.css` (hanya bila perlu), `docs/TODO.md`, `docs/HANDOFF.md`, `docs/DECISION.md`.
+- Di luar scope: PDF/cetak/kop (LP-03), lembar metadata/judul di berkas, rata-rata/statistik, rincian jawaban per soal, ekspor lintas ujian, pencatatan unduhan ke `log_aktivitas` (LP-04), pemisah titik koma per lokal.
 
 #### LP-03 Cetak
 - [ ] Kop dari pengaturan; versi cetak HTML (PDF lewat print browser, tanpa dependensi bila memungkinkan)

@@ -11674,3 +11674,26 @@ Status: LULUS. LP-01 `[x]`.
 - MINOR 3: `tanganiRekap` memakai pemeta galat bernama `jawabGalatEssay` (`internal/halaman/rekap.go:122`); nama menyesatkan, ganti nama bila ada handler laporan lain (LP-02).
 - Penyimpangan dari rincian (kolom "Status", nilai sementara tidak tebal, kartu di <= 600 px) beralasan dan tercatat di HO-240.
 - Subtugas bagian E: 5/5 dengan bukti HO-240.
+
+### HO-242 | 2026-12-10 | Claude | LP-02 ekspor XLSX/CSV (menunggu review terpisah)
+Rincian bagian E dan keputusan G-090 ditulis dulu, status `perlu rinci` -> `rinci siap` -> `[~]`.
+
+- Domain `internal/laporan/ekspor.go`: `TulisEkspor(w, FormatCSV|FormatXLSX, Rekap)` dan `NamaBerkas(Rekap, f, t)`; sumber tunggal `Layanan.Rekap` (tanpa query baru). `label.go`: `LabelStatus`, `LabelCaraSelesai` dipindah dari `halaman` agar layar dan berkas sama; `halaman.labelStatusRekap` kini hanya menentukan kelas badge.
+- CSV: BOM UTF-8, koma, CRLF, desimal titik; `amanCSV` memberi `'` pada sel teks berawalan `= + - @`, tab, CR. XLSX: lembar "Nilai", header tebal dan dibekukan, NIS/Nama/Kelas/Status/Cara sel teks bertipe (tidak bisa jadi rumus, tanpa `'`), skor sel angka format `0.00`, nilai akhir/pelanggaran bilangan bulat, nil -> sel kosong.
+- Nama berkas `nilai-<slug ujian>-<slug kelas|semua>-<YYYY-MM-DD WIB>.<ext>`, slug ASCII maks 40; judul tanpa huruf Latin -> `ujian-<id>`.
+- Halaman: `muatRekap` (parameter + domain, dipakai bersama `tanganiRekap`), `tanganiRekapEkspor` menulis ke buffer dulu (galat -> 500), header Content-Type/Disposition/`no-store`. Rute `GET {/admin|/guru}/ujian/{id}/rekap/ekspor.{xlsx,csv}` di `pasang.go`. `rekap.html`: tautan "Unduh XLSX"/"Unduh CSV" membawa `?kelas=` aktif, disembunyikan bila tidak ada peserta (atribut `download` sengaja tidak dipakai agar halaman galat tidak tersimpan sebagai berkas).
+- Tes (gagal dulu: simbol tidak ada / rute 404, lalu PASS): `internal/laporan/ekspor_test.go` (CSV BOM/CRLF/Arab "عبد الله"/injeksi `=1+1`,`+62`,`-5`,`@x`/nil kosong/"12.50"; XLSX dibuka ulang: Arab utuh, `=1+1` string tanpa rumus, NIS "0012", raw 12.5, panel beku; `NamaBerkas` WIB 23:30 UTC -> tanggal berikutnya, judul Arab, slug aman; label), `internal/halaman/rekap_test.go` (header per format + kelas diteruskan, 403/404/format lain 404 tanpa unduhan, tautan dengan/ tanpa `kelas`, tersembunyi saat kosong).
+- Playwright (fixture, guru): tautan benar; unduhan lewat sesi browser 200 dengan `nilai-ujian-fixture-sesi-semua-2026-12-10.{xlsx,csv}`; XLSX dibuka ulang excelize (4 baris, raw F4 2.5, header beku), CSV sesuai layar. Tangkapan 1280/360 terang/gelap diperiksa (di 360 tombol membungkus ke baris kedua, wajar). Antislop-ui checklist: lulus.
+- Gate: `CBT_WAJIB_DB=1 make check` PASS (semua paket). `gofmt -l` kosong. Fixture dihentikan SIGTERM (exit 0), browser ditutup.
+
+### HO-243 | 2026-12-10 | Claude | Review LP-02 (HO-242)
+Status: LULUS. LP-02 `[x]`.
+
+- Catatan kejujuran: pengimplementasi dan reviewer sama-sama Claude dalam satu sesi, bukan review independen. Diff dibaca utuh (`ekspor.go` baru, `label.go` baru, `halaman/rekap.go`, template +4, rute +2, tes).
+- Correctness: kolom dan label identik dengan layar karena memakai `LabelStatus`/`LabelCaraSelesai` yang sama; nil dibedakan dari 0 (pointer), terlihat "0" pada fixture menunggu essay di kedua format. `slug` memotong byte ASCII saja sehingga tidak memotong rune (`ekspor.go` `slug`).
+- Keamanan: otorisasi dan validasi kelas lewat `muatRekap` -> `Layanan.Rekap` yang sama dengan layar (`BolehKelolaUjian`, kelas di `ujian_kelas`); nama berkas hanya `[a-z0-9-]`, tidak bisa menyuntik header; injeksi formula ditangani di CSV dan dicegah oleh tipe sel di XLSX; `no-store` pada berkas nilai.
+- Kinerja: berkas dibangun di memori (maks ~450 baris per ujian, G-089), satu panggilan `Rekap` per unduhan.
+- MINOR 1: `muatRekap` masih memakai `jawabGalatEssay` (`internal/halaman/rekap.go`), MINOR 3 HO-241 belum ditutup karena fungsi itu di `nilai_essay*.go` di luar daftar file LP-02. Ganti nama generik di LP-03/LP-04.
+- MINOR 2: `laporan.LabelStatus` cabang "Belum" duplikat dengan `halaman.labelStatusKoreksi`; tidak menyimpang hari ini, satukan bila label koreksi berubah.
+- MINOR 3: map per baris di `tulisXLSX` dipakai demi ringkas; untuk ~450 baris tidak berarti.
+- Subtugas bagian E: 6/6 dengan bukti HO-242.

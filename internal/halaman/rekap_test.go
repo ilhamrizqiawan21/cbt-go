@@ -145,3 +145,84 @@ func TestRekap_KeadaanKosong(t *testing.T) {
 		t.Fatalf("keadaan kosong: %d", rec.Code)
 	}
 }
+
+func TestRekapEkspor_FormatDanHeader(t *testing.T) {
+	kasus := []struct {
+		url, tipe, ext string
+		awal           []byte
+	}{
+		{"/guru/ujian/7/rekap/ekspor.csv?kelas=4", "text/csv; charset=utf-8", "csv", []byte("\xEF\xBB\xBFNo,NIS")},
+		{"/guru/ujian/7/rekap/ekspor.xlsx?kelas=4", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx", []byte("PK")},
+	}
+	for _, k := range kasus {
+		rp := &rekapPalsu{rekap: rekapContoh()}
+		rp.rekap.KelasID = 4
+		rec := jalankanEssay(routerRekap(t, rp), reqToken("GET", k.url, "", "tok-guru"))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: kode %d", k.url, rec.Code)
+		}
+		if rp.ujianID != 7 || rp.kelasID != 4 || rp.pelaku.ID != 8 {
+			t.Errorf("%s: ujian %d kelas %d pelaku %d", k.url, rp.ujianID, rp.kelasID, rp.pelaku.ID)
+		}
+		h := rec.Header()
+		if h.Get("Content-Type") != k.tipe || h.Get("Cache-Control") != "no-store" {
+			t.Errorf("%s: header %v", k.url, h)
+		}
+		cd := h.Get("Content-Disposition")
+		if !strings.HasPrefix(cd, `attachment; filename="nilai-pts-b-x-b-`) || !strings.HasSuffix(cd, "."+k.ext+`"`) {
+			t.Errorf("%s: disposition %q", k.url, cd)
+		}
+		if !strings.HasPrefix(rec.Body.String(), string(k.awal)) {
+			t.Errorf("%s: isi berkas tidak sesuai format", k.url)
+		}
+	}
+}
+
+func TestRekapEkspor_Galat(t *testing.T) {
+	kasus := []struct {
+		nama, url, tok string
+		err            error
+		kode           int
+		panggil        bool
+	}{
+		{"siswa", "/guru/ujian/7/rekap/ekspor.csv", "tok-siswa", nil, http.StatusForbidden, false},
+		{"guru di rute admin", "/admin/ujian/7/rekap/ekspor.csv", "tok-guru", nil, http.StatusForbidden, false},
+		{"guru lain", "/guru/ujian/7/rekap/ekspor.xlsx", "tok-guru", akses.ErrTidakBerwenang, http.StatusForbidden, true},
+		{"kelas asing", "/guru/ujian/7/rekap/ekspor.csv?kelas=99", "tok-guru", galat.ErrTidakDitemukan, http.StatusNotFound, true},
+		{"id bukan angka", "/guru/ujian/x/rekap/ekspor.csv", "tok-guru", nil, http.StatusNotFound, false},
+		{"kelas bukan angka", "/guru/ujian/7/rekap/ekspor.xlsx?kelas=x", "tok-guru", nil, http.StatusNotFound, false},
+		{"format lain", "/guru/ujian/7/rekap/ekspor.pdf", "tok-guru", nil, http.StatusNotFound, false},
+	}
+	for _, k := range kasus {
+		rp := &rekapPalsu{rekap: rekapContoh(), err: k.err}
+		rec := jalankanEssay(routerRekap(t, rp), reqToken("GET", k.url, "", k.tok))
+		if rec.Code != k.kode || (rp.panggil > 0) != k.panggil {
+			t.Errorf("%s: kode %d panggil %d", k.nama, rec.Code, rp.panggil)
+		}
+		if strings.HasPrefix(rec.Header().Get("Content-Disposition"), "attachment") {
+			t.Errorf("%s: galat tidak boleh berupa unduhan", k.nama)
+		}
+	}
+}
+
+func TestRekap_TautanUnduh(t *testing.T) {
+	rp := &rekapPalsu{rekap: rekapContoh()}
+	rp.rekap.KelasID = 4
+	b := jalankanEssay(routerRekap(t, rp), reqToken("GET", "/guru/ujian/7/rekap?kelas=4", "", "tok-guru")).Body.String()
+	for _, mau := range []string{`href="/guru/ujian/7/rekap/ekspor.xlsx?kelas=4"`, `href="/guru/ujian/7/rekap/ekspor.csv?kelas=4"`, "Unduh XLSX", "Unduh CSV"} {
+		if !strings.Contains(b, mau) {
+			t.Errorf("tidak memuat %q", mau)
+		}
+	}
+	rp2 := &rekapPalsu{rekap: rekapContoh()}
+	b = jalankanEssay(routerRekap(t, rp2), reqToken("GET", "/guru/ujian/7/rekap", "", "tok-guru")).Body.String()
+	if !strings.Contains(b, `href="/guru/ujian/7/rekap/ekspor.xlsx"`) {
+		t.Error("tanpa filter, tautan tidak boleh membawa ?kelas")
+	}
+	rp3 := &rekapPalsu{rekap: rekapContoh()}
+	rp3.rekap.Baris = nil
+	b = jalankanEssay(routerRekap(t, rp3), reqToken("GET", "/guru/ujian/7/rekap", "", "tok-guru")).Body.String()
+	if strings.Contains(b, "ekspor.xlsx") {
+		t.Error("tanpa peserta, tautan unduh harus disembunyikan")
+	}
+}

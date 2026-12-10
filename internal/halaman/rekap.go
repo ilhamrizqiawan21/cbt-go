@@ -1,7 +1,9 @@
 package halaman
 
 import (
+	"bytes"
 	"net/http"
+	"time"
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/laporan"
@@ -30,42 +32,24 @@ type dataRekap struct {
 	Ringkas ringkasRekap
 }
 
-func labelCaraSelesai(s string) string {
-	switch s {
-	case "siswa":
-		return "Dikirim siswa"
-	case "waktu_habis":
-		return "Waktu habis"
-	case "paksa_pengawas":
-		return "Dihentikan pengawas"
-	case "autofinalize_kunci":
-		return "Dikunci otomatis"
-	default:
-		return ""
-	}
-}
-
-// labelStatusRekap memberi label dan kelas badge. Sesi selesai memakai status koreksi.
+// labelStatusRekap memberi label (laporan.LabelStatus, sama dengan berkas ekspor)
+// dan kelas badge. Sesi selesai memakai status koreksi.
 func labelStatusRekap(b laporan.BarisRekap) (string, string) {
+	kelas := "st-netral"
 	switch b.Status {
 	case laporan.StatusSelesai:
 		switch b.StatusKoreksi {
 		case "final":
-			return "Final", "st-selesai"
+			kelas = "st-selesai"
 		case "menunggu_essay":
-			return "Menunggu essay", "st-menunggu"
-		default:
-			return labelStatusKoreksi(b.StatusKoreksi), "st-netral"
+			kelas = "st-menunggu"
 		}
 	case laporan.StatusSedangUjian:
-		return "Sedang ujian", "st-berlangsung"
+		kelas = "st-berlangsung"
 	case laporan.StatusKeluarPaksa:
-		return "Terkunci", "st-terkunci"
-	case laporan.StatusBelumMulai:
-		return "Belum mulai", "st-netral"
-	default:
-		return "Belum ikut", "st-netral"
+		kelas = "st-terkunci"
 	}
+	return laporan.LabelStatus(b), kelas
 }
 
 func skorTeks(p *int) string {
@@ -83,7 +67,7 @@ func susunRekap(r laporan.Rekap) ([]selRekap, ringkasRekap) {
 		out[i] = selRekap{
 			BarisRekap: b, No: i + 1, StatusLabel: label, StatusKelas: kelas,
 			SkorPG: skorTeks(b.SkorPGSeratus), SkorEssay: skorTeks(b.SkorEssaySeratus),
-			CaraLabel: labelCaraSelesai(b.CaraSelesai),
+			CaraLabel: laporan.LabelCaraSelesai(b.CaraSelesai),
 		}
 		switch {
 		case b.Status == laporan.StatusSelesai:
@@ -98,28 +82,38 @@ func susunRekap(r laporan.Rekap) ([]selRekap, ringkasRekap) {
 	return out, ring
 }
 
+// muatRekap membaca parameter id dan ?kelas= lalu rekap dari domain. false berarti
+// respons galat sudah ditulis (404 parameter, 403/404/500 dari domain).
+func muatRekap(w http.ResponseWriter, r *http.Request, d Deps) (auth.Pelaku, laporan.Rekap, bool) {
+	pelaku, ok := auth.PelakuDari(r.Context())
+	if !ok {
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return pelaku, laporan.Rekap{}, false
+	}
+	id, ok := parseIDKelas(r.PathValue("id"))
+	if !ok || d.Rekap == nil {
+		d.Renderer.Galat(w, http.StatusNotFound)
+		return pelaku, laporan.Rekap{}, false
+	}
+	var kelasID uint64
+	if raw := r.URL.Query().Get("kelas"); raw != "" {
+		if kelasID, ok = parseIDKelas(raw); !ok {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return pelaku, laporan.Rekap{}, false
+		}
+	}
+	rekap, err := d.Rekap.Rekap(r.Context(), pelaku, id, kelasID)
+	if err != nil {
+		jawabGalatEssay(w, d, err, "muat rekap nilai")
+		return pelaku, laporan.Rekap{}, false
+	}
+	return pelaku, rekap, true
+}
+
 func tanganiRekap(d Deps, awal string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		pelaku, ok := auth.PelakuDari(r.Context())
+		pelaku, rekap, ok := muatRekap(w, r, d)
 		if !ok {
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
-			return
-		}
-		id, ok := parseIDKelas(r.PathValue("id"))
-		if !ok || d.Rekap == nil {
-			d.Renderer.Galat(w, http.StatusNotFound)
-			return
-		}
-		var kelasID uint64
-		if raw := r.URL.Query().Get("kelas"); raw != "" {
-			if kelasID, ok = parseIDKelas(raw); !ok {
-				d.Renderer.Galat(w, http.StatusNotFound)
-				return
-			}
-		}
-		rekap, err := d.Rekap.Rekap(r.Context(), pelaku, id, kelasID)
-		if err != nil {
-			jawabGalatEssay(w, d, err, "muat rekap nilai")
 			return
 		}
 		data := dataRekap{Awal: awal, Rekap: rekap}
@@ -134,5 +128,33 @@ func tanganiRekap(d Deps, awal string) http.HandlerFunc {
 		if err := d.Renderer.Render(w, http.StatusOK, "rekap", &data); err != nil && d.Log != nil {
 			d.Log.Error("render rekap nilai", "err", err)
 		}
+	}
+}
+
+// tanganiRekapEkspor mengirim rekap sebagai berkas (LP-02, G-090). Berkas disusun di
+// buffer dulu agar galat tulis menjadi 500, bukan unduhan terpotong.
+func tanganiRekapEkspor(d Deps, f laporan.FormatEkspor) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		_, rekap, ok := muatRekap(w, r, d)
+		if !ok {
+			return
+		}
+		var buf bytes.Buffer
+		if err := laporan.TulisEkspor(&buf, f, rekap); err != nil {
+			if d.Log != nil {
+				d.Log.Error("tulis ekspor rekap", "format", f, "err", err)
+			}
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+		if f == laporan.FormatXLSX {
+			w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+		} else {
+			w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		}
+		w.Header().Set("Content-Disposition", `attachment; filename="`+laporan.NamaBerkas(rekap, f, time.Now())+`"`)
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(buf.Bytes())
 	}
 }

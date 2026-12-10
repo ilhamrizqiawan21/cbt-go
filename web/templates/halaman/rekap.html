@@ -19,6 +19,10 @@
     <button class="tombol" type="submit">Tampilkan</button>
   </form>
   <div class="dorong">
+    {{if .Baris}}
+    <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/rekap/ekspor.xlsx{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Unduh XLSX</a>
+    <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/rekap/ekspor.csv{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Unduh CSV</a>
+    {{end}}
     <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/nilai-essay">Nilai essay</a>
   </div>
 </div>
