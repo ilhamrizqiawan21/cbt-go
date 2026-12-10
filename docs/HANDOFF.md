@@ -11380,3 +11380,44 @@ Status: LULUS dengan utang tercatat. UI-06 `[x]`.
 - Verifikasi reviewer: `go test -race ./internal/tampilan` PASS; `go vet` dan gofmt bersih. `CBT_WAJIB_DB=1 make check` penuh dari HO-222 (kode aplikasi tidak berubah).
 - Utang: Playwright halaman sesi (origin sama, 360/1280 px, keyboard, target sentuh) tidak terverifikasi karena sandbox Chrome Codex dan belum ada fixture siswa sintetis; dilimpahkan ke UI-05 di TODO. Risiko rendah: guard statis menutup aset, dan tidak ada kode aplikasi yang berubah.
 
+### HO-224 | 2026-12-10 | Codex | Rincian UI-08 ukuran teks soal
+Status: menunggu persetujuan rincian; implementasi belum dimulai
+
+## Ringkasan
+- Melengkapi bagian E `docs/TODO.md` untuk kontrol `A-`/`A+` tiga tingkat, persistensi `localStorage`, cakupan teks Arab, keyboard, target sentuh, dan batas perilaku yang tidak boleh berubah.
+- Menetapkan fixture sintetis `scripts/fixture-ui08.go` dengan database sementara berprefiks `cbt_test_`, satu kelas/siswa/ujian berjalan, tiga tipe soal, server sementara sebagai proses anak, pencetakan NIS/PIN tanpa DSN, dan cleanup `DROP DATABASE` saat berhenti.
+- Menetapkan tes gagal dulu, matriks Playwright 360/1280 terang/gelap, network/origin, konsol, overflow, keyboard, A-/A+, persistensi, cleanup, mutasi, serta gate DB wajib.
+- Mendokumentasikan perintah fixture di `AGENTS.md` tanpa menyalin atau mencetak isi `.env`.
+
+## File
+- `AGENTS.md` — menambah perintah menjalankan fixture UI-08.
+- `docs/TODO.md` — rincian subtugas, tes wajib, mutasi, file boleh diubah, dan di luar scope.
+- `docs/HANDOFF.md` — laporan rincian ini.
+
+## Verifikasi
+- `git diff --check` — PASS.
+- Tes aplikasi, `make check`, fixture, dan Playwright — belum dijalankan karena implementasi menunggu persetujuan rincian.
+
+## Design Gate
+- Standar dibaca: `docs/DESIGN.md`, README dan rules 01-08 `admin-panel-standards`, `projects/cbt-sekolah/theme.md`, `overrides.md`, `routes.md`, serta skill UI/antislop/playwright.
+- Komponen/token dipakai ulang: belum ada perubahan UI; implementasi diwajibkan memakai token dan komponen siswa yang sudah ada. Baru dibuat: belum ada.
+- Delivery Gate antislop: belum dinilai; belum ada UI yang diubah.
+- Screenshot: tidak ada; perubahan sesi ini hanya dokumentasi.
+- Deviasi dari standar: tidak ada.
+
+## Keputusan & asumsi
+- Tidak ada keputusan produk baru; rincian mengikuti G-083 dan arahan owner tentang fixture serta pelunasan utang UI-06.
+- Harness `--serve` dipilih agar proses server memakai DSN fixture tanpa DSN dicetak atau ditulis ke berkas; fixture tidak di-embed dan tidak menambah route produksi.
+- Kunci `localStorage`, nama kelas CSS, dan urutan internal tombol adalah detail implementasi yang dapat ditentukan saat coding tanpa mengubah kontrak produk.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Menunggu review/persetujuan rincian sebelum menulis tes gagal dan kode.
+- Belum diketahui apakah sandbox Chrome akan kembali menghasilkan EROFS; bila terjadi, HANDOFF implementasi wajib memuat galat persis dan status BELUM DIVERIFIKASI, bukan PASS.
+
+### HO-225 | 2026-12-10 | Claude | Review rincian UI-08 (HO-224)
+Status: rincian DISETUJUI dengan perubahan; keputusan G-084.
+
+- Diubah: `go run` untuk server sementara -> biner sementara + pembersihan anak proses (menghindari proses yatim seperti server 8080 yang tertinggal); pengaman `DROP DATABASE`; nama berkas generik `scripts/fixture-sesi.go` (AGENTS.md disesuaikan); data via layanan domain dengan jadwal mencakup waktu sekarang.
+- Ditambah: tes Go ringan kontrol A-/A+ dan tes unit pengaman nama database.
+- Tidak ada kode diubah pada sesi ini.
+
