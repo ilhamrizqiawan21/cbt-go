@@ -1,4 +1,7 @@
 # HANDOFF.md: jurnal pekerjaan (append-only, entri terbaru di BAWAH)
+Saat saya bilang "handoff", tulis ringkasan maksimal 30 baris ke `.claude/HANDOFF.md`:
+keputusan yang diambil, status terakhir, file yang diubah, langkah berikutnya.
+Di awal sesi baru, baca file itu saja; jangan menelusuri ulang repo.
 
 Setiap agen (Claude, Codex, Gemini) WAJIB menambah satu entri setiap selesai bekerja atau berhenti di tengah jalan, agar agen atau sesi berikutnya bisa melanjutkan tanpa menebak.
 
