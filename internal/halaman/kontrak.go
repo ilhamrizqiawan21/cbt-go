@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"cbt-go/internal/auth"
+	"cbt-go/internal/bank"
 	"cbt-go/internal/master"
 	"cbt-go/internal/sesi"
 	"cbt-go/internal/tampilan"
@@ -37,6 +38,16 @@ type PengelolaKelas interface {
 type PengelolaSandi interface {
 	GantiSandi(context.Context, auth.Pelaku, string, string) error
 	ResetSandiAdmin(context.Context, auth.Pelaku, string) (auth.SandiAdmin, error)
+}
+
+// PengelolaSoal adalah bagian bank.LayananSoal untuk halaman bank soal.
+// Otorisasi ujian tetap dijalankan di domain bank, bukan di handler.
+type PengelolaSoal interface {
+	Daftar(ctx context.Context, p auth.Pelaku, ujianID uint64) ([]bank.Soal, error)
+	Buat(ctx context.Context, p auth.Pelaku, ujianID uint64, m bank.MasukanSoal) (bank.Soal, error)
+	Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m bank.MasukanSoal) (bank.Soal, error)
+	Hapus(ctx context.Context, p auth.Pelaku, soalID uint64) error
+	AturUrutan(ctx context.Context, p auth.Pelaku, ujianID uint64, urutanID []uint64) error
 }
 
 // Deps dirakit di cmd/server/main.go (composition root, G-056). httpx TIDAK
@@ -68,6 +79,8 @@ type Deps struct {
 	Kartu PencetakKartu
 	// UJ-01b + UJ-02b (G-080): halaman ujian admin dan guru. *ujian.Layanan.
 	KelolaUjian PengelolaUjian
+	// BS-02b: daftar dan CRUD soal pada satu ujian. *bank.LayananSoal.
+	Soal PengelolaSoal
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)

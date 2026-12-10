@@ -17,6 +17,7 @@ import (
 	"cbt-go/internal/apisiswa"
 	"cbt-go/internal/apistaf"
 	"cbt-go/internal/auth"
+	"cbt-go/internal/bank"
 	"cbt-go/internal/batas"
 	"cbt-go/internal/config"
 	"cbt-go/internal/db"
@@ -77,6 +78,7 @@ func run(log *slog.Logger) error {
 	penyimpan := auth.BaruPenyimpanDB(conn)
 	pembatas := auth.BaruPembatasMasuk(time.Now)
 	ujianLayanan := ujian.BaruLayanan(conn, akses.Baru(conn))
+	layananSoal := bank.BaruLayananSoal(conn, akses.Baru(conn))
 	masterLayanan := master.BaruLayanan(conn)
 	layananSesi := sesi.BaruLayananDB(conn, akses.Baru(conn))
 	pemulai := sesi.BaruMulaiTerbatas(layananSesi, batas.Baru(sesi.MaksSalahToken, sesi.JedaSalahToken, time.Now))
@@ -107,6 +109,7 @@ func run(log *slog.Logger) error {
 
 		Kartu:       masterLayanan,
 		KelolaUjian: ujianLayanan,
+		Soal:        layananSoal,
 		Pengaturan:  masterLayanan,
 		Sekolah:     sekolah,
 		MasukSiswa: func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error) {

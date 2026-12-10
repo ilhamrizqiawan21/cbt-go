@@ -11023,3 +11023,64 @@ Status: LULUS. MS-04 `[x]`.
 - `aaa542b` menggabungkan AU-10 dan MS-04 dalam satu commit; AU-10 (HO-205) tetap butuh review sendiri.
 - Playwright belum diulang setelah hasil reset PIN memakai partial kartu + tombol cetak; periksa 360/1280 px terang/gelap sebelum rilis.
 - HO-068: `ujian.KelasUjian` menghitung dari `siswa.kelas_id` terkini, sehingga pindah kelas massal memengaruhi ujian berjalan. Butuh keputusan owner/Claude pada UJ-02 berikutnya.
+
+### HO-208 | 2026-12-10 | Codex | BS-02b
+Status: menunggu review
+
+## Ringkasan
+- Menambahkan halaman bank soal per ujian untuk rute admin dan guru. Daftar menampilkan soal semua tipe yang sudah ada, sedangkan editor pada item ini hanya pilihan ganda.
+- Menambahkan form tambah/ubah pilihan ganda dengan validasi pertanyaan, arah teks, bobot 0,01 sampai 100,00, empat opsi A sampai D, dan kunci jawaban. Isian dipertahankan saat validasi gagal.
+- Menambahkan pratinjau langsung memakai JavaScript statis berbasis `textContent`, dialog konfirmasi hapus, serta kontrol urutan naik/turun yang memanggil domain `AturUrutan`.
+- Menambahkan interface `PengelolaSoal` pada dependency halaman dan wiring layanan bank soal di composition root. Tidak mengubah domain, migrasi, atau dependensi.
+
+## File
+- `cmd/server/main.go`: wiring layanan soal ke dependency halaman.
+- `internal/halaman/{kontrak,pasang,soal,soal_test}.go`: kontrak, rute, handler CRUD/reorder, dan tes handler.
+- `web/templates/halaman/soal.html`: tabel, state kosong, form PG, pratinjau, dan dialog hapus.
+- `web/templates/layout/admin.html`: memuat `soal.js` pada layout admin.
+- `web/static/{css/app.css,js/soal.js}`: gaya editor/pratinjau responsif dan interaksi pratinjau.
+- `docs/{TODO,HANDOFF}.md`: rincian item dan laporan sesi.
+
+## Verifikasi
+- Tes ditulis lebih dulu. Bukti gagal sebelum kontrak diimplementasikan: `GOCACHE=/tmp/cbt-go-gocache go test ./internal/halaman -run '^TestSoalHalaman_' -count=1` gagal build dengan `unknown field Soal in struct literal of type halaman.Deps`. Setelah implementasi, perintah yang sama lulus.
+- `GOCACHE=/tmp/cbt-go-gocache go test -race ./internal/halaman -run '^TestSoalHalaman_' -count=1` -> PASS.
+- `GOCACHE=/tmp/cbt-go-gocache make check` -> PASS (`go vet ./...` dan `go test -count=1 ./...`, seluruh paket lulus).
+- `node --check web/static/js/soal.js` -> PASS.
+- `git diff --check` -> PASS.
+- Playwright CLI -> PASS untuk redirect anonim ke login, halaman terautentikasi, form tambah, pengisian pertanyaan/opsi, perubahan kunci dan pratinjau, state kosong, serta layout desktop/mobile. `document.documentElement.scrollWidth <= innerWidth` terbukti pada viewport 390 px. Screenshot: `/tmp/cbt-go-bank-light-1280.png`, `/tmp/cbt-go-bank-light-390.png`, `/tmp/cbt-go-bank-dark-390.png`, `/tmp/cbt-go-bank-interaction-dark-390.png`.
+
+## Definition of Done (TODO A.2)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan.
+- [x] `make check` hijau.
+- [x] Race test targeted halaman hijau. `make test-race` penuh tidak dijalankan karena perubahan ini tidak menyentuh sesi, goroutine, atau `FOR UPDATE`.
+- [x] Tidak ada query atau migrasi baru. Perubahan memanggil kontrak domain bank soal yang sudah ada; tidak ada error database baru yang ditelan.
+- [x] Tidak ada dependensi baru.
+- [x] File perubahan berada dalam daftar file yang diizinkan BS-02b.
+- [x] Entri `HANDOFF.md` ditulis dengan keterbatasan verifikasi jujur.
+
+## Design Gate
+- Standar dibaca: `docs/DESIGN.md`, `/home/ilhamzp/Projects/standar-ui-project/admin-panel-standards/README.md`, rules standar admin panel 01 sampai 08, `/home/ilhamzp/Projects/standar-ui-project/projects/cbt-sekolah/theme.md`, skill `admin-panel-ui`, `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-code`, dan `playwright-cli`.
+- Komponen/token dipakai ulang: layout admin, sidebar, topbar, breadcrumb, `.tombol`, `.dialog`, `.kartu`, `.tabel`, `.field`, `.input`, `.select`, `.penanda`, token warna/radius/spacing, dan ikon lokal. Baru dibuat: kelas CSS editor/pratinjau soal dan `soal.js`, karena pola pratinjau bank soal belum tersedia.
+- Delivery Gate antislop: PASS. Tidak ada gradien, glassmorphism, aset visual baru, inline script, teks terlarang, atau tautan palsu. Teks pratinjau memakai DOM text-only, kontrol memakai elemen native, dan rute aksi diuji melalui handler.
+- Screenshot: `/tmp/cbt-go-bank-light-1280.png` (1280 px, terang), `/tmp/cbt-go-bank-light-390.png` (390 px, terang), `/tmp/cbt-go-bank-dark-390.png` (390 px, gelap), `/tmp/cbt-go-bank-interaction-dark-390.png` (390 px, gelap, dialog/pratinjau).
+- State diverifikasi: kosong, validasi form, galat domain melalui tes handler, dialog hapus, reorder, fokus/label pada snapshot Playwright, serta tema terang/gelap. Halaman memakai SSR dan tidak memiliki fase loading asynchronous yang memerlukan skeleton.
+- Deviasi dari standar: tidak ada. Toggle tema tidak diklik pada halaman bank saat dialog form terbuka karena dialog native memang menangkap pointer; tema gelap tetap diverifikasi lewat emulasi color scheme dan token existing.
+
+## Keputusan & asumsi
+- Editor BS-02b hanya mengizinkan tipe `pg`; soal `menjodohkan` dan `essay_kertas` tetap dapat dilihat, dihapus, dan diurutkan tanpa form editor baru.
+- Bobot kosong diperlakukan sebagai 2,00 mengikuti bawaan domain. Koma desimal diterima agar sesuai input pengguna berbahasa Indonesia.
+- Tidak ada keputusan produk baru sehingga `docs/DECISION.md` tidak diubah.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Review terpisah Claude belum dilakukan. Status TODO sengaja `[r]`, bukan `[x]`; jangan commit sebelum review LULUS.
+- Favicon 404 pada server uji adalah isu existing di luar scope.
+- Item berikutnya tetap BS-03 atau sesuai antrean utama yang ditetapkan Claude.
+
+### HO-209 | 2026-12-10 | Claude | Review BS-02b (HO-208)
+Status: LULUS. BS-02b `[x]`.
+
+- MAJOR (diperbaiki): `internal/halaman/soal.go` tanganiSoalSimpan meneruskan POST ubah ke `bank.Ubah` untuk soal apa pun; domain menimpa `tipe` tanpa syarat, sehingga POST buatan ke soal menjodohkan/essay_kertas (atau soal ujian lain) mengubahnya jadi PG dan menghapus isinya. Perbaikan: `soalPGDiDaftar` mewajibkan soal ada di ujian jalur dan bertipe PG, selain itu 404 tanpa memanggil domain. Tes `TestSoalHalaman_UbahTolakNonPGDanSoalLuarUjian` gagal dulu (303, panggilUbah=1), lalu hijau.
+- MINOR (dibiarkan): `tanganiSoalHapus` tidak mencocokkan `soalID` dengan ujian di jalur; otorisasi tetap dari ujian milik soal di domain, hanya redirect/pesan bisa merujuk ujian lain. Tidak ada kebocoran.
+- Subtugas TODO dicek terhadap kode dan tes; HANDOFF HO-208 ada. Playwright tidak diulang oleh reviewer; bukti memakai laporan HO-208.
+- Verifikasi: `go test -race ./internal/halaman -run TestSoalHalaman_` PASS; `CBT_WAJIB_DB=1 make check` PASS (DSN uji); `git diff --check` PASS.
+

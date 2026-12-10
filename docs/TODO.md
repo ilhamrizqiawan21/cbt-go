@@ -89,7 +89,6 @@ Aturan antrean:
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
 | 1 | 1 `pengguna` (P1 dimajukan owner) | AU-10 ganti/reset sandi [UI] [DB] | C | rinci siap | Arahan langsung owner, G-081 |
-| 4 | 7 `soal` | BS-02b halaman soal PG [UI] | Cl | perlu rinci | Domain BS-02a [x]; butuh no. 3 |
 | 5 | 7 `soal` | BS-03 soal menjodohkan [UI] | Cl | perlu rinci | |
 | 6 | 7 `soal` | BS-10 soal `essay_kertas` [UI] | Cl | perlu rinci | |
 | 7 | 7 `soal` | BS-07 kunci soal saat sesi berjalan + hitung ulang [DB] | Cl | perlu rinci | Wajib sebelum ujian nyata |
@@ -531,7 +530,7 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [x] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
-| [~] BS-02 | CRUD soal PG [UI] [DB] | Cl | BS-01, UJ-01 | P0 | BS-02a [x] ([tiket](tiket/BS-02a.md), HO-077, review HO-080); BS-02b UI belum (antrean C) |
+| [x] BS-02 | CRUD soal PG [UI] [DB] | Cl | BS-01, UJ-01 | P0 | BS-02a [x] ([tiket](tiket/BS-02a.md), HO-077, review HO-080); BS-02b [x] (HO-208, review HO-209) |
 | [ ] BS-03 | Soal menjodohkan [UI] | Cl | BS-02 | P0 | – |
 | [ ] BS-04 | Gambar soal: upload aman | Cl | BS-02 | P1 | Hapus berkas hanya bila tidak dirujuk soal lain (G-051) |
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | Cl | BS-02 | P1 | – |
@@ -550,8 +549,17 @@ Riwayat: HO-042, HO-045, review HO-049.
 - [x] Tes tabel lengkap untuk setiap aturan
 
 #### BS-02 Soal PG
-Riwayat: BS-02a Gemini HO-077, review HO-080. BS-02b (halaman) belum.
-- [ ] Halaman daftar soal per ujian + form soal PG dengan pratinjau (BS-02b)
+Riwayat: BS-02a Gemini HO-077, review HO-080. BS-02b dikerjakan Codex (HO-208), review Claude LULUS (HO-209).
+- [x] Halaman daftar soal per ujian + form soal PG dengan pratinjau (BS-02b)
+- [x] Rute admin/guru memakai `PengelolaSoal`; akses ujian tetap diperiksa domain, bukan handler
+- [x] Daftar menampilkan soal semua tipe yang sudah ada, tetapi editor pada item ini hanya PG
+- [x] Form PG memvalidasi pertanyaan, arah teks, bobot, empat opsi A-D, dan kunci; galat tampil inline tanpa menghapus isian
+- [x] Pratinjau langsung memakai JS statis, escape teks lewat DOM, dan mengikuti arah teks serta kunci yang dipilih
+- [x] Aksi hapus memakai dialog konfirmasi; urutan dapat digeser naik/turun dan merapat lewat domain
+- [x] State kosong, galat server, fokus keyboard, tema terang/gelap, dan layout 360/390/1280 px diverifikasi
+- Tes wajib: handler GET anonim/peran salah, daftar kosong/berisi/escape XSS, tambah/ubah PG, validasi form, hapus dengan konfirmasi, urut, galat domain, dan IDOR guru
+- File boleh diubah: `internal/halaman/{kontrak,pasang,soal,soal_test}.go`, `cmd/server/main.go`, `web/templates/halaman/soal.html`, `web/templates/layout/admin.html`, `web/static/{css/app.css,js/soal.js}`, `docs/{TODO,HANDOFF}.md`
+- Di luar scope: menjodohkan (BS-03), essay kertas (BS-10), gambar (BS-04), impor/salin soal (BS-05/BS-06b), migrasi, dependensi baru, dan perubahan domain `internal/bank`
 - [x] Domain 3 tipe (`pg`, `menjodohkan`, `essay_kertas`), urutan, bobot desimal (BS-02a; form/pratinjau UI di BS-02b)
 - [x] Ubah urutan (`AturUrutan`, `Hapus` merapatkan urutan)
 - [x] Guru hanya pada ujian mapelnya (AU-05)

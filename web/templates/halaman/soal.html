@@ -1,0 +1,169 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Bank soal</h1>
+  <p class="meta">{{.Ujian.Judul}} · <span class="angka">{{len .Daftar}}</span> butir soal</p>
+</div>
+
+<div class="bilah-alat">
+  <a class="tombol" href="{{.Awal}}/ujian">Kembali ke ujian</a>
+  <div class="dorong">
+    <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+      <span>Tambah soal pilihan ganda</span>
+    </a>
+  </div>
+</div>
+
+{{if .Daftar}}
+<div class="tabel-bungkus tabel-soal">
+  <table class="tabel">
+    <thead>
+      <tr>
+        <th scope="col">No.</th>
+        <th scope="col" class="kiri">Pertanyaan</th>
+        <th scope="col">Tipe</th>
+        <th scope="col">Bobot</th>
+        <th scope="col">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Daftar}}
+      <tr>
+        <td>{{.Urutan}}</td>
+        <td class="kiri soal-konten">
+          <div class="pertanyaan-soal" dir="{{.ArahTeks}}">{{.Pertanyaan}}</div>
+          {{if .Opsi}}
+          {{$baris := .}}<details class="ringkas-opsi">
+            <summary>Lihat pilihan dan kunci</summary>
+            <ul class="opsi-ringkas">
+              {{range .Opsi}}<li{{if eq .ID $baris.KunciPG}} data-kunci>{{.ID}}. {{.Teks}} <span class="meta">(kunci)</span>{{else}}>{{.ID}}. {{.Teks}}{{end}}</li>{{end}}
+            </ul>
+          </details>
+          {{end}}
+        </td>
+        <td>{{.TipeLabel}}</td>
+        <td class="angka">{{.BobotTeks}}</td>
+        <td>
+          <span class="aksi">
+            {{if .BisaNaik}}
+            <form method="post" action="{{$.Awal}}/ujian/{{$.Ujian.ID}}/soal/urutan">
+              <input type="hidden" name="soal_id" value="{{.ID}}"><input type="hidden" name="geser" value="naik">
+              <button class="tombol tombol-ikon tombol-kecil" type="submit" data-kirim aria-label="Naikkan soal {{.Urutan}}" title="Naikkan soal">↑</button>
+            </form>
+            {{end}}
+            {{if .BisaTurun}}
+            <form method="post" action="{{$.Awal}}/ujian/{{$.Ujian.ID}}/soal/urutan">
+              <input type="hidden" name="soal_id" value="{{.ID}}"><input type="hidden" name="geser" value="turun">
+              <button class="tombol tombol-ikon tombol-kecil" type="submit" data-kirim aria-label="Turunkan soal {{.Urutan}}" title="Turunkan soal">↓</button>
+            </form>
+            {{end}}
+            {{if .BisaEdit}}
+            <a class="tombol tombol-ikon tombol-kecil" href="{{$.Awal}}/ujian/{{$.Ujian.ID}}/soal?ubah={{.ID}}" aria-label="Ubah soal {{.Urutan}}" title="Ubah soal">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
+            </a>
+            {{end}}
+            <a class="tombol tombol-ikon tombol-kecil hapus" href="{{$.Awal}}/ujian/{{$.Ujian.ID}}/soal?hapus={{.ID}}" aria-label="Hapus soal {{.Urutan}}" title="Hapus soal">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
+            </a>
+          </span>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}
+<div class="kartu kosong kat-soal">
+  <div class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
+  </div>
+  <p>Belum ada soal untuk ujian ini.</p>
+  <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1">Tambah soal pilihan ganda</a>
+</div>
+{{end}}
+
+{{if .PesanSukses}}
+<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
+  <div class="toast st-selesai" role="status">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
+    <div><strong>{{.PesanSukses}}</strong></div>
+    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
+    </button>
+  </div>
+</div>
+{{end}}
+
+<dialog class="dialog dialog-soal" id="dlg-soal-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="dsf-judul">
+  <form method="post" action="{{.FormAction}}" class="form-soal" data-form-soal>
+    <div class="isi">
+      <h2 class="judul-kartu" id="dsf-judul">{{if .FormTambah}}Tambah soal pilihan ganda{{else}}Ubah soal pilihan ganda{{end}}</h2>
+      {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
+      <div class="field"{{if .GalatPertanyaan}} data-galat{{end}}>
+        <label class="label wajib" for="soal-pertanyaan">Pertanyaan</label>
+        <textarea class="textarea" id="soal-pertanyaan" name="pertanyaan" rows="4" maxlength="10000" dir="{{.FormArah}}" required{{if .GalatPertanyaan}} aria-invalid="true" aria-describedby="g-soal-pertanyaan"{{end}}>{{.FormPertanyaan}}</textarea>
+        {{if .GalatPertanyaan}}<p class="galat" id="g-soal-pertanyaan">{{.GalatPertanyaan}}</p>{{end}}
+      </div>
+      <div class="baris-field">
+        <div class="field"{{if .GalatArah}} data-galat{{end}}>
+          <label class="label" for="soal-arah">Arah teks</label>
+          <select class="select" id="soal-arah" name="arah_teks" data-arah-soal>
+            <option value="ltr"{{if eq .FormArah "ltr"}} selected{{end}}>Kiri ke kanan</option>
+            <option value="rtl"{{if eq .FormArah "rtl"}} selected{{end}}>Kanan ke kiri</option>
+          </select>
+          {{if .GalatArah}}<p class="galat" id="g-soal-arah">{{.GalatArah}}</p>{{end}}
+        </div>
+        <div class="field"{{if .GalatBobot}} data-galat{{end}}>
+          <label class="label wajib" for="soal-bobot">Bobot</label>
+          <input class="input" id="soal-bobot" name="bobot" type="number" min="0.01" max="100" step="0.01" value="{{.FormBobot}}" required{{if .GalatBobot}} aria-invalid="true" aria-describedby="g-soal-bobot"{{end}}>
+          {{if .GalatBobot}}<p class="galat" id="g-soal-bobot">{{.GalatBobot}}</p>{{end}}
+        </div>
+      </div>
+      <fieldset class="field opsi-editor">
+        <legend class="label wajib">Pilihan jawaban</legend>
+        <p class="meta">Pilih satu kunci jawaban.</p>
+        {{range $i, $id := .FormOpsi}}{{$h := index $.HurufOpsi $i}}
+        <div class="opsi-baris"{{if index $.GalatOpsi $i}} data-galat{{end}}>
+          <label class="opsi-kunci" title="Jadikan {{$h}} sebagai kunci">
+            <input type="radio" name="kunci" value="{{$h}}"{{if eq $.FormKunci $h}} checked{{end}}>
+            <span class="penanda">{{$h}}</span>
+          </label>
+          <div class="field">
+            <label class="sr-only" for="soal-opsi-{{$i}}">Opsi {{$h}}</label>
+            <input class="input" id="soal-opsi-{{$i}}" name="opsi_{{$h}}" value="{{$id}}" maxlength="2000" required data-opsi-soal="{{$h}}">
+            {{if index $.GalatOpsi $i}}<p class="galat">{{index $.GalatOpsi $i}}</p>{{end}}
+          </div>
+        </div>
+        {{end}}
+      </fieldset>
+      <section class="pratinjau-soal" aria-labelledby="judul-pratinjau">
+        <div class="pratinjau-kepala"><h3 class="judul-kartu" id="judul-pratinjau">Pratinjau</h3><span class="meta">Pilihan yang ditandai adalah kunci.</span></div>
+        <div class="pertanyaan-soal" data-pratinjau-pertanyaan dir="{{.FormArah}}">{{if .FormPertanyaan}}{{.FormPertanyaan}}{{else}}Tulis pertanyaan untuk melihat pratinjau.{{end}}</div>
+        <ul class="opsi pratinjau-opsi">
+          {{range $i, $id := .FormOpsi}}{{$h := index $.HurufOpsi $i}}<li><div class="opsi-pratinjau-baris{{if eq $.FormKunci $h}} terpilih{{end}}" data-pratinjau-opsi="{{$h}}"><span class="penanda">{{$h}}</span><span data-pratinjau-teks="{{$h}}">{{$id}}</span></div></li>{{end}}
+        </ul>
+      </section>
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan soal</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-soal-hapus"{{if .DialogHapusBuka}} open data-buka-otomatis{{end}} aria-labelledby="dsh-judul">
+  <div class="isi">
+    <h2 class="judul-kartu" id="dsh-judul">Hapus soal ini?</h2>
+    <p>Soal akan dihapus dan urutan soal sesudahnya dirapatkan. Tindakan ini tidak dapat dibatalkan.</p>
+    {{if .HapusPertanyaan}}<p class="meta pertanyaan-soal">{{.HapusPertanyaan}}</p>{{end}}
+    {{if .GalatHapus}}<div class="peringatan-galat" role="alert">{{.GalatHapus}}</div>{{end}}
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+    <form method="post" action="{{.Awal}}/ujian/{{.Ujian.ID}}/soal/{{.HapusID}}/hapus">
+      <button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus soal</button>
+    </form>
+  </div>
+</dialog>
+{{end}}
