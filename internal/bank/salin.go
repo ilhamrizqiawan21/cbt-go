@@ -83,7 +83,7 @@ func (l *LayananSoal) Salin(ctx context.Context, p auth.Pelaku, asalID, tujuanID
 		}); err != nil {
 			return fmt.Errorf("bank: catat audit %s: %w", audit.AksiSoalSalin, err)
 		}
-		return nil
+		return l.hitungUlangJikaPerlu(ctx, tx, tujuanID)
 	}); err != nil {
 		return nil, err
 	}

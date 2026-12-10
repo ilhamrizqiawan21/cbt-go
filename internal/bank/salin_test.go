@@ -170,6 +170,36 @@ func TestSalin_Sukses(t *testing.T) {
 	}
 }
 
+func TestSalin_HitungUlangTujuan(t *testing.T) {
+	conn, dasar, _, guruAID, _, asalID := setupBank(t)
+	ls := dasar.DenganPenghitungUlang(penghitungPenilaian())
+	ctx := context.Background()
+	guru := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	tujuanID := buatUjianMapelSama(t, conn, guruAID, asalID, "Ujian Tujuan Nilai")
+	soalTujuan, err := ls.Buat(ctx, guru, tujuanID, bank.MasukanSoal{Tipe: bank.TipePG, Pertanyaan: "Tujuan", Opsi: opsiPGSah, Kunci: kunciPGSah})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sesiID := seedSesiBank(t, conn, tujuanID, "BS-SALIN-NILAI", "selesai")
+	if _, err := conn.Exec(`INSERT INTO jawaban(sesi_id,soal_id,isi,versi) VALUES (?,?,?,1)`, sesiID, soalTujuan.ID, `"B"`); err != nil {
+		t.Fatal(err)
+	}
+	soalAsal, err := ls.Buat(ctx, guru, asalID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Asal"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ls.Salin(ctx, guru, asalID, tujuanID, []uint64{soalAsal.ID}); err != nil {
+		t.Fatalf("Salin: %v", err)
+	}
+	var otomatis string
+	if err := conn.QueryRow(`SELECT skor_otomatis FROM sesi_ujian WHERE id=?`, sesiID).Scan(&otomatis); err != nil {
+		t.Fatal(err)
+	}
+	if otomatis != "2.00" {
+		t.Fatalf("nilai tujuan sesudah salin = %s, harap 2.00", otomatis)
+	}
+}
+
 func TestSalin_BedaMapel(t *testing.T) {
 	conn, ls, adminID, guruAID, _, asalID := setupBank(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -406,8 +436,8 @@ func TestSalin_UjianTidakAda(t *testing.T) {
 
 func TestSalin_KueriTetap(t *testing.T) {
 	const (
-		kueriSalinAdmin int64 = 8
-		kueriSalinGuru  int64 = 10
+		kueriSalinAdmin int64 = 9  // +1 EXISTS sesi selesai (BS-07)
+		kueriSalinGuru  int64 = 11 // +1 EXISTS sesi selesai (BS-07)
 	)
 
 	jalankan := func(pakaiAdmin bool, n int) int64 {

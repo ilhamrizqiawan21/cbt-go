@@ -18,9 +18,10 @@ import (
 )
 
 var (
-	ErrSoalTidakAda = fmt.Errorf("bank: soal tidak ada: %w", galat.ErrTidakDitemukan)                // 404
-	ErrInputSoal    = fmt.Errorf("bank: input soal tidak sah: %w", galat.ErrTidakValid)              // 400
-	ErrSoalTerkunci = fmt.Errorf("bank: soal terkunci, ujian sedang berjalan: %w", galat.ErrKonflik) // 409 (G-010)
+	ErrSoalTidakAda       = fmt.Errorf("bank: soal tidak ada: %w", galat.ErrTidakDitemukan)                // 404
+	ErrInputSoal          = fmt.Errorf("bank: input soal tidak sah: %w", galat.ErrTidakValid)              // 400
+	ErrSoalTerkunci       = fmt.Errorf("bank: soal terkunci, ujian sedang berjalan: %w", galat.ErrKonflik) // 409 (G-010)
+	ErrPenghitungTidakAda = errors.New("bank: penghitung ulang nilai belum dipasang")
 )
 
 const (
@@ -41,15 +42,26 @@ type MasukanSoal struct {
 	BobotSeratus int // 0 -> BawaanBobotSeratus; selain itu 1..MaksBobotSeratus
 }
 
+// PenghitungUlang menghitung ulang nilai sesi selesai pada ujian dalam transaksi pemanggil.
+type PenghitungUlang func(ctx context.Context, tx *sql.Tx, ujianID uint64) error
+
 // LayananSoal menjalankan aturan domain soal dan penguncian saat ujian berjalan.
 type LayananSoal struct {
-	conn  *sql.DB
-	akses *akses.Pemeriksa
+	conn        *sql.DB
+	akses       *akses.Pemeriksa
+	hitungUlang PenghitungUlang
 }
 
 // BaruLayananSoal membuat LayananSoal dengan koneksi pool conn dan pemeriksa akses a.
 func BaruLayananSoal(conn *sql.DB, a *akses.Pemeriksa) *LayananSoal {
 	return &LayananSoal{conn: conn, akses: a}
+}
+
+// DenganPenghitungUlang memasang penghitung nilai untuk salinan layanan yang baru.
+func (l *LayananSoal) DenganPenghitungUlang(h PenghitungUlang) *LayananSoal {
+	out := *l
+	out.hitungUlang = h
+	return &out
 }
 
 type masukanTervalidasi struct {
@@ -139,6 +151,26 @@ func kunciUjianDanCekBerjalan(ctx context.Context, tx *sql.Tx, ujianID uint64) e
 	return nil
 }
 
+func (l *LayananSoal) hitungUlangJikaPerlu(ctx context.Context, tx *sql.Tx, ujianID uint64) error {
+	var adaSelesai bool
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS(SELECT 1 FROM sesi_ujian WHERE ujian_id = ? AND status = 'selesai')`,
+		ujianID,
+	).Scan(&adaSelesai); err != nil {
+		return fmt.Errorf("bank: cek sesi selesai untuk hitung ulang: %w", err)
+	}
+	if !adaSelesai {
+		return nil
+	}
+	if l.hitungUlang == nil {
+		return fmt.Errorf("bank: hitung ulang nilai ujian: %w", ErrPenghitungTidakAda)
+	}
+	if err := l.hitungUlang(ctx, tx, ujianID); err != nil {
+		return fmt.Errorf("bank: hitung ulang nilai ujian: %w", err)
+	}
+	return nil
+}
+
 func catatSoal(ctx context.Context, tx *sql.Tx, pelakuID uint64, aksi audit.Aksi, objekID uint64, detail map[string]any) error {
 	if err := audit.Catat(ctx, tx, audit.Entri{
 		PenggunaID: int64(pelakuID),
@@ -216,11 +248,14 @@ func (l *LayananSoal) Buat(ctx context.Context, p auth.Pelaku, ujianID uint64, m
 			Kunci:        v.kunciBytes,
 			BobotSeratus: v.bobot,
 		}
-		return catatSoal(ctx, tx, p.ID, audit.AksiSoalBuat, dibuat.ID, map[string]any{
+		if err := catatSoal(ctx, tx, p.ID, audit.AksiSoalBuat, dibuat.ID, map[string]any{
 			"ujian_id": ujianID,
 			"tipe":     string(m.Tipe),
 			"urutan":   urutan,
-		})
+		}); err != nil {
+			return err
+		}
+		return l.hitungUlangJikaPerlu(ctx, tx, ujianID)
 	})
 	if err != nil {
 		return Soal{}, err
@@ -280,9 +315,12 @@ func (l *LayananSoal) Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m 
 			Kunci:        v.kunciBytes,
 			BobotSeratus: v.bobot,
 		}
-		return catatSoal(ctx, tx, p.ID, audit.AksiSoalUbah, soalID, map[string]any{
+		if err := catatSoal(ctx, tx, p.ID, audit.AksiSoalUbah, soalID, map[string]any{
 			"tipe": string(m.Tipe),
-		})
+		}); err != nil {
+			return err
+		}
+		return l.hitungUlangJikaPerlu(ctx, tx, ujianID)
 	})
 	if err != nil {
 		return Soal{}, err
@@ -328,10 +366,13 @@ func (l *LayananSoal) Hapus(ctx context.Context, p auth.Pelaku, soalID uint64) e
 			return fmt.Errorf("bank: rapatkan urutan soal: %w", err)
 		}
 
-		return catatSoal(ctx, tx, p.ID, audit.AksiSoalHapus, soalID, map[string]any{
+		if err := catatSoal(ctx, tx, p.ID, audit.AksiSoalHapus, soalID, map[string]any{
 			"ujian_id": ujianID,
 			"tipe":     tipe,
-		})
+		}); err != nil {
+			return err
+		}
+		return l.hitungUlangJikaPerlu(ctx, tx, ujianID)
 	})
 }
 

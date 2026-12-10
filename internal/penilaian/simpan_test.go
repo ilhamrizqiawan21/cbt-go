@@ -250,6 +250,37 @@ func TestHitungUlangUjian_HanyaSelesai(t *testing.T) {
 		t.Fatalf("tanpa sesi: %d %v", n, err)
 	}
 }
+
+func TestHitungUlangUjianTx_SamaDenganPembungkus(t *testing.T) {
+	t.Parallel()
+	f := nilaiBaru(t)
+	q := f.soal(t, "pg", "2.50", `"A"`)
+	s := f.sesi(t, "selesai")
+	f.jawab(t, s, q, `"A"`)
+
+	tx, err := f.c.BeginTx(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, err := penilaian.HitungUlangUjianTx(context.Background(), tx, f.ujian)
+	if err != nil || n != 1 {
+		tx.Rollback()
+		t.Fatalf("tx hitung ulang %d: %v", n, err)
+	}
+	var nilai int
+	if err := tx.QueryRow("SELECT nilai_akhir FROM sesi_ujian WHERE id=?", s).Scan(&nilai); err != nil {
+		tx.Rollback()
+		t.Fatal(err)
+	}
+	if nilai != 100 {
+		tx.Rollback()
+		t.Fatalf("nilai dalam tx = %d", nilai)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	nilaiHarap(t, f, s, "2.50", nil, 100, "final")
+}
 func TestHitungUlangUjian_450Sesi(t *testing.T) {
 	f := nilaiBaru(t)
 	soal := make([]uint64, 40)

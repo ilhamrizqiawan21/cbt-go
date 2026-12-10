@@ -11283,3 +11283,57 @@ Status: rincian DISETUJUI dengan perubahan; keputusan G-082.
 - Diubah: `AturUrutan` tidak menghitung ulang (urutan tidak memengaruhi skor).
 - Ditambah: periksa urutan kunci jalur penilaian lain sebelum implementasi; uji fail-closed.
 - Tidak ada kode diubah pada sesi ini; hanya TODO E, DECISION G-082, HANDOFF.
+
+### HO-218 | 2026-12-10 | Codex | Implementasi BS-07
+Status: menunggu review
+
+## Ringkasan
+- Menambah `penilaian.HitungUlangUjianTx`; `HitungUlangUjian` lama tetap menjadi pembungkus transaksi dan memakai jalur yang sama.
+- Menambah `bank.PenghitungUlang` dan `DenganPenghitungUlang` tanpa mengubah constructor `BaruLayananSoal`. Mutasi `Buat`, `Ubah`, `Hapus`, dan `Salin` menghitung ulang sesi selesai dalam transaksi yang sama setelah perubahan dan audit; `AturUrutan` tidak menghitung ulang.
+- Fail-closed diterapkan: penghitung nil dengan sesi selesai mengembalikan `ErrPenghitungTidakAda` terbungkus dan seluruh transaksi rollback. Composition root memasang adaptor `penilaian.HitungUlangUjianTx`.
+- Audit lock order NL-02/SE-04/SE-05: tidak ada jalur yang mengunci sesi setelah lebih dulu mengunci ujian secara terbalik. `Mulai` dan `mulai.go` tidak diubah.
+
+## File
+- `internal/bank/soal.go`, `internal/bank/soal_test.go`: seam, fail-closed, hitung ulang untuk mutasi, race test 20 putaran.
+- `internal/bank/salin.go`, `internal/bank/salin_test.go`: hitung ulang ujian tujuan setelah salin.
+- `internal/penilaian/simpan.go`, `internal/penilaian/simpan_test.go`: jalur tx-aware dan parity test.
+- `cmd/server/main.go`: adaptor production.
+- `docs/tiket/NL-02.md`: kontrak tx-aware.
+- `docs/TODO.md`, `docs/HANDOFF.md`: status dan laporan.
+
+## Verifikasi
+- Tes ditulis lebih dulu. `GOCACHE=/tmp/cbt-go-bs07-cache go test ./internal/bank -run 'TestSoal_(HitungUlang|AturUrutanTidakHitungUlang|ParalelMulaiDanUbah)' -count=1` awal gagal kompilasi karena `PenghitungUlang`, `HitungUlangUjianTx`, `ErrPenghitungTidakAda`, dan `DenganPenghitungUlang` belum ada.
+- `GOCACHE=/tmp/cbt-go-bs07-cache go test ./... -count=1` -> PASS; tes DB dilewati karena DSN tidak tersedia.
+- `GOCACHE=/tmp/cbt-go-bs07-cache go vet ./...` -> PASS.
+- `CBT_WAJIB_DB=1 GOCACHE=/tmp/cbt-go-bs07-cache make check` -> FAIL sebelum verifikasi perilaku DB; `TEST_DATABASE_DSN kosong padahal CI atau CBT_WAJIB_DB=1 aktif`.
+- `CBT_WAJIB_DB=1 GOCACHE=/tmp/cbt-go-bs07-cache make test-race` -> FAIL pada tes DB dengan alasan DSN yang sama; race test DB belum terbukti.
+- `git diff --check` -> PASS.
+- Playwright -> tidak relevan; BS-07 tidak mengubah UI.
+
+## Definition of Done (TODO A.2)
+- [x] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan.
+- [ ] `CBT_WAJIB_DB=1 make check` dengan DSN uji hijau; lingkungan sesi ini tidak menyediakan `TEST_DATABASE_DSN`.
+- [ ] Race test relevan hijau; `make test-race` terhenti pada gate DSN DB.
+- [x] Tidak ada migrasi/query dinamis baru; query EXISTS dan jalur hitung ulang memakai placeholder `?`.
+- [x] Tidak ada dependensi baru.
+- [x] File perubahan berada dalam daftar file yang diizinkan BS-07.
+- [x] Status TODO `[r]` dan HANDOFF ditulis; commit dan push tidak dilakukan.
+
+## Keputusan & asumsi
+- G-082 diterapkan apa adanya: `Mulai` tetap `FOR SHARE`; `AturUrutan` tidak menghitung ulang; seam fungsi terinjeksi fail-closed.
+- Tidak ada keputusan produk baru dan `docs/DECISION.md` tidak diubah.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Wajib diulang dengan `TEST_DATABASE_DSN` MySQL uji aktif: seluruh tes BS-07, `CBT_WAJIB_DB=1 make check`, dan `make test-race`.
+- Review terpisah belum dilakukan; jangan commit sebelum review LULUS.
+
+### HO-219 | 2026-12-10 | Claude | Review BS-07 (HO-218)
+Status: LULUS. BS-07 `[x]`.
+
+- Dibaca: diff `internal/bank/{soal,salin}.go`, `internal/penilaian/simpan.go`, `cmd/server/main.go`, tes baru. Sesuai G-082: `HitungUlangUjianTx` + pembungkus lama, `bank.PenghitungUlang` via `DenganPenghitungUlang` (constructor tetap), fail-closed `ErrPenghitungTidakAda` hanya bila ada sesi selesai, hitung ulang dipanggil sesudah audit dan sebelum commit pada Buat/Ubah/Hapus/Salin (tujuan), `AturUrutan` tidak menghitung ulang, `mulai.go` tidak diubah.
+- BLOCKER: tidak ada.
+- MAJOR (diperbaiki reviewer): `TestSalin_KueriTetap` gagal. Cek `EXISTS` sesi selesai menambah 1 statement per `Salin` (8->9 admin, 10->11 guru), tetap konstan untuk 1 dan 50 soal (tidak N+1). Patokan di `internal/bank/salin_test.go` diperbarui dengan komentar. Tidak terdeteksi di HO-218 karena tes DB dilewati tanpa DSN.
+- MINOR: tidak ada.
+- Verifikasi reviewer, DSN uji aktif: `CBT_WAJIB_DB=1 go test -race ./internal/bank ./internal/penilaian` (TestSoal_*, TestSalin_*, HitungUlang*, termasuk `ParalelMulaiDanUbah` 20 putaran) PASS; `CBT_WAJIB_DB=1 make check` PASS; `CBT_WAJIB_DB=1 make test-race` exit 0 (19 paket ok, tanpa FAIL/DATA RACE); gofmt dan `git diff --check` bersih.
+- Belum diverifikasi: waktu hitung ulang di dalam request HTTP untuk ujian sangat besar (HitungUlangUjian 450 sesi 3,45 s di tes); layak dipantau saat uji beban.
+

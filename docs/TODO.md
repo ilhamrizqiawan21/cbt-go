@@ -76,7 +76,7 @@ Aturan antrean:
 | 4 | `mapel`, `guru_mapel` | MS-08a [x] | `/admin/mapel` [x] | – |
 | 5 | `sesi_login` | AU-03, AU-11 [x] | – | – |
 | 6 | `ujian`, `ujian_kelas` | UJ-01..02, UJ-06 [x] | `/admin/ujian`, `/guru/ujian` [x] | – |
-| 7 | `soal` | BS-01, BS-02a, BS-02b, BS-03, BS-10 [x] | belum | BS-07 |
+| 7 | `soal` | BS-01, BS-02a, BS-02b, BS-03, BS-07, BS-10 [x] | belum | – |
 | 8 | `sesi_ujian` | SE-02..SE-10 [x] | halaman ujian UI-03/04, monitor PW-01/02 [x] | – |
 | 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | UI-06, UI-08 |
 | 10 | `nilai_essay` | NL-01/02 [x] (skor) | belum | NL-04 |
@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 7 | 7 `soal` | BS-07 kunci soal saat sesi berjalan + hitung ulang [DB] | Cl | rinci siap (disetujui Claude, G-082) | Wajib sebelum ujian nyata |
 | 8 | 9 `jawaban` | UI-06 anggaran aset halaman ujian | Cl | perlu rinci | |
 | 9 | 9 `jawaban` | UI-08 ukuran teks soal | Cl | perlu rinci | |
 | 10 | 10 `nilai_essay` | NL-04 input nilai essay [UI] [DB] | Cl | perlu rinci | Butuh BS-10 |
@@ -532,7 +531,7 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | [ ] BS-04 | Gambar soal: upload aman | Cl | BS-02 | P1 | Hapus berkas hanya bila tidak dirujuk soal lain (G-051) |
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | Cl | BS-02 | P1 | – |
 | [~] BS-06 | Salin soal antarujian | Cl | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI belum (P1) |
-| [~] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | Cl | BS-02, NL-02, GV-01 | P0 | rincian disetujui (G-082); implementasi belum |
+| [x] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | Cl | BS-02, NL-02, GV-01 | P0 | HO-218, review HO-219 (G-082) |
 | [ ] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | – |
 | [ ] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | – |
 | [x] BS-10 | Soal `essay_kertas` [UI] | Cl | BS-02, GV-04 | P0 | HO-214, review HO-215 |
@@ -590,13 +589,13 @@ Rincian sesi ini: memperluas halaman bank soal BS-02b tanpa mengubah kontrak/dom
 - [ ] Pilih soal dari ujian lain satu mapel, salin ke ujian tujuan; tunduk pada BS-07
 
 #### BS-07 Kunci soal
-Rincian HO-216 disetujui Claude dengan perubahan (G-082): `Mulai` TIDAK diubah, hitung ulang tidak dilakukan untuk `AturUrutan`, seam berupa fungsi terinjeksi fail-closed. Implementasi belum dimulai.
+Rincian HO-216 disetujui Claude dengan perubahan (G-082): `Mulai` TIDAK diubah, hitung ulang tidak dilakukan untuk `AturUrutan`, seam berupa fungsi terinjeksi fail-closed. Implementasi HO-218, menunggu review.
 - [x] Dalam satu transaksi: `SELECT ... FROM ujian WHERE id=? FOR UPDATE`, cek ada `sesi_ujian` `sedang_ujian` → 409 (BS-02a)
 - [x] Berlaku untuk tambah, ubah, hapus, ubah urutan, admin dan guru (BS-02a; impor/salin saat BS-05/BS-06)
-- [ ] `Mulai` (SE-02) TIDAK diubah: ia sudah membaca baris `ujian` dengan `FOR SHARE` (`internal/sesi/mulai.go`), yang berbenturan dengan `FOR UPDATE` bank, sehingga mutasi dan mulai sesi sudah terserialisasi. Jangan menaikkannya ke `FOR UPDATE`: ratusan siswa memulai ujian bersamaan dan akan antre pada satu baris. Subtugas ini dibuktikan hanya oleh tes balapan (tes 2), tanpa perubahan kode `mulai.go`. Urutan kunci tetap `siswa -> ujian -> sesi`; bank memakai `ujian -> sesi` (konsisten). Periksa juga jalur penilaian lain (`NL-02`/`simpan.go`) yang mengunci `sesi_ujian` pada sesi `selesai`; bila ada yang mengunci sesi sebelum ujian, hentikan dan laporkan.
-- [ ] Seam (keputusan G-082): `penilaian` menambah `HitungUlangUjianTx(ctx, tx *sql.Tx, ujianID uint64) (int, error)` berisi isi transaksi `HitungUlangUjian` saat ini; `HitungUlangUjian(ctx, conn, ujianID)` menjadi pembungkus `db.DalamTx` di atasnya, perilaku dan tes lamanya tidak berubah. `bank` mendefinisikan `type PenghitungUlang func(ctx context.Context, tx *sql.Tx, ujianID uint64) error` dan metode `(*LayananSoal).DenganPenghitungUlang(PenghitungUlang) *LayananSoal`; `BaruLayananSoal(conn, akses)` TIDAK berubah tanda tangan. `cmd/server/main.go` memasang adaptor ke `penilaian.HitungUlangUjianTx`. `bank` tidak mengimpor `penilaian`. Fail-closed: bila penghitung `nil` dan ujian memiliki sesi `selesai`, mutasi mengembalikan galat jelas (`ErrPenghitungTidakAda`, bungkus dengan `%w`) dan rollback; ujian tanpa sesi selesai tidak memerlukan penghitung.
-- [ ] Hitung ulang atomik: setelah mutasi sah pada ujian yang memiliki sesi `status='selesai'`, panggil penghitung dalam transaksi mutasi yang sama, sesudah perubahan soal dan audit, sebelum commit. Sesi `belum_mulai`, `sedang_ujian`, dan `keluar_paksa` tidak disentuh. Bila penghitung gagal (termasuk `ErrKunciRusak`), soal, nilai, dan audit rollback bersama.
-- [ ] Cakupan: `Buat`, `Ubah`, `Hapus`, dan `Salin` (ujian tujuan saja; sumber tidak berubah dan tidak dihitung ulang). `AturUrutan` dikecualikan: urutan tidak memengaruhi skor, jadi menulis ulang nilai ratusan sesi tidak ada gunanya; tes membuktikan `AturUrutan` tidak menulis nilai.
+- [x] `Mulai` (SE-02) TIDAK diubah: ia sudah membaca baris `ujian` dengan `FOR SHARE` (`internal/sesi/mulai.go`), yang berbenturan dengan `FOR UPDATE` bank, sehingga mutasi dan mulai sesi sudah terserialisasi. Jangan menaikkannya ke `FOR UPDATE`: ratusan siswa memulai ujian bersamaan dan akan antre pada satu baris. Subtugas ini dibuktikan hanya oleh tes balapan (tes 2), tanpa perubahan kode `mulai.go`. Urutan kunci tetap `siswa -> ujian -> sesi`; bank memakai `ujian -> sesi` (konsisten). Audit jalur penilaian tidak menemukan jalur yang mengunci `sesi_ujian` setelah lebih dulu mengunci `ujian` secara terbalik.
+- [x] Seam (keputusan G-082): `penilaian` menambah `HitungUlangUjianTx(ctx, tx *sql.Tx, ujianID uint64) (int, error)` berisi isi transaksi `HitungUlangUjian` saat ini; `HitungUlangUjian(ctx, conn, ujianID)` menjadi pembungkus `db.DalamTx` di atasnya, perilaku dan tes lamanya tidak berubah. `bank` mendefinisikan `type PenghitungUlang func(ctx context.Context, tx *sql.Tx, ujianID uint64) error` dan metode `(*LayananSoal).DenganPenghitungUlang(PenghitungUlang) *LayananSoal`; `BaruLayananSoal(conn, akses)` TIDAK berubah tanda tangan. `cmd/server/main.go` memasang adaptor ke `penilaian.HitungUlangUjianTx`. `bank` tidak mengimpor `penilaian`. Fail-closed: bila penghitung `nil` dan ujian memiliki sesi `selesai`, mutasi mengembalikan galat jelas (`ErrPenghitungTidakAda`, dibungkus dengan `%w`) dan rollback; ujian tanpa sesi selesai tidak memerlukan penghitung.
+- [x] Hitung ulang atomik: setelah mutasi sah pada ujian yang memiliki sesi `status='selesai'`, panggil penghitung dalam transaksi mutasi yang sama, sesudah perubahan soal dan audit, sebelum commit. Sesi `belum_mulai`, `sedang_ujian`, dan `keluar_paksa` tidak disentuh. Bila penghitung gagal (termasuk `ErrKunciRusak`), soal, nilai, dan audit rollback bersama.
+- [x] Cakupan: `Buat`, `Ubah`, `Hapus`, dan `Salin` (ujian tujuan saja; sumber tidak berubah dan tidak dihitung ulang). `AturUrutan` dikecualikan: urutan tidak memengaruhi skor, jadi menulis ulang nilai ratusan sesi tidak ada gunanya; tes membuktikan `AturUrutan` tidak memanggil penghitung.
 - Tes wajib ⚡ [DB], dengan DSN uji aktif:
   1. Pertahankan `TestSoal_DitolakSaatUjianBerjalan`: `sedang_ujian` dan `keluar_paksa` menolak semua mutasi, data/audit tetap; `selesai` tetap boleh.
   2. `TestSoal_ParalelMulaiDanUbah`: jalankan `Mulai` dan satu mutasi soal pada ujian yang sama berulang (minimal 20 putaran); tidak ada deadlock/1213, tepat satu hasil sah sesuai urutan commit, dan tidak ada soal yang berubah setelah status berjalan.
@@ -604,7 +603,7 @@ Rincian HO-216 disetujui Claude dengan perubahan (G-082): `Mulai` TIDAK diubah, 
   4. Uji tabel jalur `Buat`, `Ubah`, `Hapus`, dan `Salin` memanggil penghitung pada ujian tujuan (sumber salin tidak berubah); `AturUrutan` tidak memanggilnya. Tambah uji fail-closed: penghitung `nil` + ujian punya sesi selesai -> galat dan tanpa perubahan; penghitung `nil` + tanpa sesi selesai -> sukses.
   5. `TestSoal_HitungUlangGagalRollback`: penghitung terinjeksi mengembalikan galat; soal, audit, dan nilai sesi tetap seperti sebelum transaksi.
   6. Jalankan tes penilaian yang memastikan jalur tx-aware identik dengan `HitungUlangUjian` lama dan tidak menambah query baca di dalam loop/N+1.
-- File boleh diubah: `internal/bank/soal.go`, `internal/bank/soal_test.go`, `internal/bank/salin.go`, `internal/bank/salin_test.go`, `internal/sesi/mulai_test.go` (hanya tes balapan; `mulai.go` tidak diubah), `internal/penilaian/simpan.go`, `internal/penilaian/simpan_test.go`, `cmd/server/main.go`, `docs/TODO.md`, `docs/HANDOFF.md`; `docs/tiket/NL-02.md` hanya bila kontrak tx-aware perlu diselaraskan. Jika perlu mengubah file kontrak lain, berhenti dan minta persetujuan.
+- File boleh diubah: `internal/bank/soal.go`, `internal/bank/soal_test.go`, `internal/bank/salin.go`, `internal/bank/salin_test.go`, `internal/sesi/mulai_test.go` (hanya tes balapan; `mulai.go` tidak diubah), `internal/penilaian/simpan.go`, `internal/penilaian/simpan_test.go`, `cmd/server/main.go`, `docs/TODO.md`, `docs/HANDOFF.md`, dan `docs/tiket/NL-02.md` untuk kontrak tx-aware. Jika perlu mengubah file kontrak lain, berhenti dan minta persetujuan.
 - Di luar scope: perubahan aturan skor, input nilai essay NL-04, status/transisi sesi selain lock order yang diperlukan, event realtime, UI/JavaScript, gambar/impor baru, migrasi/skema, dependensi baru, perubahan `internal/db`/`internal/testdb`, dan refactor arsitektur penilaian yang tidak diperlukan seam transaksi.
 
 #### BS-10 Essay kertas

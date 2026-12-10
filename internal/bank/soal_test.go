@@ -2,11 +2,14 @@ package bank_test
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,6 +18,8 @@ import (
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
 	"cbt-go/internal/master"
+	"cbt-go/internal/penilaian"
+	"cbt-go/internal/sesi"
 	"cbt-go/internal/testdb"
 	"cbt-go/internal/ujian"
 )
@@ -37,7 +42,7 @@ func seedPenggunaBank(t *testing.T, conn *sql.DB, username, peran string) uint64
 	return uint64(id)
 }
 
-func seedSesiBank(t *testing.T, conn *sql.DB, ujianID uint64, nis, status string) {
+func seedSesiBank(t *testing.T, conn *sql.DB, ujianID uint64, nis, status string) uint64 {
 	t.Helper()
 	resK, err := conn.Exec(`INSERT INTO kelas (nama, tingkat) VALUES (?, 7)`, "K-"+nis)
 	if err != nil {
@@ -52,12 +57,41 @@ func seedSesiBank(t *testing.T, conn *sql.DB, ujianID uint64, nis, status string
 		t.Fatalf("seed siswa: %v", err)
 	}
 	siswaID, _ := resS.LastInsertId()
-	if _, err := conn.Exec(
+	res, err := conn.Exec(
 		`INSERT INTO sesi_ujian (ujian_id, siswa_id, status, seed_acak) VALUES (?, ?, ?, 111)`,
 		ujianID, siswaID, status,
-	); err != nil {
+	)
+	if err != nil {
 		t.Fatalf("seed sesi_ujian: %v", err)
 	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		t.Fatalf("id sesi_ujian: %v", err)
+	}
+	return uint64(id)
+}
+
+func seedPesertaMulaiBank(t *testing.T, conn *sql.DB, ujianID uint64, n int) sesi.Perangkat {
+	t.Helper()
+	resK, err := conn.Exec(`INSERT INTO kelas (nama, tingkat) VALUES (?, 7)`, fmt.Sprintf("K-MULAI-%d", n))
+	if err != nil {
+		t.Fatalf("seed kelas mulai: %v", err)
+	}
+	kelasID, _ := resK.LastInsertId()
+	resS, err := conn.Exec(`INSERT INTO siswa (nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, 'x', TRUE)`, fmt.Sprintf("MULAI-%d", n), "Siswa Mulai", kelasID)
+	if err != nil {
+		t.Fatalf("seed siswa mulai: %v", err)
+	}
+	siswaID, _ := resS.LastInsertId()
+	if _, err := conn.Exec(`INSERT INTO ujian_kelas (ujian_id, kelas_id) VALUES (?, ?)`, ujianID, kelasID); err != nil {
+		t.Fatalf("seed ujian_kelas mulai: %v", err)
+	}
+	terbit, err := auth.BaruPenyimpanDB(conn).Buat(context.Background(), auth.SesiBaru{SiswaID: uint64(siswaID)})
+	if err != nil {
+		t.Fatalf("seed sesi login mulai: %v", err)
+	}
+	hash := sha256.Sum256([]byte(terbit.DeviceToken))
+	return sesi.Perangkat{SiswaID: uint64(siswaID), DeviceHash: hex.EncodeToString(hash[:]), Jenis: "laptop"}
 }
 
 func setupBank(t *testing.T) (*sql.DB, *bank.LayananSoal, uint64, uint64, uint64, uint64) {
@@ -223,7 +257,8 @@ func TestSoal_Maks200(t *testing.T) {
 }
 
 func TestSoal_DitolakSaatUjianBerjalan(t *testing.T) {
-	conn, ls, _, guruAID, _, ujianID := setupBank(t)
+	conn, dasar, _, guruAID, _, ujianID := setupBank(t)
+	ls := dasar.DenganPenghitungUlang(penghitungPenilaian())
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	guruA := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
@@ -423,6 +458,223 @@ func TestSoal_AuditTanpaKunci(t *testing.T) {
 	for i := range harap {
 		if aksi[i] != harap[i] {
 			t.Fatalf("audit[%d] = %q, harap %q", i, aksi[i], harap[i])
+		}
+	}
+}
+
+func penghitungPenilaian() bank.PenghitungUlang {
+	return func(ctx context.Context, tx *sql.Tx, ujianID uint64) error {
+		_, err := penilaian.HitungUlangUjianTx(ctx, tx, ujianID)
+		return err
+	}
+}
+
+func TestSoal_HitungUlangFailClosed(t *testing.T) {
+	conn, ls, _, guruAID, _, ujianID := setupBank(t)
+	ctx := context.Background()
+	guru := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	soal, err := ls.Buat(ctx, guru, ujianID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Sebelum"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedSesiBank(t, conn, ujianID, "BS-FC", "selesai")
+	var sebelumAudit int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM log_aktivitas`).Scan(&sebelumAudit); err != nil {
+		t.Fatal(err)
+	}
+	_, err = ls.Ubah(ctx, guru, soal.ID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Sesudah"})
+	if !errors.Is(err, bank.ErrPenghitungTidakAda) {
+		t.Fatalf("Ubah tanpa penghitung = %v, harap ErrPenghitungTidakAda", err)
+	}
+	var pertanyaan string
+	if err := conn.QueryRow(`SELECT pertanyaan FROM soal WHERE id=?`, soal.ID).Scan(&pertanyaan); err != nil {
+		t.Fatal(err)
+	}
+	if pertanyaan != "Sebelum" {
+		t.Fatalf("soal berubah saat fail-closed: %q", pertanyaan)
+	}
+	var sesudahAudit int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM log_aktivitas`).Scan(&sesudahAudit); err != nil {
+		t.Fatal(err)
+	}
+	if sesudahAudit != sebelumAudit {
+		t.Fatalf("audit berubah saat fail-closed: %d -> %d", sebelumAudit, sesudahAudit)
+	}
+}
+
+func TestSoal_HitungUlangSetelahUbah(t *testing.T) {
+	conn, dasar, _, guruAID, _, ujianID := setupBank(t)
+	ls := dasar.DenganPenghitungUlang(penghitungPenilaian())
+	ctx := context.Background()
+	guru := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	soal, err := dasar.Buat(ctx, guru, ujianID, bank.MasukanSoal{Tipe: bank.TipePG, Pertanyaan: "Pilih", Opsi: opsiPGSah, Kunci: json.RawMessage(`"A"`), BobotSeratus: 250})
+	if err != nil {
+		t.Fatal(err)
+	}
+	jodoh, err := dasar.Buat(ctx, guru, ujianID, bank.MasukanSoal{Tipe: bank.TipeMenjodohkan, Pertanyaan: "Pasangkan", Opsi: opsiJodohSah, Kunci: kunciJodohSah, BobotSeratus: 250})
+	if err != nil {
+		t.Fatal(err)
+	}
+	essay, err := dasar.Buat(ctx, guru, ujianID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Jelaskan", BobotSeratus: 500})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sesiID := seedSesiBank(t, conn, ujianID, "BS-REK", "selesai")
+	if _, err := conn.Exec(`INSERT INTO jawaban(sesi_id,soal_id,isi,versi) VALUES (?,?,?,1)`, sesiID, soal.ID, `"A"`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`INSERT INTO jawaban(sesi_id,soal_id,isi,versi) VALUES (?,?,?,1)`, sesiID, jodoh.ID, `{"k1":"n1"}`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`INSERT INTO nilai_essay(sesi_id,soal_id,skor,dinilai_oleh) VALUES (?,?,?,?)`, sesiID, essay.ID, "3.00", guruAID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ls.Ubah(ctx, guru, soal.ID, bank.MasukanSoal{Tipe: bank.TipePG, Pertanyaan: "Pilih lagi", Opsi: opsiPGSah, Kunci: json.RawMessage(`"B"`), BobotSeratus: 250}); err != nil {
+		t.Fatalf("Ubah dengan hitung ulang: %v", err)
+	}
+	var otomatis string
+	var skorEssay string
+	var akhir int
+	var koreksi string
+	if err := conn.QueryRow(`SELECT skor_otomatis,skor_essay,nilai_akhir,status_koreksi FROM sesi_ujian WHERE id=?`, sesiID).Scan(&otomatis, &skorEssay, &akhir, &koreksi); err != nil {
+		t.Fatal(err)
+	}
+	if otomatis != "2.50" || skorEssay != "3.00" || akhir != 55 || koreksi != "final" {
+		t.Fatalf("nilai sesudah ubah = %s/%s/%d/%s", otomatis, skorEssay, akhir, koreksi)
+	}
+}
+
+func TestSoal_HitungUlangGagalRollback(t *testing.T) {
+	conn, dasar, _, guruAID, _, ujianID := setupBank(t)
+	galatUji := errors.New("penghitung gagal")
+	ls := dasar.DenganPenghitungUlang(func(context.Context, *sql.Tx, uint64) error { return galatUji })
+	ctx := context.Background()
+	guru := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	soal, err := dasar.Buat(ctx, guru, ujianID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Sebelum"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedSesiBank(t, conn, ujianID, "BS-RB", "selesai")
+	var sebelumAudit int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM log_aktivitas`).Scan(&sebelumAudit); err != nil {
+		t.Fatal(err)
+	}
+	_, err = ls.Ubah(ctx, guru, soal.ID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Sesudah"})
+	if !errors.Is(err, galatUji) {
+		t.Fatalf("Ubah galat penghitung = %v", err)
+	}
+	var pertanyaan string
+	if err := conn.QueryRow(`SELECT pertanyaan FROM soal WHERE id=?`, soal.ID).Scan(&pertanyaan); err != nil {
+		t.Fatal(err)
+	}
+	if pertanyaan != "Sebelum" {
+		t.Fatalf("soal tidak rollback: %q", pertanyaan)
+	}
+	var sesudahAudit int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM log_aktivitas`).Scan(&sesudahAudit); err != nil {
+		t.Fatal(err)
+	}
+	if sesudahAudit != sebelumAudit {
+		t.Fatalf("audit tidak rollback: %d -> %d", sebelumAudit, sesudahAudit)
+	}
+}
+
+func TestSoal_MutasiMemanggilPenghitung(t *testing.T) {
+	conn, dasar, _, guruAID, _, ujianID := setupBank(t)
+	dipanggil := 0
+	ls := dasar.DenganPenghitungUlang(func(context.Context, *sql.Tx, uint64) error {
+		dipanggil++
+		return nil
+	})
+	ctx := context.Background()
+	guru := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	soal, err := dasar.Buat(ctx, guru, ujianID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "A"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedSesiBank(t, conn, ujianID, "BS-MUT", "selesai")
+	if _, err := ls.Ubah(ctx, guru, soal.ID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "B"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ls.Buat(ctx, guru, ujianID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "C"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := ls.Hapus(ctx, guru, soal.ID); err != nil {
+		t.Fatal(err)
+	}
+	if dipanggil != 3 {
+		t.Fatalf("penghitung dipanggil %d kali, harap 3", dipanggil)
+	}
+}
+
+func TestSoal_AturUrutanTidakHitungUlang(t *testing.T) {
+	conn, dasar, _, guruAID, _, ujianID := setupBank(t)
+	dipanggil := 0
+	ls := dasar.DenganPenghitungUlang(func(context.Context, *sql.Tx, uint64) error {
+		dipanggil++
+		return errors.New("AturUrutan tidak boleh menghitung ulang")
+	})
+	ctx := context.Background()
+	guru := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	a, err := dasar.Buat(ctx, guru, ujianID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "A"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := dasar.Buat(ctx, guru, ujianID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "B"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedSesiBank(t, conn, ujianID, "BS-URUT", "selesai")
+	if err := ls.AturUrutan(ctx, guru, ujianID, []uint64{b.ID, a.ID}); err != nil {
+		t.Fatalf("AturUrutan: %v", err)
+	}
+	if dipanggil != 0 {
+		t.Fatalf("penghitung dipanggil %d kali", dipanggil)
+	}
+}
+
+func TestSoal_ParalelMulaiDanUbah(t *testing.T) {
+	conn, ls, _, guruAID, _, ujianID := setupBank(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	guru := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	soal, err := ls.Buat(ctx, guru, ujianID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Awal"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Exec(`UPDATE ujian SET mulai=NOW()-INTERVAL 1 MINUTE, selesai=NOW()+INTERVAL 1 HOUR WHERE id=?`, ujianID); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 20; i++ {
+		perangkat := seedPesertaMulaiBank(t, conn, ujianID, i)
+		mulai := sesi.BaruLayananDB(conn, nil)
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		var mulaiErr, ubahErr error
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			<-start
+			_, mulaiErr = mulai.Mulai(ctx, perangkat, ujianID, "")
+		}()
+		go func() {
+			defer wg.Done()
+			<-start
+			_, ubahErr = ls.Ubah(ctx, guru, soal.ID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: fmt.Sprintf("Putaran %d", i)})
+		}()
+		close(start)
+		wg.Wait()
+		if mulaiErr != nil {
+			t.Fatalf("putaran %d Mulai: %v", i, mulaiErr)
+		}
+		if ubahErr != nil && !errors.Is(ubahErr, bank.ErrSoalTerkunci) {
+			t.Fatalf("putaran %d Ubah: %v", i, ubahErr)
+		}
+		if _, err := conn.Exec(`DELETE FROM sesi_ujian WHERE siswa_id=?`, perangkat.SiswaID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := conn.Exec(`DELETE FROM sesi_login WHERE siswa_id=?`, perangkat.SiswaID); err != nil {
+			t.Fatal(err)
 		}
 	}
 }
