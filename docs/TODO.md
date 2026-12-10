@@ -88,7 +88,7 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 14 | Laporan | LP-01 rekap nilai [UI] | Cl | perlu rinci | |
+| 14 | Laporan | LP-01 rekap nilai [UI] | Cl | rinci siap | G-089 |
 | 15 | Laporan | LP-02 ekspor XLSX/CSV | Cl | perlu rinci | |
 | 16 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Prasyarat NL-04 sudah selesai (HO-233) |
 | 17 | Pemasangan | OP-07 rilis + systemd + `.env.example` final | Cl | perlu rinci | Butuh OP-02 |
@@ -1096,8 +1096,16 @@ Konteks: FR-08, NFR-03, UI-03/UI-04/UI-07, `docs/DESIGN.md` §Tipografi dan §Ve
 | [ ] LP-04 | Tampilan log aktivitas + filter [UI] | Cl | PL-11, UI-02 | P1 | – |
 
 #### LP-01 Rekap
-- [ ] Per ujian, filter kelas: NIS, nama, skor PG, skor essay, nilai akhir, status koreksi, cara selesai, pelanggaran
-- [ ] Guru hanya ujian mapelnya; satu query
+Dirinci Claude (G-089). Domain di paket baru `internal/laporan` agar LP-02 (ekspor) dan LP-03 (cetak) memakai sumber yang sama; halaman di `internal/halaman`.
+- [ ] Kontrak `internal/laporan/kontrak.go`: `Layanan.Rekap(ctx, p auth.Pelaku, ujianID, kelasID uint64) (Rekap, error)`; `kelasID` 0 = semua kelas ujian. `Rekap{UjianID, Judul, Mapel string, Kelas []KelasOpsi{ID, Nama}, Baris []BarisRekap}`; `BarisRekap{SesiID *uint64, NIS, Nama, Kelas, Status string (belum_ikut|belum_mulai|sedang_ujian|keluar_paksa|selesai), SkorPGSeratus, SkorEssaySeratus, NilaiAkhir *int, StatusKoreksi, CaraSelesai string, Pelanggaran int}`. Skor dalam satuan seratusan seperti `penilaian`.
+- [ ] Akses: `akses.BolehKelolaUjian` (admin semua, guru hanya ujian mapel yang diampunya); ujian tidak ada -> `galat.ErrTidakDitemukan`; `kelasID` bukan kelas di `ujian_kelas` -> `galat.ErrTidakDitemukan`.
+- [ ] Peserta = siswa aktif di kelas `ujian_kelas` (filter kelas bila ada) DIGABUNG siswa mana pun yang punya `sesi_ujian` di ujian ini (siswa pindah kelas/nonaktif sesudah ujian tetap muncul; dengan filter kelas memakai kelas siswa saat ini). Tanpa sesi -> status `belum_ikut`, semua nilai kosong. Skor/nilai/status koreksi/cara selesai hanya diisi untuk sesi `selesai`; status lain tampil statusnya saja. Pelanggaran = jumlah semua baris `pelanggaran` sesi (termasuk sebelum buka kunci), 0 bila tanpa sesi.
+- [ ] Baris dibaca dengan SATU query (agregat pelanggaran lewat subquery `GROUP BY sesi_id` yang di-`LEFT JOIN`, bukan per baris); query lain hanya judul/mapel ujian dan daftar kelas ujian. Urut kelas, nama, NIS.
+- [ ] Halaman `GET {/admin|/guru}/ujian/{id}/rekap?kelas={id}`: judul "Rekap nilai", remah Ujian > Rekap nilai, subjudul judul ujian + mapel. Filter kelas `<select>` + tombol "Tampilkan" (GET, tanpa JS). Ringkasan di atas tabel: jumlah peserta, selesai, menunggu essay, belum ikut. Tabel `tabel` dengan wrapper gulir horizontal: No, NIS, Nama, Kelas, Skor PG, Skor essay, Nilai akhir, Status koreksi, Cara selesai, Pelanggaran; angka rata kanan, `formatSkor` ("12.50"), sel kosong "–". Label: status koreksi pakai `labelStatusKoreksi`; status sesi "Belum ikut", "Belum mulai", "Sedang ujian", "Terkunci"; cara selesai "Dikirim siswa", "Waktu habis", "Dihentikan pengawas", "Dikunci otomatis". Keadaan kosong (tidak ada peserta) memakai pola `keadaan-kosong`. Tautan ikon `i-chart-column` "Rekap nilai {judul}" di daftar ujian. `Cache-Control: no-store`.
+- Tes wajib (bukti gagal dulu) [DB] di `internal/laporan`: (1) guru bukan pengampu -> `akses.ErrTidakBerwenang`, admin dan guru pengampu boleh; (2) campuran sesi selesai final, menunggu essay, sedang ujian, keluar paksa, dan siswa tanpa sesi -> nilai hanya pada selesai, `belum_ikut` benar; (3) siswa pindah kelas sesudah ujian tetap muncul tanpa filter; (4) filter kelas hanya kelas itu, kelas di luar ujian -> `ErrTidakDitemukan`; (5) pelanggaran 3 baris (sebagian sebelum buka kunci) -> 3; (6) 50 siswa terbaca lengkap; "satu query baris" dibuktikan lewat review (tidak ada query di dalam loop), bukan penghitung statement. Halaman (`internal/halaman`, httptest): guru lain 403, id/kelas bukan angka 404, render kolom + label Indonesia, `?kelas=` asing 404.
+- UI: Playwright 360/1280 px terang/gelap memakai `scripts/fixture-sesi.go` (tambah bila perlu satu sesi selesai dengan essay dan satu siswa tanpa sesi), skill antislop-ui.
+- File boleh diubah: `internal/laporan/` (baru: `kontrak.go`, `rekap.go`, tes), `internal/halaman/` (baru `rekap.go` + tes, `pasang.go`, `kontrak.go` menambah antarmuka `PembacaRekap`), `web/templates/halaman/rekap.html` (baru), `web/templates/halaman/ujian.html` (tautan), `web/static/css/app.css` (hanya bila komponen yang ada kurang), `scripts/fixture-sesi.go`, `cmd/server/main.go` (pemasangan), `docs/TODO.md`, `docs/HANDOFF.md`, `docs/DECISION.md`.
+- Di luar scope: ekspor (LP-02), cetak/kop (LP-03), rata-rata/statistik/grafik, rincian jawaban per siswa, paginasi (maks ~450 baris per ujian), menu sidebar "Laporan", perubahan migrasi/aturan skor.
 
 #### LP-02 Ekspor
 - [ ] Kolom sama dengan LP-01 (FR-18); nama file `nilai-<ujian>-<kelas>-<tanggal>.xlsx`
