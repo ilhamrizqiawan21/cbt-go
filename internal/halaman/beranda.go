@@ -1,18 +1,120 @@
 package halaman
 
 import (
+	"fmt"
 	"net/http"
+	"sort"
 	"time"
 
 	"cbt-go/internal/auth"
+	"cbt-go/internal/laporan"
+	"cbt-go/internal/master"
 	"cbt-go/internal/ujian"
 )
 
+// Batas baris pada daftar ringkas beranda.
+const (
+	maksBarisBeranda    = 5
+	hariGrafikJadwal    = 7
+	maksTindakan        = 6
+	maksAktivitas       = 8
+	maksUjianStatus     = 300 // ujian terbaru yang dihitung statusnya; menjaga query IN tetap kecil
+	hariKesiapanJadwal  = 7   // ujian mendatang yang diperiksa kesiapannya
+	menitSegeraBerakhir = 10
+)
+
+// barisBeranda adalah satu ujian di beranda beserta tautan sesuai peran dan statusnya.
+type barisBeranda struct {
+	ujian.Ujian
+	NamaMapel string
+	URLPantau string
+	URLSoal   string
+	URLRekap  string
+	URLEssay  string
+
+	Status    laporan.StatusUjian
+	AdaStatus bool
+	Siap      bool // punya soal dan kelas peserta
+	SisaTeks  string
+	Segera    bool // berakhir dalam menitSegeraBerakhir
+	Bagian    []bagianBatang
+}
+
+// bagianBatang adalah satu segmen batang bertumpuk kemajuan peserta (persen, SVG).
+type bagianBatang struct {
+	Kelas string
+	X     int
+	Lebar int
+}
+
+// tindakan adalah satu hal yang menunggu tindakan admin/guru.
+type tindakan struct {
+	Ikon      string
+	Jenis     string // kelas badge: st-terkunci | st-menunggu
+	Teks      string
+	Ujian     string
+	Href      string
+	Tombol    string
+	Prioritas int
+	ujianID   uint64
+}
+
+// barisAktivitas adalah satu entri log aktivitas yang siap tampil.
+type barisAktivitas struct {
+	Nama  string
+	Teks  string
+	Waktu time.Time
+	Lalu  string
+}
+
+// batangGrafik adalah satu batang grafik batang HTML. Persen relatif ke nilai terbesar.
+type batangGrafik struct {
+	Label  string
+	Sub    string
+	Nilai  int
+	Persen int
+	Sisa   int // 100 - Persen, untuk atribut y SVG (CSP melarang style inline)
+}
+
+// angkaBeranda menyimpan angka yang bisa gagal dimuat (Ada=false -> tampil "–").
+type angkaBeranda struct {
+	Nilai int
+	Ada   bool
+}
+
 type dataBeranda struct {
 	Layout
+	Admin       bool
+	Awal        string
+	URLTambah   string
 	TanggalIni  time.Time
-	Berlangsung []ujian.Ujian
+	Berlangsung []barisBeranda
+	Mendatang   []barisBeranda
+	Selesai     []barisBeranda
 	JumlahHari  int
+	JumlahPekan int // mulai dalam 7 hari ke depan (belum mulai)
+	JumlahUjian int
+
+	// Status peserta (Deps.Dasbor). AdaDasbor=false bila tidak terpasang; GagalDasbor bila galat.
+	AdaDasbor      bool
+	GagalDasbor    bool
+	Online         angkaBeranda
+	Mengerjakan    int
+	Tindakan       []tindakan
+	TindakanLain   int // jumlah tindakan di luar maksTindakan
+	JumlahTindakan int
+
+	// Hanya admin.
+	TotalSiswa     angkaBeranda
+	TotalKelas     angkaBeranda
+	TotalGuru      angkaBeranda
+	TotalMapel     angkaBeranda
+	Aktivitas      []barisAktivitas
+	GagalAktivitas bool
+
+	GrafikJadwal []batangGrafik
+	MaksJadwal   int
+	GrafikKelas  []batangGrafik
 }
 
 func tanganiBeranda(d Deps, templat string, pathAktif string) http.HandlerFunc {
@@ -32,24 +134,8 @@ func tanganiBeranda(d Deps, templat string, pathAktif string) http.HandlerFunc {
 			return
 		}
 
-		kini := time.Now()
-		if d.Jam != nil {
-			kini = d.Jam()
-		}
-		tahunKini, bulanKini, hariKini := kini.Date()
-
-		var berlangsung []ujian.Ujian
-		jumlahHari := 0
-		for _, u := range daftar {
-			if !u.Mulai.After(kini) && kini.Before(u.Selesai) {
-				berlangsung = append(berlangsung, u)
-			}
-			t, b, h := u.Mulai.In(kini.Location()).Date()
-			if t == tahunKini && b == bulanKini && h == hariKini {
-				jumlahHari++
-			}
-		}
-
+		kini := d.sekarang()
+		admin := pelaku.Peran == auth.PeranAdmin
 		data := dataBeranda{
 			Layout: Layout{
 				Judul:  "Beranda",
@@ -60,12 +146,334 @@ func tanganiBeranda(d Deps, templat string, pathAktif string) http.HandlerFunc {
 					{Label: "Beranda"},
 				},
 			},
+			Admin:       admin,
+			Awal:        pathAktif,
+			URLTambah:   pathAktif + "/ujian?tambah=1",
 			TanggalIni:  kini,
-			Berlangsung: berlangsung,
-			JumlahHari:  jumlahHari,
+			JumlahUjian: len(daftar),
 		}
+
+		namaMapel := map[uint64]string{}
+		if d.Mapel != nil {
+			if mapel, err := d.Mapel.Daftar(r.Context()); err == nil {
+				for _, m := range mapel {
+					namaMapel[m.ID] = m.Nama
+				}
+				data.TotalMapel = angkaBeranda{Nilai: len(mapel), Ada: true}
+			} else if d.Log != nil {
+				d.Log.Error("beranda daftar mapel", "err", err)
+			}
+		}
+
+		status := muatStatusBeranda(r, d, &data, daftar)
+		isiUjianBeranda(&data, daftar, kini, namaMapel, status)
+		if status != nil {
+			isiTindakanBeranda(&data, daftar, kini, status)
+		}
+		if admin {
+			isiMasterBeranda(r, d, &data)
+			isiAktivitasBeranda(r, d, &data, kini)
+		}
+
 		if err := d.Renderer.Render(w, http.StatusOK, templat, data); err != nil && d.Log != nil {
 			d.Log.Error("render beranda", "templat", templat, "err", err)
 		}
 	}
 }
+
+// muatStatusBeranda membaca status peserta untuk ujian yang SUDAH tersaring peran
+// (daftar dari PendaftarUjian). nil bila Dasbor tidak terpasang atau galat.
+func muatStatusBeranda(r *http.Request, d Deps, data *dataBeranda, daftar []ujian.Ujian) map[uint64]laporan.StatusUjian {
+	if d.Dasbor == nil {
+		return nil
+	}
+	data.AdaDasbor = true
+	urut := append([]ujian.Ujian(nil), daftar...)
+	sort.SliceStable(urut, func(i, j int) bool { return urut[i].Mulai.After(urut[j].Mulai) })
+	if len(urut) > maksUjianStatus {
+		urut = urut[:maksUjianStatus]
+	}
+	ids := make([]uint64, len(urut))
+	for i, u := range urut {
+		ids[i] = u.ID
+	}
+	status, err := d.Dasbor.StatusUjian(r.Context(), ids)
+	if err != nil {
+		if d.Log != nil {
+			d.Log.Error("beranda status ujian", "err", err)
+		}
+		data.GagalDasbor = true
+		return nil
+	}
+	return status
+}
+
+// isiUjianBeranda memilah ujian menjadi berlangsung, mendatang, dan baru selesai,
+// lalu menghitung angka ringkasan dan grafik jadwal 7 hari (mulai hari ini).
+func isiUjianBeranda(data *dataBeranda, daftar []ujian.Ujian, kini time.Time, namaMapel map[uint64]string, status map[uint64]laporan.StatusUjian) {
+	lok := kini.Location()
+	th, bl, hr := kini.Date()
+	awalHari := time.Date(th, bl, hr, 0, 0, 0, 0, lok)
+	batasPekan := kini.Add(hariGrafikJadwal * 24 * time.Hour)
+
+	hitungHari := make([]int, hariGrafikJadwal)
+	baris := func(u ujian.Ujian) barisBeranda {
+		b := barisBeranda{
+			Ujian:     u,
+			NamaMapel: namaMapel[u.MapelID],
+			URLPantau: fmt.Sprintf("%s/ujian/%d/monitor", data.Awal, u.ID),
+			URLSoal:   fmt.Sprintf("%s/ujian/%d/soal", data.Awal, u.ID),
+			URLRekap:  fmt.Sprintf("%s/ujian/%d/rekap", data.Awal, u.ID),
+			URLEssay:  fmt.Sprintf("%s/ujian/%d/nilai-essay", data.Awal, u.ID),
+		}
+		if s, ada := status[u.ID]; ada {
+			b.Status, b.AdaStatus = s, true
+			b.Siap = s.JumlahSoal > 0 && s.JumlahKelas > 0
+		}
+		return b
+	}
+
+	online := 0
+	for _, u := range daftar {
+		mulai := u.Mulai.In(lok)
+		switch {
+		case kini.Before(u.Mulai):
+			data.Mendatang = append(data.Mendatang, baris(u))
+			if u.Mulai.Before(batasPekan) {
+				data.JumlahPekan++
+			}
+		case kini.Before(u.Selesai):
+			b := baris(u)
+			sisa := int(u.Selesai.Sub(kini).Minutes())
+			b.SisaTeks = teksDurasi(sisa)
+			b.Segera = sisa < menitSegeraBerakhir
+			if b.AdaStatus {
+				b.Bagian = bagianKemajuan(b.Status)
+				online += b.Status.Online
+				data.Mengerjakan += b.Status.Mengerjakan
+			}
+			data.Berlangsung = append(data.Berlangsung, b)
+		default:
+			data.Selesai = append(data.Selesai, baris(u))
+		}
+		t, b, h := mulai.Date()
+		if t == th && b == bl && h == hr {
+			data.JumlahHari++
+		}
+		if i := int(time.Date(t, b, h, 0, 0, 0, 0, lok).Sub(awalHari).Hours() / 24); i >= 0 && i < hariGrafikJadwal {
+			hitungHari[i]++
+		}
+	}
+	if status != nil {
+		data.Online = angkaBeranda{Nilai: online, Ada: true}
+	}
+
+	sort.SliceStable(data.Berlangsung, func(i, j int) bool { return data.Berlangsung[i].Selesai.Before(data.Berlangsung[j].Selesai) })
+	sort.SliceStable(data.Mendatang, func(i, j int) bool { return data.Mendatang[i].Mulai.Before(data.Mendatang[j].Mulai) })
+	sort.SliceStable(data.Selesai, func(i, j int) bool { return data.Selesai[i].Selesai.After(data.Selesai[j].Selesai) })
+	if len(data.Mendatang) > maksBarisBeranda {
+		data.Mendatang = data.Mendatang[:maksBarisBeranda]
+	}
+	if len(data.Selesai) > maksBarisBeranda {
+		data.Selesai = data.Selesai[:maksBarisBeranda]
+	}
+
+	maks := 0
+	for _, n := range hitungHari {
+		maks = max(maks, n)
+	}
+	data.MaksJadwal = maks
+	data.GrafikJadwal = make([]batangGrafik, hariGrafikJadwal)
+	for i, n := range hitungHari {
+		hari := awalHari.AddDate(0, 0, i)
+		label := namaHariPendek[hari.Weekday()]
+		if i == 0 {
+			label = "Hari ini"
+		}
+		data.GrafikJadwal[i] = batangGrafik{
+			Label:  label,
+			Sub:    fmt.Sprintf("%d %s", hari.Day(), namaBulanPendek[hari.Month()-1]),
+			Nilai:  n,
+			Persen: persenDari(n, maks),
+		}
+		data.GrafikJadwal[i].Sisa = 100 - data.GrafikJadwal[i].Persen
+	}
+}
+
+// bagianKemajuan membagi batang 100% menjadi selesai, mengerjakan, terkunci; sisanya
+// (belum mulai) adalah latar. Persen dibulatkan ke bawah agar jumlahnya tidak lewat 100.
+func bagianKemajuan(s laporan.StatusUjian) []bagianBatang {
+	if s.Peserta <= 0 {
+		return nil
+	}
+	var out []bagianBatang
+	x := 0
+	for _, seg := range []struct {
+		kelas string
+		n     int
+	}{{"bagian-selesai", s.Selesai}, {"bagian-mengerjakan", s.Mengerjakan}, {"bagian-terkunci", s.Terkunci}} {
+		if seg.n <= 0 {
+			continue
+		}
+		lebar := min(seg.n*100/s.Peserta, 100-x)
+		if lebar == 0 {
+			lebar = min(1, 100-x) // tetap terlihat walau sedikit
+		}
+		out = append(out, bagianBatang{Kelas: seg.kelas, X: x, Lebar: lebar})
+		x += lebar
+	}
+	return out
+}
+
+// isiTindakanBeranda menyusun daftar hal yang menunggu tindakan: siswa terkunci di
+// ujian berlangsung, essay belum dinilai, dan ujian dalam 7 hari yang belum siap.
+func isiTindakanBeranda(data *dataBeranda, daftar []ujian.Ujian, kini time.Time, status map[uint64]laporan.StatusUjian) {
+	batasKesiapan := kini.Add(hariKesiapanJadwal * 24 * time.Hour)
+	var semua []tindakan
+	for _, u := range daftar {
+		s, ada := status[u.ID]
+		if !ada {
+			continue
+		}
+		url := func(akhiran string) string { return fmt.Sprintf("%s/ujian/%d/%s", data.Awal, u.ID, akhiran) }
+		tambah := func(t tindakan) { t.ujianID, t.Ujian = u.ID, u.Judul; semua = append(semua, t) }
+		berlangsung := !kini.Before(u.Mulai) && kini.Before(u.Selesai)
+		mendatang := kini.Before(u.Mulai)
+		if berlangsung && s.Terkunci > 0 {
+			tambah(tindakan{Ikon: "i-lock", Jenis: "st-terkunci", Prioritas: 0,
+				Teks: fmt.Sprintf("%d siswa terkunci", s.Terkunci), Href: url("monitor"), Tombol: "Buka monitor"})
+		}
+		if (berlangsung || mendatang) && u.Mulai.Before(batasKesiapan) {
+			if s.JumlahSoal == 0 {
+				tambah(tindakan{Ikon: "i-triangle-alert", Jenis: "st-menunggu", Prioritas: 1,
+					Teks: "belum ada soal", Href: url("soal"), Tombol: "Tambah soal"})
+			}
+			if s.JumlahKelas == 0 {
+				tambah(tindakan{Ikon: "i-triangle-alert", Jenis: "st-menunggu", Prioritas: 1,
+					Teks: "belum ada kelas peserta", Href: data.Awal + "/ujian", Tombol: "Atur kelas"})
+			}
+		}
+		if s.MenungguEssay > 0 {
+			tambah(tindakan{Ikon: "i-pen-line", Jenis: "st-menunggu", Prioritas: 2,
+				Teks: fmt.Sprintf("%d lembar essay menunggu nilai", s.MenungguEssay), Href: url("nilai-essay"), Tombol: "Nilai essay"})
+		}
+	}
+	sort.SliceStable(semua, func(i, j int) bool { return semua[i].Prioritas < semua[j].Prioritas })
+
+	// Jumlah = ujian yang butuh tindakan (satu ujian bisa punya beberapa butir).
+	unik := map[uint64]bool{}
+	for _, t := range semua {
+		unik[t.ujianID] = true
+	}
+	data.JumlahTindakan = len(unik)
+	if len(semua) > maksTindakan {
+		data.TindakanLain = len(semua) - maksTindakan
+		semua = semua[:maksTindakan]
+	}
+	data.Tindakan = semua
+}
+
+// isiAktivitasBeranda memuat log aktivitas terbaru (admin). Galat hanya ditandai.
+func isiAktivitasBeranda(r *http.Request, d Deps, data *dataBeranda, kini time.Time) {
+	if d.Dasbor == nil {
+		return
+	}
+	daftar, err := d.Dasbor.AktivitasTerbaru(r.Context(), maksAktivitas)
+	if err != nil {
+		if d.Log != nil {
+			d.Log.Error("beranda aktivitas", "err", err)
+		}
+		data.GagalAktivitas = true
+		return
+	}
+	for _, a := range daftar {
+		nama := a.NamaPengguna
+		if nama == "" {
+			nama = "Sistem"
+		}
+		data.Aktivitas = append(data.Aktivitas, barisAktivitas{Nama: nama, Teks: laporan.LabelAksi(a.Aksi), Waktu: a.Waktu, Lalu: teksLalu(kini, a.Waktu)})
+	}
+}
+
+// isiMasterBeranda mengisi angka data master dan grafik siswa per kelas (admin).
+// Galat tidak menjatuhkan beranda: angka yang gagal tampil sebagai "–".
+func isiMasterBeranda(r *http.Request, d Deps, data *dataBeranda) {
+	ctx := r.Context()
+	if d.Siswa != nil {
+		if hal, err := d.Siswa.DaftarSiswa(ctx, master.FilterSiswa{Halaman: 1}); err == nil {
+			data.TotalSiswa = angkaBeranda{Nilai: hal.Total, Ada: true}
+		} else if d.Log != nil {
+			d.Log.Error("beranda total siswa", "err", err)
+		}
+	}
+	if d.Guru != nil {
+		if guru, err := d.Guru.DaftarGuru(ctx); err == nil {
+			data.TotalGuru = angkaBeranda{Nilai: len(guru), Ada: true}
+		} else if d.Log != nil {
+			d.Log.Error("beranda total guru", "err", err)
+		}
+	}
+	if d.Kelas == nil {
+		return
+	}
+	kelas, err := d.Kelas.DaftarKelas(ctx)
+	if err != nil {
+		if d.Log != nil {
+			d.Log.Error("beranda daftar kelas", "err", err)
+		}
+		return
+	}
+	data.TotalKelas = angkaBeranda{Nilai: len(kelas), Ada: true}
+	maks := 0
+	for _, k := range kelas {
+		maks = max(maks, k.JumlahSiswa)
+	}
+	data.GrafikKelas = make([]batangGrafik, len(kelas))
+	for i, k := range kelas {
+		p := persenDari(k.JumlahSiswa, maks)
+		data.GrafikKelas[i] = batangGrafik{Label: k.Nama, Nilai: k.JumlahSiswa, Persen: p, Sisa: 100 - p}
+	}
+}
+
+func persenDari(n, maks int) int {
+	if maks <= 0 || n <= 0 {
+		return 0
+	}
+	return max(n*100/maks, 2)
+}
+
+// teksDurasi: "sisa 42 menit" / "sisa 1 jam 5 menit".
+func teksDurasi(menit int) string {
+	switch {
+	case menit < 1:
+		return "kurang dari 1 menit lagi"
+	case menit < 60:
+		return fmt.Sprintf("sisa %d menit", menit)
+	case menit%60 == 0:
+		return fmt.Sprintf("sisa %d jam", menit/60)
+	default:
+		return fmt.Sprintf("sisa %d jam %d menit", menit/60, menit%60)
+	}
+}
+
+// teksLalu: waktu relatif untuk daftar aktivitas (tampilan saja).
+func teksLalu(kini, t time.Time) string {
+	d := kini.Sub(t)
+	switch {
+	case d < time.Minute:
+		return "baru saja"
+	case d < time.Hour:
+		return fmt.Sprintf("%d menit lalu", int(d.Minutes()))
+	case d < 24*time.Hour:
+		return fmt.Sprintf("%d jam lalu", int(d.Hours()))
+	case d < 7*24*time.Hour:
+		return fmt.Sprintf("%d hari lalu", int(d.Hours()/24))
+	default:
+		tl := t.In(kini.Location())
+		return fmt.Sprintf("%d %s %d", tl.Day(), namaBulanPendek[tl.Month()-1], tl.Year())
+	}
+}
+
+var namaHariPendek = [...]string{"Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"}
+
+var namaBulanPendek = [...]string{"Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"}

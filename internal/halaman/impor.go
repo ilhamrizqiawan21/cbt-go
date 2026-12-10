@@ -334,7 +334,7 @@ func renderHalamanImpor(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, statu
 	data.Layout = Layout{
 		Judul:  "Impor siswa",
 		Pelaku: pelaku,
-		Menu:   MenuUntuk(pelaku.Peran, "/admin/siswa"),
+		Menu:   MenuUntuk(pelaku.Peran, "/admin/siswa/impor"),
 		Remah: []Remah{
 			{Label: "Data master", Grup: true},
 			{Label: "Siswa", Href: "/admin/siswa"},

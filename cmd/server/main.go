@@ -110,6 +110,7 @@ func run(log *slog.Logger) error {
 	}
 	sekolah := halaman.BaruSumberSekolah(pengaturanAwal)
 	rend.AturSumberNamaSekolah(sekolah.Nama)
+	layananLaporan := laporan.Baru(conn, akses.Baru(conn))
 	halamanDeps := halaman.Deps{
 		Sandi:      auth.BaruLayananSandi(conn),
 		Log:        log,
@@ -133,7 +134,8 @@ func run(log *slog.Logger) error {
 		KelolaUjian: ujianLayanan,
 		Soal:        layananSoal,
 		Essay:       penilaian.BaruLayananEssay(conn, akses.Baru(conn)),
-		Rekap:       laporan.Baru(conn, akses.Baru(conn)),
+		Rekap:       layananLaporan,
+		Dasbor:      layananLaporan,
 		Pengaturan:  masterLayanan,
 		Sekolah:     sekolah,
 		MasukSiswa: func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error) {

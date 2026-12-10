@@ -13,6 +13,7 @@ import (
 	"cbt-go/internal/auth"
 	"cbt-go/internal/halaman"
 	"cbt-go/internal/httpx"
+	"cbt-go/internal/master"
 	"cbt-go/internal/tampilan"
 	"cbt-go/internal/ujian"
 	"cbt-go/web"
@@ -86,21 +87,22 @@ func TestMenuUntuk(t *testing.T) {
 		jumlah    int
 		hrefAktif string
 	}{
-		{"admin beranda pas", auth.PeranAdmin, "/admin", 7, "/admin"},
-		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 7, "/admin/kelas"},
-		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 7, "/admin/kelas"},
-		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 7, "/admin"},
-		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 7, "/admin/siswa"},
-		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 7, "/admin/siswa"},
-		{"admin guru pas", auth.PeranAdmin, "/admin/guru", 7, "/admin/guru"},
-		{"admin guru subrute", auth.PeranAdmin, "/admin/guru/5", 7, "/admin/guru"},
-		{"admin mapel pas", auth.PeranAdmin, "/admin/mapel", 7, "/admin/mapel"},
-		{"admin mapel subrute", auth.PeranAdmin, "/admin/mapel/5", 7, "/admin/mapel"},
-		{"admin pengaturan pas", auth.PeranAdmin, "/admin/pengaturan", 7, "/admin/pengaturan"},
-		{"admin ujian pas", auth.PeranAdmin, "/admin/ujian", 7, "/admin/ujian"},
-		{"admin ujian monitor subrute", auth.PeranAdmin, "/admin/ujian/4/monitor", 7, "/admin/ujian"},
+		{"admin beranda pas", auth.PeranAdmin, "/admin", 8, "/admin"},
+		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 8, "/admin/kelas"},
+		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 8, "/admin/kelas"},
+		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 8, "/admin"},
+		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 8, "/admin/siswa"},
+		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 8, "/admin/siswa"},
+		{"admin impor siswa lebih spesifik", auth.PeranAdmin, "/admin/siswa/impor", 8, "/admin/siswa/impor"},
+		{"admin guru pas", auth.PeranAdmin, "/admin/guru", 8, "/admin/guru"},
+		{"admin guru subrute", auth.PeranAdmin, "/admin/guru/5", 8, "/admin/guru"},
+		{"admin mapel pas", auth.PeranAdmin, "/admin/mapel", 8, "/admin/mapel"},
+		{"admin mapel subrute", auth.PeranAdmin, "/admin/mapel/5", 8, "/admin/mapel"},
+		{"admin pengaturan pas", auth.PeranAdmin, "/admin/pengaturan", 8, "/admin/pengaturan"},
+		{"admin ujian pas", auth.PeranAdmin, "/admin/ujian", 8, "/admin/ujian"},
+		{"admin ujian monitor subrute", auth.PeranAdmin, "/admin/ujian/4/monitor", 8, "/admin/ujian"},
 		{"guru ujian subrute", auth.PeranGuru, "/guru/ujian/4/monitor", 2, "/guru/ujian"},
-		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 7, ""},
+		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 8, ""},
 		{"guru beranda pas", auth.PeranGuru, "/guru", 2, "/guru"},
 		{"guru prefiks bukan segmen", auth.PeranGuru, "/gurux", 2, ""},
 		{"siswa kosong", auth.PeranSiswa, "/ujian", 0, ""},
@@ -127,6 +129,22 @@ func TestMenuUntuk(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("grup berurutan tanpa pecah", func(t *testing.T) {
+		for _, peran := range []auth.Peran{auth.PeranAdmin, auth.PeranGuru} {
+			terlihat := map[string]bool{}
+			sebelum := "\x00"
+			for _, item := range halaman.MenuUntuk(peran, "/") {
+				if item.Grup != sebelum {
+					if terlihat[item.Grup] {
+						t.Fatalf("%s: grup %q terpecah", peran, item.Grup)
+					}
+					terlihat[item.Grup] = true
+					sebelum = item.Grup
+				}
+			}
+		}
+	})
 
 	t.Run("cocok terpanjang tanpa pengecualian", func(t *testing.T) {
 		menu := []halaman.ItemMenu{
@@ -409,7 +427,8 @@ func TestBeranda_Peran(t *testing.T) {
 		if !strings.Contains(body, `/admin/ujian/1/monitor`) || !strings.Contains(body, "Pantau") {
 			t.Fatalf("tautan Pantau admin tidak ditemukan")
 		}
-		if strings.Contains(body, "Ujian Belum Mulai") || strings.Contains(body, "Ujian Sudah Selesai") {
+		bagian := potongBagian(t, body, `id="judul-berlangsung"`)
+		if strings.Contains(bagian, "Ujian Belum Mulai") || strings.Contains(bagian, "Ujian Sudah Selesai") {
 			t.Fatalf("ujian tidak berlangsung ikut tampil di tabel berlangsung")
 		}
 	})
@@ -455,6 +474,166 @@ func TestBeranda_Peran(t *testing.T) {
 		hGalat.ServeHTTP(rec, req)
 		if rec.Code != http.StatusInternalServerError {
 			t.Fatalf("status=%d, harap 500", rec.Code)
+		}
+	})
+}
+
+// potongBagian mengembalikan isi body dari penanda sampai </section> berikutnya.
+func potongBagian(t *testing.T, body, penanda string) string {
+	t.Helper()
+	i := strings.Index(body, penanda)
+	if i < 0 {
+		t.Fatalf("penanda %q tidak ditemukan", penanda)
+	}
+	sisa := body[i:]
+	if j := strings.Index(sisa, "</section>"); j >= 0 {
+		return sisa[:j]
+	}
+	return sisa
+}
+
+func TestBeranda_Lengkap(t *testing.T) {
+	kini := time.Date(2026, 12, 8, 9, 0, 0, 0, time.FixedZone("WIB", 7*3600))
+	penyimpan := &penyimpanPalsu{
+		sesiByToken: map[string]auth.Pelaku{
+			"tok-admin": {ID: 1, Nama: "Admin Uji", Peran: auth.PeranAdmin},
+			"tok-guru":  {ID: 2, Nama: "Guru Uji", Peran: auth.PeranGuru},
+		},
+	}
+	daftar := []ujian.Ujian{
+		{ID: 1, Judul: "Ujian Sedang Jalan", MapelID: 7, Mulai: kini.Add(-30 * time.Minute), Selesai: kini.Add(30 * time.Minute)},
+		{ID: 2, Judul: "Ujian Besok", MapelID: 7, Mulai: kini.Add(24 * time.Hour), Selesai: kini.Add(26 * time.Hour)},
+		{ID: 3, Judul: "Ujian Kemarin", MapelID: 7, Mulai: kini.Add(-26 * time.Hour), Selesai: kini.Add(-24 * time.Hour)},
+		{ID: 4, Judul: "Ujian Bulan Depan", MapelID: 7, Mulai: kini.Add(30 * 24 * time.Hour), Selesai: kini.Add(30*24*time.Hour + time.Hour)},
+		{ID: 5, Judul: "Ujian Nanti Siang", MapelID: 7, Mulai: kini.Add(3 * time.Hour), Selesai: kini.Add(4 * time.Hour)},
+	}
+	deps := halaman.Deps{
+		Penyimpan: penyimpan,
+		Ujian:     &ujianPalsu{daftar: daftar},
+		Jam:       func() time.Time { return kini },
+		Mapel:     &mapelPalsu{daftar: []master.Mapel{{ID: 7, Kode: "MTK", Nama: "Matematika Wajib"}}},
+		Kelas:     &kelasPalsu{daftar: []master.Kelas{{ID: 1, Nama: "X-1"}, {ID: 2, Nama: "X-2"}, {ID: 3, Nama: "X-3"}}},
+		Guru:      &guruPalsu{daftar: []master.Guru{{ID: 2, Nama: "Guru Uji"}, {ID: 9, Nama: "Guru Lain"}}},
+		Siswa:     &siswaPalsu{halaman: master.HalamanSiswa{Total: 345}},
+	}
+	h := siapkanRouter(t, deps)
+
+	ambil := func(t *testing.T, path, tok string) string {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: tok})
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status=%d, harap 200: %s", rec.Code, rec.Body.String())
+		}
+		return rec.Body.String()
+	}
+
+	t.Run("admin: jadwal mendatang urut dan baru selesai", func(t *testing.T) {
+		body := ambil(t, "/admin", "tok-admin")
+		mendatang := potongBagian(t, body, `id="judul-mendatang"`)
+		iSiang, iBesok := strings.Index(mendatang, "Ujian Nanti Siang"), strings.Index(mendatang, "Ujian Besok")
+		if iSiang < 0 || iBesok < 0 || iSiang > iBesok {
+			t.Fatalf("jadwal mendatang tidak urut naik: %s", mendatang)
+		}
+		if !strings.Contains(mendatang, "Ujian Bulan Depan") {
+			t.Fatalf("ujian mendatang di luar 7 hari tetap tampil di daftar jadwal")
+		}
+		if strings.Contains(mendatang, "Ujian Kemarin") || strings.Contains(mendatang, "Ujian Sedang Jalan") {
+			t.Fatalf("jadwal mendatang memuat ujian yang bukan mendatang")
+		}
+		if !strings.Contains(mendatang, `/admin/ujian/2/soal`) {
+			t.Fatalf("tautan soal ujian mendatang tidak ada")
+		}
+		selesai := potongBagian(t, body, `id="judul-selesai"`)
+		if !strings.Contains(selesai, "Ujian Kemarin") || !strings.Contains(selesai, `/admin/ujian/3/rekap`) {
+			t.Fatalf("ujian baru selesai atau tautan rekap tidak tampil: %s", selesai)
+		}
+		if strings.Contains(selesai, "Ujian Besok") {
+			t.Fatalf("ujian mendatang masuk daftar selesai")
+		}
+		if !strings.Contains(body, "Matematika Wajib") {
+			t.Fatalf("nama mapel tidak tampil")
+		}
+	})
+
+	t.Run("admin: ringkasan angka dan data master", func(t *testing.T) {
+		body := ambil(t, "/admin", "tok-admin")
+		ringkas := potongBagian(t, body, `aria-label="Ringkasan"`)
+		// berlangsung 1, hari ini 2 (jalan + nanti siang); 7 hari ke depan 2 (nanti siang + besok).
+		for _, harap := range []string{`data-angka="berlangsung">1<`, `data-angka="hari-ini">2<`, `data-angka="siswa">345<`, `data-angka="kelas">3<`} {
+			if !strings.Contains(ringkas, harap) {
+				t.Fatalf("ringkasan tidak memuat %s: %s", harap, ringkas)
+			}
+		}
+		bagMaster := potongBagian(t, body, `id="judul-grafik-kelas"`)
+		if !strings.Contains(body, `data-angka="pekan-grafik">2<`) {
+			t.Fatalf("jumlah ujian 7 hari ke depan pada grafik tidak 2")
+		}
+		for _, harap := range []string{`data-angka="guru">2<`, `data-angka="mapel">1<`, `href="/admin/siswa"`, `href="/admin/ujian?tambah=1"`} {
+			if !strings.Contains(bagMaster, harap) && !strings.Contains(body, harap) {
+				t.Fatalf("data master/aksi tidak memuat %s", harap)
+			}
+		}
+	})
+
+	t.Run("admin: grafik siswa per kelas dan jadwal 7 hari", func(t *testing.T) {
+		d := deps
+		d.Kelas = &kelasPalsu{daftar: []master.Kelas{{ID: 1, Nama: "X-1", JumlahSiswa: 40}, {ID: 2, Nama: "X-2", JumlahSiswa: 10}, {ID: 3, Nama: "X-3"}}}
+		hK := siapkanRouter(t, d)
+		req := httptest.NewRequest(http.MethodGet, "/admin", nil)
+		req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-admin"})
+		rec := httptest.NewRecorder()
+		hK.ServeHTTP(rec, req)
+		grafik := potongBagian(t, rec.Body.String(), `id="judul-grafik-kelas"`)
+		for _, harap := range []string{`title="X-1: 40 siswa"`, `width="100%"`, `width="25%"`, `title="X-3: 0 siswa"`, `width="0%"`} {
+			if !strings.Contains(grafik, harap) {
+				t.Fatalf("grafik kelas tidak memuat %s: %s", harap, grafik)
+			}
+		}
+		jadwal := potongBagian(t, rec.Body.String(), `id="judul-grafik-jadwal"`)
+		// Hari ini 2 ujian (maks -> 100%), besok 1 (50%), sisanya 0.
+		for _, harap := range []string{`title="Hari ini, 8 Des: 2 ujian"`, `y="0%" height="100%"`, `title="Rab, 9 Des: 1 ujian"`, `y="50%" height="50%"`} {
+			if !strings.Contains(jadwal, harap) {
+				t.Fatalf("grafik jadwal tidak memuat %s: %s", harap, jadwal)
+			}
+		}
+		if strings.Count(jadwal, "<li") != 7 {
+			t.Fatalf("grafik jadwal harus 7 kolom")
+		}
+	})
+
+	t.Run("guru: tanpa data master, tautan memakai awalan /guru", func(t *testing.T) {
+		body := ambil(t, "/guru", "tok-guru")
+		if strings.Contains(body, `aria-label="Data master"`) || strings.Contains(body, `id="judul-grafik-kelas"`) || strings.Contains(body, `data-angka="siswa"`) {
+			t.Fatalf("guru tidak boleh melihat data master atau grafik kelas")
+		}
+		if !strings.Contains(potongBagian(t, body, `aria-label="Ringkasan"`), `data-angka="pekan">2<`) {
+			t.Fatalf("ringkasan guru tidak memuat 7 hari ke depan = 2")
+		}
+		if !strings.Contains(body, `/guru/ujian/3/rekap`) || !strings.Contains(body, `/guru/ujian/2/soal`) {
+			t.Fatalf("tautan guru tidak memakai awalan /guru")
+		}
+		if strings.Contains(body, `/admin/ujian`) {
+			t.Fatalf("beranda guru memuat tautan admin")
+		}
+	})
+
+	t.Run("galat data master tidak menjatuhkan beranda", func(t *testing.T) {
+		d := deps
+		d.Siswa = &siswaPalsu{errDaftar: errors.New("db putus")}
+		d.Mapel = &mapelPalsu{errDaftar: errors.New("db putus")}
+		hG := siapkanRouter(t, d)
+		req := httptest.NewRequest(http.MethodGet, "/admin", nil)
+		req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-admin"})
+		rec := httptest.NewRecorder()
+		hG.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status=%d, harap 200", rec.Code)
+		}
+		if !strings.Contains(rec.Body.String(), `data-angka="siswa">–<`) {
+			t.Fatalf("angka siswa yang gagal dimuat harus tampil sebagai tanda pisah")
 		}
 	})
 }

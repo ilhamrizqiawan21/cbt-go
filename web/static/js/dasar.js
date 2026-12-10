@@ -1,4 +1,4 @@
-// Perilaku dasar UI tanpa framework: tema, dialog, menu ponsel, sandi, tab.
+// Perilaku dasar UI tanpa framework: tema, dialog, sandi, tab.
 (function () {
   "use strict";
   var akar = document.documentElement;
@@ -38,7 +38,7 @@
   });
 
   document.addEventListener("click", function (ev) {
-    var el = ev.target.closest("[data-ganti-tema],[data-buka-dialog],[data-tutup-dialog],[data-menu],[data-lihat-sandi],[data-tutup-toast],[role=tab]");
+    var el = ev.target.closest("[data-ganti-tema],[data-buka-dialog],[data-tutup-dialog],[data-lihat-sandi],[data-tutup-toast],[role=tab]");
     if (!el) return;
     if (el.hasAttribute("data-ganti-tema")) {
       setTema(akar.dataset.tema === "gelap" ? "terang" : "gelap");
@@ -47,20 +47,6 @@
       if (d) d.showModal();
     } else if (el.hasAttribute("data-tutup-dialog")) {
       el.closest("dialog").close();
-    } else if (el.hasAttribute("data-menu")) {
-      var id = el.getAttribute("data-menu");
-      var s = document.getElementById(id);
-      if (!s) return;
-      var pembuka = document.querySelector('[aria-controls="' + id + '"]');
-      var buka = !s.hasAttribute("data-buka");
-      s.toggleAttribute("data-buka", buka);
-      if (pembuka) pembuka.setAttribute("aria-expanded", String(buka));
-      if (buka) {
-        var a = s.querySelector("a,button");
-        if (a) a.focus();
-      } else if (pembuka) {
-        pembuka.focus();
-      }
     } else if (el.hasAttribute("data-lihat-sandi")) {
       var inp = document.getElementById(el.getAttribute("data-lihat-sandi"));
       var lihat = inp.type === "password";
@@ -77,12 +63,4 @@
     }
   });
 
-  document.addEventListener("keydown", function (ev) {
-    if (ev.key !== "Escape") return;
-    var s = document.querySelector(".sidebar[data-buka]");
-    if (!s) return;
-    s.removeAttribute("data-buka");
-    var pembuka = document.querySelector('[aria-controls="' + s.id + '"]');
-    if (pembuka) { pembuka.setAttribute("aria-expanded", "false"); pembuka.focus(); }
-  });
 })();

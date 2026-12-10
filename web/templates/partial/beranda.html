@@ -1,0 +1,300 @@
+{{define "isi-beranda"}}
+{{$ikon := aset "icons/ikon.svg"}}
+<div class="kepala-beranda">
+  <div class="kepala-halaman">
+    <h1 class="judul-halaman">Beranda</h1>
+    <p class="meta">{{tanggal .TanggalIni}} · data per {{jam .TanggalIni}} WIB · <span class="angka">{{len .Berlangsung}}</span> ujian berlangsung</p>
+  </div>
+  <div class="aksi-beranda">
+    {{if .Admin}}
+    <a class="tombol" href="/admin/siswa/impor">
+      <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-file-spreadsheet"></use></svg>
+      <span>Impor siswa</span>
+    </a>
+    {{end}}
+    <a class="tombol tombol-utama" href="{{.URLTambah}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-plus"></use></svg>
+      <span>Tambah ujian</span>
+    </a>
+  </div>
+</div>
+
+<section class="baris-ringkas ringkas-beranda" aria-label="Ringkasan">
+  <div class="kartu kartu-ringkas kat-ujian">
+    <div class="kepala">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-monitor-check"></use></svg></span>
+      <span>Ujian berlangsung</span>
+    </div>
+    <div class="nilai" data-angka="berlangsung">{{len .Berlangsung}}</div>
+    <p class="meta">{{if .Online.Ada}}<span class="angka" data-angka="online">{{.Online.Nilai}}</span> siswa online sekarang{{else}}sedang aktif saat ini{{end}}</p>
+  </div>
+  <div class="kartu kartu-ringkas kat-soal">
+    <div class="kepala">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-timer"></use></svg></span>
+      <span>Ujian hari ini</span>
+    </div>
+    <div class="nilai" data-angka="hari-ini">{{.JumlahHari}}</div>
+    <p class="meta">terjadwal mulai hari ini</p>
+  </div>
+  {{if .Admin}}
+  <a class="kartu kartu-ringkas kartu-tautan kat-siswa" href="/admin/siswa">
+    <div class="kepala">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-users"></use></svg></span>
+      <span>Total siswa</span>
+    </div>
+    <div class="nilai" data-angka="siswa">{{if .TotalSiswa.Ada}}{{.TotalSiswa.Nilai}}{{else}}–{{end}}</div>
+    <p class="meta">terdaftar di semua kelas</p>
+  </a>
+  <a class="kartu kartu-ringkas kartu-tautan kat-nilai" href="/admin/kelas">
+    <div class="kepala">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-school"></use></svg></span>
+      <span>Total kelas</span>
+    </div>
+    <div class="nilai" data-angka="kelas">{{if .TotalKelas.Ada}}{{.TotalKelas.Nilai}}{{else}}–{{end}}</div>
+    <p class="meta">rombongan belajar</p>
+  </a>
+  {{else}}
+  <div class="kartu kartu-ringkas kat-nilai">
+    <div class="kepala">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-clipboard-list"></use></svg></span>
+      <span>7 hari ke depan</span>
+    </div>
+    <div class="nilai" data-angka="pekan">{{.JumlahPekan}}</div>
+    <p class="meta">ujian belum mulai</p>
+  </div>
+  <a class="kartu kartu-ringkas kartu-tautan kat-essay" href="{{.Awal}}/ujian">
+    <div class="kepala">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-file-text"></use></svg></span>
+      <span>Total ujian</span>
+    </div>
+    <div class="nilai" data-angka="ujian">{{.JumlahUjian}}</div>
+    <p class="meta">di mapel yang Anda ampu</p>
+  </a>
+  {{end}}
+</section>
+
+<div class="grid-utama-beranda">
+  <div class="kolom-utama">
+  <section class="kartu kartu-daftar" aria-labelledby="judul-berlangsung">
+    <div class="kepala-kartu-grafik">
+      <h2 id="judul-berlangsung" class="judul-kartu">Ujian berlangsung</h2>
+      <a class="tautan-kecil" href="{{.Awal}}/ujian">Semua ujian</a>
+    </div>
+    {{if .Berlangsung}}
+    <ul class="daftar-live">
+      {{range .Berlangsung}}
+      <li class="ujian-live">
+        <div class="kepala-live">
+          <div class="isi-ujian">
+            <span class="judul-ujian">{{.Judul}}</span>
+            <span class="meta">{{if .NamaMapel}}{{.NamaMapel}} · {{end}}{{jam .Mulai}} sampai {{jam .Selesai}} WIB · {{.DurasiMenit}} menit</span>
+          </div>
+          <div class="aksi-baris">
+            <span class="badge {{if .Segera}}st-menunggu{{else}}st-berlangsung{{end}}">{{.SisaTeks}}</span>
+            <a class="tombol tombol-kecil" href="{{.URLPantau}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-monitor-check"></use></svg>
+              <span>Pantau</span>
+            </a>
+          </div>
+        </div>
+        {{if .AdaStatus}}
+        {{if .Status.Peserta}}
+        <svg class="batang-kemajuan" role="img" aria-label="{{.Status.Selesai}} dari {{.Status.Peserta}} peserta selesai" focusable="false"><rect class="latar" width="100%" height="100%"></rect>{{range .Bagian}}<rect class="{{.Kelas}}" x="{{.X}}%" width="{{.Lebar}}%" height="100%"></rect>{{end}}</svg>
+        {{end}}
+        <ul class="legenda-live">
+          <li><span class="kotak bagian-selesai" aria-hidden="true"></span><span><b class="angka" data-angka="selesai-{{.ID}}">{{.Status.Selesai}}</b> dari <b class="angka" data-angka="peserta-{{.ID}}">{{.Status.Peserta}}</b> selesai</span></li>
+          <li><span class="kotak bagian-mengerjakan" aria-hidden="true"></span><span><b class="angka" data-angka="mengerjakan-{{.ID}}">{{.Status.Mengerjakan}}</b> mengerjakan</span></li>
+          <li{{if .Status.Terkunci}} class="perlu"{{end}}><span class="kotak bagian-terkunci" aria-hidden="true"></span><span><b class="angka" data-angka="terkunci-{{.ID}}">{{.Status.Terkunci}}</b> terkunci</span></li>
+          <li><span class="kotak latar" aria-hidden="true"></span><span><b class="angka" data-angka="belum-{{.ID}}">{{.Status.BelumMulai}}</b> belum mulai</span></li>
+          <li class="online-live"><span class="titik-online" aria-hidden="true"></span><span><b class="angka" data-angka="online-{{.ID}}">{{.Status.Online}}</b> online</span></li>
+        </ul>
+        {{end}}
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <div class="kosong kosong-ringkas">
+      <div class="lencana-ikon kat-ujian" aria-hidden="true">
+        <svg class="ikon ikon-24"><use href="{{$ikon}}#i-clipboard-list"></use></svg>
+      </div>
+      <p class="meta">Belum ada ujian yang berlangsung.</p>
+      {{with .Mendatang}}{{with index . 0}}<p class="meta">Berikutnya: <b>{{.Judul}}</b>, {{tanggal .Mulai}} {{jam .Mulai}} WIB</p>{{end}}{{end}}
+    </div>
+    {{end}}
+  </section>
+
+  <div class="grid-dua">
+  <section class="kartu kartu-daftar" aria-labelledby="judul-mendatang">
+    <div class="kepala-kartu-grafik">
+      <h2 id="judul-mendatang" class="judul-kartu">Jadwal mendatang</h2>
+      <a class="tautan-kecil" href="{{.Awal}}/ujian">Semua ujian</a>
+    </div>
+    {{if .Mendatang}}
+    <ul class="daftar-ujian">
+      {{range .Mendatang}}
+      <li>
+        <div class="isi-ujian">
+          <span class="judul-ujian">{{.Judul}}</span>
+          <span class="meta">{{if .NamaMapel}}{{.NamaMapel}} · {{end}}{{tanggal .Mulai}}, {{jam .Mulai}} WIB</span>
+          {{if .AdaStatus}}
+          <span class="kesiapan">
+            {{if .Siap}}<span class="badge st-selesai">Siap</span>{{else if not .Status.JumlahSoal}}<span class="badge st-menunggu">Belum ada soal</span>{{else}}<span class="badge st-menunggu">Belum ada kelas</span>{{end}}
+            <span class="meta"><span class="angka">{{.Status.JumlahSoal}}</span> soal · <span class="angka">{{.Status.Peserta}}</span> peserta</span>
+          </span>
+          {{end}}
+        </div>
+        <a class="tombol tombol-kecil" href="{{.URLSoal}}">Soal</a>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p class="meta kosong-grafik">Tidak ada ujian yang dijadwalkan.</p>
+    {{end}}
+  </section>
+
+  <section class="kartu kartu-daftar" aria-labelledby="judul-selesai">
+    <div class="kepala-kartu-grafik">
+      <h2 id="judul-selesai" class="judul-kartu">Baru selesai</h2>
+    </div>
+    {{if .Selesai}}
+    <ul class="daftar-ujian">
+      {{range .Selesai}}
+      <li>
+        <div class="isi-ujian">
+          <span class="judul-ujian">{{.Judul}}</span>
+          <span class="meta">{{if .NamaMapel}}{{.NamaMapel}} · {{end}}ditutup {{tanggal .Selesai}}, {{jam .Selesai}} WIB</span>
+          {{if .AdaStatus}}
+          <span class="kesiapan">
+            {{if .Status.MenungguEssay}}<span class="badge st-menunggu">{{.Status.MenungguEssay}} essay menunggu</span>{{end}}
+            <span class="meta">{{if .Status.AdaNilai}}rata-rata <span class="angka">{{.Status.RataNilai}}</span> · {{end}}<span class="angka">{{.Status.Selesai}}</span> dari <span class="angka">{{.Status.Peserta}}</span> selesai</span>
+          </span>
+          {{end}}
+        </div>
+        <div class="aksi-baris">
+          <a class="tombol tombol-kecil" href="{{.URLEssay}}">Nilai essay</a>
+          <a class="tombol tombol-kecil" href="{{.URLRekap}}">Rekap</a>
+        </div>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p class="meta kosong-grafik">Belum ada ujian yang selesai.</p>
+    {{end}}
+  </section>
+
+  </div>
+  </div>
+
+  {{if .AdaDasbor}}
+  <div class="kolom-samping">
+  <section class="kartu kartu-daftar kartu-tindakan" aria-labelledby="judul-tindakan">
+    <div class="kepala-kartu-grafik">
+      <h2 id="judul-tindakan" class="judul-kartu">Perlu tindakan</h2>
+      {{if .JumlahTindakan}}<span class="hitung-tindakan angka" data-angka="tindakan">{{.JumlahTindakan}}</span>{{end}}
+    </div>
+    {{if .GagalDasbor}}
+    <p class="meta pesan-galat" role="status">
+      <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-circle-alert"></use></svg>
+      <span>Status peserta gagal dimuat. Muat ulang halaman ini.</span>
+    </p>
+    {{else if .Tindakan}}
+    <ul class="daftar-tindakan">
+      {{range .Tindakan}}
+      <li>
+        <a class="baris-tindakan" href="{{.Href}}" title="{{.Tombol}}">
+          <span class="lencana-tindakan {{.Jenis}}" aria-hidden="true"><svg class="ikon"><use href="{{$ikon}}#{{.Ikon}}"></use></svg></span>
+          <span class="isi-ujian">
+            <span class="teks-tindakan">{{.Teks}}</span>
+            <span class="meta">{{.Ujian}}</span>
+          </span>
+          <svg class="ikon chevron-tindakan" aria-hidden="true"><use href="{{$ikon}}#i-chevron-right"></use></svg>
+        </a>
+      </li>
+      {{end}}
+    </ul>
+    {{if .TindakanLain}}<p class="meta">dan {{.TindakanLain}} hal lain. Lihat <a href="{{.Awal}}/ujian">daftar ujian</a>.</p>{{end}}
+    {{else}}
+    <div class="kosong kosong-ringkas">
+      <div class="lencana-ikon kat-soal" aria-hidden="true"><svg class="ikon ikon-24"><use href="{{$ikon}}#i-circle-check"></use></svg></div>
+      <p class="meta">Tidak ada yang perlu ditindaklanjuti. Ujian 7 hari ke depan sudah punya soal dan kelas, dan semua essay sudah dinilai.</p>
+    </div>
+    {{end}}
+  </section>
+  {{if .Admin}}
+  <section class="kartu kartu-daftar kartu-aktivitas" aria-labelledby="judul-aktivitas">
+    <div class="kepala-kartu-grafik">
+      <h2 id="judul-aktivitas" class="judul-kartu">Aktivitas terbaru</h2>
+    </div>
+    {{if .GagalAktivitas}}
+    <p class="meta pesan-galat" role="status">
+      <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-circle-alert"></use></svg>
+      <span>Aktivitas gagal dimuat. Muat ulang halaman ini.</span>
+    </p>
+    {{else if .Aktivitas}}
+    <ol class="daftar-aktivitas">
+      {{range .Aktivitas}}
+      <li>
+        <span class="teks-aktivitas"><b>{{.Nama}}</b> {{.Teks}}</span>
+        <time class="meta" datetime="{{.Waktu.Format "2006-01-02T15:04:05Z07:00"}}" title="{{tanggal .Waktu}}, {{jam .Waktu}} WIB">{{.Lalu}}</time>
+      </li>
+      {{end}}
+    </ol>
+    {{else}}
+    <p class="meta kosong-grafik">Belum ada aktivitas tercatat.</p>
+    {{end}}
+  </section>
+  {{end}}
+  </div>
+  {{end}}
+</div>
+
+<div class="grid-beranda">
+  <section class="kartu kartu-grafik kat-ujian" aria-labelledby="judul-grafik-jadwal">
+    <div class="kepala-kartu-grafik">
+      <h2 id="judul-grafik-jadwal" class="judul-kartu">Jumlah ujian per hari, 7 hari ke depan</h2>
+      <p class="meta"><span class="angka" data-angka="pekan-grafik">{{.JumlahPekan}}</span> ujian belum mulai dalam 7 hari</p>
+    </div>
+    {{if .MaksJadwal}}
+    <ol class="grafik-kolom">
+      {{range .GrafikJadwal}}
+      <li class="kolom" title="{{.Label}}, {{.Sub}}: {{.Nilai}} ujian">
+        <span class="nilai-kolom{{if not .Nilai}} nol{{end}}">{{.Nilai}}</span>
+        <svg class="batang-kolom" aria-hidden="true" focusable="false"><rect x="20%" width="60%" y="{{.Sisa}}%" height="{{.Persen}}%" rx="4"></rect></svg>
+        <span class="label-kolom">{{.Label}}<span class="sub-kolom">{{.Sub}}</span></span>
+      </li>
+      {{end}}
+    </ol>
+    {{else}}
+    <p class="meta kosong-grafik">Belum ada ujian terjadwal dalam 7 hari ke depan.</p>
+    {{end}}
+  </section>
+
+  {{if .Admin}}
+  <section class="kartu kartu-grafik kat-siswa" aria-labelledby="judul-grafik-kelas">
+    <div class="kepala-kartu-grafik">
+      <h2 id="judul-grafik-kelas" class="judul-kartu">Jumlah siswa per kelas</h2>
+      <a class="tautan-kecil" href="/admin/kelas">Kelola kelas</a>
+    </div>
+    {{if .GrafikKelas}}
+    <ul class="grafik-baris">
+      {{range .GrafikKelas}}
+      <li title="{{.Label}}: {{.Nilai}} siswa">
+        <span class="label-baris">{{.Label}}</span>
+        <svg class="batang-baris" aria-hidden="true" focusable="false"><rect width="{{.Persen}}%" height="100%" rx="4"></rect></svg>
+        <span class="nilai-baris angka">{{.Nilai}}</span>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p class="meta kosong-grafik">Belum ada kelas. <a href="/admin/kelas">Tambah kelas</a></p>
+    {{end}}
+    <dl class="ringkas-master" aria-label="Data master">
+      <div><dt><a href="/admin/guru">Guru</a></dt><dd class="angka" data-angka="guru">{{if .TotalGuru.Ada}}{{.TotalGuru.Nilai}}{{else}}–{{end}}</dd></div>
+      <div><dt><a href="/admin/mapel">Mapel</a></dt><dd class="angka" data-angka="mapel">{{if .TotalMapel.Ada}}{{.TotalMapel.Nilai}}{{else}}–{{end}}</dd></div>
+    </dl>
+  </section>
+
+
+  {{end}}
+</div>
+{{end}}

@@ -3,25 +3,28 @@
   <div class="sidebar-kepala">
     <div class="merek">
       <span class="merek-kotak" aria-hidden="true">CBT</span>
-      <span>{{namaSekolah}}</span>
+      <span class="sidebar-teks">{{namaSekolah}}</span>
     </div>
     <button type="button" class="tombol tombol-ikon tombol-tutup-menu" data-menu="sidebar-utama" aria-label="Tutup menu">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
     </button>
   </div>
   <nav class="sidebar-nav" aria-label="Menu utama">
+    {{$grup := ""}}
     {{range .Menu}}
-    <a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>
+    {{if ne .Grup $grup}}{{$grup = .Grup}}<div class="grup-label"><span class="sidebar-teks">{{.Grup}}</span></div>{{end}}
+    <a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}} title="{{.Label}}">
       <svg class="ikon ikon-20" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#{{.Ikon}}"></use></svg>
-      <span>{{.Label}}</span>
+      <span class="sidebar-teks">{{.Label}}</span>
     </a>
     {{end}}
   </nav>
   {{if .Pelaku.Nama}}
   <div class="sidebar-bawah">
-    <div class="sidebar-pengguna">{{.Pelaku.Nama}}</div>
-    <div class="sidebar-peran">{{.Pelaku.Peran}}</div>
+    <div class="sidebar-pengguna sidebar-teks">{{.Pelaku.Nama}}</div>
+    <div class="sidebar-peran sidebar-teks">{{.Pelaku.Peran}}</div>
   </div>
   {{end}}
 </aside>
+<div class="tirai-sidebar" data-menu="sidebar-utama" aria-hidden="true"></div>
 {{end}}

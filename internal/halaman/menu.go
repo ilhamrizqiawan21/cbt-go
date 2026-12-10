@@ -9,16 +9,17 @@ import (
 var menuPerPeran = map[auth.Peran][]ItemMenu{
 	auth.PeranAdmin: {
 		{Label: "Beranda", Href: "/admin", Ikon: "i-house"},
-		{Label: "Kelas", Href: "/admin/kelas", Ikon: "i-school"},
-		{Label: "Siswa", Href: "/admin/siswa", Ikon: "i-users"},
-		{Label: "Guru", Href: "/admin/guru", Ikon: "i-users"},
-		{Label: "Mapel", Href: "/admin/mapel", Ikon: "i-file-text"},
-		{Label: "Ujian", Href: "/admin/ujian", Ikon: "i-file-text"},
-		{Label: "Pengaturan", Href: "/admin/pengaturan", Ikon: "i-settings"},
+		{Grup: "Data master", Label: "Kelas", Href: "/admin/kelas", Ikon: "i-school"},
+		{Grup: "Data master", Label: "Siswa", Href: "/admin/siswa", Ikon: "i-users"},
+		{Grup: "Data master", Label: "Impor siswa", Href: "/admin/siswa/impor", Ikon: "i-file-spreadsheet"},
+		{Grup: "Data master", Label: "Guru", Href: "/admin/guru", Ikon: "i-users"},
+		{Grup: "Data master", Label: "Mapel", Href: "/admin/mapel", Ikon: "i-file-text"},
+		{Grup: "Ujian", Label: "Daftar ujian", Href: "/admin/ujian", Ikon: "i-clipboard-list"},
+		{Grup: "Sistem", Label: "Pengaturan", Href: "/admin/pengaturan", Ikon: "i-settings"},
 	},
 	auth.PeranGuru: {
 		{Label: "Beranda", Href: "/guru", Ikon: "i-house"},
-		{Label: "Ujian", Href: "/guru/ujian", Ikon: "i-file-text"},
+		{Grup: "Ujian", Label: "Daftar ujian", Href: "/guru/ujian", Ikon: "i-clipboard-list"},
 	},
 }
 

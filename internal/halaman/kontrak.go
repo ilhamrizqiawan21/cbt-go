@@ -67,6 +67,14 @@ type PembacaRekap interface {
 	Rekap(ctx context.Context, p auth.Pelaku, ujianID, kelasID uint64) (laporan.Rekap, error)
 }
 
+// PembacaDasbor adalah bagian *laporan.Layanan untuk beranda (G-094). StatusUjian
+// tidak memeriksa peran: beranda hanya mengirim ID dari PendaftarUjian.Daftar yang
+// sudah tersaring peran. AktivitasTerbaru hanya dipanggil untuk admin.
+type PembacaDasbor interface {
+	StatusUjian(ctx context.Context, ids []uint64) (map[uint64]laporan.StatusUjian, error)
+	AktivitasTerbaru(ctx context.Context, batas int) ([]laporan.Aktivitas, error)
+}
+
 // Deps dirakit di cmd/server/main.go (composition root, G-056). httpx TIDAK
 // mengimpor halaman maupun auth: auth sudah mengimpor httpx (siklus).
 type Deps struct {
@@ -102,6 +110,9 @@ type Deps struct {
 	Essay PengelolaEssay
 	// LP-01: rekap nilai per ujian/kelas. *laporan.Layanan.
 	Rekap PembacaRekap
+	// Beranda (G-094): status peserta, kesiapan ujian, aktivitas. *laporan.Layanan.
+	// nil = beranda tampil tanpa angka peserta dan tanpa aktivitas.
+	Dasbor PembacaDasbor
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)
@@ -240,7 +251,9 @@ type PengelolaSiswa interface {
 }
 
 // ItemMenu satu tautan sidebar. Ikon = id simbol di web/static/icons/ikon.svg.
+// Grup = judul kelompok di sidebar; item bergrup sama harus berurutan, "" = tanpa judul.
 type ItemMenu struct {
+	Grup  string
 	Label string
 	Href  string
 	Ikon  string
