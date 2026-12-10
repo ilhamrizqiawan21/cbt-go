@@ -24,7 +24,7 @@ Sejak G-078 Claude mengerjakan semua item kode langsung (owner memilih model per
 
 ## Aturan keras
 - Kerjakan HANYA item teratas antrean. Jangan refactor di luar scope item.
-- Commit hanya sesudah review LULUS; jangan push (owner). Jangan baca `.env`, jangan pakai data siswa asli.
+- Commit hanya sesudah review LULUS; jangan push (owner). Jangan baca atau tampilkan isi `.env`, jangan pakai data siswa asli. Satu-satunya pengecualian: perintah `export TEST_DATABASE_DSN=...` di bagian Perintah (grep satu variabel ke variabel shell; jangan mencetak nilainya, jangan menyalinnya ke berkas/laporan). Tes [DB] wajib dijalankan dengan DSN itu; tanpa DSN, gate DB ditulis "BELUM DIVERIFIKASI" di HANDOFF, bukan PASS.
 - Jangan ubah migrasi yang sudah ada; tambah file `migrations/0000N_*.sql` baru (hanya bila rincian item menyuruh, dengan baris DECISION).
 - Semua query pakai placeholder `?`. Tidak ada string SQL dari input.
 - Error tidak boleh ditelan; bungkus dengan `fmt.Errorf("konteks: %w", err)`.
