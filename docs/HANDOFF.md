@@ -11587,3 +11587,40 @@ Status: LULUS sesudah satu perbaikan MAJOR. AC-03 `[x]`.
 - MINOR 2: dua tab sesi yang sama berbagi antrean dan dapat mengirim item yang sama (perangkat sama; dedup server < 3 detik); dedup klien per jenis ada di memori sehingga hilang saat muat ulang. Risiko rendah, dibiarkan.
 - MINOR 3: belum ada tes Playwright/JS permanen (QA-04); pemicu nyata menunggu AC-04..06.
 - Subtugas bagian E: 8/8 dicentang dengan bukti di HO-234/HO-235. Gate sesudah perbaikan: `go test ./internal/tampilan` PASS, `node --check` PASS, `git diff --check` PASS; `make check` penuh PASS di HO-234 (hanya JS berubah sesudahnya).
+
+### HO-236 | 2026-12-10 | Claude | AC-04 + AC-05 pemicu fokus dan input (menunggu review terpisah)
+Rincian bagian E dan keputusan G-087 ditulis dulu (status `perlu rinci` -> `[~]`).
+
+- `web/static/js/pelanggaran.js`: `window.CBT_PEMICU_PELANGGARAN(lapor, opsi)` -> `{lepas}`. `visibilitychange` hidden = `pindah_tab` segera; `blur` jendela = `blur` sesudah debounce 400 ms, batal oleh `focus`; cooldown 2 detik bersama (diperbarui hanya saat `aktif()`). `contextmenu`, `dragstart`, `drop` dicegah diam. `copy`/`cut`/`paste` dan Ctrl/Cmd+C/V/X/P (tanpa Shift/Alt) dicegah + `copy_paste`. F12, Ctrl+Shift+I/J/C, Ctrl+U/S/A dicegah + toast "Pintasan ini dinonaktifkan selama ujian." paling sering sekali per 3 detik (temuan Playwright: tanpa batas toast menumpuk 4).
+- `web/static/js/ujian.js`: predikat `ujianAktif()` dipakai bersama `bolehLapor` dan `aktif`; `kembali` = `pelapor.kirimAntrean()`.
+- Bukti gagal (sebelum implementasi, Playwright 1280 px, fixture batas 3): semua event `defaultPrevented:false`, 0 POST, tidak terkunci.
+- Sesudah implementasi: (1) contextmenu/dragstart/drop/Ctrl+A/F12/Ctrl+U/Ctrl+Shift+I `defaultPrevented:true`, blur lalu focus 150 ms, 0 POST; (2) blur + hidden bersamaan: POST `[pindah_tab]`, toast ke-1 dari 3; (3) blur saja 700 ms sesudah cooldown: POST `blur`, toast ke-2; (4) Ctrl+C: `keydown:c:true`, POST `copy_paste`, `#layar-terkunci` tampil; (5) fixture baru 360 px: `copy` lalu `paste` langsung: keduanya dicegah, 1 POST `copy_paste`, toast pintasan sekali walau F12/Ctrl+U/Ctrl+S ditekan berturutan. Tangkapan 360/1280 terang/gelap diperiksa (toast memakai komponen yang ada).
+- Gate: `CBT_WAJIB_DB=1 make check` PASS (putaran pertama `TestKehilangan_ServerDiputus` gagal "HTTP sebelum putus: unexpected EOF" di bawah beban paralel; diulang `-run TestKehilangan -count=5` PASS, lalu `make check` penuh PASS; tidak ada perubahan Go). `TestAnggaranAset_HalamanSiswa` PASS. `node --check` dan `git diff --check` PASS. Fixture dihentikan SIGTERM, tidak ada DB `cbt_test_fixture*` tersisa.
+
+Tabel perbedaan dengan `~/Projects/CBT-Sekolah/public/js/ujian.js` (683-985):
+
+| Pemicu | Node | cbt-go |
+|---|---|---|
+| Hidden | `pindah-tab`, cooldown 2 dtk | sama (`pindah_tab`) |
+| Blur jendela | `pindah-tab` (debounce 400 ms) | jenis `blur` (debounce 400 ms), cooldown bersama |
+| Kembali fokus/terlihat | resinkron timer + kirim antrean jawaban | kirim antrean pelanggaran (sinkron jawaban tetap tiap 5 dtk) |
+| contextmenu | dicegah, tidak dihitung | sama |
+| copy/cut/paste event | dicegah, dihitung + toast | dicegah, dihitung, toast dari respons server saja |
+| Ctrl+C/V/X/P | dicegah, dihitung | sama (tanpa Shift/Alt) |
+| Ctrl+A | dicegah, dihitung | dicegah, TIDAK dihitung |
+| F12, Ctrl+Shift+I/J/C, Ctrl+U/S | dicegah + toast | sama, toast maks sekali/3 dtk |
+| dragstart/drop | dicegah | sama |
+| PrintScreen | tidak ada | tidak ada (G-087) |
+| Dedup klien | 2,5 dtk per jenis | 3 dtk per jenis (AC-03) + cooldown fokus 2 dtk |
+
+Risiko untuk AC-07: blur di HP saat panel notifikasi ditarik dihitung (sama dengan Node); perlu dicatat di uji perangkat nyata.
+
+### HO-237 | 2026-12-10 | Claude | Review AC-04 + AC-05 (HO-236)
+Status: LULUS. AC-04, AC-05 `[x]`.
+
+- Catatan kejujuran: pengimplementasi dan reviewer sama-sama Claude dalam satu sesi, bukan review independen. Diff dibaca utuh (`pelanggaran.js` +117, `ujian.js` +15/-3).
+- Correctness: urutan blur->hidden dan hidden->blur sama-sama menghasilkan satu laporan (hidden membatalkan timer blur; blur sesudah hidden ditahan cooldown). Ctrl+Shift+C tidak masuk cabang hitung (dicek `dilarang` lebih dulu). Ctrl+Shift+V lolos keydown tetapi ditangkap event `paste`. Pencegahan aktif di luar ujian, pelaporan tidak.
+- Keamanan: tidak ada data server yang dirender di jalur baru; toast lewat `textContent`. Pemicu klien tetap dapat dilepas dari konsol (sifat anti-cheat browser; server tetap otoritas penguncian).
+- MINOR 1: `kembali` memanggil `kirimAntrean` pada setiap `focus` (no-op bila antrean kosong). Dibiarkan.
+- MINOR 2: Belum ada tes JS permanen; skrip Playwright hanya di scratchpad (masuk QA-04).
+- Subtugas bagian E: 8/8 dengan bukti HO-236; tidak ada perubahan API/domain/migrasi.

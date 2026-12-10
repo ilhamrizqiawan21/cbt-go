@@ -80,7 +80,7 @@ Aturan antrean:
 | 8 | `sesi_ujian` | SE-02..SE-10 [x] | halaman ujian UI-03/04, monitor PW-01/02 [x] | – |
 | 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | – |
 | 10 | `nilai_essay` | NL-01/02, NL-04a [x] | papan nilai NL-04b, impor NL-04c [x] | – |
-| 11 | `pelanggaran` | AC-00..02 [x] | klien lapor AC-03 [x] | AC-04/05, AC-06 |
+| 11 | `pelanggaran` | AC-00..02 [x] | klien lapor AC-03 [x], pemicu AC-04/05 [x] | AC-06 |
 | 12 | `buka_kunci` | SE-06 [x] | PW-02 [x] | – |
 | 13 | `log_aktivitas` | PL-11 [x] | (LP-04, P1) | – |
 | 14 | `pengaturan` | DB-04 [x] | belum | MS-09 nama + kop (dimajukan G-075 karena kartu login butuh nama sekolah) |
@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 12 | 11 `pelanggaran` | AC-04 + AC-05 pindah tab, klik kanan, salin | Cl | perlu rinci | Dikerjakan bersama |
 | 13 | 11 `pelanggaran` | AC-06 layar penuh laptop | Cl | perlu rinci | |
 | 14 | Laporan | LP-01 rekap nilai [UI] | Cl | perlu rinci | |
 | 15 | Laporan | LP-02 ekspor XLSX/CSV | Cl | perlu rinci | |
@@ -106,7 +105,7 @@ Aturan antrean:
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -882,8 +881,8 @@ Dipecah Claude (G-073/G-078, keputusan teknis) menjadi tiga bagian berurutan; sa
 | [x] AC-01 | Implementasi `Catat` (A1, A2, A5) ⚡ [DB] | C | AC-00, PL-09, SE-02 | P0 | [AC-01](tiket/AC-01.md), G-059, HO-135, review HO-139 |
 | [x] AC-02 | `POST /api/sesi/{id}/pelanggaran` (A4) | C | AC-01, GV-01 | P0 | digabung ke [AU-12a](tiket/AU-12a.md) (G-062: `POST /api/sesi/{id}/pelanggaran`) |
 | [x] AC-03 | Klien `laporkanPelanggaran` HTTP → antrean (G-066) | Cl | AC-02, UI-03 | P0 | G-066, G-086, HO-234, review HO-235 |
-| [ ] AC-04 | visibilitychange + blur (A6) | Cl | AC-03 | P0 | – |
-| [ ] AC-05 | contextmenu, keydown, drag/drop (A3) | Cl | AC-03 | P0 | – |
+| [x] AC-04 | visibilitychange + blur (A6) | Cl | AC-03 | P0 | G-087, HO-236, review HO-237 |
+| [x] AC-05 | contextmenu, keydown, drag/drop (A3) | Cl | AC-03 | P0 | G-087, HO-236, review HO-237 |
 | [ ] AC-06 | Fullscreen wajib laptop, abaikan HP | Cl | AC-03, AU-07 | P0 | – |
 | [ ] AC-07 | Uji manual perangkat nyata | U | AC-04, AC-05, AC-06 | P0 | – |
 
@@ -910,12 +909,20 @@ Dirinci Claude (G-086). AC-03 hanya jalur pelaporan; pemicu (pindah tab, salin, 
 - Di luar scope: listener `visibilitychange`/`blur`/`keydown`/`contextmenu`/`drag`/layar penuh (AC-04..06), perubahan API/domain/migrasi (termasuk waktu kejadian dari klien), WebSocket/SSE, Service Worker.
 
 #### AC-04 Fokus
-- [ ] `visibilitychange` hidden = `pindah_tab`; `blur` dengan debounce 400 ms, batal bila `focus` kembali
-- [ ] Cooldown 2 detik bersama antara keduanya; aktif hanya setelah ujian dimulai dan bukan saat dialog milik aplikasi terbuka
+Dirinci Claude (G-087), dikerjakan bersama AC-05. Pemicu di `web/static/js/pelanggaran.js` sebagai `window.CBT_PEMICU_PELANGGARAN(lapor, opsi)` -> `{lepas}`; `opsi.aktif()` (= `bolehLapor` di `ujian.js`), `opsi.beriTahu(pesan)` (toast biasa), `opsi.kembali()` (dipanggil saat halaman terlihat/fokus lagi, diisi `pelapor.kirimAntrean`). Dirangkai di `ujian.js` sesudah `pelapor` dibuat.
+- [x] `visibilitychange` dengan `document.hidden` = `pindah_tab`, segera. `blur` jendela = jenis `blur` (bukan `pindah_tab`, agar log membedakan ganti jendela/layar terbagi dari ganti tab) sesudah debounce 400 ms, dibatalkan bila `focus` datang sebelum 400 ms.
+- [x] Cooldown 2 detik bersama untuk `pindah_tab` dan `blur`: satu insiden (blur lalu hidden atau sebaliknya) = satu laporan. Cooldown hanya diperbarui bila `aktif()` true. Di luar ujian (soal belum tampil, terkunci, diambil alih, waktu habis, selesai) tidak ada laporan.
+- [x] `<dialog>` milik aplikasi (konfirmasi selesai) TIDAK dikecualikan: dialog di halaman tidak memicu `blur` jendela, dan pengecualian membuka celah (buka dialog lalu pindah aplikasi). Revisi atas rencana awal "bukan saat dialog terbuka".
 
 #### AC-05 Input
-- [ ] `contextmenu` hanya `preventDefault`, TIDAK dihitung
-- [ ] Bandingkan `keydown` (Ctrl/Cmd+C/V/P, PrintScreen), `dragstart`, `drop` dengan `public/js/ujian.js` Node; tulis tabel perbedaan di HANDOFF
+- [x] `contextmenu` hanya `preventDefault`, TIDAK dihitung (tekan lama di HP).
+- [x] Dihitung `copy_paste` + `preventDefault`: `keydown` Ctrl/Cmd+C/V/X/P tanpa Shift, serta event `copy`, `cut`, `paste` (menangkap menu browser dan "Salin" dari tekan lama di HP). Tidak ada toast tambahan; umpan balik dari toast peringatan AC-03.
+- [x] Dicegah tanpa dihitung, dengan toast "Pintasan ini dinonaktifkan selama ujian.": F12, Ctrl/Cmd+Shift+I/J/C, Ctrl/Cmd+U/S, Ctrl/Cmd+A. Dicegah diam tanpa dihitung: `dragstart`, `drop`. PrintScreen tidak dideteksi (browser tidak bisa mencegah tangkapan layar; di Windows hanya `keyup`).
+- [x] Pencegahan berlaku selama halaman ujian terbuka; pelaporan tetap disaring `aktif()` dan dedup 3 detik AC-03.
+- [x] Tabel perbedaan dengan `~/Projects/CBT-Sekolah/public/js/ujian.js` (baris 683-985) di entri HANDOFF.
+- Tes: `TestAnggaranAset_HalamanSiswa` tetap < 51.200 byte. Playwright memakai `scripts/fixture-sesi.go` (batas 3), event disimulasikan lewat `page.evaluate` (`dispatchEvent`, `document.hidden` ditimpa `Object.defineProperty`), request dihitung dengan membungkus `fetch` (diteruskan ke server). Wajib (bukti gagal sebelum implementasi untuk 2-4): (1) `contextmenu`, Ctrl+A, F12, Ctrl+U, `dragstart`, `drop`, blur lalu focus < 400 ms: semua `defaultPrevented` sesuai daftar, 0 POST; (2) hidden + blur bersamaan: tepat 1 POST `pindah_tab`, toast ke-1; (3) sesudah 2 detik, blur saja > 400 ms: 1 POST `blur`, toast ke-2; (4) Ctrl+C: 1 POST `copy_paste`, layar terkunci; (5) muat ulang fixture baru 360 px: event `copy` lalu `paste` < 3 detik: 1 POST `copy_paste`. Tangkapan 360/1280 terang/gelap untuk toast "Pintasan ini dinonaktifkan".
+- File boleh diubah: `web/static/js/pelanggaran.js`, `web/static/js/ujian.js` (rangkaian saja), `docs/API.md` (baris pemicu bila perlu), `docs/TODO.md`, `docs/HANDOFF.md`, `docs/DECISION.md`.
+- Di luar scope: layar penuh (AC-06), perubahan API/domain/migrasi, deteksi PrintScreen/perekam layar, blokir seleksi teks lewat CSS, runner tes JS (QA-04).
 
 #### AC-06 Fullscreen
 - [ ] Laptop: wajib fullscreen sebelum soal tampil; keluar = `keluar_fullscreen` + layar minta kembali

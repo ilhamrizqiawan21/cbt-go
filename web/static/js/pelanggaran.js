@@ -188,5 +188,122 @@
     };
   }
 
+  // AC-04 + AC-05 (G-087): pemicu fokus dan input. contextmenu, drag, drop dan pintasan
+  // pengembang hanya dicegah; yang dihitung: pindah_tab, blur, copy_paste.
+  var COOLDOWN_FOKUS_MS = 2000;
+  var DEBOUNCE_BLUR_MS = 400;
+  var PESAN_PINTASAN = "Pintasan ini dinonaktifkan selama ujian.";
+
+  function pasangPemicu(lapor, opsi) {
+    var terakhirFokus = 0;
+    var timerBlur = null;
+    var terakhirBeriTahu = 0;
+    var pasangan = [];
+
+    function aktif() {
+      return !opsi.aktif || opsi.aktif();
+    }
+
+    function pasang(target, jenis, fn) {
+      target.addEventListener(jenis, fn);
+      pasangan.push([target, jenis, fn]);
+    }
+
+    function batalBlur() {
+      if (timerBlur) {
+        clearTimeout(timerBlur);
+        timerBlur = null;
+      }
+    }
+
+    function laporFokus(jenis) {
+      if (!aktif()) {
+        return;
+      }
+      var kini = Date.now();
+      if (kini - terakhirFokus < COOLDOWN_FOKUS_MS) {
+        return;
+      }
+      terakhirFokus = kini;
+      lapor(jenis);
+    }
+
+    function kembali() {
+      batalBlur();
+      if (opsi.kembali) {
+        opsi.kembali();
+      }
+    }
+
+    pasang(document, "visibilitychange", function () {
+      if (document.hidden) {
+        batalBlur();
+        laporFokus("pindah_tab");
+      } else {
+        kembali();
+      }
+    });
+    pasang(window, "blur", function () {
+      batalBlur();
+      if (!aktif()) {
+        return;
+      }
+      timerBlur = setTimeout(function () {
+        timerBlur = null;
+        laporFokus("blur");
+      }, DEBOUNCE_BLUR_MS);
+    });
+    pasang(window, "focus", kembali);
+
+    function cegah(e) {
+      e.preventDefault();
+    }
+    pasang(document, "contextmenu", cegah);
+    pasang(document, "dragstart", cegah);
+    pasang(document, "drop", cegah);
+
+    function salin(e) {
+      e.preventDefault();
+      if (aktif()) {
+        lapor("copy_paste");
+      }
+    }
+    pasang(document, "copy", salin);
+    pasang(document, "cut", salin);
+    pasang(document, "paste", salin);
+
+    pasang(document, "keydown", function (e) {
+      var tombol = (e.key || "").toLowerCase();
+      var ctrl = e.ctrlKey || e.metaKey;
+      var dilarang = tombol === "f12" ||
+        (ctrl && e.shiftKey && (tombol === "i" || tombol === "j" || tombol === "c")) ||
+        (ctrl && !e.shiftKey && (tombol === "u" || tombol === "s" || tombol === "a"));
+      if (dilarang) {
+        e.preventDefault();
+        var kini = Date.now();
+        if (opsi.beriTahu && kini - terakhirBeriTahu >= JEDA_DEDUP_MS) {
+          terakhirBeriTahu = kini;
+          opsi.beriTahu(PESAN_PINTASAN);
+        }
+        return;
+      }
+      if (ctrl && !e.shiftKey && !e.altKey &&
+        (tombol === "c" || tombol === "v" || tombol === "x" || tombol === "p")) {
+        salin(e);
+      }
+    });
+
+    return {
+      lepas: function () {
+        batalBlur();
+        for (var i = 0; i < pasangan.length; i++) {
+          pasangan[i][0].removeEventListener(pasangan[i][1], pasangan[i][2]);
+        }
+        pasangan = [];
+      }
+    };
+  }
+
   window.CBT_PELANGGARAN = buatPelapor;
+  window.CBT_PEMICU_PELANGGARAN = pasangPemicu;
 })();

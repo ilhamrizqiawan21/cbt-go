@@ -159,13 +159,15 @@
     }, peringatan ? 8000 : 5000);
   }
 
+  function ujianAktif() {
+    return soalList.length > 0 && !terkunci && !diambilAlih && !selesai && !waktuHabis;
+  }
+
   var pelapor = window.CBT_PELANGGARAN(sesiId, {
     kirim: function (jenis) {
       return kirimJSON("/api/sesi/" + sesiId + "/pelanggaran", "POST", { jenis: jenis });
     },
-    bolehLapor: function () {
-      return soalList.length > 0 && !terkunci && !diambilAlih && !selesai && !waktuHabis;
-    },
+    bolehLapor: ujianAktif,
     onHasil: function (hasil) {
       if (!hasil) {
         return;
@@ -190,6 +192,16 @@
     },
     onGagalJaringan: function () {
       setOffline(true);
+    }
+  });
+
+  window.CBT_PEMICU_PELANGGARAN(pelapor.lapor, {
+    aktif: ujianAktif,
+    beriTahu: function (pesan) {
+      tampilToast(pesan);
+    },
+    kembali: function () {
+      pelapor.kirimAntrean();
     }
   });
 
