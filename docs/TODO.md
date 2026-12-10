@@ -76,7 +76,7 @@ Aturan antrean:
 | 4 | `mapel`, `guru_mapel` | MS-08a [x] | `/admin/mapel` [x] | – |
 | 5 | `sesi_login` | AU-03, AU-11 [x] | – | – |
 | 6 | `ujian`, `ujian_kelas` | UJ-01..02, UJ-06 [x] | `/admin/ujian`, `/guru/ujian` [x] | – |
-| 7 | `soal` | BS-01, BS-02a, BS-02b, BS-03, BS-07, BS-10 [x] | belum | – |
+| 7 | `soal` | BS-01, BS-02a, BS-02b, BS-03, BS-07, BS-10 [x] | `/admin` dan `/guru` `/ujian/{id}/soal` PG, menjodohkan, essay kertas (BS-02b, BS-03, BS-10) [x] | – (P1: BS-04, BS-05, BS-06b) |
 | 8 | `sesi_ujian` | SE-02..SE-10 [x] | halaman ujian UI-03/04, monitor PW-01/02 [x] | – |
 | 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | – |
 | 10 | `nilai_essay` | NL-01/02 [x] (skor) | belum | NL-04 |
@@ -546,7 +546,7 @@ Riwayat: HO-042, HO-045, review HO-049.
 Riwayat: BS-02a Gemini HO-077, review HO-080. BS-02b dikerjakan Codex (HO-208), review Claude LULUS (HO-209).
 - [x] Halaman daftar soal per ujian + form soal PG dengan pratinjau (BS-02b)
 - [x] Rute admin/guru memakai `PengelolaSoal`; akses ujian tetap diperiksa domain, bukan handler
-- [x] Daftar menampilkan soal semua tipe yang sudah ada, tetapi editor pada item ini hanya PG
+- [x] Daftar menampilkan soal semua tipe yang sudah ada; editor PG di item ini, menjodohkan di BS-03, essay kertas di BS-10
 - [x] Form PG memvalidasi pertanyaan, arah teks, bobot, empat opsi A-D, dan kunci; galat tampil inline tanpa menghapus isian
 - [x] Pratinjau langsung memakai JS statis, escape teks lewat DOM, dan mengikuti arah teks serta kunci yang dipilih
 - [x] Aksi hapus memakai dialog konfirmasi; urutan dapat digeser naik/turun dan merapat lewat domain
@@ -587,7 +587,7 @@ Rincian sesi ini: memperluas halaman bank soal BS-02b tanpa mengubah kontrak/dom
 - [ ] Pilih soal dari ujian lain satu mapel, salin ke ujian tujuan; tunduk pada BS-07
 
 #### BS-07 Kunci soal
-Rincian HO-216 disetujui Claude dengan perubahan (G-082): `Mulai` TIDAK diubah, hitung ulang tidak dilakukan untuk `AturUrutan`, seam berupa fungsi terinjeksi fail-closed. Implementasi HO-218, menunggu review.
+Rincian HO-216 disetujui Claude dengan perubahan (G-082): `Mulai` TIDAK diubah, hitung ulang tidak dilakukan untuk `AturUrutan`, seam berupa fungsi terinjeksi fail-closed. Implementasi HO-218, review Claude LULUS (HO-219).
 - [x] Dalam satu transaksi: `SELECT ... FROM ujian WHERE id=? FOR UPDATE`, cek ada `sesi_ujian` `sedang_ujian` → 409 (BS-02a)
 - [x] Berlaku untuk tambah, ubah, hapus, ubah urutan, admin dan guru (BS-02a; impor/salin saat BS-05/BS-06)
 - [x] `Mulai` (SE-02) TIDAK diubah: ia sudah membaca baris `ujian` dengan `FOR SHARE` (`internal/sesi/mulai.go`), yang berbenturan dengan `FOR UPDATE` bank, sehingga mutasi dan mulai sesi sudah terserialisasi. Jangan menaikkannya ke `FOR UPDATE`: ratusan siswa memulai ujian bersamaan dan akan antre pada satu baris. Subtugas ini dibuktikan hanya oleh tes balapan (tes 2), tanpa perubahan kode `mulai.go`. Urutan kunci tetap `siswa -> ujian -> sesi`; bank memakai `ujian -> sesi` (konsisten). Audit jalur penilaian tidak menemukan jalur yang mengunci `sesi_ujian` setelah lebih dulu mengunci `ujian` secara terbalik.
@@ -605,7 +605,7 @@ Rincian HO-216 disetujui Claude dengan perubahan (G-082): `Mulai` TIDAK diubah, 
 - Di luar scope: perubahan aturan skor, input nilai essay NL-04, status/transisi sesi selain lock order yang diperlukan, event realtime, UI/JavaScript, gambar/impor baru, migrasi/skema, dependensi baru, perubahan `internal/db`/`internal/testdb`, dan refactor arsitektur penilaian yang tidak diperlukan seam transaksi.
 
 #### BS-10 Essay kertas
-Rincian sesi ini: menambahkan editor `essay_kertas` pada halaman bank soal BS-02b tanpa mengubah kontrak/domain `internal/bank` atau alur penilaian NL-04. Implementasi selesai, menunggu review HO-214.
+Rincian sesi ini: menambahkan editor `essay_kertas` pada halaman bank soal BS-02b tanpa mengubah kontrak/domain `internal/bank` atau alur penilaian NL-04. Implementasi HO-214, review Claude LULUS (HO-215).
 - [x] Rute admin/guru tetap memakai halaman `/ujian/{id}/soal`; tambah essay kertas dibuka lewat `?tambah=1&tipe=essay_kertas`, ubah lewat `?ubah={soalID}` hanya untuk soal bertipe `essay_kertas` yang ada di ujian URL.
 - [x] Daftar menampilkan label `Essay kertas`, pertanyaan ter-escape, bobot, serta aksi ubah/hapus/urut yang nyata.
 - [x] Editor essay kertas memuat pertanyaan, arah teks, dan bobot; tidak menampilkan pilihan atau kunci jawaban; penyimpanan mengirim `opsi` dan `kunci` null melalui kontrak domain.
