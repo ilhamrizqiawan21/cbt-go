@@ -45,6 +45,7 @@ type barisUjian struct {
 	URLToken  string
 	URLHapus  string
 	URLPantau string
+	URLSoal   string
 }
 
 type opsiKelasUjian struct {
@@ -209,6 +210,7 @@ func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, d
 			URLToken:  fmt.Sprintf("%s/ujian?token=%d", awal, u.ID),
 			URLHapus:  fmt.Sprintf("%s/ujian?hapus=%d", awal, u.ID),
 			URLPantau: fmt.Sprintf("%s/ujian/%d/monitor", awal, u.ID),
+			URLSoal:   fmt.Sprintf("%s/ujian/%d/soal", awal, u.ID),
 		}
 	}
 

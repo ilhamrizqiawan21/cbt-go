@@ -1,8 +1,6 @@
 .env
 bin/
+.tools/
 *.log
 /tmp/
 .DS_Store
-
-# Artefak playwright-cli (simpan di luar repo)
-.playwright-cli/

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"cbt-go/internal/auth"
+	"cbt-go/internal/bank"
 	"cbt-go/internal/master"
 	"cbt-go/internal/sesi"
 	"cbt-go/internal/tampilan"
@@ -68,6 +69,8 @@ type Deps struct {
 	Kartu PencetakKartu
 	// UJ-01b + UJ-02b (G-080): halaman ujian admin dan guru. *ujian.Layanan.
 	KelolaUjian PengelolaUjian
+	// BS-02b: halaman soal PG per ujian. *bank.LayananSoal memenuhinya.
+	Soal PengelolaSoal
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)
@@ -162,6 +165,16 @@ type PengelolaUjian interface {
 	AturToken(ctx context.Context, p auth.Pelaku, id uint64, aktif bool) (string, error)
 	AturKelas(ctx context.Context, p auth.Pelaku, ujianID uint64, kelasIDs []uint64) error
 	KelasUjian(ctx context.Context, p auth.Pelaku, ujianID uint64) ([]uint64, error)
+}
+
+// PengelolaSoal adalah bagian bank.LayananSoal untuk halaman soal (BS-02b).
+// Otorisasi, penguncian saat ujian berjalan, dan validasi bentuk ada di domain.
+type PengelolaSoal interface {
+	Daftar(ctx context.Context, p auth.Pelaku, ujianID uint64) ([]bank.Soal, error)
+	Buat(ctx context.Context, p auth.Pelaku, ujianID uint64, m bank.MasukanSoal) (bank.Soal, error)
+	Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m bank.MasukanSoal) (bank.Soal, error)
+	Hapus(ctx context.Context, p auth.Pelaku, soalID uint64) error
+	AturUrutan(ctx context.Context, p auth.Pelaku, ujianID uint64, urutanID []uint64) error
 }
 
 // PencetakKartu adalah bagian master.Layanan untuk cetak ulang kartu login (MS-05, G-079).

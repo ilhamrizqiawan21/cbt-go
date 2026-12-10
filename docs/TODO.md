@@ -89,7 +89,7 @@ Aturan antrean:
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
 | 1 | 1 `pengguna` (P1 dimajukan owner) | AU-10 ganti/reset sandi [UI] [DB] | C | rinci siap | Arahan langsung owner, G-081 |
-| 4 | 7 `soal` | BS-02b halaman soal PG [UI] | Cl | perlu rinci | Domain BS-02a [x]; butuh no. 3 |
+| 4 | 7 `soal` | BS-02b halaman soal PG [UI] | Cl | [r] HO-208 | Menunggu review + Playwright |
 | 5 | 7 `soal` | BS-03 soal menjodohkan [UI] | Cl | perlu rinci | |
 | 6 | 7 `soal` | BS-10 soal `essay_kertas` [UI] | Cl | perlu rinci | |
 | 7 | 7 `soal` | BS-07 kunci soal saat sesi berjalan + hitung ulang [DB] | Cl | perlu rinci | Wajib sebelum ujian nyata |
@@ -551,7 +551,7 @@ Riwayat: HO-042, HO-045, review HO-049.
 
 #### BS-02 Soal PG
 Riwayat: BS-02a Gemini HO-077, review HO-080. BS-02b (halaman) belum.
-- [ ] Halaman daftar soal per ujian + form soal PG dengan pratinjau (BS-02b)
+- [r] Halaman daftar soal per ujian + form soal PG dengan pratinjau (BS-02b, HO-208; Playwright belum)
 - [x] Domain 3 tipe (`pg`, `menjodohkan`, `essay_kertas`), urutan, bobot desimal (BS-02a; form/pratinjau UI di BS-02b)
 - [x] Ubah urutan (`AturUrutan`, `Hapus` merapatkan urutan)
 - [x] Guru hanya pada ujian mapelnya (AU-05)

@@ -1,0 +1,138 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Soal: {{.UjianJudul}}</h1>
+  {{if .Daftar}}<p class="meta"><span class="angka">{{len .Daftar}}</span> soal</p>{{end}}
+</div>
+
+{{if .GalatUmum}}{{if not .DialogFormBuka}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}{{end}}
+
+<div class="bilah-alat">
+  <a class="tombol" href="{{.URLKembali}}">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
+    <span>Kembali ke ujian</span>
+  </a>
+  <div class="dorong">
+    <a class="tombol tombol-utama" href="{{.URLTambah}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+      <span>Tambah soal pilihan ganda</span>
+    </a>
+  </div>
+</div>
+
+{{if .Daftar}}
+{{range .Daftar}}
+<section class="kartu" aria-label="Soal {{.Nomor}}">
+  <div class="isi">
+    <p class="meta"><span class="angka">{{.Nomor}}.</span> {{.TipeTeks}} · bobot <span class="angka">{{.Bobot}}</span></p>
+    <p dir="{{.ArahTeks}}">{{.Pertanyaan}}</p>
+    {{if .Opsi}}
+    <ol class="meta" type="A" dir="{{.ArahTeks}}">
+      {{range .Opsi}}<li>{{.Teks}}{{if .Kunci}} <span class="badge st-selesai">Kunci</span>{{end}}</li>{{end}}
+    </ol>
+    {{else}}
+    <p class="meta">Tipe ini belum bisa diubah dari halaman ini.</p>
+    {{end}}
+    <span class="aksi">
+      {{if .BisaNaik}}
+      <form method="post" action="{{.URLNaik}}"><input type="hidden" name="arah" value="naik"><button class="tombol tombol-kecil" type="submit" aria-label="Naikkan soal {{.Nomor}}">Naik</button></form>
+      {{end}}
+      {{if .BisaTurun}}
+      <form method="post" action="{{.URLTurun}}"><input type="hidden" name="arah" value="turun"><button class="tombol tombol-kecil" type="submit" aria-label="Turunkan soal {{.Nomor}}">Turun</button></form>
+      {{end}}
+      {{if .BisaUbah}}
+      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLUbah}}" aria-label="Ubah soal {{.Nomor}}" title="Ubah soal {{.Nomor}}">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
+      </a>
+      {{end}}
+      <a class="tombol tombol-ikon tombol-kecil hapus" href="{{.URLHapus}}" aria-label="Hapus soal {{.Nomor}}" title="Hapus soal {{.Nomor}}">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
+      </a>
+    </span>
+  </div>
+</section>
+{{end}}
+{{else}}
+<div class="kartu kosong kat-siswa">
+  <div class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
+  </div>
+  <p>Belum ada soal</p>
+  <a class="tombol tombol-utama" href="{{.URLTambah}}">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+    <span>Tambah soal pilihan ganda</span>
+  </a>
+</div>
+{{end}}
+
+{{if .PesanSukses}}
+<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
+  <div class="toast st-selesai" role="status">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
+    <div><strong>{{.PesanSukses}}</strong></div>
+    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
+    </button>
+  </div>
+</div>
+{{end}}
+
+<dialog class="dialog" id="dlg-soal-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="dsf-judul">
+  <form method="post" action="{{.FormAction}}">
+    <div class="isi">
+      <h2 class="judul-kartu" id="dsf-judul">{{if .FormTambah}}Tambah soal pilihan ganda{{else}}Ubah soal pilihan ganda{{end}}</h2>
+      {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
+      <div class="field"{{if .GalatTanya}} data-galat{{end}}>
+        <label class="label wajib" for="fs-tanya">Pertanyaan</label>
+        <textarea class="input" id="fs-tanya" name="pertanyaan" rows="4" required{{if .GalatTanya}} aria-invalid="true" aria-describedby="g-tanya-soal" autofocus{{end}}>{{.FormPertanyaan}}</textarea>
+        {{if .GalatTanya}}<p class="galat" id="g-tanya-soal">{{.GalatTanya}}</p>{{end}}
+      </div>
+      <div class="field">
+        <label class="label" for="fs-arah">Arah teks</label>
+        <select class="select" id="fs-arah" name="arah_teks">
+          <option value="ltr"{{if ne .FormArah "rtl"}} selected{{end}}>Kiri ke kanan</option>
+          <option value="rtl"{{if eq .FormArah "rtl"}} selected{{end}}>Kanan ke kiri (Arab)</option>
+        </select>
+      </div>
+      <fieldset class="field"{{if or .GalatOpsi .GalatKunci}} data-galat{{end}}>
+        <legend class="label wajib">Pilihan jawaban dan kunci</legend>
+        {{$kunci := .FormKunci}}
+        {{range .FormOpsi}}
+        <div class="field">
+          <label class="label" for="fs-opsi-{{.ID}}">Pilihan {{.ID}}</label>
+          <input class="input" id="fs-opsi-{{.ID}}" name="opsi_{{.ID}}" maxlength="2000" autocomplete="off" required value="{{.Teks}}">
+          <label class="cek"><input type="radio" name="kunci" value="{{.ID}}"{{if eq $kunci .ID}} checked{{end}}><span>Jawaban benar</span></label>
+        </div>
+        {{end}}
+        {{if .GalatOpsi}}<p class="galat">{{.GalatOpsi}}</p>{{end}}
+        {{if .GalatKunci}}<p class="galat">{{.GalatKunci}}</p>{{end}}
+      </fieldset>
+      <div class="field"{{if .GalatBobot}} data-galat{{end}}>
+        <label class="label wajib" for="fs-bobot">Bobot</label>
+        <input class="input" id="fs-bobot" name="bobot" inputmode="decimal" required value="{{.FormBobot}}" aria-describedby="b-bobot-soal{{if .GalatBobot}} g-bobot-soal{{end}}"{{if .GalatBobot}} aria-invalid="true"{{end}}>
+        <p class="meta" id="b-bobot-soal">Bawaan 2. Boleh desimal, contoh 2,5.</p>
+        {{if .GalatBobot}}<p class="galat" id="g-bobot-soal">{{.GalatBobot}}</p>{{end}}
+      </div>
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan soal</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="dlg-soal-hapus"{{if .DialogHapusBuka}} open data-buka-otomatis{{end}} aria-labelledby="dsh-judul">
+  <form method="post" action="{{.Awal}}/ujian/{{.UjianID}}/soal/{{.HapusID}}/hapus">
+    <div class="isi">
+      <h2 class="judul-kartu" id="dsh-judul">Hapus soal?</h2>
+      {{if .GalatHapus}}<div class="peringatan-galat" role="alert">{{.GalatHapus}}</div>{{end}}
+      <p>{{.HapusRingkas}}</p>
+      <p class="meta">Soal yang dihapus tidak bisa dikembalikan.</p>
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus soal</button>
+    </div>
+  </form>
+</dialog>
+{{end}}

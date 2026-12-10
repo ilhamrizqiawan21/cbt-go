@@ -17,6 +17,7 @@ import (
 	"cbt-go/internal/apisiswa"
 	"cbt-go/internal/apistaf"
 	"cbt-go/internal/auth"
+	"cbt-go/internal/bank"
 	"cbt-go/internal/batas"
 	"cbt-go/internal/config"
 	"cbt-go/internal/db"
@@ -107,6 +108,7 @@ func run(log *slog.Logger) error {
 
 		Kartu:       masterLayanan,
 		KelolaUjian: ujianLayanan,
+		Soal:        bank.BaruLayananSoal(conn, akses.Baru(conn)),
 		Pengaturan:  masterLayanan,
 		Sekolah:     sekolah,
 		MasukSiswa: func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error) {

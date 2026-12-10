@@ -35,6 +35,11 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("POST "+awal+"/ujian/{id}/kelas", hanya(tanganiUjianKelas(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/token", hanya(tanganiUjianToken(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/hapus", hanya(tanganiUjianHapus(d, awal)))
+		mux.Handle("GET "+awal+"/ujian/{id}/soal", hanya(tanganiSoalDaftar(d, awal)))
+		mux.Handle("POST "+awal+"/ujian/{id}/soal", hanya(tanganiSoalSimpan(d, awal, true)))
+		mux.Handle("POST "+awal+"/ujian/{id}/soal/{sid}", hanya(tanganiSoalSimpan(d, awal, false)))
+		mux.Handle("POST "+awal+"/ujian/{id}/soal/{sid}/hapus", hanya(tanganiSoalHapus(d, awal)))
+		mux.Handle("POST "+awal+"/ujian/{id}/soal/{sid}/urutan", hanya(tanganiSoalUrutan(d, awal)))
 	}
 	mux.Handle("GET /admin/kelas", hanyaAdmin(tanganiKelasDaftar(d)))
 	mux.Handle("POST /admin/kelas", hanyaAdmin(tanganiKelasBuat(d)))

@@ -11023,3 +11023,22 @@ Status: LULUS. MS-04 `[x]`.
 - `aaa542b` menggabungkan AU-10 dan MS-04 dalam satu commit; AU-10 (HO-205) tetap butuh review sendiri.
 - Playwright belum diulang setelah hasil reset PIN memakai partial kartu + tombol cetak; periksa 360/1280 px terang/gelap sebelum rilis.
 - HO-068: `ujian.KelasUjian` menghitung dari `siswa.kelas_id` terkini, sehingga pindah kelas massal memengaruhi ujian berjalan. Butuh keputusan owner/Claude pada UJ-02 berikutnya.
+
+### HO-208 | 2026-12-10 | Claude | BS-02b halaman soal PG
+Status: `[r]` menunggu review terpisah. Belum dikomit.
+
+## Dikerjakan
+- Rute (admin dan guru, handler sama): `GET {awal}/ujian/{id}/soal` (daftar + dialog `?tambah=1|ubah=ID|hapus=ID`), `POST .../soal` (buat), `POST .../soal/{sid}` (ubah), `POST .../soal/{sid}/hapus`, `POST .../soal/{sid}/urutan` (`arah=naik|turun`, tukar dengan tetangga lalu `AturUrutan`).
+- `internal/halaman/soal.go`, `web/templates/halaman/soal.html`, antarmuka `PengelolaSoal` + `Deps.Soal` di `kontrak.go`, rute di `pasang.go`, wiring `bank.BaruLayananSoal` di `cmd/server/main.go`, tombol "Kelola soal" di `ujian.html`.
+- Form PG: pertanyaan, arah teks, empat pilihan, radio kunci, bobot (koma/titik, maks 2 desimal, 0,01..100). Daftar soal sekaligus pratinjau (kunci diberi lencana). Soal menjodohkan/essay_kertas tampil tanpa tombol ubah (BS-03/BS-10).
+- Galat domain: terkunci 409 (pesan khusus), input 400, soal/ujian tak ada 404, tidak berwenang 403. Otorisasi tetap di domain.
+- Tes: `internal/halaman/soal_test.go` (akses, daftar+escape, kosong, 500/404, buat, galat form, isian dipertahankan, galat domain, ubah+dialog, hapus, urutan).
+
+## Bukti
+- `go vet ./cmd/... ./internal/...` bersih; `go test -count=1 ./cmd/... ./internal/...` semua `ok` (DSN uji ada di `.env`; `CBT_WAJIB_DB=1` dan `make test-race` TIDAK dijalankan, tidak menyentuh sesi/goroutine).
+- `gofmt -l` mencantumkan semua file (kemungkinan CRLF Windows), tidak bisa dipakai sebagai bukti; gofmt hanya dijalankan `-w` pada file baru/diubah.
+
+## Belum diverifikasi (jujur)
+- Tes ditulis bersamaan dengan implementasi, bukti gagal sebelum implementasi tidak ditempel.
+- Playwright 360/1280 px terang/gelap dan Delivery Gate antislop BELUM dijalankan; tombol Naik/Turun memakai teks (belum ada ikon panah di `ikon.svg`), perlu dinilai visual.
+- Pratinjau form tanpa JS (hanya daftar). Tidak ada tes di `cmd/server` untuk rute baru.
