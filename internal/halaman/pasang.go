@@ -28,6 +28,7 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.Handle("POST /akun/sandi", hanyaStaf(tanganiSandi(d, false)))
 	mux.Handle("GET /admin/reset-sandi", hanyaAdmin(tanganiSandi(d, true)))
 	mux.Handle("POST /admin/reset-sandi", hanyaAdmin(tanganiSandi(d, true)))
+	mux.Handle("GET /admin/log", hanyaAdmin(tanganiLog(d)))
 	mux.Handle("GET /admin/ujian/{id}/monitor", hanyaAdmin(tanganiMonitor(d, "/admin")))
 	mux.Handle("GET /guru/ujian/{id}/monitor", hanyaGuru(tanganiMonitor(d, "/guru")))
 	for awal, hanya := range map[string]func(http.Handler) http.Handler{"/admin": hanyaAdmin, "/guru": hanyaGuru} {

@@ -57,6 +57,14 @@ const (
 	AksiSiswaImpor       Aksi = "siswa.impor"       // MS-03a: satu baris per impor, detail {jumlah, format}; tanpa NIS/PIN per siswa
 )
 
+// Kejadian masuk dan keluar (AU-14). Login gagal tidak menyimpan username/NIS/PIN yang diketik.
+const (
+	AksiLoginBerhasil Aksi = "login.berhasil" // objek pengguna|siswa + id, detail {peran}
+	AksiLoginGagal    Aksi = "login.gagal"    // tanpa id akun; detail {peran: staf|siswa, alasan: kredensial|nonaktif}
+	AksiLoginTerkunci Aksi = "login.terkunci" // dicatat sekali, pada kegagalan yang memicu penguncian AU-13
+	AksiLogout        Aksi = "logout"         // objek pengguna|siswa + id
+)
+
 const (
 	AksiPenggunaGantiSandi Aksi = "pengguna.ganti_sandi"
 	AksiPenggunaResetSandi Aksi = "pengguna.reset_sandi"
@@ -155,3 +163,7 @@ func adalahKunciRahasia(kunci string) bool {
 		strings.Contains(k, "pin") ||
 		strings.Contains(k, "token")
 }
+
+// KunciRahasia melaporkan apakah nama kunci detail tergolong rahasia (password, pin, token).
+// Dipakai layar log agar baris lama yang kebetulan memuat rahasia tidak ikut tampil.
+func KunciRahasia(kunci string) bool { return adalahKunciRahasia(kunci) }

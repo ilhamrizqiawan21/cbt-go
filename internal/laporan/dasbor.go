@@ -152,8 +152,8 @@ func (l *Layanan) bacaPeta(ctx context.Context, nama, q string, arg []any, peta 
 	return nil
 }
 
-// AktivitasTerbaru membaca log aktivitas terbaru (hanya untuk admin). Login
-// (pengguna.masuk) disaring karena membanjiri daftar tanpa memberi informasi kerja.
+// AktivitasTerbaru membaca log aktivitas terbaru (hanya untuk admin). Login dan logout
+// (AU-14) disaring karena membanjiri daftar tanpa memberi informasi kerja.
 func (l *Layanan) AktivitasTerbaru(ctx context.Context, batas int) ([]Aktivitas, error) {
 	if batas <= 0 {
 		return nil, nil
@@ -161,7 +161,7 @@ func (l *Layanan) AktivitasTerbaru(ctx context.Context, batas int) ([]Aktivitas,
 	rs, err := l.conn.QueryContext(ctx, `SELECT l.id, l.aksi, COALESCE(l.objek, ''), COALESCE(l.objek_id, 0),
 		COALESCE(p.nama, ''), l.dibuat_pada
 	FROM log_aktivitas l LEFT JOIN pengguna p ON p.id = l.pengguna_id
-	WHERE l.aksi <> 'pengguna.masuk'
+	WHERE l.aksi NOT LIKE 'login.%' AND l.aksi NOT IN ('logout', 'pengguna.masuk')
 	ORDER BY l.dibuat_pada DESC, l.id DESC LIMIT ?`, batas)
 	if err != nil {
 		return nil, fmt.Errorf("laporan: aktivitas terbaru: %w", err)
@@ -218,6 +218,10 @@ var labelAksi = map[string]string{
 	"siswa.impor":          "mengimpor siswa",
 	"pengguna.ganti_sandi": "mengganti sandi",
 	"pengguna.reset_sandi": "mereset sandi",
+	"login.berhasil":       "masuk",
+	"login.gagal":          "gagal masuk",
+	"login.terkunci":       "terkunci sementara karena gagal masuk berulang",
+	"logout":               "keluar",
 }
 
 // LabelAksi mengubah nama aksi log menjadi frasa kerja bahasa Indonesia.

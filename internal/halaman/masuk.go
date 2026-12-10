@@ -122,8 +122,11 @@ func tanganiLoginPost(d Deps) http.HandlerFunc {
 func tanganiLogoutPost(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		tujuan := "/login"
-		if pelaku, ok := auth.PelakuDari(r.Context()); ok && pelaku.Peran == auth.PeranSiswa {
-			tujuan = "/siswa/login"
+		if pelaku, ok := auth.PelakuDari(r.Context()); ok {
+			if pelaku.Peran == auth.PeranSiswa {
+				tujuan = "/siswa/login"
+			}
+			auth.CatatKeluar(r.Context(), d.Aktivitas, pelaku, ipDariRequest(r))
 		}
 		if c, err := r.Cookie(auth.NamaCookie); err == nil && c.Value != "" && d.Penyimpan != nil {
 			if err := d.Penyimpan.Hapus(r.Context(), c.Value); err != nil && d.Log != nil {

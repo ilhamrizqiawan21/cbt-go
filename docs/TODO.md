@@ -89,14 +89,24 @@ Aturan antrean:
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
 | 18 | Pemasangan | OP-03 backup + uji restore | Cx | rinci siap | Rincian G-093 di bagian E |
-| 19 | Pemasangan | OP-06 panduan hari H | Cl | belum | |
-| 20 | Pemasangan | OP-01 memtest, OP-05 jaringan per area | U | belum | Owner; boleh paralel kapan saja |
-| 21 | Uji | QA-01 alat uji beban | Cl | perlu rinci | |
-| 22 | Uji | QA-05 review keamanan menyeluruh | Cl | belum | |
-| 23 | Uji | QA-04 suite E2E Playwright | Cl | perlu rinci | |
-| 24 | Uji | QA-02 beban LAN, QA-03 gangguan | U+Cl | belum | Butuh OP-05 |
-| 25 | Uji | AC-07 uji perangkat nyata, QA-06 gladi | U | belum | Keputusan jalan/tidak |
-| 26 | Uji | DB-07 bekukan migrasi 00001 | Cl | belum | Sesudah dipasang di server pertama |
+| 19 | Pemantauan | LP-04 log aktivitas + AU-14 catat login | Cl | selesai | G-095. Admin saja; datanya sudah ada |
+| 19a | Menu CRUD | UI-10a komponen tabel CRUD bersama | Cl | rinci siap | G-097. Sticky header, elipsis, angka rata kanan, partial toast + dialog hapus, tautan antarhalaman |
+| 19b | Menu CRUD | UI-10b cari, filter, paginasi, urut (Ujian, Guru, Mapel, Kelas) | Cl | rinci siap | G-097. Siswa jadi acuan; butuh UI-10a |
+| 19c | Menu CRUD | UI-10c hub ujian (detail + tab), baris ujian 3 aksi | Cl | rinci siap | G-097. Butuh UI-10a; berlaku admin dan guru |
+| 19d | Menu CRUD | UI-10d audit akhir menu CRUD | Cl | rinci siap | G-097. Playwright 360/1280 terang/gelap + antislop + keyboard + kontras; menutup "hasil proper" |
+| 20 | Pemantauan | PW-05 ujian berlangsung lintas ujian | Cl | rinci siap | G-095. Memakai ulang agregat monitor; membuat grup sidebar "Pemantauan" |
+| 21 | Pemantauan | PW-06 daftar pelanggaran | Cl | rinci siap | G-095 |
+| 22 | Pemantauan | PW-07 sesi dan perangkat (baca saja) | Cl | rinci siap | G-095. Paksa keluar ditunda sampai owner setuju |
+| 23 | Pemantauan | LP-05 hasil dan rekap lintas ujian, PW-04 berita acara | Cl | perlu rinci | G-095. LP-05 rinci siap; PW-04 dirinci saat dimulai |
+| 24 | Pemantauan | PW-08 kesehatan sistem | Cl | perlu rinci | G-095. Butuh keluaran OP-03 (lokasi backup) |
+| 25 | Pemasangan | OP-06 panduan hari H | Cl | belum | |
+| 26 | Pemasangan | OP-01 memtest, OP-05 jaringan per area | U | belum | Owner; boleh paralel kapan saja |
+| 27 | Uji | QA-01 alat uji beban | Cl | perlu rinci | |
+| 28 | Uji | QA-05 review keamanan menyeluruh | Cl | belum | |
+| 29 | Uji | QA-04 suite E2E Playwright | Cl | perlu rinci | |
+| 30 | Uji | QA-02 beban LAN, QA-03 gangguan | U+Cl | belum | Butuh OP-05 |
+| 31 | Uji | AC-07 uji perangkat nyata, QA-06 gladi | U | belum | Keputusan jalan/tidak |
+| 32 | Uji | DB-07 bekukan migrasi 00001 | Cl | belum | Sesudah dipasang di server pertama |
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
@@ -113,7 +123,7 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 |---|---|
 | 0 Platform | PL-01..PL-12 |
 | 1 Database | DB-01..DB-07 |
-| 2 Auth | AU-01..AU-13 |
+| 2 Auth | AU-01..AU-14 |
 | 3 Master | MS-01..MS-09 |
 | 4 Bank soal | BS-01..BS-10 |
 | 5 Ujian | UJ-01..UJ-06 |
@@ -122,9 +132,9 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 | 8 Penilaian | NL-01..NL-04 |
 | 9 Anti-cheat | AC-00..AC-07 |
 | 10 Realtime | RT-01..RT-05 |
-| 11 Monitor | PW-01..PW-04 |
+| 11 Monitor | PW-01..PW-08 |
 | 12 Antarmuka | UI-00..UI-09 |
-| 13 Laporan | LP-01..LP-04 |
+| 13 Laporan | LP-01..LP-05 |
 | 14 Operasional | OP-01..OP-07 |
 | 15 QA | QA-01..QA-06 |
 
@@ -276,6 +286,7 @@ Riwayat: Claude HO-190.
 | [x] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
 | [x] AU-12 | Halaman login siswa + beranda siswa + rute `POST /siswa/login` [UI] | G/C | AU-06, UJ-06, UI-02 | P0 | dipecah G-062: AU-12a [x] (HO-142, Revisi 1 HO-144; review HO-143, HO-148) API JSON siswa (C, [tiket](tiket/AU-12a.md)); AU-12b [x] langkah A+B (Gemini HO-147, review HO-148), putaran 2 (Gemini HO-155, review HO-156: langkah C pemasangan apisiswa + D1 GET / per peran + D2 zona WIB; G-064, HO-150); login + beranda + mulai + pemasangan main.go (G, [tiket](tiket/AU-12b.md), G-063) |
 | [x] AU-13 | Kunci login per (akun, IP) + buka kunci lewat reset PIN ⚡ [DB] | G | AU-08a, AU-12b, MS-02b | P0 | [AU-13](tiket/AU-13.md) (G-068; HO-167, review HO-168 LULUS) |
+| [x] AU-14 | Catat kejadian login/logout ke `log_aktivitas` [DB] | Cl | AU-03, PL-11 | P1 | G-095 |
 
 #### AU-01 Kontrak auth (Claude)
 - [x] `internal/auth/kontrak.go`: tipe `Peran` (`admin`, `guru`, `siswa`), `Pelaku{ID, Peran, Nama}`, interface `Penyimpan` (buat/cari/hapus sesi), error `ErrKredensialSalah`, `ErrAkunNonaktif`, `ErrSesiKedaluwarsa`, `ErrTerlaluBanyakPercobaan`
@@ -389,6 +400,16 @@ Riwayat: AU-12b A+B Gemini HO-147, review HO-148; putaran 2 Gemini HO-155, revie
 - [x] Ujian di luar jendela tampil dengan jam mulai, tombol nonaktif
 - [x] Tes: Playwright HP 360 px dan laptop 1280 px
 - [x] Putaran 2: pasang `apisiswa.Pasang` di `cmd/server/main.go` (instance `layananSesi` sama) + `GET /` per peran (`tanganiRoot`) + `zonaWIB` sekali per paket (`HO-151`)
+
+#### AU-14 Catat login dan logout
+Dirinci Claude (G-095). Riwayat: HO-252. Pencatatan di pembungkus `MasukStafTerbatas`/`MasukSiswaTerbatas` (`internal/auth/aktivitas.go`), `SesiTerbit.AkunID` baru; logout di `tanganiLogoutPost` lewat `Deps.Aktivitas`. Sumber data untuk layar LP-04 dan PW-07; tanpa migrasi.
+- [x] Konstanta di `internal/audit/audit.go`: `AksiLoginBerhasil` = `login.berhasil`, `AksiLoginGagal` = `login.gagal`, `AksiLoginTerkunci` = `login.terkunci` (dicatat SEKALI, pada kegagalan yang memicu kunci; percobaan selama terkunci tidak dicatat agar log tidak dibanjiri), `AksiLogout` = `logout`. Berhasil: objek `pengguna`/`siswa` + id, detail `{peran}`. Gagal/terkunci: tanpa id akun, detail `{peran: staf|siswa, alasan: kredensial|nonaktif}`. Logout: objek + id. IP di kolom `ip`.
+- [x] Dicatat di jalur login staf (`/login`), login siswa (`/siswa/login`), dan logout; satu baris per kejadian, dicatat sesudah keputusan (bukan sebelum validasi).
+- [x] Privasi: login gagal TIDAK menyimpan username/NIS yang diketik (bisa berisi PIN salah ketik atau akun fiktif); hanya IP, peran, dan alasan (tanpa id akun, agar tidak membocorkan keberadaan akun). Tidak pernah menyimpan sandi, PIN, atau token (disaring `audit.saringMap`).
+- [x] Kegagalan menulis log tidak menggagalkan login (catat galat ke logger); tidak menambah latensi berarti (satu INSERT).
+- Tes wajib (bukti gagal dulu) [DB]: (1) login staf benar -> satu baris `login.berhasil` dengan `pengguna_id`; (2) sandi salah -> `login.gagal`, `detail` dan seluruh baris tidak memuat string sandi/username yang diketik; (3) kunci AU-13 -> `login.terkunci`; (4) login siswa berhasil/gagal sama, tanpa NIS di detail; (5) logout -> `logout`; (6) galat penulisan log tidak mengubah status respons login.
+- File boleh diubah: `internal/audit/audit.go` (+ tes), `internal/halaman/` (handler login/logout + tes), `internal/auth/` hanya bila hook kejadian dibutuhkan, `docs/`.
+- Di luar scope: layar log (LP-04), rotasi/hapus log lama, peringatan brute force, geolokasi IP.
 
 ---
 
@@ -973,6 +994,10 @@ Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan t
 | [x] PW-02 | Aksi buka kunci, paksa selesai, tambah waktu [UI] | G | SE-06, SE-10, PW-01 | P0 | [PW-02](tiket/PW-02.md) (G-070; HO-176; LULUS HO-179) |
 | [ ] PW-03 | Peran pengawas tersendiri (B5) | Cl | GV-01 | P2 | – |
 | [ ] PW-04 | Berita acara ujian (B7) [UI] | Cl | PW-01 | P1 | – |
+| [ ] PW-05 | Ujian berlangsung lintas ujian (admin) [UI] | Cl | PW-01, UI-02 | P1 | G-095 |
+| [ ] PW-06 | Daftar pelanggaran (admin) [UI] | Cl | AC-02, UI-02 | P1 | G-095 |
+| [ ] PW-07 | Sesi dan perangkat, baca saja (admin) [UI] | Cl | AU-14, SE-08 | P1 | G-095 |
+| [ ] PW-08 | Kesehatan sistem (admin) [UI] | Cl | OP-03 | P1 | G-095 |
 
 #### PW-01 Monitor
 Riwayat: LULUS HO-174.
@@ -992,6 +1017,40 @@ Riwayat: Gemini HO-176; review HO-179 LULUS.
 #### PW-04 Berita acara
 - [ ] Ringkasan per ujian/ruang: hadir, tidak hadir, selesai, terkunci, catatan pengawas; versi cetak
 
+#### PW-05 Ujian berlangsung lintas ujian
+Dirinci Claude (G-095). Admin saja (guru memakai monitor per ujian). Membuat grup sidebar "Pemantauan" (`internal/halaman/menu.go`, grup baru tepat di bawah Beranda; item pertama "Ujian berlangsung", ikon yang sudah ada di `ikon.svg`).
+- [ ] Domain `internal/sesi` (dekat `monitor.go`): `Pemantauan(ctx, p auth.Pelaku) (PantauanSemua, error)`; hanya admin. Memuat ujian yang sedang dalam jendela waktu (`NOW()` DB antara mulai dan selesai) ditambah ujian yang masih punya sesi `sedang_ujian`. Per ujian: judul, mapel, kelas, peserta terdaftar, sudah mulai, online, offline lebih dari 2 menit, terkunci, selesai, total pelanggaran, sisa waktu jendela. Definisi online/offline/terkunci IDENTIK dengan `Monitor` PW-01 (pakai konstanta/fungsi yang sama, bukan salinan).
+- [ ] SATU query agregat (`GROUP BY ujian_id`), bukan memanggil `Monitor` per ujian. Ujian dengan butuh tindakan (terkunci, offline) diurut paling atas.
+- [ ] Halaman `GET /admin/pemantauan` (data awal server-side) + `GET /api/staf/pemantauan` (apistaf, no-store, admin saja) dipoll tiap 5 detik, jeda saat tab tersembunyi, pola dan JS sama dengan `monitor.js` (aset lokal, tanpa inline script, anggaran G-083 tidak berlaku). Tiap kartu/baris menaut ke `/admin/ujian/{id}/monitor`. Kartu ringkas di atas: jumlah ujian berlangsung, siswa online, terkunci, offline.
+- [ ] State: memuat (skeleton), kosong ("Tidak ada ujian yang sedang berlangsung."), galat polling (banner, data lama tetap tampil).
+- Tes wajib (bukti gagal dulu) [DB]: (1) guru/siswa ditolak, API 403; (2) dua ujian berlangsung + satu selesai + satu terjadwal -> hanya dua yang muncul, angka online/offline/terkunci sama dengan hasil `Monitor` ujian yang sama (tes silang); (3) hitung statement konstan untuk 1 vs 10 ujian; (4) urutan butuh-tindakan di atas; (5) API no-store. Playwright: polling memperbarui angka tanpa reload, jeda di tab tersembunyi.
+- UI: Playwright 360/1280 px terang/gelap, antislop-ui; mengikuti `standar-ui-project` dan `docs/DESIGN.md`, tanpa warna baru.
+- File boleh diubah: `internal/sesi/` (baru `pemantauan.go`, `pemantauan_kontrak.go` + tes), `internal/apistaf/`, `internal/halaman/` (baru `pemantauan.go` + tes, `pasang.go`, `menu.go`, `kontrak.go`), `web/templates/halaman/pemantauan.html` (baru), `web/static/js/pemantauan.js` (baru), `web/static/css/app.css` (hanya bila kurang), `cmd/server/main.go`, `docs/`.
+- Di luar scope: aksi (buka kunci, tambah waktu) dari layar ini (tetap di monitor per ujian), WebSocket, notifikasi suara/push, versi guru.
+
+#### PW-06 Daftar pelanggaran
+Dirinci Claude (G-095). Admin saja. Menu "Pelanggaran" di grup Pemantauan. Tanpa migrasi; bila `EXPLAIN` menunjukkan pemindaian penuh yang berarti untuk rentang waktu, catat di HANDOFF dan usulkan indeks lewat DECISION (jangan ubah migrasi 00001 sendiri).
+- [ ] Domain `internal/laporan`: `DaftarPelanggaran(ctx, p auth.Pelaku, f FilterPelanggaran) (HalamanPelanggaran, error)`; filter ujian, kelas, jenis, rentang tanggal; paginasi 50; urut `dicatat_pada DESC, id DESC`. Baris: waktu (WIB, milidetik tidak ditampilkan), siswa (nama, NIS, kelas), ujian, jenis (label Indonesia dari konstanta jenis di `internal/sesi/pelanggaran.go`), perangkat (hp/laptop). Ringkasan di atas: jumlah per jenis dan siswa dengan pelanggaran terbanyak (5 teratas) untuk filter yang sama.
+- [ ] Join `pelanggaran` -> `sesi_ujian` -> `siswa` -> `kelas` -> `ujian` dalam satu query data + satu query ringkasan + satu hitung total; konstan terhadap jumlah baris.
+- [ ] Halaman `GET /admin/pelanggaran`; nama siswa menaut ke rekap ujian terkait (`/admin/ujian/{id}/rekap`). Filter GET tanpa JS, paginasi mempertahankan filter. State kosong "Belum ada pelanggaran tercatat."
+- Tes wajib (bukti gagal dulu) [DB]: otorisasi (guru/siswa ditolak); filter ujian, kelas, jenis, tanggal (hari terakhir ikut); ringkasan per jenis sama dengan jumlah baris terfilter; paginasi dan urutan stabil; hitung statement konstan; jenis tak dikenal jatuh ke kode aslinya; `<script>` di nama siswa di-escape.
+- UI: Playwright 360/1280 px terang/gelap, tabel gulir horizontal di 360 px, antislop-ui.
+- File boleh diubah: `internal/laporan/` (baru `pelanggaran.go` + tes), `internal/halaman/` (baru `pelanggaran.go` + tes, `pasang.go`, `menu.go`), `web/templates/halaman/pelanggaran.html` (baru), `docs/`.
+- Di luar scope: tindakan atas pelanggaran (diskualifikasi, catatan), ambang batas otomatis, ekspor, grafik tren, versi guru.
+
+#### PW-07 Sesi dan perangkat (baca saja)
+Dirinci Claude (G-095). Admin saja. Keputusan owner (asumsi G-095): tidak ada aksi paksa keluar di v1; bila owner meminta, jadi item baru dengan konfirmasi dan `log_aktivitas`.
+- [ ] Domain `internal/auth` atau `internal/sesi` (putuskan di kontrak): `SesiAktif(ctx, p auth.Pelaku, f FilterSesi) (HalamanSesi, error)`; baris dari `sesi_login` yang `kedaluwarsa > NOW()`: peran (staf/siswa), nama (+ kelas untuk siswa), IP, perangkat ringkas dari `user_agent` lewat `internal/perangkat` (jenis + peramban, bukan string mentah panjang), login sejak, kedaluwarsa. Untuk siswa tambahkan ujian dan status `sesi_ujian` bila sedang mengerjakan (satu LEFT JOIN, bukan per baris).
+- [ ] Ringkasan di atas: staf online, siswa login, siswa sedang ujian, IP dengan akun terbanyak (deteksi satu perangkat dipakai banyak akun, 5 teratas).
+- [ ] Halaman `GET /admin/sesi`, paginasi 50, filter peran dan kelas. Tidak menampilkan `token_hash` maupun user agent mentah utuh. Tanpa tombol aksi.
+- Tes wajib (bukti gagal dulu) [DB]: otorisasi; sesi kedaluwarsa tidak tampil; tidak ada `token_hash` di HTML/keluaran; satu IP banyak akun terdeteksi; hitung statement konstan; siswa sedang ujian menampilkan ujiannya; user agent aneh/kosong tidak membuat panik.
+- UI: Playwright 360/1280 px terang/gelap, antislop-ui.
+- File boleh diubah: `internal/auth/` atau `internal/sesi/` (baru, + tes), `internal/halaman/` (baru `sesi.go` + tes, `pasang.go`, `menu.go`), `web/templates/halaman/sesi.html` (baru), `docs/`.
+- Di luar scope: paksa keluar/cabut sesi, geolokasi, riwayat login lama (itu LP-04 memakai AU-14), peringatan otomatis.
+
+#### PW-08 Kesehatan sistem
+Perlu rinci saat dimulai (butuh keluaran OP-03: lokasi dan nama berkas backup). Arah (G-095): halaman admin baca saja `GET /admin/sistem` di grup Sistem: versi aplikasi (`cbt-go versi`), waktu aktif, ping database + latensi, jumlah sesi login aktif, waktu backup terakhir dan umurnya (peringatan bila lebih tua dari ambang), ruang disk folder data/backup. Tanpa menjalankan perintah shell dari aplikasi; backup dibaca dari berkas penanda/mtime.
+
 ---
 
 ### 12. Antarmuka (`web/`)
@@ -1008,6 +1067,10 @@ Riwayat: Gemini HO-176; review HO-179 LULUS.
 | [x] UI-07 | Antrean jawaban offline `localStorage` di klien | G | UI-03, JW-02 | P0 | di [UI-03](tiket/UI-03.md) (HO-162, review HO-163) |
 | [x] UI-08 | Pengaturan ukuran teks soal oleh siswa (FR-08) [UI] | Cl | UI-03 | P0 | HO-226, review HO-227 (G-084); fixture `scripts/fixture-sesi.go` |
 | [ ] UI-09 | Cache soal sesi di klien: reload saat offline tetap menampilkan soal | Cl | UI-07, SE-09 | P1 | – (dari SE-09, HO-177) |
+| [ ] UI-10a | Komponen tabel CRUD bersama [UI] | Cl | UI-02 | P1 | G-097 |
+| [ ] UI-10b | Cari, filter, paginasi, urut menu CRUD [UI] | Cl | UI-10a | P1 | G-097 |
+| [ ] UI-10c | Hub ujian: detail + tab, baris ujian 3 aksi [UI] | Cl | UI-10a | P1 | G-097 |
+| [ ] UI-10d | Audit akhir menu CRUD [UI] | Cl | UI-10a..c | P1 | G-097 |
 
 #### UI-02 Layout admin/guru
 Riwayat: Gemini, HO-124.
@@ -1083,13 +1146,48 @@ Konteks: FR-08, NFR-03, UI-03/UI-04/UI-07, `docs/DESIGN.md` §Tipografi dan §Ve
 
 ---
 
+#### UI-10 Menu CRUD proper (Kelas, Siswa, Guru, Mapel, Ujian)
+Dirinci Claude (G-097) atas arahan owner "hasil akhirnya proper untuk menu-menu CRUD". Latar: inspeksi template 2026-12-10 (belum visual; kredensial demo dari HO-253 Codex dapat dipakai untuk Playwright). Temuan: (1) baris Ujian punya 9 ikon aksi tanpa label, ikon `settings` untuk token bentrok dengan menu Pengaturan; (2) hanya Siswa punya cari/filter/paginasi; (3) tabel belum sticky/elipsis/angka rata kanan sesuai `rules/03-actions-buttons-tables.md`; (4) tidak ada urut kolom; (5) halaman tidak saling terhubung (jumlah siswa, judul ujian, pengampu mapel bukan tautan); (6) toast, dialog hapus, dan pola tabel disalin per file. Acuan: `~/Projects/standar-ui-project` (README, `rules/03`, `rules/06`), `docs/DESIGN.md`. Tanpa migrasi, tanpa dependensi baru, tanpa token warna baru. Urutan wajib a -> b -> c -> d; satu item sekaligus.
+
+**UI-10a Komponen tabel CRUD bersama**
+- [ ] Tes dulu: handler membuat sel angka berkelas rata kanan; partial dirender identik di 5 halaman (tes render per halaman, tanpa duplikasi markup toast/dialog hapus).
+- [ ] CSS `app.css`: `.tabel th` sticky (`top` memperhitungkan topbar 56 px) di dalam `.tabel-bungkus` yang bisa gulir vertikal; `.sel-potong` (elipsis satu baris + `title`) untuk teks panjang; `.angka` rata kanan + `tabular-nums` hanya untuk desimal/nominal, bilangan bulat tetap tengah (aturan standar). Tanpa warna baru.
+- [ ] Partial template: `toast-sukses` dan `dialog-hapus` (parameter: id, judul, teks, aksi, galat) dipakai Kelas, Guru, Mapel, Ujian, Siswa; hapus salinan di tiap halaman.
+- [ ] Tautan antarhalaman: Kelas "Jumlah siswa" -> `/admin/siswa?kelas={id}`; Mapel pengampu -> `/admin/guru`; judul ujian -> halaman ujian (diisi UI-10c, sementara ke halaman ubah).
+- Tes wajib: `internal/halaman` render per halaman (judul, kolom, tautan, tanpa regresi dialog); Playwright 1280 terang/gelap + 360 (header sticky saat gulir, elipsis, overflow horizontal `scrollWidth == innerWidth`).
+- File boleh diubah: `web/static/css/app.css`, `web/templates/partial/*`, `web/templates/halaman/{kelas,guru,mapel,ujian,siswa}.html`, `internal/halaman/*_test.go`. Di luar scope: query, repository, rute baru.
+
+**UI-10b Cari, filter, paginasi, urut**
+- [ ] Kontrak dulu (`*_kontrak.go` paket master/ujian): filter + urut + halaman untuk `DaftarGuru`, `DaftarMapel`, `DaftarKelas`, `DaftarUjian`; ukuran halaman tetap (sama dengan Siswa); urut dari daftar tertutup (`urut` + `arah`), nilai lain -> 400; `ORDER BY` dibangun dari peta kolom tetap, bukan input mentah; selalu ada pengurut sekunder `id` agar paginasi stabil.
+- [ ] Ujian: cari judul, filter status (jadwal terlewat/berlangsung/akan datang/draf sesuai label yang ada), mapel, kelas; urut jadwal (bawaan: terbaru dulu), judul. Guru hanya melihat ujian miliknya (aturan akses yang ada tidak dilonggarkan; tes).
+- [ ] Guru: cari nama/username, filter status; urut nama. Mapel: cari kode/nama; urut kode, nama. Kelas: cari nama + filter tingkat; urut nama, tingkat, jumlah siswa; tanpa paginasi bila <= 50 baris.
+- [ ] Header kolom bisa diurut = tautan dengan `aria-sort`; paginasi dan filter saling mempertahankan; "Hapus filter" seperti Siswa; state kosong membedakan "belum ada data" vs "tidak ada hasil".
+- Tes wajib (DB nyata): tiap daftar dengan filter, urut, halaman 2, nilai urut berbahaya/tak valid -> 400, SQL berplaceholder, akses guru vs admin, pencarian dengan karakter `%` `_` di-escape. Playwright 1280 + 360.
+- File boleh diubah: paket domain terkait + `*_kontrak.go`, `internal/halaman/{kelas,guru,mapel,ujian}*.go`, template halaman terkait, `app.css` seperlunya. Di luar scope: migrasi/indeks baru kecuali EXPLAIN membuktikan perlu (catat di HANDOFF), ekspor, aksi massal selain Siswa.
+
+**UI-10c Hub ujian**
+- [ ] Rute `GET /admin/ujian/{id}` dan `GET /guru/ujian/{id}` (pemilik/guru pengampu saja; selain itu 404 seperti pola yang ada). Halaman memakai tab berlabel teks: Ringkasan (jadwal, durasi, status, mapel), Soal, Kelas, Token, Pantau, Nilai essay, Rekap. Tab menaut ke halaman yang sudah ada (bukan menulis ulang); aksi hanya ditampilkan bila status ujian mengizinkan, sama seperti aturan yang ada.
+- [ ] Baris tabel Ujian: judul menaut ke hub; aksi hanya Buka, Ubah, Hapus. Ikon token tidak lagi `settings`; tab "Token" memakai `i-lock-open` (sudah ada di `ikon.svg`; `i-key` belum ada), tanpa aset eksternal.
+- [ ] Remah roti: Ujian > {judul} > {tab}. Halaman anak (soal, kelas, token, rekap, nilai essay) memakai remah yang sama dan tombol "Kembali ke ujian".
+- Tes wajib: akses per peran dan pemilik (guru lain 404), tab sesuai status, tautan benar, escape HTML judul, tes menu/rute lama tetap hijau (URL lama tidak dihapus). Playwright 1280/360 terang/gelap, keyboard (urutan Tab, fokus terlihat, tab dapat dicapai tanpa mouse).
+- File boleh diubah: `internal/halaman/ujian*.go` + rute di `pasang.go`, `web/templates/halaman/{ujian,ujian-hub}.html` (baru), `app.css`, `ikon.svg` bila perlu. Di luar scope: mengubah isi halaman soal/rekap/token, domain ujian, pratinjau siswa (UJ-03).
+
+**UI-10d Audit akhir**
+- [ ] Walk-through tiap menu CRUD (Kelas, Siswa, Impor siswa, Guru, Mapel, Ujian + hub, Pengaturan): Playwright 360/1280 terang/gelap, keyboard saja (Tab, Enter, Esc di dialog, fokus kembali ke pemicu), kontras AA, tanpa overflow, skill `antislop-ui` + Delivery Gate, galat validasi dan 409 hapus terlihat jelas.
+- [ ] Perbaiki temuan kecil di tempat; temuan besar dicatat sebagai item baru, bukan melebar.
+- [ ] Pengaturan sekolah: tidak diubah (tahun ajaran, logo, zona waktu butuh migrasi/keputusan produk; MS-09b logo sudah di P1). Ditanyakan ke owner bila diinginkan.
+- Keputusan teknis G-097: ubah/hapus tetap memakai dialog yang dibuka server lewat `?ubah=`/`?hapus=` (jalan tanpa JS, GET hanya membuka dialog, eksekusi tetap POST); tidak diganti AJAX.
+
+---
+
 ### 13. Laporan
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [x] LP-01 | Rekap nilai per ujian/kelas [UI] | Cl | NL-02, UI-02 | P0 | G-089, HO-240, review HO-241 |
 | [x] LP-02 | Ekspor XLSX/CSV | Cl | LP-01 | P0 | G-090, HO-242, review HO-243 |
 | [ ] LP-03 | Laporan PDF/cetak + rincian jawaban siswa [UI] | Cl | LP-01, MS-09 | P1 | – |
-| [ ] LP-04 | Tampilan log aktivitas + filter [UI] | Cl | PL-11, UI-02 | P1 | – |
+| [x] LP-04 | Tampilan log aktivitas + filter [UI] | Cl | PL-11, UI-02, AU-14 | P1 | G-095 |
+| [ ] LP-05 | Hasil dan rekap lintas ujian [UI] | Cl | LP-01 | P1 | G-095 |
 
 #### LP-01 Rekap
 Dirinci Claude (G-089). Riwayat: HO-240, review HO-241. Domain di paket baru `internal/laporan` agar LP-02 (ekspor) dan LP-03 (cetak) memakai sumber yang sama; halaman di `internal/halaman`.
@@ -1120,7 +1218,25 @@ Dirinci Claude (G-090). Riwayat: HO-242, review HO-243. Sumber data tunggal `lap
 - [ ] Kop dari pengaturan; versi cetak HTML (PDF lewat print browser, tanpa dependensi bila memungkinkan)
 
 #### LP-04 Log aktivitas
-- [ ] Filter pelaku, aksi, rentang tanggal; paginasi; hanya admin
+Dirinci Claude (G-095). Riwayat: HO-253. Admin saja. Layar baca saja atas `log_aktivitas`; menu sidebar grup "Pemantauan" (dibuat PW-05; bila LP-04 dikerjakan lebih dulu, LP-04 yang membuat grupnya).
+- [x] Domain `internal/laporan` (atau `internal/audit` bila lebih natural, putuskan di kontrak): `DaftarLog(ctx, p auth.Pelaku, f FilterLog) (HalamanLog, error)`; hanya `auth.PeranAdmin`, selain itu `akses.ErrTidakBerwenang`. `FilterLog{PenggunaID, Aksi string (awalan "siswa." boleh), Objek string, Dari, Sampai time.Time, Halaman int}`; ukuran halaman tetap 50, urut `dibuat_pada DESC, id DESC`.
+- [x] Satu query data + satu query hitung total, `LEFT JOIN pengguna` untuk nama pelaku (nama pelaku hilang -> "Pengguna dihapus"); tidak ada query per baris. Rentang tanggal memakai indeks `idx_log_waktu`; batas atas eksklusif (`< Sampai + 1 hari`) agar tanggal akhir ikut.
+- [x] Halaman `GET /admin/log`: judul "Log aktivitas", remah Pemantauan > Log aktivitas. Filter GET tanpa JS: pelaku (select), kelompok aksi (select dari awalan: ujian, soal, siswa, guru, kelas, mapel, sesi, nilai, pengaturan, login), tanggal dari/sampai. Tabel: Waktu (WIB), Pelaku, Aksi (label Indonesia, kode asli di `title`), Objek (jenis + id), IP, Ringkasan detail. Paginasi dengan tautan sebelumnya/berikutnya mempertahankan filter. State kosong "Belum ada aktivitas yang cocok dengan filter."
+- [x] Ringkasan detail: render hanya kunci aman dari JSON (angka/teks pendek, dipotong 120 karakter), di-escape oleh `html/template`; tidak pernah mencetak JSON mentah panjang. Label aksi tak dikenal jatuh ke kode aslinya (log lama tetap terbaca).
+- [x] Tidak membuat entri `log_aktivitas` baru saat membaca log.
+- Tes wajib (bukti gagal dulu) [DB]: (1) guru/siswa -> `ErrTidakBerwenang`, rute guru 403; (2) filter pelaku, awalan aksi, dan rentang tanggal (hari terakhir ikut) benar; (3) paginasi: 120 baris -> halaman 1..3, total benar, urutan stabil untuk `dibuat_pada` sama; (4) `testdb.BaruHitung` membuktikan jumlah statement konstan (tidak N+1); (5) pelaku terhapus tetap tampil; (6) `<script>` di detail muncul sebagai teks; (7) halaman tidak memuat nilai sandi/PIN/token walau ada di JSON mentah lama.
+- UI: Playwright 360/1280 px terang/gelap, tabel gulir horizontal di 360 px, fixture dari `scripts/fixture-sesi.go` atau seed domain; skill antislop-ui; sidebar menandai item aktif.
+- File boleh diubah: `internal/laporan/` (baru `log.go`, `log_kontrak.go`, tes) atau `internal/audit/`, `internal/halaman/` (baru `log.go` + tes, `pasang.go`, `menu.go`, `kontrak.go`), `web/templates/halaman/log.html` (baru), `web/static/css/app.css` (hanya bila komponen kurang), `cmd/server/main.go`, `docs/`.
+- Di luar scope: ekspor log, hapus/arsip log, log per ujian di halaman ujian, versi guru, pencarian teks bebas, grafik.
+
+#### LP-05 Hasil dan rekap lintas ujian
+Dirinci Claude (G-095). Pintu masuk admin ke LP-01/02 tanpa harus membuka ujian satu per satu.
+- [ ] Domain `internal/laporan`: `DaftarHasil(ctx, p auth.Pelaku, f FilterHasil) ([]RingkasUjian, error)`; admin semua ujian, guru hanya mapel yang diampu (aturan `akses.BolehKelolaUjian`). `RingkasUjian{ID, Judul, Mapel, Mulai, Selesai, JumlahPeserta, JumlahSelesai, MenungguEssay, BelumIkut}`; filter mapel, kelas, rentang tanggal, status (berlangsung/selesai/terjadwal).
+- [ ] Satu query agregat (subquery `GROUP BY ujian_id`), tidak per ujian; paginasi 25.
+- [ ] Halaman `GET {/admin|/guru}/hasil`, menu "Hasil & rekap" di grup Ujian. Tiap baris punya tautan Rekap nilai, Nilai essay (bila ada essay menunggu), Monitor (bila berlangsung).
+- Tes wajib [DB]: otorisasi per mapel, angka ringkas cocok dengan `Rekap` LP-01 untuk ujian yang sama (satu sumber kebenaran), tes hitung statement konstan, filter, state kosong.
+- File boleh diubah: `internal/laporan/` (baru `hasil.go` + tes), `internal/halaman/` (baru `hasil.go` + tes, `pasang.go`, `menu.go`), `web/templates/halaman/hasil.html` (baru), `docs/`.
+- Di luar scope: statistik/grafik nilai, rata-rata lintas ujian, ekspor lintas ujian, cetak (LP-03).
 
 ---
 

@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"cbt-go/internal/audit"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
 	"cbt-go/internal/laporan"
@@ -67,6 +68,13 @@ type PembacaRekap interface {
 	Rekap(ctx context.Context, p auth.Pelaku, ujianID, kelasID uint64) (laporan.Rekap, error)
 }
 
+// PembacaLog adalah bagian *laporan.Layanan untuk layar log aktivitas (LP-04, G-095).
+// Hanya admin; otorisasi ada di domain.
+type PembacaLog interface {
+	DaftarLog(ctx context.Context, p auth.Pelaku, f laporan.FilterLog) (laporan.HalamanLog, error)
+	PelakuLog(ctx context.Context, p auth.Pelaku) ([]laporan.OpsiPelaku, error)
+}
+
 // PembacaDasbor adalah bagian *laporan.Layanan untuk beranda (G-094). StatusUjian
 // tidak memeriksa peran: beranda hanya mengirim ID dari PendaftarUjian.Daftar yang
 // sudah tersaring peran. AktivitasTerbaru hanya dipanggil untuk admin.
@@ -78,11 +86,13 @@ type PembacaDasbor interface {
 // Deps dirakit di cmd/server/main.go (composition root, G-056). httpx TIDAK
 // mengimpor halaman maupun auth: auth sudah mengimpor httpx (siklus).
 type Deps struct {
-	Sandi      PengelolaSandi
-	Log        *slog.Logger
-	Renderer   *tampilan.Renderer
-	Penyimpan  auth.Penyimpan
-	Pembatas   *auth.PembatasMasuk
+	Sandi     PengelolaSandi
+	Log       *slog.Logger
+	Renderer  *tampilan.Renderer
+	Penyimpan auth.Penyimpan
+	Pembatas  *auth.PembatasMasuk
+	// Aktivitas menerima log logout (AU-14); nil = tidak dicatat. cmd/server mengisi *sql.DB.
+	Aktivitas  audit.Eksekutor
 	CookieAman bool // config.CookieSecure
 	Ujian      PendaftarUjian
 	Jam        func() time.Time // hanya untuk TAMPILAN (beranda); keputusan bisnis tetap NOW() DB
@@ -113,6 +123,8 @@ type Deps struct {
 	// Beranda (G-094): status peserta, kesiapan ujian, aktivitas. *laporan.Layanan.
 	// nil = beranda tampil tanpa angka peserta dan tanpa aktivitas.
 	Dasbor PembacaDasbor
+	// LP-04: log aktivitas admin. *laporan.Layanan. nil = rute 404.
+	LogAktivitas PembacaLog
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)

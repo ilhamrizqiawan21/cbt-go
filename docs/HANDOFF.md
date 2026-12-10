@@ -11906,3 +11906,60 @@ Status: LULUS. OP-07 `[x]`.
 - MINOR 1-3 selesai: bagian layanan bernomor 6 (sesudah firewall, sebelum admin), nomor 7-10 bergeser tanpa rujukan rusak; `Wants=mysql.service network-online.target`; kalimat "Belum tersedia" netral.
 - Bukti Claude sebelum commit: `gofmt -l .` kosong, `go vet` + `go test -count=1 ./cmd/server ./internal/config` ok. Kode Go tidak berubah sejak `CBT_WAJIB_DB=1 make check` lulus di HO-248.
 - Belum diverifikasi: unit belum dijalankan di server nyata (`systemd-analyze verify` hanya mengeluh binary `/opt/cbt-go/cbt-go` belum ada). Diuji saat pemasangan pertama (OP-05/QA-06).
+
+## HO-252 | 2026-12-10 | Claude | AU-14 catat login/logout ke log_aktivitas
+Status: menunggu review (`[r]`).
+
+Yang dikerjakan:
+- `internal/audit/audit.go`: konstanta `login.berhasil`, `login.gagal`, `login.terkunci`, `logout`.
+- `internal/auth/aktivitas.go` (baru): `catatMasukBerhasil`, `catatMasukGagal` (tanpa id akun dan tanpa username/NIS/PIN yang diketik; detail `{peran, alasan}`), `CatatKeluar`. Galat tulis log hanya ke `slog`, login tidak digagalkan. `conn == nil` (tes lama tanpa DB) dilewati.
+- `login.terkunci` dicatat sekali, pada kegagalan yang memicu penguncian AU-13 (`akun.Sisa > 0` sesudah `Gagal`); percobaan saat terkunci tidak dicatat (anti banjir log).
+- `SesiTerbit.AkunID` baru (diisi `MasukStaf`/`MasukSiswa`) untuk id pada log berhasil.
+- `halaman.Deps.Aktivitas` (diisi `*sql.DB` di `cmd/server/main.go`); `tanganiLogoutPost` memanggil `auth.CatatKeluar` bila ada pelaku.
+
+Bukti:
+- Tes baru `internal/auth/aktivitas_test.go` (4 tes [DB]): sebelum implementasi gagal kompilasi (`out.AkunID undefined`), sesudahnya hijau. Termasuk pemeriksaan log tidak memuat sandi/PIN/username/NIS yang diketik.
+- `internal/halaman/halaman_test.go::TestLogout_MencatatAktivitas`: ditulis SESUDAH implementasi logout, jadi bukti gagal-dulu tidak ada untuk butir ini.
+- `CBT_WAJIB_DB=1 go test ./...`: semua paket hijau kecuali `deploy` (`TestBackup*`, `cbt-backup.sh` belum ada). Itu pekerjaan OP-03 yang belum selesai (`deploy/backup_test.go` untracked sejak awal sesi), bukan dari perubahan ini. `gofmt -l` kosong, `go vet` bersih.
+
+Belum diverifikasi: `make test-race` (tidak menyentuh goroutine/sesi, tidak dijalankan); uji di browser nyata; kegagalan tulis log tidak punya tes sendiri.
+
+### HO-253 | 2026-12-10 | Codex | Demo lintas menu (permintaan owner)
+Status: selesai
+Dikerjakan: Menambah profil `--demo` pada fixture siswa dan `--seed-current` untuk mengisi database yang dipakai server aktif. Data sintetis mencakup admin/guru/siswa, kelas, mapel, pengaturan sekolah, tiga status jadwal ujian, soal PG/menjodohkan/essay, sesi berjalan/terkunci/selesai, jawaban, nilai essay, pelanggaran, dan siswa nonaktif.
+File: `scripts/fixture-sesi.go`, `scripts/fixture_sesi_test.go`, `docs/HANDOFF.md`.
+Bukti: `go test ./scripts` lulus; `go vet ./scripts` lulus; `--seed-current` mencetak “Data demo berhasil diisi ke database yang sedang dipakai server”; Playwright langsung ke `http://127.0.0.1:8080` lulus login admin dan menemukan “Demo Matematika Berlangsung” serta “Demo IPA Selesai”; smoke test sebelumnya juga lulus untuk kelas, siswa, guru, mapel, pengaturan, monitor, nilai essay, rekap, dan login siswa.
+Belum diverifikasi: `make check` penuh gagal pada perubahan lain yang sudah ada di working tree: `internal/laporan/log_test.go:59:18` memanggil `l.DaftarLog` yang belum tersedia. `make test-race` tidak dijalankan.
+Keputusan terkait: tidak ada keputusan arsitektur baru; fixture memakai layanan domain dan query ber-placeholder.
+Lanjutan: login ke `:8080` memakai kredensial yang dicetak pada sesi ini; hapus data demo secara terarah bila sudah tidak diperlukan.
+
+## HO-253 | 2026-12-10 | Claude | LP-04 layar log aktivitas
+Status: menunggu review (`[r]`). Bergantung pada AU-14 (HO-252, juga belum direview).
+
+Yang dikerjakan:
+- `internal/laporan/log.go`: `DaftarLog` (admin saja; filter pelaku, kelompok aksi dari daftar tertutup, rentang tanggal inklusif; 50 per halaman; satu query hitung + satu query data, `LEFT JOIN pengguna`), `PelakuLog`, `KelompokLog`. Filter tak valid -> `galat.ErrTidakValid`. Ringkasan detail hanya nilai skalar, tanpa kunci rahasia (`audit.KunciRahasia` baru), maks 120 karakter.
+- `internal/halaman/log.go` + `web/templates/halaman/log.html`: `GET /admin/log`, paginasi mempertahankan filter, label aksi Indonesia (kode asli di `title`), state kosong, filter tak valid -> 400 dengan pesan. `Deps.LogAktivitas`, dipasang di `cmd/server/main.go`.
+- Menu admin: grup baru "Pemantauan" tepat di bawah Beranda dengan item "Log aktivitas".
+- `laporan.AktivitasTerbaru` (beranda) kini menyaring `login.*` dan `logout` agar login 450 siswa tidak membanjiri beranda. Label login/logout ditambahkan ke `LabelAksi`.
+- CSS: `.tabel-log` (gulir horizontal, kartu di <= 600 px) dan `.bilah-filter-label` di `app.css`; tanpa warna baru.
+
+Bukti:
+- Tes domain `internal/laporan/log_test.go` ditulis dulu dan gagal kompilasi (`DaftarLog undefined`), lalu hijau: akses admin saja, filter (hari terakhir ikut, kelompok, pelaku), filter berbahaya/tak valid, paginasi 120 baris, pelaku terhapus, ringkasan tanpa rahasia dan <= 120, statement konstan (1 vs 50 baris), beranda tanpa login.
+- Tes handler `internal/halaman/log_test.go`: akses per peran, escape HTML, label, paginasi dengan filter, state kosong, 400. Tes menu lama diperbarui 8 -> 9 item admin (perubahan disengaja). Satu bug ditemukan tes: field `Pelaku` pada data halaman menimpa `Layout.Pelaku` dan membuat render 500; diganti `DaftarPelaku`.
+- Playwright (server sementara + DB `cbt_test_log`, 122 baris sintetis, sudah dihapus): 1280 px terang, 1280 px gelap (filter + paginasi bawah), 360 px terang (kartu); tanpa overflow horizontal (`scrollWidth == innerWidth` di 360 dan 1280). Belum diuji: 360 px gelap, navigasi keyboard, skill antislop-ui formal (Delivery Gate), kontras AA terukur.
+- `CBT_WAJIB_DB=1 go test ./cmd/... ./internal/... ./scripts/...` hijau, `gofmt -l` kosong, `go vet ./...` bersih. Paket `deploy` gagal karena OP-03 belum selesai (bukan dari perubahan ini).
+
+Belum diverifikasi: `make test-race`, pemasangan `Deps.LogAktivitas` di server produksi (hanya server sementara), query `idx_log_waktu` pada jutaan baris (tidak diukur).
+
+
+## HO-254 | 2026-12-10 | Claude | Rancangan menu CRUD proper (UI-10a..d, G-097)
+Status: rancangan selesai, kode belum dikerjakan.
+
+Yang dikerjakan:
+- Inspeksi template Kelas, Siswa, Guru, Mapel, Ujian, Pengaturan terhadap `rules/03-actions-buttons-tables.md` (hanya baca kode; belum visual).
+- `docs/TODO.md`: antrean 19a-19d, tabel bagian 12 (UI-10a..d), rincian subtugas, tes wajib, file boleh diubah, dan di luar scope di bagian E "UI-10". `docs/DECISION.md`: G-097.
+
+Temuan utama: baris Ujian 9 ikon tanpa label (ikon token memakai `settings`, bentrok dengan menu Pengaturan); cari/filter/paginasi hanya di Siswa; tabel belum sticky/elipsis; tidak ada urut kolom; halaman tidak saling menaut; toast + dialog hapus disalin per file.
+
+Catatan: nomor HO-253 terpakai dua kali (Codex demo fixture di 11927 dan Claude LP-04 di 11936). Tidak diubah karena HANDOFF append-only; entri berikutnya mulai HO-255.
+Belum diverifikasi: tampilan sebenarnya di browser (dilakukan di UI-10a/UI-10d); tidak ada kode diubah di entri ini.

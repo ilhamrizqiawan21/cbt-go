@@ -91,6 +91,7 @@ type SesiBaru struct {
 // menyimpan SHA-256 hex-nya.
 type SesiTerbit struct {
 	SesiID      uint64
+	AkunID      uint64    // pengguna.id (staf) atau siswa.id; dipakai pencatat aktivitas login (AU-14)
 	Token       string    // nilai cookie, 32 byte crypto/rand, base64url tanpa padding
 	DeviceToken string    // hanya siswa (AU-06, G-026); kosong untuk staf
 	Kedaluwarsa time.Time // dari DB, untuk atribut Expires cookie

@@ -1,0 +1,105 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Log aktivitas</h1>
+  <p class="meta">Jejak tindakan admin, guru, dan kejadian masuk. Waktu dalam WIB.</p>
+</div>
+
+{{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
+
+<form method="get" action="/admin/log" class="bilah-alat bilah-filter bilah-filter-label" aria-label="Saring log">
+  <div>
+    <label class="label" for="f-log-pelaku">Pelaku</label>
+    <select class="select select-auto" id="f-log-pelaku" name="pelaku">
+      <option value="">Semua pelaku</option>
+      {{range .DaftarPelaku}}<option value="{{.ID}}"{{if eq $.Filter.PenggunaID .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
+    </select>
+  </div>
+  <div>
+    <label class="label" for="f-log-kelompok">Jenis aksi</label>
+    <select class="select select-auto" id="f-log-kelompok" name="kelompok">
+      <option value="">Semua aksi</option>
+      {{range .Kelompok}}<option value="{{.Nilai}}"{{if eq $.Filter.Kelompok .Nilai}} selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+  </div>
+  <div>
+    <label class="label" for="f-log-dari">Dari tanggal</label>
+    <input class="input select-auto" type="date" id="f-log-dari" name="dari" value="{{.Filter.Dari}}">
+  </div>
+  <div>
+    <label class="label" for="f-log-sampai">Sampai tanggal</label>
+    <input class="input select-auto" type="date" id="f-log-sampai" name="sampai" value="{{.Filter.Sampai}}">
+  </div>
+  <div class="bilah-filter">
+    <button class="tombol tombol-utama" type="submit">Tampilkan</button>
+    {{if .AdaFilter}}<a class="tombol" href="/admin/log">Hapus filter</a>{{end}}
+  </div>
+</form>
+
+{{if not .Baris}}
+<div class="kartu kosong">
+  <div class="lencana-ikon kat-nilai" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
+  </div>
+  <p><strong>{{if .AdaFilter}}Tidak ada aktivitas yang cocok{{else}}Belum ada aktivitas{{end}}</strong></p>
+  <p class="meta">{{if .AdaFilter}}Ubah atau hapus filter untuk melihat aktivitas lain.{{else}}Tindakan admin dan guru akan muncul di sini.{{end}}</p>
+</div>
+{{else}}
+<div class="tabel-bungkus tabel-log">
+  <table class="tabel">
+    <thead>
+      <tr>
+        <th scope="col" class="kiri">Waktu</th>
+        <th scope="col" class="kiri">Pelaku</th>
+        <th scope="col" class="kiri">Aksi</th>
+        <th scope="col" class="kiri">Objek</th>
+        <th scope="col" class="kiri">Keterangan</th>
+        <th scope="col" class="kiri">IP</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Baris}}
+      <tr>
+        <td class="kiri" data-label="Waktu">{{.Waktu}}</td>
+        <td class="kiri" data-label="Pelaku">{{.Pelaku}}</td>
+        <th scope="row" class="kiri" title="{{.KodeAksi}}">{{.Aksi}}</th>
+        <td class="kiri" data-label="Objek">{{.Objek}}</td>
+        <td class="kiri" data-label="Keterangan">{{if .Ringkasan}}{{.Ringkasan}}{{else}}–{{end}}</td>
+        <td class="kiri" data-label="IP">{{.IP}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{if gt .JumlahHalaman 1}}
+  <div class="paginasi">
+    <p class="meta">Menampilkan {{.MulaiNomor}}-{{.AkhirNomor}} dari {{.Total}} aktivitas</p>
+    <nav aria-label="Halaman">
+      {{if .AdaSebelumnya}}
+      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLSebelumnya}}" aria-label="Halaman sebelumnya">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
+      </a>
+      {{else}}
+      <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman sebelumnya" aria-disabled="true">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
+      </span>
+      {{end}}
+      {{range .DaftarHalaman}}
+      <a class="tombol tombol-kecil tombol-ikon" href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Nomor}}</a>
+      {{end}}
+      {{if .AdaBerikutnya}}
+      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLBerikutnya}}" aria-label="Halaman berikutnya">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg>
+      </a>
+      {{else}}
+      <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" aria-disabled="true">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg>
+      </span>
+      {{end}}
+    </nav>
+  </div>
+  {{else}}
+  <p class="meta paginasi">{{.Total}} aktivitas</p>
+  {{end}}
+</div>
+{{end}}
+{{end}}

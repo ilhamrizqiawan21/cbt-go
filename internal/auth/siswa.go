@@ -48,5 +48,6 @@ func MasukSiswa(ctx context.Context, conn *sql.DB, p Penyimpan, in MasukSiswaInp
 	if err != nil {
 		return SesiTerbit{}, fmt.Errorf("auth: masuk siswa: %w", err)
 	}
+	out.AkunID = id
 	return out, nil
 }

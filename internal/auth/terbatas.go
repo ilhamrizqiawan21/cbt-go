@@ -82,10 +82,12 @@ func MasukSiswaTerbatas(ctx context.Context, conn *sql.DB, p Penyimpan, b *Pemba
 	out, err := MasukSiswa(ctx, conn, p, in)
 	if err == nil {
 		b.akun.Lupakan(kunci)
+		catatMasukBerhasil(ctx, conn, "siswa", out.AkunID, string(PeranSiswa), in.IP)
 		return out, nil
 	}
 	if errors.Is(err, ErrKredensialSalah) || errors.Is(err, ErrAkunNonaktif) {
 		b.akun.Gagal(kunci)
+		catatMasukGagal(ctx, conn, "siswa", err, b.akun.Sisa(kunci) > 0, in.IP)
 	}
 	return SesiTerbit{}, err
 }

@@ -2,6 +2,7 @@ package halaman_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -87,22 +88,22 @@ func TestMenuUntuk(t *testing.T) {
 		jumlah    int
 		hrefAktif string
 	}{
-		{"admin beranda pas", auth.PeranAdmin, "/admin", 8, "/admin"},
-		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 8, "/admin/kelas"},
-		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 8, "/admin/kelas"},
-		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 8, "/admin"},
-		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 8, "/admin/siswa"},
-		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 8, "/admin/siswa"},
-		{"admin impor siswa lebih spesifik", auth.PeranAdmin, "/admin/siswa/impor", 8, "/admin/siswa/impor"},
-		{"admin guru pas", auth.PeranAdmin, "/admin/guru", 8, "/admin/guru"},
-		{"admin guru subrute", auth.PeranAdmin, "/admin/guru/5", 8, "/admin/guru"},
-		{"admin mapel pas", auth.PeranAdmin, "/admin/mapel", 8, "/admin/mapel"},
-		{"admin mapel subrute", auth.PeranAdmin, "/admin/mapel/5", 8, "/admin/mapel"},
-		{"admin pengaturan pas", auth.PeranAdmin, "/admin/pengaturan", 8, "/admin/pengaturan"},
-		{"admin ujian pas", auth.PeranAdmin, "/admin/ujian", 8, "/admin/ujian"},
-		{"admin ujian monitor subrute", auth.PeranAdmin, "/admin/ujian/4/monitor", 8, "/admin/ujian"},
+		{"admin beranda pas", auth.PeranAdmin, "/admin", 9, "/admin"},
+		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 9, "/admin/kelas"},
+		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 9, "/admin/kelas"},
+		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 9, "/admin"},
+		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 9, "/admin/siswa"},
+		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 9, "/admin/siswa"},
+		{"admin impor siswa lebih spesifik", auth.PeranAdmin, "/admin/siswa/impor", 9, "/admin/siswa/impor"},
+		{"admin guru pas", auth.PeranAdmin, "/admin/guru", 9, "/admin/guru"},
+		{"admin guru subrute", auth.PeranAdmin, "/admin/guru/5", 9, "/admin/guru"},
+		{"admin mapel pas", auth.PeranAdmin, "/admin/mapel", 9, "/admin/mapel"},
+		{"admin mapel subrute", auth.PeranAdmin, "/admin/mapel/5", 9, "/admin/mapel"},
+		{"admin pengaturan pas", auth.PeranAdmin, "/admin/pengaturan", 9, "/admin/pengaturan"},
+		{"admin ujian pas", auth.PeranAdmin, "/admin/ujian", 9, "/admin/ujian"},
+		{"admin ujian monitor subrute", auth.PeranAdmin, "/admin/ujian/4/monitor", 9, "/admin/ujian"},
 		{"guru ujian subrute", auth.PeranGuru, "/guru/ujian/4/monitor", 2, "/guru/ujian"},
-		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 8, ""},
+		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 9, ""},
 		{"guru beranda pas", auth.PeranGuru, "/guru", 2, "/guru"},
 		{"guru prefiks bukan segmen", auth.PeranGuru, "/gurux", 2, ""},
 		{"siswa kosong", auth.PeranSiswa, "/ujian", 0, ""},
@@ -707,4 +708,42 @@ func TestRoot_Peran(t *testing.T) {
 			t.Fatalf("GET / status = %d loc = %q, harap 303 /siswa", recRoot.Code, recRoot.Header().Get("Location"))
 		}
 	})
+}
+
+type eksekutorPalsu struct {
+	query []string
+	args  [][]any
+}
+
+func (e *eksekutorPalsu) ExecContext(_ context.Context, q string, a ...any) (sql.Result, error) {
+	e.query = append(e.query, q)
+	e.args = append(e.args, a)
+	return nil, nil
+}
+
+func TestLogout_MencatatAktivitas(t *testing.T) {
+	ex := &eksekutorPalsu{}
+	penyimpan := &penyimpanPalsu{sesiByToken: map[string]auth.Pelaku{
+		"tok-staf": {ID: 7, Peran: auth.PeranGuru, Nama: "Bu Guru", SesiID: 3},
+	}}
+	h := siapkanRouter(t, halaman.Deps{Penyimpan: penyimpan, Aktivitas: ex})
+
+	req := httptest.NewRequest(http.MethodPost, "/logout", nil)
+	req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-staf"})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	if len(ex.args) != 1 || ex.args[0][1] != "logout" {
+		t.Fatalf("log logout tidak tercatat: %v", ex.args)
+	}
+
+	// tanpa sesi login: tidak ada baris log
+	ex2 := &eksekutorPalsu{}
+	h2 := siapkanRouter(t, halaman.Deps{Aktivitas: ex2})
+	h2.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/logout", nil))
+	if len(ex2.args) != 0 {
+		t.Fatalf("logout anonim tidak boleh mencatat: %v", ex2.args)
+	}
 }

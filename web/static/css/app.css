@@ -278,7 +278,8 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .grid-beranda { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--s-4); }
 .kartu-grafik, .kartu-daftar { display: grid; gap: var(--s-4); align-content: start; }
 .kepala-kartu-grafik { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s-1) var(--s-3); }
-.tautan-kecil { font-size: var(--text-sm); font-weight: 500; }
+.tautan-kecil { font-size: var(--text-sm); font-weight: 500; color: var(--primary); }
+.tautan-kecil:hover:not(:disabled) { background: var(--primary-soft); }
 .kosong-grafik { padding: var(--s-6) 0; text-align: center; }
 .grafik-kolom { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .grafik-kolom .kolom { display: grid; grid-template-rows: auto 140px auto; justify-items: center; gap: var(--s-1); }
@@ -576,3 +577,20 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
   .tabel-nilai-essay td[data-label]::before { content: attr(data-label); display: block; margin-bottom: var(--s-1); font-size: var(--text-xs); font-weight: 600; color: var(--muted-foreground); }
   .tabel-nilai-essay .input { width: 100%; min-height: var(--touch); text-align: left; }
 }
+/* LP-04: log aktivitas. Tabel digulir horizontal; di layar sempit tiap entri menjadi kartu. */
+.tabel-log td.kiri[data-label="Waktu"], .tabel-log td[data-label="IP"] { white-space: nowrap; }
+.tabel-log tbody th { background: transparent; color: inherit; font-weight: 500; white-space: normal; min-width: 8rem; height: 40px; border-top: 1px solid var(--border); }
+.tabel-log td[data-label="Keterangan"] { min-width: 12rem; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .tabel-log { overflow: visible; border: 0; background: transparent; }
+  .tabel-log .tabel, .tabel-log tbody { display: block; }
+  .tabel-log thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tabel-log tr { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); padding: var(--s-3); margin-bottom: var(--s-3); }
+  .tabel-log tbody th { grid-column: 1 / -1; order: -1; min-width: 0; height: auto; border: 0; padding: 0; }
+  .tabel-log td, .tabel-log td.kiri { height: auto; border: 0; padding: 0; text-align: left; white-space: normal; }
+  .tabel-log td[data-label="Keterangan"] { grid-column: 1 / -1; min-width: 0; }
+  .tabel-log td[data-label]::before { content: attr(data-label); display: block; font-size: var(--text-xs); font-weight: 600; color: var(--muted-foreground); }
+}
+.bilah-filter-label { align-items: flex-end; }
+.bilah-filter-label > div { display: grid; gap: var(--s-1); }
+@media (max-width: 600px) { .bilah-filter-label > div, .bilah-filter-label .select-auto { width: 100%; } .bilah-filter-label { display: grid; grid-template-columns: 1fr 1fr; } .bilah-filter-label > :last-child { grid-column: 1 / -1; } }

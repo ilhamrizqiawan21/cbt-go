@@ -78,7 +78,7 @@
   <section class="kartu kartu-daftar" aria-labelledby="judul-berlangsung">
     <div class="kepala-kartu-grafik">
       <h2 id="judul-berlangsung" class="judul-kartu">Ujian berlangsung</h2>
-      <a class="tautan-kecil" href="{{.Awal}}/ujian">Semua ujian</a>
+      <a class="tombol tombol-kecil tombol-hantu tautan-kecil" href="{{.Awal}}/ujian">Semua ujian</a>
     </div>
     {{if .Berlangsung}}
     <ul class="daftar-live">
@@ -127,7 +127,7 @@
   <section class="kartu kartu-daftar" aria-labelledby="judul-mendatang">
     <div class="kepala-kartu-grafik">
       <h2 id="judul-mendatang" class="judul-kartu">Jadwal mendatang</h2>
-      <a class="tautan-kecil" href="{{.Awal}}/ujian">Semua ujian</a>
+      <a class="tombol tombol-kecil tombol-hantu tautan-kecil" href="{{.Awal}}/ujian">Semua ujian</a>
     </div>
     {{if .Mendatang}}
     <ul class="daftar-ujian">
@@ -273,7 +273,7 @@
   <section class="kartu kartu-grafik kat-siswa" aria-labelledby="judul-grafik-kelas">
     <div class="kepala-kartu-grafik">
       <h2 id="judul-grafik-kelas" class="judul-kartu">Jumlah siswa per kelas</h2>
-      <a class="tautan-kecil" href="/admin/kelas">Kelola kelas</a>
+      <a class="tombol tombol-kecil tombol-hantu tautan-kecil" href="/admin/kelas">Kelola kelas</a>
     </div>
     {{if .GrafikKelas}}
     <ul class="grafik-baris">
