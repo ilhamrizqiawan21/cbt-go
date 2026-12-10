@@ -79,7 +79,7 @@ Aturan antrean:
 | 7 | `soal` | BS-01, BS-02a, BS-02b, BS-03, BS-07, BS-10 [x] | `/admin` dan `/guru` `/ujian/{id}/soal` PG, menjodohkan, essay kertas (BS-02b, BS-03, BS-10) [x] | – (P1: BS-04, BS-05, BS-06b) |
 | 8 | `sesi_ujian` | SE-02..SE-10 [x] | halaman ujian UI-03/04, monitor PW-01/02 [x] | – |
 | 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | – |
-| 10 | `nilai_essay` | NL-01/02 [x] (skor) | belum | NL-04 |
+| 10 | `nilai_essay` | NL-01/02, NL-04a [x] | papan nilai NL-04b, impor NL-04c [x] | – |
 | 11 | `pelanggaran` | AC-00..02 [x] | belum | AC-03, AC-04/05, AC-06 |
 | 12 | `buka_kunci` | SE-06 [x] | PW-02 [x] | – |
 | 13 | `log_aktivitas` | PL-11 [x] | (LP-04, P1) | – |
@@ -88,13 +88,12 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 10 | 10 `nilai_essay` | NL-04 input nilai essay [UI] [DB] | Cl | rinci siap | NL-04a `[x]`, NL-04b `[x]` (HO-230, review HO-231); sisa NL-04c impor (bagian E) |
 | 11 | 11 `pelanggaran` | AC-03 klien lapor pelanggaran | Cl | perlu rinci | |
 | 12 | 11 `pelanggaran` | AC-04 + AC-05 pindah tab, klik kanan, salin | Cl | perlu rinci | Dikerjakan bersama |
 | 13 | 11 `pelanggaran` | AC-06 layar penuh laptop | Cl | perlu rinci | |
 | 14 | Laporan | LP-01 rekap nilai [UI] | Cl | perlu rinci | |
 | 15 | Laporan | LP-02 ekspor XLSX/CSV | Cl | perlu rinci | |
-| 16 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Sesudah no. 10 (NL-04) |
+| 16 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Prasyarat NL-04 sudah selesai (HO-233) |
 | 17 | Pemasangan | OP-07 rilis + systemd + `.env.example` final | Cl | perlu rinci | Butuh OP-02 |
 | 18 | Pemasangan | OP-03 backup + uji restore | Cl | perlu rinci | Butuh OP-02 |
 | 19 | Pemasangan | OP-06 panduan hari H | Cl | belum | |
@@ -108,7 +107,7 @@ Aturan antrean:
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -854,7 +853,7 @@ Riwayat: Codex HO-157, review HO-158.
 | [x] NL-01 | Fungsi murni skor PG + menjodohkan (G-018) | C | BS-01 | P0 | [NL-01](tiket/NL-01.md) |
 | [x] NL-02 | Simpan nilai + hitung ulang massal ⚡ [DB] | C | NL-01, SE-01 | P0 | [NL-02](tiket/NL-02.md) |
 | [ ] NL-03 | Analisis butir soal | Cl | NL-02 | P2 | – |
-| [ ] NL-04 | Input nilai essay (form + impor) [UI] [DB] | Cl | NL-02, BS-10 | P0 | – |
+| [x] NL-04 | Input nilai essay (form + impor) [UI] [DB] | Cl | NL-02, BS-10 | P0 | NL-04a HO-228/229, NL-04b HO-230/231, NL-04c HO-232/233 |
 
 #### NL-01 Skor
 Riwayat: Codex HO-058/HO-062, review HO-063.
@@ -872,7 +871,7 @@ Riwayat: Codex HO-067, review HO-068.
 Dipecah Claude (G-073/G-078, keputusan teknis) menjadi tiga bagian berurutan; satu tabel `nilai_essay` dianggap tuntas bila ketiganya `[x]`.
 - [x] NL-04a domain `penilaian.LayananEssay` (`Papan`, `Simpan`): HO-228, review HO-229. Skor 0..bobot per sel, `nil` mengosongkan, atomik (satu masukan tidak sah membatalkan semua), hanya sesi `selesai` dan soal `essay_kertas` milik ujian itu, kunci ujian lalu sesi berurutan id (sama dengan `bank`), hitung ulang lewat `HitungBanyak` sehingga `status_koreksi=final` otomatis saat semua essay terisi, audit `nilai.essay` satu baris per simpan tanpa NIS/nama.
 - [x] NL-04b halaman (HO-230, review HO-231) `GET/POST {/admin|/guru}/ujian/{id}/nilai-essay`: tabel siswa x soal essay, input angka (`inputmode=decimal`, koma/titik), tampil bobot per kolom, status koreksi per baris, simpan satu form. Tes wajib: IDOR guru lain 403, skor > bobot menampilkan galat Indonesia tanpa kehilangan isian, CSRF. UI: Playwright 360/1280 px terang/gelap memakai `scripts/fixture-sesi.go` (perlu soal essay + sesi selesai di fixture). Tautan dari daftar ujian. File boleh diubah: `internal/halaman/` (baru `nilai_essay.go` + tes, `pasang.go`, `kontrak.go` hanya menambah antarmuka), `web/templates/`, `web/static/css/app.css`, `scripts/fixture-sesi.go`, `cmd/server/main.go` (pemasangan).
-- [ ] NL-04c impor XLSX/CSV: template (NIS, nama, kolom per soal essay), pratinjau + validasi skor <= bobot sebelum simpan (pola impor siswa MS-03b), memanggil `Simpan`. Tes wajib: skor > bobot, NIS tidak ada di ujian, IDOR.
+- [x] NL-04c impor (HO-232, review HO-233) XLSX/CSV: template (NIS, nama, kolom per soal essay), pratinjau + validasi skor <= bobot sebelum simpan (pola impor siswa MS-03b), memanggil `Simpan`. Tes wajib: skor > bobot, NIS tidak ada di ujian, IDOR.
 - Di luar scope seluruh NL-04: nilai essay diketik siswa (B2), perubahan aturan skor, migrasi.
 
 ---

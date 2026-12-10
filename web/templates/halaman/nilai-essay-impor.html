@@ -1,0 +1,87 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Impor nilai essay</h1>
+  <p class="meta">Isi skor dari file, periksa pratinjaunya, lalu simpan.</p>
+</div>
+
+<div class="bilah-alat">
+  <a class="tombol" href="{{.Awal}}/ujian/{{.UjianID}}/nilai-essay">Kembali ke nilai essay</a>
+</div>
+
+{{if eq .Keadaan "unggah"}}
+{{if .GalatUnggah}}<div class="peringatan-galat" role="alert"><strong>{{.GalatUnggah}}</strong>{{if .GalatRincian}}<br>{{.GalatRincian}}{{end}}</div>{{end}}
+<section class="kartu">
+  <h2 class="judul-bagian">1. Unduh template</h2>
+  <p class="meta">Template berisi NIS, nama, dan satu kolom <code>soal N</code> untuk tiap soal essay kertas, terisi skor yang sudah tersimpan.</p>
+  <div class="bilah-alat">
+    <a class="tombol" href="{{.Awal}}/ujian/{{.UjianID}}/nilai-essay/impor/template.xlsx">Template XLSX</a>
+    <a class="tombol" href="{{.Awal}}/ujian/{{.UjianID}}/nilai-essay/impor/template.csv">Template CSV</a>
+  </div>
+</section>
+<section class="kartu">
+  <h2 class="judul-bagian">2. Unggah file terisi</h2>
+  <ul class="daftar-aturan">
+    <li>Kolom: <code>nis</code> wajib, <code>nama</code> dan <code>kelas</code> boleh ada (diabaikan), dan <code>soal N</code> sesuai nomor soal essay.</li>
+    <li>Skor 0 sampai bobot soal, koma atau titik untuk desimal, maksimal dua angka di belakang koma.</li>
+    <li>Sel kosong tidak mengubah skor yang sudah tersimpan.</li>
+    <li>Hanya siswa yang sudah selesai ujian. Maksimal 2 MB dan {{2000}} baris.</li>
+  </ul>
+  <form method="post" action="{{.Awal}}/ujian/{{.UjianID}}/nilai-essay/impor" enctype="multipart/form-data" class="form-impor">
+    <div class="field">
+      <label class="label wajib" for="berkas-nilai">File .csv atau .xlsx</label>
+      <input class="input" id="berkas-nilai" type="file" name="berkas" accept=".csv,.xlsx" required>
+    </div>
+    <button class="tombol tombol-utama" type="submit">Periksa file</button>
+  </form>
+</section>
+{{else}}
+<p class="meta">File <strong>{{.NamaFile}}</strong></p>
+{{if .Galat}}
+<div class="peringatan-galat" role="alert"><strong>{{len .Galat}} galat</strong> ditemukan. Tidak ada skor yang disimpan. Perbaiki file lalu unggah lagi.</div>
+<div class="tabel-bungkus">
+  <table class="tabel">
+    <thead><tr><th scope="col">Baris</th><th scope="col">Kolom</th><th scope="col" class="kiri">Masalah</th></tr></thead>
+    <tbody>
+      {{range .Galat}}<tr><td class="angka">{{.Baris}}</td><td>{{.Kolom}}</td><td class="kiri">{{.Pesan}}</td></tr>{{end}}
+    </tbody>
+  </table>
+</div>
+<div class="bilah-alat"><a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.UjianID}}/nilai-essay/impor">Unggah ulang</a></div>
+{{else if not .Perubahan}}
+<div class="keadaan-kosong">
+  <p><strong>Tidak ada perubahan</strong></p>
+  <p class="meta">Semua sel kosong atau sama dengan skor yang sudah tersimpan{{if .TanpaPerubahan}} ({{.TanpaPerubahan}} sel sama){{end}}.</p>
+</div>
+<div class="bilah-alat"><a class="tombol" href="{{.Awal}}/ujian/{{.UjianID}}/nilai-essay/impor">Unggah file lain</a></div>
+{{else}}
+<p><strong>{{len .Perubahan}} perubahan</strong> siap disimpan{{if .TanpaPerubahan}} · {{.TanpaPerubahan}} sel tidak berubah{{end}}.</p>
+<div class="tabel-bungkus tabel-nilai-essay">
+  <table class="tabel">
+    <thead><tr><th scope="col" class="kiri">Siswa</th><th scope="col">Soal</th><th scope="col">Skor lama</th><th scope="col">Skor baru</th></tr></thead>
+    <tbody>
+      {{range .Tampil}}
+      <tr>
+        <th scope="row" class="kiri">{{.Nama}} <span class="meta">{{.NIS}} · {{.Kelas}}</span></th>
+        <td data-label="Soal">{{.Urutan}}</td>
+        <td class="angka" data-label="Skor lama">{{if .Awal}}{{.Awal}}{{else}}-{{end}}</td>
+        <td class="angka" data-label="Skor baru"><strong>{{.Baru}}</strong></td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{if .SisaPerubahan}}<p class="meta">Dan {{.SisaPerubahan}} perubahan lain tidak ditampilkan, tetap ikut tersimpan.</p>{{end}}
+<form method="post" action="{{.Awal}}/ujian/{{.UjianID}}/nilai-essay">
+  {{range .Perubahan}}
+  <input type="hidden" name="skor_{{.SesiID}}_{{.SoalID}}" value="{{.Baru}}">
+  <input type="hidden" name="awal_{{.SesiID}}_{{.SoalID}}" value="{{.Awal}}">
+  {{end}}
+  <div class="bilah-alat">
+    <a class="tombol" href="{{.Awal}}/ujian/{{.UjianID}}/nilai-essay/impor">Batal</a>
+    <div class="dorong"><button class="tombol tombol-utama" type="submit">Simpan {{len .Perubahan}} perubahan</button></div>
+  </div>
+</form>
+{{end}}
+{{end}}
+{{end}}

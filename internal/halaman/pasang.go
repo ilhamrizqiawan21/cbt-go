@@ -5,6 +5,7 @@ import (
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/master"
+	"cbt-go/internal/penilaian"
 )
 
 // Pasang mendaftarkan semua rute halaman publik dan staf ke mux.
@@ -42,6 +43,10 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("POST "+awal+"/ujian/{id}/soal/{soalID}/hapus", hanya(tanganiSoalHapus(d, awal)))
 		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay", hanya(tanganiNilaiEssay(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/nilai-essay", hanya(tanganiNilaiEssay(d, awal)))
+		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay/impor", hanya(tanganiNilaiEssayImporUnggah(d, awal)))
+		mux.Handle("POST "+awal+"/ujian/{id}/nilai-essay/impor", hanya(tanganiNilaiEssayImporPratinjau(d, awal)))
+		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay/impor/template.csv", hanya(tanganiNilaiEssayTemplate(d, penilaian.FormatImporCSV)))
+		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay/impor/template.xlsx", hanya(tanganiNilaiEssayTemplate(d, penilaian.FormatImporXLSX)))
 	}
 	mux.Handle("GET /admin/kelas", hanyaAdmin(tanganiKelasDaftar(d)))
 	mux.Handle("POST /admin/kelas", hanyaAdmin(tanganiKelasBuat(d)))

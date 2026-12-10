@@ -16,13 +16,16 @@ import (
 )
 
 type essayPalsu struct {
-	papan     penilaian.PapanEssay
-	errPapan  error
-	errSimpan error
-	masukan   []penilaian.MasukanSkor
-	pelaku    auth.Pelaku
-	ujianID   uint64
-	simpan    int
+	papan      penilaian.PapanEssay
+	errPapan   error
+	errSimpan  error
+	masukan    []penilaian.MasukanSkor
+	hasilImpor penilaian.HasilImporEssay
+	errImpor   error
+	barisImpor []penilaian.BarisImporEssay
+	pelaku     auth.Pelaku
+	ujianID    uint64
+	simpan     int
 }
 
 func (e *essayPalsu) Papan(_ context.Context, p auth.Pelaku, id uint64) (penilaian.PapanEssay, error) {
@@ -201,4 +204,9 @@ func TestNilaiEssay_POSTSiswaDitolak(t *testing.T) {
 	if rec.Code != http.StatusForbidden || ep.simpan != 0 {
 		t.Fatalf("kode %d simpan %d", rec.Code, ep.simpan)
 	}
+}
+
+func (e *essayPalsu) PratinjauImpor(_ context.Context, p auth.Pelaku, id uint64, b []penilaian.BarisImporEssay) (penilaian.HasilImporEssay, error) {
+	e.pelaku, e.ujianID, e.barisImpor = p, id, b
+	return e.hasilImpor, e.errImpor
 }

@@ -25,6 +25,10 @@ func (f *nilaiFixture) pengampu(t *testing.T) auth.Pelaku {
 	return auth.Pelaku{ID: f.guru, Peran: auth.PeranGuru}
 }
 
+func (f *nilaiFixture) guruPengampu() auth.Pelaku {
+	return auth.Pelaku{ID: f.guru, Peran: auth.PeranGuru}
+}
+
 func (f *nilaiFixture) guruLain(t *testing.T) auth.Pelaku {
 	t.Helper()
 	g := nilaiExec(t, f.c, "INSERT INTO pengguna(username,password_hash,nama,peran) VALUES (?,?,?,?)", "guru-lain", "hash-tidak-dipakai", "Guru Lain", "guru")

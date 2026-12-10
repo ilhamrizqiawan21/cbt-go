@@ -56,6 +56,8 @@ type PengelolaSoal interface {
 type PengelolaEssay interface {
 	Papan(ctx context.Context, p auth.Pelaku, ujianID uint64) (penilaian.PapanEssay, error)
 	Simpan(ctx context.Context, p auth.Pelaku, ujianID uint64, masukan []penilaian.MasukanSkor) error
+	// PratinjauImpor (NL-04c) memvalidasi baris file terhadap papan tanpa menulis.
+	PratinjauImpor(ctx context.Context, p auth.Pelaku, ujianID uint64, baris []penilaian.BarisImporEssay) (penilaian.HasilImporEssay, error)
 }
 
 // Deps dirakit di cmd/server/main.go (composition root, G-056). httpx TIDAK

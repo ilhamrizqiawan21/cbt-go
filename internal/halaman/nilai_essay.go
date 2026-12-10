@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 
 	"cbt-go/internal/akses"
@@ -58,36 +57,8 @@ func labelStatusKoreksi(s string) string {
 // formatSkor menampilkan satuan seratusan sebagai "2.50" (titik, sama dengan bobot).
 func formatSkor(v int) string { return fmt.Sprintf("%d.%02d", v/100, v%100) }
 
-// parseSkorForm menerima "" (kosong), angka dengan koma/titik, 0..100,00 dua desimal.
-// Batas atas bobot per soal diperiksa lagi oleh domain.
-func parseSkorForm(raw string) (nilai *int, ok bool) {
-	raw = strings.TrimSpace(strings.ReplaceAll(raw, ",", "."))
-	if raw == "" {
-		return nil, true
-	}
-	bagian := strings.Split(raw, ".")
-	if len(bagian) > 2 || bagian[0] == "" || len(bagian[0]) > 3 || len(bagian) == 2 && (len(bagian[1]) == 0 || len(bagian[1]) > 2) {
-		return nil, false
-	}
-	bulat, err := strconv.Atoi(bagian[0])
-	if err != nil || bagian[0][0] == '+' || bagian[0][0] == '-' {
-		return nil, false
-	}
-	pecah := 0
-	if len(bagian) == 2 {
-		if pecah, err = strconv.Atoi(bagian[1]); err != nil || bagian[1][0] == '+' || bagian[1][0] == '-' {
-			return nil, false
-		}
-		if len(bagian[1]) == 1 {
-			pecah *= 10
-		}
-	}
-	v := bulat*100 + pecah
-	if v > 10000 {
-		return nil, false
-	}
-	return &v, true
-}
+// parseSkorForm memakai aturan bersama dengan impor (penilaian.ParseSkor).
+func parseSkorForm(raw string) (*int, bool) { return penilaian.ParseSkor(raw) }
 
 func susunKolomEssay(papan penilaian.PapanEssay) []kolomNilaiEssay {
 	out := make([]kolomNilaiEssay, len(papan.Soal))
