@@ -13,6 +13,7 @@ import (
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
+	"cbt-go/internal/laporan"
 	"cbt-go/internal/master"
 	"cbt-go/internal/penilaian"
 	"cbt-go/internal/sesi"
@@ -60,6 +61,12 @@ type PengelolaEssay interface {
 	PratinjauImpor(ctx context.Context, p auth.Pelaku, ujianID uint64, baris []penilaian.BarisImporEssay) (penilaian.HasilImporEssay, error)
 }
 
+// PembacaRekap adalah bagian *laporan.Layanan untuk halaman rekap nilai (LP-01, G-089).
+// Otorisasi ujian dan validasi kelas ada di domain.
+type PembacaRekap interface {
+	Rekap(ctx context.Context, p auth.Pelaku, ujianID, kelasID uint64) (laporan.Rekap, error)
+}
+
 // Deps dirakit di cmd/server/main.go (composition root, G-056). httpx TIDAK
 // mengimpor halaman maupun auth: auth sudah mengimpor httpx (siklus).
 type Deps struct {
@@ -93,6 +100,8 @@ type Deps struct {
 	Soal PengelolaSoal
 	// NL-04b: papan dan simpan nilai essay kertas. *penilaian.LayananEssay.
 	Essay PengelolaEssay
+	// LP-01: rekap nilai per ujian/kelas. *laporan.Layanan.
+	Rekap PembacaRekap
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)

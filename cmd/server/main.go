@@ -23,6 +23,7 @@ import (
 	"cbt-go/internal/db"
 	"cbt-go/internal/halaman"
 	"cbt-go/internal/httpx"
+	"cbt-go/internal/laporan"
 	"cbt-go/internal/master"
 	"cbt-go/internal/penilaian"
 	"cbt-go/internal/sesi"
@@ -115,6 +116,7 @@ func run(log *slog.Logger) error {
 		KelolaUjian: ujianLayanan,
 		Soal:        layananSoal,
 		Essay:       penilaian.BaruLayananEssay(conn, akses.Baru(conn)),
+		Rekap:       laporan.Baru(conn, akses.Baru(conn)),
 		Pengaturan:  masterLayanan,
 		Sekolah:     sekolah,
 		MasukSiswa: func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error) {

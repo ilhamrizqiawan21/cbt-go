@@ -1,0 +1,71 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Rekap nilai</h1>
+  <p class="meta">{{.Rekap.Judul}} · {{.Rekap.Mapel}}</p>
+</div>
+
+<div class="bilah-alat">
+  <form method="get" action="{{.Awal}}/ujian/{{.Rekap.UjianID}}/rekap" class="bilah-filter">
+    <div>
+      <label class="sr-only" for="f-rekap-kelas">Saring kelas</label>
+      <select class="select select-auto" id="f-rekap-kelas" name="kelas">
+        <option value="">Semua kelas</option>
+        {{range .Rekap.Kelas}}
+        <option value="{{.ID}}"{{if eq $.Rekap.KelasID .ID}} selected{{end}}>{{.Nama}}</option>
+        {{end}}
+      </select>
+    </div>
+    <button class="tombol" type="submit">Tampilkan</button>
+  </form>
+  <div class="dorong">
+    <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/nilai-essay">Nilai essay</a>
+  </div>
+</div>
+
+{{if not .Baris}}
+<div class="kartu kosong">
+  <div class="lencana-ikon kat-nilai" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-chart-column"></use></svg>
+  </div>
+  <p><strong>Belum ada peserta</strong></p>
+  <p class="meta">Atur kelas peserta ujian ini agar siswanya muncul di rekap.</p>
+</div>
+{{else}}
+<p class="meta angka">{{.Ringkas.Peserta}} peserta · {{.Ringkas.Selesai}} selesai · {{.Ringkas.MenungguEssay}} menunggu essay · {{.Ringkas.BelumIkut}} belum ikut</p>
+<div class="tabel-bungkus tabel-rekap">
+  <table class="tabel">
+    <thead>
+      <tr>
+        <th scope="col" class="kanan">No</th>
+        <th scope="col" class="kiri">NIS</th>
+        <th scope="col" class="kiri">Nama</th>
+        <th scope="col" class="kiri">Kelas</th>
+        <th scope="col" class="kanan">Skor PG</th>
+        <th scope="col" class="kanan">Skor essay</th>
+        <th scope="col" class="kanan">Nilai akhir</th>
+        <th scope="col" class="kiri">Status</th>
+        <th scope="col" class="kiri">Cara selesai</th>
+        <th scope="col" class="kanan">Pelanggaran</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Baris}}
+      <tr>
+        <td class="kanan no">{{.No}}</td>
+        <td class="kiri" data-label="NIS">{{.NIS}}</td>
+        <th scope="row" class="kiri">{{.Nama}}</th>
+        <td class="kiri" data-label="Kelas">{{.Kelas}}</td>
+        <td class="kanan" data-label="Skor PG">{{or .SkorPG "–"}}</td>
+        <td class="kanan" data-label="Skor essay">{{or .SkorEssay "–"}}</td>
+        <td class="kanan" data-label="Nilai akhir">{{if not .NilaiAkhir}}–{{else if eq .StatusKoreksi "final"}}<strong>{{.NilaiAkhir}}</strong>{{else}}{{.NilaiAkhir}}{{end}}</td>
+        <td class="kiri" data-label="Status"><span class="badge {{.StatusKelas}}">{{.StatusLabel}}</span></td>
+        <td class="kiri" data-label="Cara selesai">{{or .CaraLabel "–"}}</td>
+        <td class="kanan" data-label="Pelanggaran">{{.Pelanggaran}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}
+{{end}}

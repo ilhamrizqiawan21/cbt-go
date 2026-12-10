@@ -327,7 +327,8 @@ func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string) (fi
 	return fixtureData{database: namaDatabase, nis: siswa.NIS, pin: pin, ujianID: u.ID, sesiID: info.SesiID, guruUser: "fixture-sesi-guru", guruSandi: "FixtureSandi123!"}, nil
 }
 
-// buatSesiSelesaiFixture membuat dua siswa dengan sesi selesai untuk halaman nilai essay (NL-04b).
+// buatSesiSelesaiFixture membuat dua siswa dengan sesi selesai untuk halaman nilai essay (NL-04b)
+// dan rekap nilai (LP-01), ditambah satu siswa tanpa sesi.
 // Sesi selesai tidak bisa dibuat lewat Mulai karena jendela waktu; barisnya ditulis langsung lalu
 // dinilai oleh penilaian.HitungSesi. Skor essay siswa pertama diisi lewat LayananEssay.
 func buatSesiSelesaiFixture(ctx context.Context, conn *sql.DB, m *master.Layanan, guru auth.Pelaku, kelasID, ujianID uint64) error {
@@ -355,6 +356,13 @@ func buatSesiSelesaiFixture(ctx context.Context, conn *sql.DB, m *master.Layanan
 		if err := db.DalamTx(ctx, conn, func(tx *sql.Tx) error { return penilaian.HitungSesi(ctx, tx, uint64(id)) }); err != nil {
 			return fmt.Errorf("hitung sesi selesai fixture: %w", err)
 		}
+	}
+	// LP-01: satu pelanggaran pada sesi selesai kedua, dan satu siswa tanpa sesi (belum ikut).
+	if _, err := conn.ExecContext(ctx, `INSERT INTO pelanggaran (sesi_id,jenis,device_type) SELECT id,'blur','laptop' FROM sesi_ujian WHERE ujian_id=? AND status='selesai' AND id<>? LIMIT 1`, ujianID, sesiPertama); err != nil {
+		return fmt.Errorf("buat pelanggaran fixture: %w", err)
+	}
+	if _, _, err := m.BuatSiswa(ctx, 0, master.MasukanSiswa{NIS: "FIX-S-004", Nama: "Siswa Fixture Belum Ikut", KelasID: kelasID, PIN: "135790"}); err != nil {
+		return fmt.Errorf("buat siswa belum ikut fixture: %w", err)
 	}
 	skor := 250
 	if err := penilaian.BaruLayananEssay(conn, akses.Baru(conn)).Simpan(ctx, guru, ujianID, []penilaian.MasukanSkor{{SesiID: sesiPertama, SoalID: essayID, SkorSeratus: &skor}}); err != nil {
@@ -568,6 +576,7 @@ func jalankan(args []string) (runErr error) {
 	fmt.Printf("URL login guru: %s/login\n", baseURL)
 	fmt.Printf("Guru: %s / %s\n", data.guruUser, data.guruSandi)
 	fmt.Printf("URL nilai essay: %s/guru/ujian/%d/nilai-essay\n", baseURL, data.ujianID)
+	fmt.Printf("URL rekap nilai: %s/guru/ujian/%d/rekap\n", baseURL, data.ujianID)
 	fmt.Println("Hentikan dengan Ctrl-C untuk menghentikan server dan menghapus database fixture.")
 
 	<-ctx.Done()

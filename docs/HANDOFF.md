@@ -11648,3 +11648,29 @@ Status: LULUS. AC-06 `[x]`.
 - MINOR 3 (bawaan, di luar scope): layar terkunci dan layar lain hanya `inert`, soal tetap terlihat di atasnya; gerbang AC-06 memakai `hidden`. Catat sebagai kandidat penyelarasan.
 - MINOR 4: UA dipalsukan menjadi HP melewati gerbang (sifat AU-07, penghalang ringan); SEB yang mematikan Fullscreen API juga tanpa gerbang (G-088). Cek di AC-07.
 - Subtugas bagian E: 5/5 dengan bukti HO-238; skrip Playwright hanya di scratchpad (masuk QA-04).
+
+### HO-240 | 2026-12-10 | Claude | LP-01 rekap nilai (menunggu review terpisah)
+Rincian bagian E dan keputusan G-089 ditulis dulu (commit `cbbeaef`), status `perlu rinci` -> `rinci siap` -> `[~]`.
+
+- Domain baru `internal/laporan`: `kontrak.go` (tipe `Rekap`, `BarisRekap`, `KelasOpsi`, konstanta status) dan `rekap.go` (`Layanan.Rekap`). Akses lewat `akses.BolehKelolaUjian`; ujian tidak ada atau kelas di luar `ujian_kelas` -> `galat.ErrTidakDitemukan`. Baris dibaca satu query `rekapBarisSQL` (siswa aktif di kelas ujian DIGABUNG siswa bersesi; agregat pelanggaran per sesi di-`LEFT JOIN`); nilai/status koreksi/cara selesai hanya diisi untuk sesi `selesai` (`scanBaris`).
+- Tes [DB] `internal/laporan/rekap_test.go` (6 tes, gagal dulu "belum diimplementasikan", lalu PASS): akses guru lain/pengampu/admin, campuran status + siswa nonaktif tanpa sesi tidak muncul, siswa pindah kelas + nonaktif tetap muncul, filter kelas + kelas asing, pelanggaran total termasuk sebelum `buka_kunci`, `testdb.BaruHitung` jumlah statement sama untuk 1 dan 50 siswa.
+- Halaman `GET {/admin|/guru}/ujian/{id}/rekap?kelas=` (`internal/halaman/rekap.go`, `tanganiRekap`; antarmuka `PembacaRekap`, `Deps.Rekap`; rute di `pasang.go`; `cmd/server/main.go` memasang `laporan.Baru`). Template `rekap.html`: filter kelas GET, ringkasan "n peserta · n selesai · n menunggu essay · n belum ikut", tabel 10 kolom, badge status, keadaan kosong `kartu kosong`. Tautan ikon `i-chart-column` di `ujian.html`. Tes httptest `rekap_test.go` (gagal dulu 404, lalu PASS): peran, 403 guru lain, 404 kelas asing/id dan kelas bukan angka, filter diteruskan + opsi `selected`, label Indonesia, escape, `no-store`, keadaan kosong.
+- Penyimpangan kecil dari rincian: judul kolom "Status" (bukan "Status koreksi") karena kolom itu juga memuat status sesi (Belum ikut, Sedang ujian, Terkunci); nilai akhir hanya ditebalkan bila final (nilai sementara tidak terbaca final).
+- CSS `app.css` (blok LP-01): `th` baris tanpa latar header, nowrap hanya angka/NIS/badge; <= 600 px tiap siswa menjadi kartu dua kolom ber-`data-label` (pola NL-04b). Alasan: dengan gulir horizontal, di 360 px kolom nilai tersembunyi tanpa petunjuk.
+- Fixture `scripts/fixture-sesi.go`: satu pelanggaran `blur` pada sesi selesai kedua dan siswa `FIX-S-004` tanpa sesi; mencetak URL rekap.
+- Playwright (fixture, guru): data sesuai (belum ikut, menunggu essay 1 pelanggaran, final 2.50/25, sedang ujian); `?kelas=999` -> halaman 404; tautan daftar ujian ada. 1280/360 terang/gelap diperiksa; putaran 1 menemukan latar header pada kolom Nama dan NIS patah, putaran 2 tabel meluap 29 px di 1280 dan rata kanan menang di kartu 360 (spesifisitas `.tabel .kanan`), keduanya diperbaiki; putaran akhir `scrollWidth` = lebar viewport dan tabel di 1280 dan 360. Antislop-ui checklist: lulus.
+- Gate: `CBT_WAJIB_DB=1 make check` PASS (semua paket, termasuk `laporan`). `gofmt -l` kosong. Fixture dan browser dihentikan.
+
+### HO-241 | 2026-12-10 | Claude | Review LP-01 (HO-240)
+Status: LULUS. LP-01 `[x]`.
+
+- Catatan kejujuran: pengimplementasi dan reviewer sama-sama Claude dalam satu sesi, bukan review independen. Diff dibaca utuh (`internal/laporan` baru, `internal/halaman/rekap.go` + tes, template, CSS +14, fixture +10, wiring +12).
+- Correctness: skor `CAST(ROUND(x*100) AS SIGNED)` eksak untuk DECIMAL(7,2) (`internal/laporan/rekap.go:17`); nilai sisa pada sesi tidak selesai dibuang di `scanBaris` (`rekap.go:113`), diuji `TestRekap_StatusDanNilaiHanyaUntukSelesai`; `{{if not .NilaiAkhir}}` membedakan nil dari 0 (pointer), terlihat "0" pada fixture menunggu essay.
+- Otorisasi: `BolehKelolaUjian` sebelum query apa pun (`rekap.go:34`); kelas divalidasi terhadap `ujian_kelas` sebelum baris dibaca (`rekap.go:49-51`), jadi `?kelas=` tidak membuka siswa kelas lain. Rute admin/guru lewat `hanya` yang sama dengan nilai essay (`pasang.go`). Escape oleh `html/template`, diuji.
+- N+1: dibuktikan `TestRekap_StatementTetapTanpaNPlus1` (penghitung driver). Tanpa transaksi: tiga query baca tidak atomik; dapat diterima untuk tampilan.
+- Deployment: tanpa migrasi, tanpa dependensi baru.
+- MINOR 1: `rekapBarisSQL` memakai `OR` lintas `LEFT JOIN`, sehingga `siswa` dipindai penuh (`rekap.go:28`). Skala sekolah (ribuan siswa) aman; ubah ke `UNION` bila QA-01 menunjukkan lambat.
+- MINOR 2: siswa yang pindah ke kelas di luar ujian hanya terlihat pada "Semua kelas" (filter memakai kelas saat ini, sesuai G-089). LP-02 perlu konsisten dengan perilaku ini.
+- MINOR 3: `tanganiRekap` memakai pemeta galat bernama `jawabGalatEssay` (`internal/halaman/rekap.go:122`); nama menyesatkan, ganti nama bila ada handler laporan lain (LP-02).
+- Penyimpangan dari rincian (kolom "Status", nilai sementara tidak tebal, kartu di <= 600 px) beralasan dan tercatat di HO-240.
+- Subtugas bagian E: 5/5 dengan bukti HO-240.
