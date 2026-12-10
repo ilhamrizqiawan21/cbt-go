@@ -10979,6 +10979,7 @@ Status: menunggu review terpisah; MS-04 `[r]`, belum `[x]`. Remote `platform/pl-
 - `CBT_WAJIB_DB=1 TEST_DATABASE_DSN="$TEST_DATABASE_DSN" GOCACHE=/tmp/cbt-go-cache make test-race` -> PASS seluruh paket dengan DB wajib.
 - Server uji memakai database terpisah `cbt_ui_ms04`, fixture dua siswa/admin eksplisit, lalu database dihapus setelah uji; tidak membaca `.env` atau data siswa asli.
 - Playwright CLI: alur login nyata -> `/admin/siswa`, pilih dua siswa, pilih `Reset PIN`, dialog konfirmasi, dan hasil dua PIN sekali tampil -> PASS. Desktop 1280 px dan mobile 390 px, terang/gelap; `innerWidth=scrollWidth=clientWidth` (390/1280), tidak ada overflow dokumen. Screenshot: `/tmp/ms04-shots/siswa-1280-terang.png`, `/tmp/ms04-shots/reset-dialog-1280.png`, `/tmp/ms04-shots/reset-result-1280.png`, `/tmp/ms04-shots/siswa-390-terang.png`, `/tmp/ms04-shots/siswa-390-gelap.png`.
+- Perbaikan review: `GOCACHE=/tmp/cbt-go-cache go vet ./...` -> PASS; `GOCACHE=/tmp/cbt-go-cache go test ./...` -> PASS; `CBT_WAJIB_DB=1 ... go test -race ./internal/master ./internal/halaman -count=1` -> PASS. Tes handler 400/404/409, pesan konflik aman, pilihan dipertahankan, dan hasil reset memakai `lembar-kartu` juga PASS.
 
 ## Keputusan & asumsi
 - Status sesi terkunci mengikuti skema proyek: `keluar_paksa` adalah representasi terkunci; tidak ada ENUM `terkunci` di migrasi.
