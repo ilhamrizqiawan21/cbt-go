@@ -19,6 +19,10 @@ var pesanSiswaMap = map[string]string{
 	"siswa-massal":  "Aksi massal diterapkan",
 }
 
+var galatImporMap = map[string]string{
+	"impor-kedaluwarsa": "Pratinjau sudah kedaluwarsa atau sudah dipakai. Unggah file lagi.",
+}
+
 type barisSiswa struct {
 	Nomor    int
 	URLUbah  string
@@ -52,6 +56,8 @@ type dataSiswa struct {
 	AdaFilter       bool
 	GalatCari       string
 	PesanSukses     string
+	BukaImpor       bool
+	GalatImpor      string
 	URLTambah       string
 	URLHapusFilter  string
 	DialogFormBuka  bool
@@ -308,6 +314,8 @@ func tanganiSiswaDaftar(d Deps) http.HandlerFunc {
 		data := dataSiswa{
 			Filter:      filter,
 			PesanSukses: pesanSiswaMap[q.Get("pesan")],
+			GalatImpor:  galatImporMap[q.Get("pesan")],
+			BukaImpor:   q.Get("impor") == "1" || galatImporMap[q.Get("pesan")] != "",
 			FormAction:  "/admin/siswa",
 		}
 		if !cariSah {
@@ -778,5 +786,18 @@ func tanganiSiswaMassal(d Deps) http.HandlerFunc {
 			}
 		}
 		renderHalamanSiswa(w, r, d, status, pelaku, nil, dataSiswa{Filter: filter, GalatMassal: pesan, MassalTerpilih: terpilih}, true)
+	}
+}
+
+// HapusTersembunyi membawa filter dan halaman daftar ke form hapus agar kembali ke tampilan yang sama.
+func (d dataSiswa) HapusTersembunyi() []map[string]any {
+	kelas := ""
+	if d.Filter.KelasID > 0 {
+		kelas = strconv.FormatUint(uint64(d.Filter.KelasID), 10)
+	}
+	return []map[string]any{
+		{"Nama": "f_cari", "Nilai": d.Filter.Cari},
+		{"Nama": "f_kelas", "Nilai": kelas},
+		{"Nama": "f_hal", "Nilai": d.Filter.Halaman},
 	}
 }

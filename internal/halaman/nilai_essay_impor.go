@@ -38,7 +38,8 @@ func renderNilaiEssayImpor(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, aw
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
 		Remah: []Remah{
-			{Label: "Ujian", Href: awal + "/ujian"},
+			{Label: "Ujian", Grup: true},
+			{Label: "Daftar ujian", Href: awal + "/ujian"},
 			{Label: "Nilai essay", Href: fmt.Sprintf("%s/ujian/%d/nilai-essay", awal, data.UjianID)},
 			{Label: "Impor"},
 		},

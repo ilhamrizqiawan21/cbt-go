@@ -2,6 +2,7 @@ package halaman
 
 import (
 	"bytes"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -123,7 +124,7 @@ func tanganiRekap(d Deps, awal string) http.HandlerFunc {
 			Judul:  "Rekap nilai",
 			Pelaku: pelaku,
 			Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-			Remah:  []Remah{{Label: "Ujian", Href: awal + "/ujian"}, {Label: "Rekap nilai"}},
+			Remah:  []Remah{{Label: "Ujian", Grup: true}, {Label: "Daftar ujian", Href: awal + "/ujian"}, {Label: rekap.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, rekap.UjianID)}, {Label: "Rekap nilai"}},
 		}
 		if err := d.Renderer.Render(w, http.StatusOK, "rekap", &data); err != nil && d.Log != nil {
 			d.Log.Error("render rekap nilai", "err", err)

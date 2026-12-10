@@ -90,10 +90,11 @@ Aturan antrean:
 |---|---|---|---|---|---|
 | 18 | Pemasangan | OP-03 backup + uji restore | Cx | rinci siap | Rincian G-093 di bagian E |
 | 19 | Pemantauan | LP-04 log aktivitas + AU-14 catat login | Cl | selesai | G-095. Admin saja; datanya sudah ada |
-| 19a | Menu CRUD | UI-10a komponen tabel CRUD bersama | Cl | rinci siap | G-097. Sticky header, elipsis, angka rata kanan, partial toast + dialog hapus, tautan antarhalaman |
-| 19b | Menu CRUD | UI-10b cari, filter, paginasi, urut (Ujian, Guru, Mapel, Kelas) | Cl | rinci siap | G-097. Siswa jadi acuan; butuh UI-10a |
-| 19c | Menu CRUD | UI-10c hub ujian (detail + tab), baris ujian 3 aksi | Cl | rinci siap | G-097. Butuh UI-10a; berlaku admin dan guru |
-| 19d | Menu CRUD | UI-10d audit akhir menu CRUD | Cl | rinci siap | G-097. Playwright 360/1280 terang/gelap + antislop + keyboard + kontras; menutup "hasil proper" |
+| 19a | Menu CRUD | UI-10a komponen tabel CRUD bersama | Cl | `[r]` HO-255, menunggu review | G-097. Sticky header, elipsis, angka rata kanan, partial toast + dialog hapus, tautan antarhalaman |
+| 19b | Menu CRUD | UI-10b cari, filter, paginasi, urut (Ujian, Guru, Mapel, Kelas) | Cl | `[r]` HO-258 (G-098), menunggu review | G-097. Siswa jadi acuan; butuh UI-10a |
+| 19c | Menu CRUD | UI-10c hub ujian (detail + tab), baris ujian 3 aksi | Cl | `[r]` HO-259, menunggu review | G-097. Butuh UI-10a; berlaku admin dan guru |
+| 19d | Menu CRUD | UI-10d audit akhir menu CRUD | Cl | `[r]` HO-260, HO-261, menunggu review | G-097. Playwright 360/1280 terang/gelap + antislop + keyboard + kontras; menutup "hasil proper" |
+| 19e | Menu CRUD | UI-10e sisa audit menu CRUD (dipecah dari UI-10d) | Cl | `[r]` HO-261, menunggu review | G-100. Fokus Esc, urutan Tab, kontras AA, antislop-ui + Delivery Gate, hub ujian dan `/guru/*`, dialog POST Mapel/Kelas/Ujian di browser |
 | 20 | Pemantauan | PW-05 ujian berlangsung lintas ujian | Cl | rinci siap | G-095. Memakai ulang agregat monitor; membuat grup sidebar "Pemantauan" |
 | 21 | Pemantauan | PW-06 daftar pelanggaran | Cl | rinci siap | G-095 |
 | 22 | Pemantauan | PW-07 sesi dan perangkat (baca saja) | Cl | rinci siap | G-095. Paksa keluar ditunda sampai owner setuju |
@@ -1067,10 +1068,11 @@ Perlu rinci saat dimulai (butuh keluaran OP-03: lokasi dan nama berkas backup). 
 | [x] UI-07 | Antrean jawaban offline `localStorage` di klien | G | UI-03, JW-02 | P0 | di [UI-03](tiket/UI-03.md) (HO-162, review HO-163) |
 | [x] UI-08 | Pengaturan ukuran teks soal oleh siswa (FR-08) [UI] | Cl | UI-03 | P0 | HO-226, review HO-227 (G-084); fixture `scripts/fixture-sesi.go` |
 | [ ] UI-09 | Cache soal sesi di klien: reload saat offline tetap menampilkan soal | Cl | UI-07, SE-09 | P1 | – (dari SE-09, HO-177) |
-| [ ] UI-10a | Komponen tabel CRUD bersama [UI] | Cl | UI-02 | P1 | G-097 |
-| [ ] UI-10b | Cari, filter, paginasi, urut menu CRUD [UI] | Cl | UI-10a | P1 | G-097 |
-| [ ] UI-10c | Hub ujian: detail + tab, baris ujian 3 aksi [UI] | Cl | UI-10a | P1 | G-097 |
-| [ ] UI-10d | Audit akhir menu CRUD [UI] | Cl | UI-10a..c | P1 | G-097 |
+| [r] UI-10a | Komponen tabel CRUD bersama [UI] | Cl | UI-02 | P1 | G-097 |
+| [r] UI-10b | Cari, filter, paginasi, urut menu CRUD [UI] | Cl | UI-10a | P1 | G-097 |
+| [r] UI-10c | Hub ujian: detail + tab, baris ujian 3 aksi [UI] | Cl | UI-10a | P1 | G-097, HO-259 |
+| [r] UI-10d | Audit akhir menu CRUD [UI] | Cl | UI-10a..c | P1 | G-097 |
+| [r] UI-10e | Sisa audit menu CRUD [UI] | Cl | UI-10d | P1 | G-100 |
 
 #### UI-02 Layout admin/guru
 Riwayat: Gemini, HO-124.
@@ -1177,6 +1179,13 @@ Dirinci Claude (G-097) atas arahan owner "hasil akhirnya proper untuk menu-menu 
 - [ ] Perbaiki temuan kecil di tempat; temuan besar dicatat sebagai item baru, bukan melebar.
 - [ ] Pengaturan sekolah: tidak diubah (tahun ajaran, logo, zona waktu butuh migrasi/keputusan produk; MS-09b logo sudah di P1). Ditanyakan ke owner bila diinginkan.
 - Keputusan teknis G-097: ubah/hapus tetap memakai dialog yang dibuka server lewat `?ubah=`/`?hapus=` (jalan tanpa JS, GET hanya membuka dialog, eksekusi tetap POST); tidak diganti AJAX.
+
+**UI-10e Sisa audit** (dipecah dari UI-10d, G-100; kueri dialog sudah selesai di UI-10d, HO-260)
+- [x] Fokus setelah Esc/Tutup pada dialog yang dibuka server (`?ubah=`/`?hapus=`/`?tambah=`) kembali ke tautan pemicu (bukan BODY). Verifikasi di browser memakai binary yang DIBUILD ULANG (aset di-embed) dan hard reload.
+- [x] Urutan Tab penuh tiap menu CRUD, fokus terlihat; kontras AA terukur (terang/gelap).
+- [x] Skill `antislop-ui` + Delivery Gate; hub ujian dan `/guru/*` di browser; dialog POST Mapel/Kelas/Ujian di browser.
+- [x] `make test-race` hanya bila menyentuh sesi/goroutine (tidak diperlukan untuk JS/template).
+- Di luar scope: Pengaturan sekolah, perubahan domain.
 
 ---
 

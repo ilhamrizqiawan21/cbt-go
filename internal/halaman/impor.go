@@ -3,7 +3,6 @@ package halaman
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"path/filepath"
@@ -15,10 +14,6 @@ import (
 )
 
 const maksPratinjauTampil = 100
-
-var pesanImporMap = map[string]string{
-	"pratinjau-kedaluwarsa": "Pratinjau sudah kedaluwarsa atau sudah dipakai. Unggah file lagi.",
-}
 
 type barisPratinjauTampil struct {
 	Nomor     int
@@ -39,7 +34,6 @@ type barisHasilImpor struct {
 type dataImpor struct {
 	Layout
 	Keadaan        string // "unggah" | "pratinjau" | "hasil"
-	TanpaKelas     bool
 	GalatUnggah    string
 	GalatRincian   string
 	NamaFile       string
@@ -54,32 +48,10 @@ type dataImpor struct {
 	TotalSimpan    int
 }
 
-func tanganiImporUnggah(d Deps) http.HandlerFunc {
+// tanganiImporUnggah mengalihkan: form unggah kini ada di kartu impor halaman Siswa.
+func tanganiImporUnggah(_ Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		pelaku, ok := auth.PelakuDari(r.Context())
-		if !ok {
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
-			return
-		}
-		if d.Kelas == nil {
-			d.Renderer.Galat(w, http.StatusInternalServerError)
-			return
-		}
-		daftarKelas, err := d.Kelas.DaftarKelas(r.Context())
-		if err != nil {
-			if d.Log != nil {
-				d.Log.Error("muat kelas impor", "err", err)
-			}
-			d.Renderer.Galat(w, http.StatusInternalServerError)
-			return
-		}
-
-		data := dataImpor{
-			Keadaan:     "unggah",
-			TanpaKelas:  len(daftarKelas) == 0,
-			GalatUnggah: pesanImporMap[r.URL.Query().Get("pesan")],
-		}
-		renderHalamanImpor(w, d, pelaku, http.StatusOK, &data)
+		http.Redirect(w, r, "/admin/siswa?impor=1", http.StatusSeeOther)
 	}
 }
 
@@ -240,7 +212,7 @@ func tanganiImporSimpan(d Deps) http.HandlerFunc {
 		token := strings.TrimSpace(r.FormValue("token"))
 		format, baris, ok := d.Pratinjau.Ambil(pelaku.ID, token)
 		if !ok {
-			http.Redirect(w, r, "/admin/siswa/impor?pesan=pratinjau-kedaluwarsa", http.StatusSeeOther)
+			http.Redirect(w, r, "/admin/siswa?pesan=impor-kedaluwarsa", http.StatusSeeOther)
 			return
 		}
 
@@ -334,11 +306,11 @@ func renderHalamanImpor(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, statu
 	data.Layout = Layout{
 		Judul:  "Impor siswa",
 		Pelaku: pelaku,
-		Menu:   MenuUntuk(pelaku.Peran, "/admin/siswa/impor"),
+		Menu:   MenuUntuk(pelaku.Peran, "/admin/siswa"),
 		Remah: []Remah{
 			{Label: "Data master", Grup: true},
 			{Label: "Siswa", Href: "/admin/siswa"},
-			{Label: fmt.Sprintf("Impor")},
+			{Label: "Impor siswa"},
 		},
 	}
 	if err := d.Renderer.Render(w, status, "impor", data); err != nil && d.Log != nil {

@@ -7,6 +7,30 @@
   {{end}}
 </div>
 
+{{if not .TanpaKelas}}
+<details class="kartu kartu-impor" id="impor-siswa"{{if .BukaImpor}} open{{end}}>
+  <summary class="judul-kartu">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg>
+    <span>Impor siswa</span>
+  </summary>
+  {{if .GalatImpor}}
+  <div class="peringatan-galat" role="alert">{{.GalatImpor}}</div>
+  {{end}}
+  <p class="meta">Unduh template, isi data siswa, lalu unggah dan periksa pratinjau sebelum menyimpan. Kolom: <strong>nis</strong>, <strong>nama</strong>, <strong>kelas</strong> (nama kelas persis seperti di daftar kelas), <strong>pin</strong> (opsional 6 angka; kosongkan agar dibuat otomatis). Maksimal 2000 siswa, 5 MB.</p>
+  <div class="bilah-alat">
+    <a class="tombol" href="/admin/siswa/impor/template.csv">Unduh template CSV</a>
+    <a class="tombol" href="/admin/siswa/impor/template.xlsx">Unduh template Excel</a>
+  </div>
+  <form method="post" action="/admin/siswa/impor" enctype="multipart/form-data" class="bilah-alat">
+    <div class="field">
+      <label class="label wajib" for="f-berkas-impor">File siswa (.csv atau .xlsx)</label>
+      <input class="input" id="f-berkas-impor" type="file" name="berkas" accept=".csv,.xlsx" required>
+    </div>
+    <button class="tombol tombol-utama" type="submit" data-kirim>Unggah dan pratinjau</button>
+  </form>
+</details>
+{{end}}
+
 <div class="bilah-alat">
   <form method="get" action="/admin/siswa" class="bilah-filter">
     <div class="field">
@@ -41,10 +65,6 @@
       <span>Cetak kartu kelas</span>
     </a>
     {{end}}
-    <a class="tombol" href="/admin/siswa/impor">
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg>
-      <span>Impor siswa</span>
-    </a>
     <a class="tombol tombol-utama" href="{{.URLTambah}}">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
       <span>Tambah siswa</span>
@@ -227,17 +247,7 @@
 <script src="{{aset "js/kartu.js"}}" defer></script>
 {{end}}
 
-{{if .PesanSukses}}
-<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
-  <div class="toast st-selesai" role="status">
-    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
-    <div><strong>{{.PesanSukses}}</strong></div>
-    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
-    </button>
-  </div>
-</div>
-{{end}}
+{{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 
 <dialog class="dialog" id="dlg-siswa-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="dfs-judul">
   <form method="post" action="{{.FormAction}}">
@@ -321,22 +331,5 @@
   </div>
 </dialog>
 
-<dialog class="dialog dialog-konfirmasi" id="dlg-siswa-hapus"{{if .DialogHapusBuka}} open data-buka-otomatis{{end}} aria-labelledby="dhs-judul">
-  <div class="isi">
-    <h2 class="judul-kartu" id="dhs-judul">Hapus siswa {{.HapusNama}}?</h2>
-    <p>Data login siswa akan dihapus permanen.</p>
-    {{if .GalatHapus}}
-    <div class="peringatan-galat" role="alert">{{.GalatHapus}}</div>
-    {{end}}
-  </div>
-  <div class="kaki">
-    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
-    <form method="post" action="/admin/siswa/{{.HapusID}}/hapus">
-      <input type="hidden" name="f_cari" value="{{.Filter.Cari}}">
-      <input type="hidden" name="f_kelas" value="{{if .Filter.KelasID}}{{.Filter.KelasID}}{{end}}">
-      <input type="hidden" name="f_hal" value="{{.Filter.Halaman}}">
-      <button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus siswa</button>
-    </form>
-  </div>
-</dialog>
+{{template "dialog-hapus" (dict "ID" "dlg-siswa-hapus" "Buka" .DialogHapusBuka "Judul" (printf "Hapus siswa %s?" .HapusNama) "Teks" "Data login siswa akan dihapus permanen." "Galat" .GalatHapus "Aksi" (printf "/admin/siswa/%d/hapus" .HapusID) "Tombol" "Hapus siswa" "Tersembunyi" .HapusTersembunyi)}}
 {{end}}

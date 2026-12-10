@@ -11963,3 +11963,125 @@ Temuan utama: baris Ujian 9 ikon tanpa label (ikon token memakai `settings`, ben
 
 Catatan: nomor HO-253 terpakai dua kali (Codex demo fixture di 11927 dan Claude LP-04 di 11936). Tidak diubah karena HANDOFF append-only; entri berikutnya mulai HO-255.
 Belum diverifikasi: tampilan sebenarnya di browser (dilakukan di UI-10a/UI-10d); tidak ada kode diubah di entri ini.
+
+
+## HO-255 | 2026-12-11 | Claude | UI-10a komponen tabel CRUD bersama
+Status: `[r]`, menunggu review terpisah (prompt review `docs/eksekusi/04-PROMPT.md`).
+
+Yang dikerjakan:
+- `web/templates/partial/crud.html` (baru): partial `toast-sukses` dan `dialog-hapus` (parameter lewat `dict`: ID, Buka, Judul, Teks, Galat, Aksi, Tombol, Tersembunyi). Salinan markup di `kelas`, `guru`, `mapel`, `siswa`, `ujian` diganti pemanggilan partial; ID dialog dan teks tidak berubah.
+- `internal/tampilan/renderer.go`: fungsi template `dict` (argumen ganjil atau kunci bukan string -> galat). `internal/halaman/siswa.go`: `dataSiswa.HapusTersembunyi()` agar filter dan halaman terbawa saat hapus (perilaku lama).
+- CSS `app.css`: `.tabel th` sticky di dalam `.tabel-bungkus` (gulir vertikal, tinggi maks `max(360px, 100dvh - 232px)`); `.sel-potong` (elipsis satu baris, `title` memuat teks penuh); `.tautan-judul`. Tanpa warna baru.
+- Tautan antarhalaman: Kelas "Jumlah siswa" -> `/admin/siswa?kelas={id}`; Mapel guru pengampu -> `/admin/guru` (tanpa tautan bila "Belum ada"); judul Ujian -> `{awal}/ujian?ubah={id}` (admin dan guru; sementara sampai hub UI-10c).
+- Sementara: tabel Ujian memakai `.tabel-ujian` (potong 18ch, ikon aksi membungkus dua baris) agar delapan ikon tidak terpotong; dihapus saat UI-10c menyisakan tiga aksi.
+
+Keputusan kecil: bilangan bulat (durasi, jumlah) tetap rata tengah sesuai aturan standar 03; belum ada kolom desimal/nominal di tabel CRUD, jadi tidak ada perataan kanan yang perlu diterapkan.
+
+Bukti:
+- Tes ditulis dulu dan gagal (`dict` nil, partial tidak ada, tautan tidak ada): `internal/tampilan/partial_crud_test.go` (dict, render partial + escape HTML, penjaga "tanpa salinan markup" untuk 5 halaman) dan `internal/halaman/tautan_crud_test.go` (tiga tautan, escape judul, `sel-potong` + `title`). Kini hijau.
+- Playwright (fixture `--demo`, :8099): 1280 terang dan gelap; header sticky terbukti (setelah `scrollTop=300` header tetap di tepi wadah); Ujian 1280 tanpa gulir horizontal (`scrollWidth == clientWidth == 982`); 360 px tanpa overflow halaman di Ujian, Siswa, Mapel, Kelas; dialog hapus Siswa terbuka dengan `f_kelas`/`f_hal` terbawa dan fokus awal di "Batal"; dialog hapus Kelas terbuka.
+- `CBT_WAJIB_DB=1 go test ./...`: semua paket hijau kecuali `deploy` (OP-03, `cbt-backup.sh` belum ada; bukan dari perubahan ini). `gofmt -l` kosong, `go vet` bersih.
+
+Catatan: working tree sudah memuat perubahan belum di-commit di luar item ini (filter Ujian, impor siswa inline di Siswa, `fixture-sesi`), jadi diff UI-10a tercampur dengannya pada `ujian.html`, `siswa.html`, `app.css`. Jangan commit sebagian tanpa memisahkan hunk.
+Belum diverifikasi: 360 px tema gelap dan navigasi keyboard penuh (jatah UI-10d); `make test-race` (tidak menyentuh sesi/goroutine).
+
+
+## HO-256 | 2026-12-11 | Claude | Perbaikan cepat UI admin (ikon sidebar, breadcrumb, log terbaca)
+Status: `[r]`, menunggu review. Di luar antrean (temuan audit UI 2026-12-11); tanpa migrasi, dependensi, atau warna baru.
+
+Yang dikerjakan:
+- Ikon sidebar admin tidak lagi kembar: Guru `i-graduation-cap`, Mapel `i-book-open`, Log aktivitas `i-history` (path Lucide, ISC, ditambahkan ke `web/static/icons/ikon.svg`; sprite 37 -> 40 ikon, `docs/DESIGN.md` masih menyebut 37).
+- Breadcrumb mengikuti grup sidebar: `Grup / Halaman` (grup teks tanpa tautan). Beranda hanya "Beranda" (nama sekolah dihapus dari remah); Ujian = "Ujian / Daftar ujian"; Pengaturan = "Sistem / Pengaturan"; halaman anak ujian (bank soal, nilai essay + impor, rekap) = "Ujian / Daftar ujian / ..."; monitor = "Beranda / {judul}" (menu aktif monitor memang Beranda). Label "Impor" menjadi "Impor siswa".
+- Log aktivitas: waktu "10 Des 2026, 21.05" (bukan `10/12/2026 21.05`), objek "Ujian #3", keterangan berlabel ("Nama: Fajar Demo · NIS: DEMO-8-003 · Kelas #3"; boolean Ya/Tidak; rujukan `*_id` di akhir; teks tak berpola apa adanya). Pemformat di `internal/halaman/log.go`; escape HTML tetap oleh template.
+- Perbaikan regresi UI-10a yang ditemukan lewat Playwright: sticky header tadinya di `.tabel th` sehingga `th` baris log ikut menempel dan bergaris; kini `.tabel thead th`.
+
+Bukti:
+- Tes ditulis dulu dan gagal: `menu_ikon_test.go` (ikon unik + ada di sprite; gagal pada Siswa/Guru dan Log/Mapel), `remah_konsisten_test.go` (ujian admin+guru, pengaturan, beranda), `log_format_test.go` (pemformat), tes CSS sticky hanya thead. Tes render log diperbarui ke format baru (perubahan disengaja).
+- Playwright (fixture `--demo`): remah terbaca per halaman (admin: Beranda, Ujian, Pengaturan, Bank soal, Monitor); log 1280 terang + gelap, 360 px kartu tanpa overflow (`scrollWidth == innerWidth`).
+- `gofmt -l` kosong, `go vet ./...` bersih, `CBT_WAJIB_DB=1 go test ./cmd/... ./internal/halaman ./internal/tampilan ./internal/httpx ./scripts/...` hijau. Paket lain tidak disentuh (sebelumnya hijau kecuali `deploy`/OP-03).
+
+Belum diverifikasi: remah halaman guru di browser (hanya tes handler); remah halaman kartu/impor/log tidak diubah. Temuan baru (belum dikerjakan): di 360 px label "Keluar" membuat breadcrumb terpotong ("Log ak..."); aktivitas terbaru Beranda mengulang baris identik.
+
+
+## HO-257 | 2026-12-11 | Claude | Dua temuan kecil UI admin (Keluar ikon di ponsel, aktivitas Beranda digabung)
+Status: `[r]`, menunggu review (bersama HO-256). Di luar antrean; tanpa migrasi atau warna baru.
+
+- Topbar: tombol Keluar punya `aria-label` + `title`; labelnya (`.teks-keluar`) disembunyikan hanya di <= 600 px agar breadcrumb punya ruang (360 px: "Log aktivitas" tampil utuh).
+- Beranda admin: aktivitas terbaru membaca 40 baris log lalu menggabungkan baris berurutan dengan pelaku dan aksi sama menjadi satu ("menambah siswa (6 kali)", waktu = yang terbaru), maksimal 8 kelompok. Baris sama yang tidak berurutan tidak digabung.
+- Tes ditulis dulu dan gagal: `beranda_aktivitas_test.go` (gabung, tidak-berurutan, batas 8 kelompok, handler mengambil > 8 baris), `topbar_test.go`, tes CSS media query 600 px. Playwright: 360 px label tersembunyi (`display: none`), desktop tampil; kartu aktivitas fixture tergabung.
+- `gofmt -l` kosong; `go test ./internal/halaman ./internal/tampilan` hijau.
+
+
+## HO-258 | 2026-12-11 | Claude | UI-10b cari, filter, urut, paginasi (Guru, Mapel, Kelas, Ujian)
+Status: `[r]`, menunggu review. Keputusan teknis G-098 mengubah cara pengerjaan dari rincian awal.
+
+Yang dikerjakan:
+- `internal/halaman/kueri_tabel.go`: `bacaKueri` (cari, urut, arah, halaman, filter dari daftar tertutup; tidak sah -> galat), `kueriTabel.URL/Kepala/Halamani/Bilah`, `potongHalaman`, `cocokCari`. Partial `kepala-urut`, `paginasi`, `bilah-cari` di `partial/crud.html`; CSS `.urut-kolom`/`.urut-ikon` (ikon samar saat belum aktif, `aria-sort` di `th`).
+- Guru: cari nama/username, filter status, urut nama/username/status. Mapel: cari kode/nama, urut kode/nama. Kelas: cari nama, filter tingkat, urut tingkat (bawaan)/nama/jumlah siswa. Ujian: cari judul atau nama mapel, filter mapel (`mapel_filter`) di samping filter lama, urut jadwal (bawaan, terbaru dulu)/judul, paginasi. Semua: halaman 50, `?urut=`/`?arah=`/kata kunci > 100 rune/filter tak dikenal -> 400 dengan daftar bawaan tetap tampil, state kosong membedakan "Belum ada ..." dan "Tidak ada ... yang cocok" + Hapus filter.
+- G-098 (`docs/DECISION.md`): dilakukan di Go atas daftar yang sudah dimuat, bukan SQL baru. Akses guru tidak berubah (`ujian.Daftar` tetap membatasi, kueri hanya menyaring hasilnya; ada tes `pelaku.ID == 88`). Tanpa migrasi atau indeks baru.
+- Ujian: bilah filter berbagi baris dengan "Tambah ujian"; kolom cari sejajar dengan field berlabel; aksi 8 ikon kini grid 4 kolom (dua baris) karena flex-wrap menyusut menjadi satu kolom di ponsel (baris 397 px) dan baru ketahuan lewat Playwright. Sementara sampai UI-10c.
+
+Bukti:
+- Tes unit `kueri_tabel_test.go` (validasi, URL, header urut, paginasi, jepit halaman, `%`/`_` literal); tes handler `tabel_guru_test.go`, `tabel_mapel_test.go`, `tabel_kelas_test.go`, `tabel_ujian_test.go` (cari, filter, urut dua arah, 400 untuk nilai berbahaya termasuk `%3B--`, paginasi halaman 2 yang mempertahankan filter, dua state kosong, akses guru); tes partial dan CSS di `internal/tampilan`. Catatan jujur: tes Guru ditulis dan dijalankan merah dulu; tes Mapel dan Kelas ditulis bersamaan dengan implementasinya dalam satu langkah, jadi fase merahnya tidak teramati; tes Ujian merah dulu.
+- Satu kesalahan tes sendiri ditemukan: Go membuang pasangan query yang mengandung `;` mentah, jadi `urut=nama;DROP` tidak pernah sampai ke kode; tes diganti ke `%3B`.
+- Playwright (fixture `--demo`): Guru/Mapel/Kelas/Ujian 1280 terang, Kelas gelap, 360 px Ujian/Guru/Mapel/Kelas tanpa overflow halaman (`scrollWidth == innerWidth`); Ujian 1280 tanpa gulir horizontal (982/982); fokus keyboard pada header urut terlihat (outline 2 px solid); baris Ujian 360 px 109 px.
+- `gofmt -l` kosong, `go vet ./...` bersih, `CBT_WAJIB_DB=1 go test ./cmd/... ./internal/halaman ./internal/tampilan ./internal/httpx ./internal/laporan ./scripts/...` hijau.
+
+Belum diverifikasi: navigasi keyboard penuh dan 360 px gelap untuk semua daftar (jatah UI-10d); dialog ubah/hapus tidak membawa kueri (filter/urut/halaman hilang setelah simpan; Siswa memang membawanya, empat daftar ini belum); halaman guru (`/guru/ujian`) hanya diuji lewat tes handler, bukan browser; performa tidak diukur (data kecil).
+
+
+## HO-259 | 2026-12-11 | Claude | UI-10c hub ujian (detail + tab, baris ujian 3 aksi)
+Status: `[r]`, menunggu review terpisah.
+
+Yang dikerjakan:
+- Rute `GET {/admin|/guru}/ujian/{id}` (`internal/halaman/hub_ujian.go`, `pasang.go`) dan template `ujian-hub.html`. Akses lewat `KelolaUjian.Ambil` seperti dialog ubah: id bukan angka atau ujian tak ada -> 404; guru bukan pengampu -> 403 (pola yang ada, bukan 404 seperti tertulis di rincian awal); rute admin untuk guru dan sebaliknya ditolak `hanya*`.
+- Tab (tautan, bukan panel JS): Ringkasan (aktif), Soal, Kelas, Token (`i-lock-open`), Pantau, Nilai essay, Rekap. Kelas dan Token membuka dialog yang sudah ada di `/ujian?kelas=`/`?token=`; tidak ada halaman baru ditulis. Ringkasan memuat mapel, jadwal, durasi, status, kelas, token, batas pelanggaran, acak, plus tombol Ubah/Hapus/Kembali.
+- Baris tabel Ujian tinggal Buka (`i-eye`), Ubah, Hapus; judul menaut ke hub. Aturan CSS sementara `.tabel-ujian` dihapus; tes grid lama diganti tes yang memastikan aturan itu hilang.
+- Remah `Ujian / Daftar ujian / {judul} / {halaman}` dan tombol "Kembali ke ujian" -> hub pada Bank soal, Nilai essay, dan Rekap (remah). Impor nilai essay dan Monitor tidak diubah.
+- Tidak ada gerbang "aksi hanya bila status mengizinkan": tab menaut ke halaman yang sudah menegakkan aturan statusnya sendiri.
+
+Bukti:
+- Tes ditulis dulu dan gagal (`hub_ujian_test.go`: tab/tautan/escape admin+guru, 404/403/peran salah, baris hanya tiga aksi, bank soal menaut ke hub). Tes lama disesuaikan: judul -> hub (`tautan_crud_test.go`), `/admin/ujian/1/monitor` di daftar (`ujian_test.go`), `errAmbil` pada palsu.
+- `gofmt -l` kosong; `CBT_WAJIB_DB=1 go test ./cmd/... ./internal/halaman ./internal/tampilan ./internal/httpx ./scripts/...` hijau.
+- Playwright (fixture `--demo`): hub 1280 terang, 360 terang dan gelap, `scrollWidth == innerWidth` (1280/1280, 360/360); daftar Ujian 1280 tiga aksi satu baris. Tab di 360 px bergulir horizontal.
+
+Belum diverifikasi: keyboard penuh (urutan Tab, fokus terlihat) dan hub sebagai guru di browser (jatah UI-10d); `/admin/ujian/{id}/monitor` dan impor essay belum memakai remah hub.
+
+
+## HO-260 | 2026-12-11 | Claude | UI-10d sebagian: kueri daftar dibawa lewat dialog ubah/hapus (audit akhir BELUM selesai)
+Status: `[~]`, belum `[r]`. Bagian kueri selesai; audit akhir (keyboard penuh, kontras AA, antislop-ui + Delivery Gate, hub ujian sebagai guru) belum.
+
+Yang dikerjakan:
+- `kueri_tabel.go`: `Bawa()` (kueri terenkode), `Aksi(dasar, kunci, nilai)` (tautan pembuka dialog dengan kueri + halaman), `kueriAsal(r)` (GET = query URL, POST = field tersembunyi `kueri`), `urlSelesai(r, dasar, spes, pesan)` (redirect sukses; kueri divalidasi ulang lewat `bacaKueri`, yang tidak sah dibuang).
+- Guru, Mapel, Kelas, Ujian: tautan Ubah/Hapus/Reset/Atur/Kelas/Token/Tambah membawa kueri; semua form dialog dan partial `dialog-hapus` (parameter `Kueri`) mengirim field `kueri`; redirect sukses dan render ulang 409/422 memakai kueri itu, jadi cari/urut/halaman/filter tidak hilang.
+- Nilai nol `kueriTabel` aman (tanpa panik) bila template dirender sebelum daftar dimuat.
+
+Bukti:
+- Tes ditulis dulu dan gagal (`kueri_bawa_test.go` unit; `kueri_bawa_handler_test.go` tautan, field tersembunyi, redirect ubah/hapus, 409 tersaring untuk empat halaman). Dua kegagalan awal berasal dari kesalahan tesku (kunci urut bawaan tidak ditulis di URL; `nama` bukan kunci urut Ujian), tes diperbaiki, kode tidak.
+- `gofmt -l` kosong, `go vet ./...` bersih, `CBT_WAJIB_DB=1 go test ./cmd/... ./internal/... ./scripts/...` hijau.
+- Playwright (fixture :8099): Guru `?cari=a&urut=username&arah=turun` -> Ubah -> Simpan -> `/admin/guru?arah=turun&cari=a&pesan=guru-diubah&urut=username`; field `kueri` terisi. Tanpa overflow (`scrollWidth <= innerWidth`) pada Kelas, Siswa, Impor, Guru, Mapel, Ujian, Pengaturan di 360 dan 1280 px, terang dan gelap (28 kombinasi). Dialog hapus terbuka dengan fokus di "Batal"; Esc menutup dan merapikan URL.
+
+Temuan terbuka:
+- Sesudah Esc pada dialog yang dibuka server, fokus jatuh ke `BODY`, bukan ke tautan pemicu (syarat UI-10d). Dua percobaan di `dasar.js` (fokus di handler `close`, lalu `setTimeout`) tidak mengubah hasil di browser; dibatalkan, `dasar.js` tidak berubah. Perlu diagnosis terpisah (mis. cek apakah skrip tersaji dari cache karena `?v=` memakai hash HEAD yang sama).
+- Belum diverifikasi: Tab penuh urutan fokus, kontras AA terukur, antislop-ui/Delivery Gate, hub ujian dan `/guru/*` di browser, dialog ubah/reset/atur/token via POST dengan kueri di browser (hanya tes handler untuk Mapel/Kelas/Ujian). `make test-race` tidak dijalankan (tidak menyentuh sesi/goroutine).
+- Working tree masih campur dengan pekerjaan lain (lihat `.claude/HANDOFF.md`); jangan `git add .`.
+
+
+## HO-261 | 2026-12-11 | Claude | UI-10d + UI-10e: sisa audit menu CRUD selesai, siap review
+Status: UI-10d dan UI-10e `[r]`, menunggu review terpisah (Prompt review `04-PROMPT.md`).
+
+Yang dikerjakan:
+- `web/static/js/dasar.js` (+18 baris): `cariPemicu()` mencari tautan pemicu (path sama, nilai parameter `tambah|ubah|reset|hapus` sama) sebelum `showModal()`; handler `close` memanggil `pemicu.focus()`. Penyebab awal: dialog dibuka lewat navigasi sehingga fokus sebelum `showModal()` memang BODY. Dua percobaan lama kemungkinan tidak pernah teruji karena aset di-embed (`web/embed.go`) dan `?v=` = hash HEAD (G-100).
+- `internal/tampilan/dasar_fokus_test.go`: penjaga statis (Playwright tidak masuk `make check`).
+
+Bukti (fixture `--demo` build baru :8791, akun admin dan guru fixture):
+- Fokus setelah Esc: `/guru/ujian?cari=a`, dialog Ubah dan Hapus -> fokus ke tautan pemicu, `?cari=a` utuh.
+- Audit skrip (Tab terlihat dan tanpa tabindex positif, nama aksesibel, kontras teks WCAG AA 4,5/3, overflow) di 360 dan 1280 px, terang dan gelap: admin 14 halaman (beranda, kelas, siswa, impor siswa, guru, mapel, ujian, hub ujian, soal, rekap, pengaturan, log) dan guru 6 halaman: 0 kegagalan kontras, 0 overflow, 0 kontrol tanpa nama. Skrip diuji dengan elemen kontras 1,92 yang terdeteksi. `/admin/ujian/1/token` 404 (path salah, bukan halaman).
+- Dialog POST Mapel di browser: 422 (nama spasi) render ulang dalam dialog dengan pesan dan field `kueri` utuh; simpan sah -> `/admin/mapel?arah=turun&pesan=mapel-diubah&urut=nama` + toast; hapus mapel terpakai ujian -> 409 di dalam dialog.
+- Delivery Gate antislop-ui (bukti kode): tanpa emoji di template, tanpa glow/backdrop-filter, tanpa stripe kiri, tanpa `href="#"`; animasi `infinite` hanya spinner `aria-busy` dan skeleton loading; empty state menyebut penyebab + satu aksi ("Hapus filter", "Tambah guru").
+- `gofmt -l` kosong, `go vet ./internal/tampilan`, `go test ./internal/tampilan` hijau.
+
+Belum/dibatasi:
+- Dialog POST Kelas/Ujian/Guru/Siswa di browser memakai kode dialog yang sama dengan Mapel; diuji lewat tes handler, tidak diulang di browser. Tab diaudit lewat skrip (urutan DOM, tabindex), bukan menekan Tab per elemen.
+- `make check` penuh dan `make test-race` tidak dijalankan (perubahan JS + tes statis, tanpa sesi/goroutine).
+- Working tree masih campur dengan pekerjaan lain; jangan `git add .`, pisahkan hunk saat commit.

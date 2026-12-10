@@ -81,7 +81,7 @@ func TestLog_RenderEscapeLabelDanPaginasi(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, perlu := range []string{
-		"Menambah kelas", `title="kelas.buat"`, "10/12/2026 21.39", "kelas #4",
+		"Menambah kelas", `title="kelas.buat"`, "10 Des 2026, 21.39", "Kelas #4", "Nama: ",
 		"Gagal masuk", "Tidak dikenal", "Pengguna dihapus", "aksi.lama",
 		"Menampilkan 51-53 dari 120 aktivitas",
 		"dari=2026-12-01&amp;kelompok=kelas&amp;pelaku=7&amp;sampai=2026-12-10", // paginasi mempertahankan filter

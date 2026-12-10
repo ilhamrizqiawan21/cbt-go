@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -29,6 +31,10 @@ type dataGuru struct {
 	Layout
 	Daftar            []barisGuru
 	Total             int
+	Tabel             tampilanKueri
+	KepalaNama        kepalaUrut
+	KepalaUsername    kepalaUrut
+	KepalaStatus      kepalaUrut
 	PesanSukses       string
 	URLTambah         string
 	DialogFormBuka    bool
@@ -309,7 +315,7 @@ func tanganiGuruUbah(d Deps) http.HandlerFunc {
 			return
 		}
 
-		http.Redirect(w, r, "/admin/guru?pesan=guru-diubah", http.StatusSeeOther)
+		http.Redirect(w, r, urlSelesai(r, "/admin/guru", spesGuru, "guru-diubah"), http.StatusSeeOther)
 	}
 }
 
@@ -382,7 +388,7 @@ func tanganiGuruHapus(d Deps) http.HandlerFunc {
 
 		err := d.Guru.HapusGuru(r.Context(), pelaku.ID, id)
 		if err == nil {
-			http.Redirect(w, r, "/admin/guru?pesan=guru-dihapus", http.StatusSeeOther)
+			http.Redirect(w, r, urlSelesai(r, "/admin/guru", spesGuru, "guru-dihapus"), http.StatusSeeOther)
 			return
 		}
 		if errors.Is(err, master.ErrGuruTidakAda) {
@@ -429,15 +435,73 @@ func validasiFieldGuru(namaRaw, usernameRaw, sandiRaw string, cekSandi bool, dat
 	}
 }
 
+var spesGuru = spesKueri{
+	Urut:   []string{"nama", "username", "status"},
+	Saring: map[string][]string{"status": {"aktif", "nonaktif"}},
+}
+
+// terapkanKueriGuru menyaring lalu mengurutkan guru. Pengurut sekunder id menjaga paginasi stabil.
+func terapkanKueriGuru(daftar []master.Guru, k kueriTabel) []master.Guru {
+	hasil := make([]master.Guru, 0, len(daftar))
+	for _, g := range daftar {
+		if s := k.Saring.Get("status"); (s == "aktif" && !g.Aktif) || (s == "nonaktif" && g.Aktif) {
+			continue
+		}
+		if cocokCari(k.Cari, g.Nama, g.Username) {
+			hasil = append(hasil, g)
+		}
+	}
+	sort.SliceStable(hasil, func(i, j int) bool {
+		a, b := hasil[i], hasil[j]
+		var cmp int
+		switch k.Urut {
+		case "username":
+			cmp = strings.Compare(strings.ToLower(a.Username), strings.ToLower(b.Username))
+		case "status": // naik = aktif dulu
+			if a.Aktif != b.Aktif {
+				cmp = -1
+				if !a.Aktif {
+					cmp = 1
+				}
+			}
+		default:
+			cmp = strings.Compare(strings.ToLower(a.Nama), strings.ToLower(b.Nama))
+		}
+		if cmp == 0 {
+			cmp = strings.Compare(strings.ToLower(a.Nama), strings.ToLower(b.Nama))
+		}
+		if cmp == 0 {
+			return a.ID < b.ID
+		}
+		if k.Turun {
+			return cmp > 0
+		}
+		return cmp < 0
+	})
+	return hasil
+}
+
 func muatDaftarGuru(r *http.Request, d Deps, data *dataGuru) bool {
-	daftar, err := d.Guru.DaftarGuru(r.Context())
+	semua, err := d.Guru.DaftarGuru(r.Context())
 	if err != nil {
 		if d.Log != nil {
 			d.Log.Error("muat daftar guru", "err", err)
 		}
 		return false
 	}
-	data.Total = len(daftar)
+	k, galatKueri := bacaKueri(kueriAsal(r), spesGuru)
+	hasil := terapkanKueriGuru(semua, k)
+	info := k.Halamani("/admin/guru", len(hasil), master.UkuranHalaman)
+	daftar := potongHalaman(hasil, info)
+	pilih := &pilihanFilter{Nama: "status", Label: "Saring status", Semua: "Semua status",
+		Opsi: []opsiPilih{{"aktif", "Aktif"}, {"nonaktif", "Nonaktif"}}}
+	data.Tabel = tampilanKueri{Kueri: k, Info: info, Galat: galatKueri, AdaFilter: k.AdaFilter(), TotalSemua: len(semua),
+		Bilah: k.Bilah("/admin/guru", "f-cari-guru", "Cari nama atau username", pilih, galatKueri)}
+	data.URLTambah = k.Aksi("/admin/guru", "tambah", "1")
+	data.KepalaNama = k.Kepala("/admin/guru", "nama", "Nama guru")
+	data.KepalaUsername = k.Kepala("/admin/guru", "username", "Username")
+	data.KepalaStatus = k.Kepala("/admin/guru", "status", "Status")
+	data.Total = len(hasil)
 	data.Daftar = make([]barisGuru, len(daftar))
 	for i, g := range daftar {
 		mapelTeks := "-"
@@ -445,11 +509,11 @@ func muatDaftarGuru(r *http.Request, d Deps, data *dataGuru) bool {
 			mapelTeks = strings.Join(g.Mapel, ", ")
 		}
 		data.Daftar[i] = barisGuru{
-			Nomor:     i + 1,
+			Nomor:     info.Awal + i + 1,
 			MapelTeks: mapelTeks,
-			URLUbah:   fmt.Sprintf("/admin/guru?ubah=%d", g.ID),
-			URLReset:  fmt.Sprintf("/admin/guru?reset=%d", g.ID),
-			URLHapus:  fmt.Sprintf("/admin/guru?hapus=%d", g.ID),
+			URLUbah:   k.Aksi("/admin/guru", "ubah", strconv.FormatUint(g.ID, 10)),
+			URLReset:  k.Aksi("/admin/guru", "reset", strconv.FormatUint(g.ID, 10)),
+			URLHapus:  k.Aksi("/admin/guru", "hapus", strconv.FormatUint(g.ID, 10)),
 			Guru:      g,
 		}
 	}
@@ -465,6 +529,9 @@ func renderHalamanGuru(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, status
 			{Label: "Data master", Grup: true},
 			{Label: "Guru"},
 		},
+	}
+	if data.Tabel.Galat != "" && status == http.StatusOK {
+		status = http.StatusBadRequest
 	}
 	if err := d.Renderer.Render(w, status, "guru", data); err != nil && d.Log != nil {
 		d.Log.Error("render guru", "err", err)

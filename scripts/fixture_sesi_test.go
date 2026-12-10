@@ -5,6 +5,15 @@ import (
 	"testing"
 )
 
+func TestProfilDemoMemakaiKredensialTetap(t *testing.T) {
+	if demoAdminUser == "" || demoAdminPassword == "" || demoGuruUser == "" || demoGuruPassword == "" {
+		t.Fatal("profil demo harus memiliki kredensial staf untuk login manual")
+	}
+	if demoStudentNIS == "" || demoStudentPIN == "" {
+		t.Fatal("profil demo harus memiliki kredensial siswa untuk login manual")
+	}
+}
+
 func TestValidasiNamaDatabaseFixture(t *testing.T) {
 	tests := []struct {
 		nama, databaseKonfigurasi string

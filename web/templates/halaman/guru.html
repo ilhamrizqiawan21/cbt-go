@@ -2,15 +2,16 @@
 {{define "konten"}}
 <div class="kepala-halaman">
   <h1 class="judul-halaman">Guru</h1>
-  {{if .Total}}
-  <p class="meta"><span class="angka">{{.Total}}</span> guru</p>
+  {{if .Tabel.TotalSemua}}
+  <p class="meta"><span class="angka">{{.Total}}</span>{{if .Tabel.AdaFilter}} dari <span class="angka">{{.Tabel.TotalSemua}}</span>{{end}} guru</p>
   {{end}}
 </div>
 
+{{if .GalatUmum}}
+<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
+{{end}}
 <div class="bilah-alat">
-  {{if .GalatUmum}}
-  <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
-  {{end}}
+  {{if .Tabel.TotalSemua}}{{template "bilah-cari" .Tabel.Bilah}}{{end}}
   <div class="dorong">
     <a class="tombol tombol-utama" href="{{.URLTambah}}">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
@@ -25,10 +26,10 @@
     <thead>
       <tr>
         <th scope="col">No</th>
-        <th scope="col" class="kiri">Nama guru</th>
-        <th scope="col">Username</th>
+        {{template "kepala-urut" (dict "K" .KepalaNama "Kelas" "kiri")}}
+        {{template "kepala-urut" (dict "K" .KepalaUsername)}}
         <th scope="col">Mapel</th>
-        <th scope="col">Status</th>
+        {{template "kepala-urut" (dict "K" .KepalaStatus)}}
         <th scope="col">Aksi</th>
       </tr>
     </thead>
@@ -64,6 +65,15 @@
     </tbody>
   </table>
 </div>
+{{template "paginasi" (dict "Info" .Tabel.Info "Satuan" "guru")}}
+{{else if .Tabel.AdaFilter}}
+<div class="kartu kosong kat-siswa">
+  <div class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
+  </div>
+  <p>Tidak ada guru yang cocok</p>
+  <a class="tombol" href="/admin/guru">Hapus filter</a>
+</div>
 {{else}}
 <div class="kartu kosong kat-siswa">
   <div class="lencana-ikon" aria-hidden="true">
@@ -77,20 +87,11 @@
 </div>
 {{end}}
 
-{{if .PesanSukses}}
-<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
-  <div class="toast st-selesai" role="status">
-    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
-    <div><strong>{{.PesanSukses}}</strong></div>
-    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
-    </button>
-  </div>
-</div>
-{{end}}
+{{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 
 <dialog class="dialog" id="dlg-guru-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="dfg-judul">
   <form method="post" action="{{.FormAction}}">
+    <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}">
     <div class="isi">
       <h2 class="judul-kartu" id="dfg-judul">{{if .FormModeTambah}}Tambah guru{{else}}Ubah guru{{end}}</h2>
       {{if .GalatUmum}}
@@ -153,24 +154,11 @@
   <div class="kaki">
     <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
     <form method="post" action="/admin/guru/{{.ResetID}}/reset-sandi">
+    <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}">
       <button class="tombol tombol-aksen" type="submit" data-kirim>Reset kata sandi</button>
     </form>
   </div>
 </dialog>
 
-<dialog class="dialog dialog-konfirmasi" id="dlg-guru-hapus"{{if .DialogHapusBuka}} open data-buka-otomatis{{end}} aria-labelledby="dgh-judul">
-  <div class="isi">
-    <h2 class="judul-kartu" id="dgh-judul">Hapus guru {{.HapusNama}}?</h2>
-    <p>Data login guru akan dihapus permanen.</p>
-    {{if .GalatHapus}}
-    <div class="peringatan-galat" role="alert">{{.GalatHapus}}</div>
-    {{end}}
-  </div>
-  <div class="kaki">
-    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
-    <form method="post" action="/admin/guru/{{.HapusID}}/hapus">
-      <button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus guru</button>
-    </form>
-  </div>
-</dialog>
+{{template "dialog-hapus" (dict "ID" "dlg-guru-hapus" "Kueri" .Tabel.Kueri.Bawa "Buka" .DialogHapusBuka "Judul" (printf "Hapus guru %s?" .HapusNama) "Teks" "Data login guru akan dihapus permanen." "Galat" .GalatHapus "Aksi" (printf "/admin/guru/%d/hapus" .HapusID) "Tombol" "Hapus guru")}}
 {{end}}

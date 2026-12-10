@@ -1,0 +1,43 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">{{.Ujian.Judul}}</h1>
+  <p class="meta">{{.NamaMapel}} <span class="badge {{.KelasSt}}">{{.Status}}</span></p>
+</div>
+
+<nav aria-label="Bagian ujian">
+  <ul class="tab-hub">
+    {{range .Tab}}
+    <li><a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#{{.Ikon}}"></use></svg>
+      <span>{{.Label}}</span>
+    </a></li>
+    {{end}}
+  </ul>
+</nav>
+
+<div class="kartu">
+  <dl class="ringkas-ujian">
+    <dt>Mapel</dt><dd>{{.NamaMapel}}</dd>
+    <dt>Jadwal</dt><dd>{{tanggal .Ujian.Mulai}}, {{jam .Ujian.Mulai}} - {{jam .Ujian.Selesai}}</dd>
+    <dt>Durasi</dt><dd>{{.Ujian.DurasiMenit}} menit</dd>
+    <dt>Status</dt><dd><span class="badge {{.KelasSt}}">{{.Status}}</span></dd>
+    <dt>Kelas</dt><dd>{{.KelasTeks}}</dd>
+    <dt>Token</dt><dd>{{if .Ujian.Token}}<span class="kode">{{.Ujian.Token}}</span>{{else}}Tanpa token{{end}}</dd>
+    <dt>Batas pelanggaran</dt><dd>{{.Ujian.BatasPelanggaran}}</dd>
+    <dt>Acak</dt><dd>{{if .Ujian.AcakSoal}}Urutan soal{{else}}Urutan soal tetap{{end}}; {{if .Ujian.AcakOpsi}}pilihan jawaban diacak{{else}}pilihan jawaban tetap{{end}}</dd>
+  </dl>
+</div>
+
+<div class="bilah-alat">
+  <a class="tombol" href="{{.URLUbah}}">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
+    <span>Ubah</span>
+  </a>
+  <a class="tombol hapus" href="{{.URLHapus}}">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
+    <span>Hapus</span>
+  </a>
+  <a class="tombol tombol-hantu" href="{{.Awal}}/ujian">Kembali ke daftar ujian</a>
+</div>
+{{end}}

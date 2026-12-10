@@ -15,10 +15,28 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     setTema(akar.dataset.tema);
+    var kunciDialog = ["tambah", "ubah", "reset", "hapus"];
+    // Dialog dibuka server lewat navigasi, jadi tidak ada elemen terfokus sebelum showModal();
+    // cari tautan pemicu (path dan parameter dialog sama) agar fokus bisa dikembalikan.
+    function cariPemicu() {
+      var q = new URLSearchParams(location.search);
+      var k = kunciDialog.filter(function (x) { return q.has(x); })[0];
+      if (!k) return null;
+      var hasil = null;
+      document.querySelectorAll("a[href]").forEach(function (a) {
+        if (hasil) return;
+        var u;
+        try { u = new URL(a.getAttribute("href"), location.href); } catch (e) { return; }
+        if (u.pathname === location.pathname && u.searchParams.get(k) === q.get(k)) hasil = a;
+      });
+      return hasil;
+    }
     document.querySelectorAll("dialog[data-buka-otomatis]").forEach(function (d) {
+      var pemicu = cariPemicu();
       if (d.open) d.close();
       d.showModal();
       d.addEventListener("close", function () {
+        if (pemicu && pemicu.isConnected) pemicu.focus();
         if (!location.search) return;
         var p = new URLSearchParams(location.search);
         ["tambah", "ubah", "reset", "hapus", "pesan"].forEach(function (k) { p.delete(k); });

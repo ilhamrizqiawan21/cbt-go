@@ -21,6 +21,7 @@ type dasborPalsu struct {
 	err       error
 	errAkt    error
 	diminta   []uint64
+	batasAkt  int
 }
 
 func (d *dasborPalsu) StatusUjian(_ context.Context, ids []uint64) (map[uint64]laporan.StatusUjian, error) {
@@ -28,7 +29,8 @@ func (d *dasborPalsu) StatusUjian(_ context.Context, ids []uint64) (map[uint64]l
 	return d.status, d.err
 }
 
-func (d *dasborPalsu) AktivitasTerbaru(_ context.Context, _ int) ([]laporan.Aktivitas, error) {
+func (d *dasborPalsu) AktivitasTerbaru(_ context.Context, batas int) ([]laporan.Aktivitas, error) {
+	d.batasAkt = batas
 	return d.aktivitas, d.errAkt
 }
 

@@ -5,44 +5,13 @@
 </div>
 
 {{if eq .Keadaan "unggah"}}
-  {{if .GalatUnggah}}
   <div class="peringatan-galat" role="alert">
     <p><strong>{{.GalatUnggah}}</strong></p>
     {{if .GalatRincian}}<p class="meta">{{.GalatRincian}}</p>{{end}}
   </div>
-  {{end}}
-
-  {{if .TanpaKelas}}
-  <div class="kartu kosong kat-siswa">
-    <p>Buat kelas dulu sebelum mengimpor siswa.</p>
-    <a class="tombol tombol-utama" href="/admin/kelas?tambah=1">Buat kelas dulu</a>
+  <div class="bilah-alat">
+    <a class="tombol tombol-utama" href="/admin/siswa?impor=1">Kembali ke impor siswa</a>
   </div>
-  {{else}}
-  <div class="kartu">
-    <h2 class="judul-kartu">Langkah impor</h2>
-    <ol>
-      <li>Unduh template CSV atau Excel.</li>
-      <li>Isi data siswa sesuai kolom wajib.</li>
-      <li>Unggah file lalu periksa pratinjau sebelum menyimpan.</li>
-    </ol>
-    <div class="bilah-alat">
-      <a class="tombol" href="/admin/siswa/impor/template.csv">Unduh template CSV</a>
-      <a class="tombol" href="/admin/siswa/impor/template.xlsx">Unduh template Excel</a>
-    </div>
-    <p class="meta">Kolom: <strong>nis</strong>, <strong>nama</strong>, <strong>kelas</strong> (nama kelas persis seperti di daftar kelas), <strong>pin</strong> (opsional 6 angka; kosongkan agar dibuat otomatis).</p>
-    <p class="meta">Batas impor: maksimal 2000 siswa, 5 MB.</p>
-
-    <form method="post" action="/admin/siswa/impor" enctype="multipart/form-data">
-      <div class="field"{{if .GalatUnggah}} data-galat{{end}}>
-        <label class="label wajib" for="f-berkas-impor">File siswa (.csv atau .xlsx)</label>
-        <input class="input" id="f-berkas-impor" type="file" name="berkas" accept=".csv,.xlsx" required>
-      </div>
-      <div>
-        <button class="tombol tombol-utama" type="submit" data-kirim>Unggah dan pratinjau</button>
-      </div>
-    </form>
-  </div>
-  {{end}}
 
 {{else if eq .Keadaan "pratinjau"}}
   <div class="kartu">
@@ -94,7 +63,7 @@
       <input type="hidden" name="token" value="{{.Token}}">
       <button class="tombol tombol-utama" type="submit" data-kirim>Simpan {{.JumlahValid}} siswa</button>
     </form>
-    <a class="tombol" href="/admin/siswa/impor">Unggah ulang</a>
+    <a class="tombol" href="/admin/siswa?impor=1">Unggah ulang</a>
   </div>
   <p class="meta">Menyimpan banyak siswa bisa memakan waktu hingga 1 menit. Jangan tutup halaman ini.</p>
   <div class="tabel-bungkus">

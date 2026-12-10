@@ -17,7 +17,8 @@ const (
 	maksBarisBeranda    = 5
 	hariGrafikJadwal    = 7
 	maksTindakan        = 6
-	maksAktivitas       = 8
+	maksAktivitas       = 8   // jumlah kelompok yang ditampilkan
+	ambilAktivitas      = 40  // baris log yang dibaca agar penggabungan baris berulang tidak menghabiskan kartu
 	maksUjianStatus     = 300 // ujian terbaru yang dihitung statusnya; menjaga query IN tetap kecil
 	hariKesiapanJadwal  = 7   // ujian mendatang yang diperiksa kesiapannya
 	menitSegeraBerakhir = 10
@@ -65,6 +66,7 @@ type barisAktivitas struct {
 	Teks  string
 	Waktu time.Time
 	Lalu  string
+	Kali  int // >1 bila beberapa aksi identik berurutan digabung
 }
 
 // batangGrafik adalah satu batang grafik batang HTML. Persen relatif ke nilai terbesar.
@@ -142,7 +144,6 @@ func tanganiBeranda(d Deps, templat string, pathAktif string) http.HandlerFunc {
 				Pelaku: pelaku,
 				Menu:   MenuUntuk(pelaku.Peran, pathAktif),
 				Remah: []Remah{
-					{Label: d.Sekolah.Nama(), Href: pathAktif},
 					{Label: "Beranda"},
 				},
 			},
@@ -378,7 +379,7 @@ func isiAktivitasBeranda(r *http.Request, d Deps, data *dataBeranda, kini time.T
 	if d.Dasbor == nil {
 		return
 	}
-	daftar, err := d.Dasbor.AktivitasTerbaru(r.Context(), maksAktivitas)
+	daftar, err := d.Dasbor.AktivitasTerbaru(r.Context(), ambilAktivitas)
 	if err != nil {
 		if d.Log != nil {
 			d.Log.Error("beranda aktivitas", "err", err)
@@ -391,7 +392,15 @@ func isiAktivitasBeranda(r *http.Request, d Deps, data *dataBeranda, kini time.T
 		if nama == "" {
 			nama = "Sistem"
 		}
-		data.Aktivitas = append(data.Aktivitas, barisAktivitas{Nama: nama, Teks: laporan.LabelAksi(a.Aksi), Waktu: a.Waktu, Lalu: teksLalu(kini, a.Waktu)})
+		teks := laporan.LabelAksi(a.Aksi)
+		if n := len(data.Aktivitas); n > 0 && data.Aktivitas[n-1].Nama == nama && data.Aktivitas[n-1].Teks == teks {
+			data.Aktivitas[n-1].Kali++
+			continue
+		}
+		if len(data.Aktivitas) == maksAktivitas {
+			break
+		}
+		data.Aktivitas = append(data.Aktivitas, barisAktivitas{Nama: nama, Teks: teks, Waktu: a.Waktu, Lalu: teksLalu(kini, a.Waktu), Kali: 1})
 	}
 }
 

@@ -2,8 +2,10 @@ package halaman
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -91,18 +93,74 @@ func susunBarisLog(b laporan.BarisLog) selLog {
 	default:
 		pelaku = "Tidak dikenal"
 	}
-	objek := "–"
-	if b.Objek != "" {
-		objek = b.Objek
-		if b.ObjekID != 0 {
-			objek += " #" + strconv.FormatUint(b.ObjekID, 10)
-		}
-	}
 	return selLog{
-		Waktu: b.Waktu.In(zonaLog).Format("02/01/2006 15.04"), Pelaku: pelaku,
+		Waktu: waktuLog(b.Waktu), Pelaku: pelaku,
 		Aksi: hurufAwalBesar(laporan.LabelAksi(b.Aksi)), KodeAksi: b.Aksi,
-		Objek: objek, IP: b.IP, Ringkasan: b.Ringkasan,
+		Objek: objekLog(b.Objek, b.ObjekID), IP: b.IP, Ringkasan: ringkasanLog(b.Ringkasan),
 	}
+}
+
+var singkatBulan = [...]string{"Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"}
+
+// waktuLog memformat waktu log ke WIB seperti "10 Des 2026, 21.05".
+func waktuLog(t time.Time) string {
+	w := t.In(zonaLog)
+	return fmt.Sprintf("%d %s %d, %02d.%02d", w.Day(), singkatBulan[w.Month()-1], w.Year(), w.Hour(), w.Minute())
+}
+
+// objekLog memformat objek log menjadi "Ujian #3" (tanpa nomor bila ObjekID 0).
+func objekLog(objek string, id uint64) string {
+	if objek == "" {
+		return "–"
+	}
+	s := hurufAwalBesar(objek)
+	if id != 0 {
+		s += " #" + strconv.FormatUint(id, 10)
+	}
+	return s
+}
+
+var (
+	polaKunciLog  = regexp.MustCompile(`(?:^|, )([a-z][a-z0-9_]*): `)
+	labelKunciLog = map[string]string{
+		"nis": "NIS", "nama_sekolah": "Nama sekolah", "panjang_kop": "Panjang kop",
+		"dikosongkan": "Dikosongkan",
+	}
+)
+
+// ringkasanLog mengubah ringkasan mentah "kunci: nilai, kunci2: nilai2" menjadi teks terbaca:
+// kunci diberi label, boolean menjadi Ya/Tidak, dan rujukan *_id menjadi "Kelas #3" di akhir.
+// Teks yang tidak berpola dikembalikan apa adanya. Escape HTML tetap tugas template.
+func ringkasanLog(mentah string) string {
+	idx := polaKunciLog.FindAllStringSubmatchIndex(mentah, -1)
+	if len(idx) == 0 || idx[0][0] != 0 {
+		return mentah
+	}
+	var biasa, rujukan []string
+	for i, m := range idx {
+		kunci := mentah[m[2]:m[3]]
+		akhir := len(mentah)
+		if i+1 < len(idx) {
+			akhir = idx[i+1][0]
+		}
+		nilai := mentah[m[1]:akhir]
+		if strings.HasSuffix(kunci, "_id") && len(kunci) > 3 {
+			rujukan = append(rujukan, hurufAwalBesar(strings.TrimSuffix(kunci, "_id"))+" #"+nilai)
+			continue
+		}
+		switch nilai {
+		case "true":
+			nilai = "Ya"
+		case "false":
+			nilai = "Tidak"
+		}
+		label, ada := labelKunciLog[kunci]
+		if !ada {
+			label = hurufAwalBesar(strings.ReplaceAll(kunci, "_", " "))
+		}
+		biasa = append(biasa, label+": "+nilai)
+	}
+	return strings.Join(append(biasa, rujukan...), " · ")
 }
 
 func tanganiLog(d Deps) http.HandlerFunc {

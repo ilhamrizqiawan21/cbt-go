@@ -93,7 +93,9 @@ func renderSoal(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, 
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
 		Remah: []Remah{
-			{Label: "Ujian", Href: awal + "/ujian"},
+			{Label: "Ujian", Grup: true},
+			{Label: "Daftar ujian", Href: awal + "/ujian"},
+			{Label: data.Ujian.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, data.Ujian.ID)},
 			{Label: "Bank soal"},
 		},
 	}

@@ -28,6 +28,7 @@ func renderPengaturan(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, status 
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, "/admin/pengaturan"),
 		Remah: []Remah{
+			{Label: "Sistem", Grup: true},
 			{Label: "Pengaturan"},
 		},
 	}

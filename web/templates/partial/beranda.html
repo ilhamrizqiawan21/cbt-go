@@ -7,7 +7,7 @@
   </div>
   <div class="aksi-beranda">
     {{if .Admin}}
-    <a class="tombol" href="/admin/siswa/impor">
+    <a class="tombol" href="/admin/siswa?impor=1">
       <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-file-spreadsheet"></use></svg>
       <span>Impor siswa</span>
     </a>
@@ -234,7 +234,7 @@
     <ol class="daftar-aktivitas">
       {{range .Aktivitas}}
       <li>
-        <span class="teks-aktivitas"><b>{{.Nama}}</b> {{.Teks}}</span>
+        <span class="teks-aktivitas"><b>{{.Nama}}</b> {{.Teks}}{{if gt .Kali 1}} ({{.Kali}} kali){{end}}</span>
         <time class="meta" datetime="{{.Waktu.Format "2006-01-02T15:04:05Z07:00"}}" title="{{tanggal .Waktu}}, {{jam .Waktu}} WIB">{{.Lalu}}</time>
       </li>
       {{end}}

@@ -237,6 +237,7 @@ func buatFuncMap(versiAset string) template.FuncMap {
 			bersih := strings.TrimPrefix(p, "/")
 			return "/static/" + bersih + "?v=" + versiAset
 		},
+		"dict": dict,
 		"dir": func(kode string) string {
 			if strings.EqualFold(kode, "ar") {
 				return "rtl"
@@ -244,6 +245,22 @@ func buatFuncMap(versiAset string) template.FuncMap {
 			return "ltr"
 		},
 	}
+}
+
+// dict merangkai pasangan kunci-nilai menjadi map agar partial bisa menerima beberapa parameter.
+func dict(pasangan ...any) (map[string]any, error) {
+	if len(pasangan)%2 != 0 {
+		return nil, fmt.Errorf("dict: jumlah argumen harus genap, dapat %d", len(pasangan))
+	}
+	m := make(map[string]any, len(pasangan)/2)
+	for i := 0; i < len(pasangan); i += 2 {
+		k, ok := pasangan[i].(string)
+		if !ok {
+			return nil, fmt.Errorf("dict: kunci ke-%d bukan string", i/2)
+		}
+		m[k] = pasangan[i+1]
+	}
+	return m, nil
 }
 
 func formatTanggal(t time.Time) string {

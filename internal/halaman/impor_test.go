@@ -163,9 +163,17 @@ func TestImpor_AksesDanTemplate(t *testing.T) {
 		}
 	}
 
-	t.Run("GET unggah 200 dengan template dan keterangan kolom", func(t *testing.T) {
+	t.Run("GET /admin/siswa/impor dialihkan ke halaman Siswa", func(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa/impor", ""))
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/admin/siswa?impor=1" {
+			t.Fatalf("status=%d loc=%q", rec.Code, rec.Header().Get("Location"))
+		}
+	})
+
+	t.Run("kartu impor di halaman Siswa memuat template dan form unggah", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa?impor=1", ""))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status=%d, harap 200", rec.Code)
 		}
@@ -173,28 +181,28 @@ func TestImpor_AksesDanTemplate(t *testing.T) {
 		for _, wajib := range []string{
 			"/admin/siswa/impor/template.csv",
 			"/admin/siswa/impor/template.xlsx",
-			"maksimal 2000 siswa, 5 MB",
+			"Maksimal 2000 siswa, 5 MB",
 			"kosongkan agar dibuat otomatis",
 			`name="berkas"`,
+			`id="impor-siswa" open`,
 		} {
 			if !strings.Contains(body, wajib) {
 				t.Fatalf("body tidak memuat %q", wajib)
 			}
 		}
+		if i, j := strings.Index(body, `id="impor-siswa"`), strings.Index(body, `bilah-filter`); i < 0 || j < 0 || i > j {
+			t.Fatalf("kartu impor harus di atas filter")
+		}
 	})
 
-	t.Run("GET unggah tanpa kelas -> Buat kelas dulu", func(t *testing.T) {
+	t.Run("tanpa kelas -> form unggah tidak tampil", func(t *testing.T) {
 		hKosong := siapkanRouterImpor(t, ip, nil, nil, nil)
 		rec := httptest.NewRecorder()
-		hKosong.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa/impor", ""))
+		hKosong.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa", ""))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status=%d, harap 200", rec.Code)
 		}
-		body := rec.Body.String()
-		if !strings.Contains(body, "Buat kelas dulu") || !strings.Contains(body, "/admin/kelas?tambah=1") {
-			t.Fatalf("ajakan buat kelas tidak tampil")
-		}
-		if strings.Contains(body, `name="berkas"`) {
+		if strings.Contains(rec.Body.String(), `name="berkas"`) {
 			t.Fatalf("form unggah tidak boleh tampil tanpa kelas")
 		}
 	})
@@ -350,7 +358,7 @@ func TestImpor_SimpanDanRuteTidakBentrok(t *testing.T) {
 		reqLain.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-admin2"})
 		recLain := httptest.NewRecorder()
 		h.ServeHTTP(recLain, reqLain)
-		if recLain.Code != http.StatusSeeOther || recLain.Header().Get("Location") != "/admin/siswa/impor?pesan=pratinjau-kedaluwarsa" {
+		if recLain.Code != http.StatusSeeOther || recLain.Header().Get("Location") != "/admin/siswa?pesan=impor-kedaluwarsa" {
 			t.Fatalf("pelaku lain status=%d loc=%q", recLain.Code, recLain.Header().Get("Location"))
 		}
 
@@ -373,7 +381,7 @@ func TestImpor_SimpanDanRuteTidakBentrok(t *testing.T) {
 		// Token dipakai ulang -> 303 ?pesan=pratinjau-kedaluwarsa.
 		recUlang := httptest.NewRecorder()
 		h.ServeHTTP(recUlang, reqAdmin(http.MethodPost, "/admin/siswa/impor/simpan", form.Encode()))
-		if recUlang.Code != http.StatusSeeOther || recUlang.Header().Get("Location") != "/admin/siswa/impor?pesan=pratinjau-kedaluwarsa" {
+		if recUlang.Code != http.StatusSeeOther || recUlang.Header().Get("Location") != "/admin/siswa?pesan=impor-kedaluwarsa" {
 			t.Fatalf("pakai ulang status=%d loc=%q", recUlang.Code, recUlang.Header().Get("Location"))
 		}
 	})

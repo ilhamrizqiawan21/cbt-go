@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -47,6 +49,123 @@ type barisUjian struct {
 	URLPantau string
 }
 
+// filterUjian adalah saringan daftar ujian dari query string (dasar: jadwal Mulai
+// dalam zona Jakarta, kelas peserta, rentang durasi, dan status).
+type filterUjian struct {
+	Dari, Sampai string // yyyy-mm-dd, "" = tanpa batas
+	KelasID      uint64
+	Durasi       string // "" | "pendek" | "sedang" | "panjang" | "sangat-panjang"
+	Status       string // "" | "belum" | "berlangsung" | "selesai"
+	MapelID      uint64 // 0 = semua mapel
+	galat        string
+	dari, sampai time.Time
+}
+
+var opsiDurasiUjian = []struct{ Nilai, Label string }{
+	{"pendek", "Sampai 30 menit"},
+	{"sedang", "31-60 menit"},
+	{"panjang", "61-120 menit"},
+	{"sangat-panjang", "Lebih dari 120 menit"},
+}
+
+var opsiStatusUjian = []struct{ Nilai, Label string }{
+	{"belum", "Belum mulai"},
+	{"berlangsung", "Berlangsung"},
+	{"selesai", "Selesai"},
+}
+
+func parseFilterUjian(q url.Values) filterUjian {
+	f := filterUjian{Durasi: q.Get("durasi"), Status: q.Get("status")}
+	f.KelasID, _ = strconv.ParseUint(q.Get("kelas_filter"), 10, 64)
+	f.MapelID, _ = strconv.ParseUint(q.Get("mapel_filter"), 10, 64)
+	tgl := func(nama string) (string, time.Time) {
+		v := strings.TrimSpace(q.Get(nama))
+		if v == "" {
+			return "", time.Time{}
+		}
+		t, err := time.ParseInLocation("2006-01-02", v, zonaJakarta)
+		if err != nil {
+			f.galat = "Tanggal harus berformat tahun-bulan-hari."
+			return "", time.Time{}
+		}
+		return v, t
+	}
+	f.Dari, f.dari = tgl("dari")
+	f.Sampai, f.sampai = tgl("sampai")
+	if !f.dari.IsZero() && !f.sampai.IsZero() && f.sampai.Before(f.dari) {
+		f.galat = "Tanggal akhir tidak boleh sebelum tanggal awal."
+		f.Dari, f.Sampai, f.dari, f.sampai = "", "", time.Time{}, time.Time{}
+	}
+	ok := false
+	for _, o := range opsiDurasiUjian {
+		ok = ok || o.Nilai == f.Durasi
+	}
+	if !ok {
+		f.Durasi = ""
+	}
+	ok = false
+	for _, o := range opsiStatusUjian {
+		ok = ok || o.Nilai == f.Status
+	}
+	if !ok {
+		f.Status = ""
+	}
+	return f
+}
+
+func (f filterUjian) aktif() bool {
+	return f.Dari != "" || f.Sampai != "" || f.KelasID != 0 || f.MapelID != 0 || f.Durasi != "" || f.Status != ""
+}
+
+func (f filterUjian) cocok(u ujian.Ujian, kelasIDs []uint64, status string) bool {
+	if !f.dari.IsZero() && u.Mulai.In(zonaJakarta).Before(f.dari) {
+		return false
+	}
+	if !f.sampai.IsZero() && !u.Mulai.In(zonaJakarta).Before(f.sampai.AddDate(0, 0, 1)) {
+		return false
+	}
+	if f.MapelID != 0 && u.MapelID != f.MapelID {
+		return false
+	}
+	if f.KelasID != 0 {
+		ada := false
+		for _, id := range kelasIDs {
+			ada = ada || id == f.KelasID
+		}
+		if !ada {
+			return false
+		}
+	}
+	m := u.DurasiMenit
+	switch f.Durasi {
+	case "pendek":
+		if m > 30 {
+			return false
+		}
+	case "sedang":
+		if m < 31 || m > 60 {
+			return false
+		}
+	case "panjang":
+		if m < 61 || m > 120 {
+			return false
+		}
+	case "sangat-panjang":
+		if m <= 120 {
+			return false
+		}
+	}
+	switch f.Status {
+	case "belum":
+		return status == "Belum mulai"
+	case "berlangsung":
+		return status == "Berlangsung"
+	case "selesai":
+		return status == "Selesai"
+	}
+	return true
+}
+
 type opsiKelasUjian struct {
 	ID         uint64
 	Nama       string
@@ -55,10 +174,21 @@ type opsiKelasUjian struct {
 
 type dataUjian struct {
 	Layout
-	Awal        string
-	Daftar      []barisUjian
-	PesanSukses string
-	URLTambah   string
+	Awal            string
+	Daftar          []barisUjian
+	Filter          filterUjian
+	GalatFilter     string
+	AdaFilter       bool
+	SemuaKelas      []master.Kelas
+	OpsiDurasi      []struct{ Nilai, Label string }
+	OpsiStatus      []struct{ Nilai, Label string }
+	TotalSemua      int
+	Tabel           tampilanKueri
+	KepalaJudul     kepalaUrut
+	KepalaJadwal    kepalaUrut
+	TersembunyiUrut []map[string]any
+	PesanSukses     string
+	URLTambah       string
 
 	DialogFormBuka bool
 	FormTambah     bool
@@ -150,6 +280,18 @@ func (d Deps) jawabGalatUjian(w http.ResponseWriter, err error, konteks string) 
 	return 0, false
 }
 
+// spesUjian: kueri umum daftar ujian. Filter lama (tanggal, kelas, durasi, status) divalidasi
+// oleh parseFilterUjian yang lunak; di sini hanya dipertahankan di tautan.
+func spesUjian() spesKueri {
+	return spesKueri{
+		Urut:        []string{"jadwal", "judul"},
+		BawaanTurun: true,
+		Saring: map[string][]string{
+			"dari": nil, "sampai": nil, "kelas_filter": nil, "durasi": nil, "status": nil, "mapel_filter": nil,
+		},
+	}
+}
+
 func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, data *dataUjian) bool {
 	daftar, err := d.KelolaUjian.Daftar(r.Context(), pelaku)
 	if err != nil {
@@ -191,8 +333,19 @@ func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, d
 	kini := d.sekarang()
 	data.Awal = awal
 	data.URLTambah = awal + "/ujian?tambah=1"
-	data.Daftar = make([]barisUjian, len(daftar))
-	for i, u := range daftar {
+	f := parseFilterUjian(kueriAsal(r))
+	data.Filter, data.GalatFilter, data.AdaFilter = f, f.galat, f.aktif()
+	data.SemuaKelas, data.OpsiDurasi, data.OpsiStatus = kelas, opsiDurasiUjian, opsiStatusUjian
+	data.TotalSemua = len(daftar)
+	kueri, galatKueri := bacaKueri(kueriAsal(r), spesUjian())
+	data.AdaFilter = f.aktif() || kueri.Cari != ""
+	data.URLTambah = kueri.Aksi(awal+"/ujian", "tambah", "1")
+	data.Daftar = make([]barisUjian, 0, len(daftar))
+	for _, u := range daftar {
+		st0, _ := statusUjian(u, kini)
+		if !f.cocok(u, peta[u.ID], st0) || !cocokCari(kueri.Cari, u.Judul, namaMapel[u.MapelID]) {
+			continue
+		}
 		var nama []string
 		for _, kid := range peta[u.ID] {
 			nama = append(nama, namaKelas[kid])
@@ -202,15 +355,41 @@ func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, d
 			kelasTeks = strings.Join(nama, ", ")
 		}
 		st, cls := statusUjian(u, kini)
-		data.Daftar[i] = barisUjian{
+		data.Daftar = append(data.Daftar, barisUjian{
 			Ujian: u, NamaMapel: namaMapel[u.MapelID], KelasTeks: kelasTeks, Status: st, KelasSt: cls,
-			URLUbah:   fmt.Sprintf("%s/ujian?ubah=%d", awal, u.ID),
-			URLKelas:  fmt.Sprintf("%s/ujian?kelas=%d", awal, u.ID),
-			URLToken:  fmt.Sprintf("%s/ujian?token=%d", awal, u.ID),
-			URLHapus:  fmt.Sprintf("%s/ujian?hapus=%d", awal, u.ID),
+			URLUbah:   kueri.Aksi(awal+"/ujian", "ubah", strconv.FormatUint(u.ID, 10)),
+			URLKelas:  kueri.Aksi(awal+"/ujian", "kelas", strconv.FormatUint(u.ID, 10)),
+			URLToken:  kueri.Aksi(awal+"/ujian", "token", strconv.FormatUint(u.ID, 10)),
+			URLHapus:  kueri.Aksi(awal+"/ujian", "hapus", strconv.FormatUint(u.ID, 10)),
 			URLPantau: fmt.Sprintf("%s/ujian/%d/monitor", awal, u.ID),
-		}
+		})
 	}
+
+	sort.SliceStable(data.Daftar, func(i, j int) bool {
+		a, b := data.Daftar[i], data.Daftar[j]
+		var cmp int
+		if kueri.Urut == "judul" {
+			cmp = strings.Compare(strings.ToLower(a.Judul), strings.ToLower(b.Judul))
+		} else if a.Mulai.Before(b.Mulai) {
+			cmp = -1
+		} else if a.Mulai.After(b.Mulai) {
+			cmp = 1
+		}
+		if cmp == 0 {
+			return a.ID < b.ID
+		}
+		if kueri.Turun {
+			return cmp > 0
+		}
+		return cmp < 0
+	})
+	dasar := awal + "/ujian"
+	info := kueri.Halamani(dasar, len(data.Daftar), master.UkuranHalaman)
+	data.Daftar = potongHalaman(data.Daftar, info)
+	data.Tabel = tampilanKueri{Kueri: kueri, Info: info, Galat: galatKueri, AdaFilter: data.AdaFilter, TotalSemua: len(daftar)}
+	data.KepalaJudul = kueri.Kepala(dasar, "judul", "Ujian")
+	data.KepalaJadwal = kueri.Kepala(dasar, "jadwal", "Jadwal")
+	data.TersembunyiUrut = kueri.TersembunyiUrut()
 
 	// Pilihan mapel: admin semua; guru hanya mapel ampuannya.
 	data.PilihanMapel = mapel
@@ -238,12 +417,17 @@ func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, d
 
 func renderUjian(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataUjian) {
 	data.Awal = awal
-	data.URLTambah = awal + "/ujian?tambah=1"
+	if data.URLTambah == "" {
+		data.URLTambah = awal + "/ujian?tambah=1"
+	}
 	data.Layout = Layout{
 		Judul:  "Ujian",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-		Remah:  []Remah{{Label: "Ujian"}},
+		Remah:  []Remah{{Label: "Ujian", Grup: true}, {Label: "Daftar ujian"}},
+	}
+	if data.Tabel.Galat != "" && status == http.StatusOK {
+		status = http.StatusBadRequest
 	}
 	if err := d.Renderer.Render(w, status, "ujian", data); err != nil && d.Log != nil {
 		d.Log.Error("render ujian", "err", err)
@@ -442,7 +626,7 @@ func tanganiUjianSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 				if tambah {
 					pesan = "ujian-dibuat"
 				}
-				http.Redirect(w, r, awal+"/ujian?pesan="+pesan, http.StatusSeeOther)
+				http.Redirect(w, r, urlSelesai(r, awal+"/ujian", spesUjian(), pesan), http.StatusSeeOther)
 				return
 			}
 			st, lanjut := d.jawabGalatUjian(w, err, "simpan ujian")
@@ -500,7 +684,7 @@ func tanganiUjianKelas(d Deps, awal string) http.HandlerFunc {
 		}
 		err := d.KelolaUjian.AturKelas(r.Context(), pelaku, id, ids)
 		if err == nil {
-			http.Redirect(w, r, awal+"/ujian?pesan=ujian-kelas", http.StatusSeeOther)
+			http.Redirect(w, r, urlSelesai(r, awal+"/ujian", spesUjian(), "ujian-kelas"), http.StatusSeeOther)
 			return
 		}
 		status, lanjut := d.jawabGalatUjian(w, err, "atur kelas ujian")
@@ -559,7 +743,7 @@ func tanganiUjianToken(d Deps, awal string) http.HandlerFunc {
 			}
 			return
 		}
-		http.Redirect(w, r, awal+"/ujian?pesan=ujian-token", http.StatusSeeOther)
+		http.Redirect(w, r, urlSelesai(r, awal+"/ujian", spesUjian(), "ujian-token"), http.StatusSeeOther)
 	}
 }
 
@@ -576,7 +760,7 @@ func tanganiUjianHapus(d Deps, awal string) http.HandlerFunc {
 		}
 		err := d.KelolaUjian.Hapus(r.Context(), pelaku, id)
 		if err == nil {
-			http.Redirect(w, r, awal+"/ujian?pesan=ujian-dihapus", http.StatusSeeOther)
+			http.Redirect(w, r, urlSelesai(r, awal+"/ujian", spesUjian(), "ujian-dihapus"), http.StatusSeeOther)
 			return
 		}
 		status, lanjut := d.jawabGalatUjian(w, err, "hapus ujian")

@@ -1,0 +1,83 @@
+{{define "toast-sukses"}}
+<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
+  <div class="toast st-selesai" role="status">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
+    <div><strong>{{.}}</strong></div>
+    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
+    </button>
+  </div>
+</div>
+{{end}}
+
+{{/* Dialog konfirmasi hapus. Parameter (lewat dict): ID, Kueri (opsional, kueri daftar yang dibawa ke POST), Buka, Judul, Teks, Galat, Aksi, Tombol, Tersembunyi ([]map Nama/Nilai). */}}
+{{define "dialog-hapus"}}
+<dialog class="dialog dialog-konfirmasi" id="{{.ID}}"{{if .Buka}} open data-buka-otomatis{{end}} aria-labelledby="{{.ID}}-judul">
+  <div class="isi">
+    <h2 class="judul-kartu" id="{{.ID}}-judul">{{.Judul}}</h2>
+    {{if .Teks}}<p>{{.Teks}}</p>{{end}}
+    {{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
+    <form method="post" action="{{.Aksi}}">
+      {{if .Kueri}}<input type="hidden" name="kueri" value="{{.Kueri}}">
+      {{end}}{{range .Tersembunyi}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}">
+      {{end}}<button class="tombol tombol-bahaya" type="submit" data-kirim>{{.Tombol}}</button>
+    </form>
+  </div>
+</dialog>
+{{end}}
+
+{{/* Header kolom yang bisa diurut. Parameter: K (Label, Href, Arah = nilai aria-sort), Kelas (opsional, mis. "kiri"). */}}
+{{define "kepala-urut"}}<th scope="col"{{if .Kelas}} class="{{.Kelas}}"{{end}} aria-sort="{{.K.Arah}}"><a class="urut-kolom" href="{{.K.Href}}"><span>{{.K.Label}}</span><svg class="ikon urut-ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-down"></use></svg></a></th>{{end}}
+
+{{/* Paginasi. Parameter: Info (hasil Halamani), Satuan (mis. "guru"). Tidak tampil bila hanya satu halaman. */}}
+{{define "paginasi"}}{{$satuan := .Satuan}}{{with .Info}}{{if gt .Jumlah 1}}
+<div class="paginasi">
+  <p class="meta">Menampilkan {{.Mulai}}-{{.Akhir}} dari {{.Total}} {{$satuan}}</p>
+  <nav aria-label="Halaman">
+    {{if .Sebelumnya}}
+    <a class="tombol tombol-ikon tombol-kecil" href="{{.Sebelumnya}}" aria-label="Halaman sebelumnya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg></a>
+    {{else}}
+    <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman sebelumnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg></span>
+    {{end}}
+    {{range .Nomor}}<a class="tombol tombol-kecil tombol-ikon" href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Nomor}}</a>
+    {{end}}
+    {{if .Berikutnya}}
+    <a class="tombol tombol-ikon tombol-kecil" href="{{.Berikutnya}}" aria-label="Halaman berikutnya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></a>
+    {{else}}
+    <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></span>
+    {{end}}
+  </nav>
+</div>
+{{end}}{{end}}{{end}}
+
+{{/* Bilah cari + satu pilihan filter opsional. Parameter: Aksi, Id, Placeholder, Cari, Galat, PilihNama, PilihLabel,
+     PilihSemua, PilihTerpilih, Opsi ([]Nilai/Label), Tersembunyi ([]Nama/Nilai), AdaFilter, URLHapus. */}}
+{{define "bilah-cari"}}
+<form method="get" action="{{.Aksi}}" class="bilah-filter">
+  <div class="field">
+    <div class="input-grup input-grup-cari">
+      <svg class="ikon ikon-cari" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
+      <label class="sr-only" for="{{.Id}}">{{.Placeholder}}</label>
+      <input class="input input-cari" id="{{.Id}}" name="cari" placeholder="{{.Placeholder}}" value="{{.Cari}}" autocomplete="off"{{if .Galat}} aria-invalid="true" aria-describedby="{{.Id}}-galat"{{end}}>
+    </div>
+    {{if .Galat}}<p class="galat" id="{{.Id}}-galat" role="alert">{{.Galat}}</p>{{end}}
+  </div>
+  {{if .PilihNama}}
+  <div>
+    <label class="sr-only" for="{{.Id}}-pilih">{{.PilihLabel}}</label>
+    <select class="select select-auto" id="{{.Id}}-pilih" name="{{.PilihNama}}">
+      <option value="">{{.PilihSemua}}</option>
+      {{$terpilih := .PilihTerpilih}}{{range .Opsi}}<option value="{{.Nilai}}"{{if eq .Nilai $terpilih}} selected{{end}}>{{.Label}}</option>
+      {{end}}
+    </select>
+  </div>
+  {{end}}
+  {{range .Tersembunyi}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}">
+  {{end}}
+  <button class="tombol" type="submit">Terapkan</button>
+  {{if .AdaFilter}}<a class="tombol tombol-hantu" href="{{.URLHapus}}">Hapus filter</a>{{end}}
+</form>
+{{end}}

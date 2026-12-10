@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -24,6 +25,7 @@ var pesanMapelMap = map[string]string{
 type barisMapel struct {
 	Nomor        int
 	PengampuTeks string
+	AdaPengampu  bool
 	URLUbah      string
 	URLGuru      string
 	URLHapus     string
@@ -41,6 +43,9 @@ type dataMapel struct {
 	Layout
 	Daftar          []barisMapel
 	Total           int
+	Tabel           tampilanKueri
+	KepalaKode      kepalaUrut
+	KepalaNama      kepalaUrut
 	PesanSukses     string
 	URLTambah       string
 	DialogFormBuka  bool
@@ -213,7 +218,7 @@ func tanganiMapelBuat(d Deps) http.HandlerFunc {
 			return
 		}
 
-		http.Redirect(w, r, "/admin/mapel?pesan=mapel-dibuat", http.StatusSeeOther)
+		http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-dibuat"), http.StatusSeeOther)
 	}
 }
 
@@ -287,7 +292,7 @@ func tanganiMapelUbah(d Deps) http.HandlerFunc {
 			return
 		}
 
-		http.Redirect(w, r, "/admin/mapel?pesan=mapel-diubah", http.StatusSeeOther)
+		http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-diubah"), http.StatusSeeOther)
 	}
 }
 
@@ -329,7 +334,7 @@ func tanganiMapelGuru(d Deps) http.HandlerFunc {
 
 		err := d.Mapel.AturGuru(r.Context(), pelaku.ID, id, guruIDs)
 		if err == nil {
-			http.Redirect(w, r, "/admin/mapel?pesan=mapel-guru-diatur", http.StatusSeeOther)
+			http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-guru-diatur"), http.StatusSeeOther)
 			return
 		}
 		if errors.Is(err, master.ErrMapelTidakAda) {
@@ -380,7 +385,7 @@ func tanganiMapelHapus(d Deps) http.HandlerFunc {
 
 		err := d.Mapel.Hapus(r.Context(), pelaku.ID, id)
 		if err == nil {
-			http.Redirect(w, r, "/admin/mapel?pesan=mapel-dihapus", http.StatusSeeOther)
+			http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-dihapus"), http.StatusSeeOther)
 			return
 		}
 		if errors.Is(err, master.ErrMapelTidakAda) {
@@ -476,8 +481,39 @@ func muatDialogGuruMapel(r *http.Request, d Deps, mapelID uint64, data *dataMape
 	return http.StatusOK, true
 }
 
+var spesMapel = spesKueri{Urut: []string{"kode", "nama"}}
+
+// terapkanKueriMapel menyaring (kode atau nama) lalu mengurutkan; id sebagai pengurut sekunder.
+func terapkanKueriMapel(daftar []master.Mapel, k kueriTabel) []master.Mapel {
+	hasil := make([]master.Mapel, 0, len(daftar))
+	for _, m := range daftar {
+		if cocokCari(k.Cari, m.Kode, m.Nama) {
+			hasil = append(hasil, m)
+		}
+	}
+	sort.SliceStable(hasil, func(i, j int) bool {
+		a, b := hasil[i], hasil[j]
+		utama, kedua := [2]string{a.Kode, b.Kode}, [2]string{a.Nama, b.Nama}
+		if k.Urut == "nama" {
+			utama, kedua = kedua, utama
+		}
+		cmp := strings.Compare(strings.ToLower(utama[0]), strings.ToLower(utama[1]))
+		if cmp == 0 {
+			cmp = strings.Compare(strings.ToLower(kedua[0]), strings.ToLower(kedua[1]))
+		}
+		if cmp == 0 {
+			return a.ID < b.ID
+		}
+		if k.Turun {
+			return cmp > 0
+		}
+		return cmp < 0
+	})
+	return hasil
+}
+
 func muatDaftarMapel(r *http.Request, d Deps, data *dataMapel) bool {
-	daftar, err := d.Mapel.Daftar(r.Context())
+	semua, err := d.Mapel.Daftar(r.Context())
 	if err != nil {
 		if d.Log != nil {
 			d.Log.Error("muat daftar mapel", "err", err)
@@ -492,7 +528,15 @@ func muatDaftarMapel(r *http.Request, d Deps, data *dataMapel) bool {
 		return false
 	}
 
-	data.Total = len(daftar)
+	k, galatKueri := bacaKueri(kueriAsal(r), spesMapel)
+	hasil := terapkanKueriMapel(semua, k)
+	info := k.Halamani("/admin/mapel", len(hasil), master.UkuranHalaman)
+	daftar := potongHalaman(hasil, info)
+	data.Tabel = tampilanKueri{Kueri: k, Info: info, Galat: galatKueri, AdaFilter: k.AdaFilter(), TotalSemua: len(semua),
+		Bilah: k.Bilah("/admin/mapel", "f-cari-mapel", "Cari kode atau nama mapel", nil, galatKueri)}
+	data.KepalaKode = k.Kepala("/admin/mapel", "kode", "Kode")
+	data.KepalaNama = k.Kepala("/admin/mapel", "nama", "Nama mapel")
+	data.Total = len(hasil)
 	data.Daftar = make([]barisMapel, len(daftar))
 	for i, m := range daftar {
 		pengampuTeks := "Belum ada"
@@ -508,11 +552,12 @@ func muatDaftarMapel(r *http.Request, d Deps, data *dataMapel) bool {
 			pengampuTeks = strings.Join(bagian, ", ")
 		}
 		data.Daftar[i] = barisMapel{
-			Nomor:        i + 1,
+			Nomor:        info.Awal + i + 1,
 			PengampuTeks: pengampuTeks,
-			URLUbah:      fmt.Sprintf("/admin/mapel?ubah=%d", m.ID),
-			URLGuru:      fmt.Sprintf("/admin/mapel?guru=%d", m.ID),
-			URLHapus:     fmt.Sprintf("/admin/mapel?hapus=%d", m.ID),
+			AdaPengampu:  len(pengampuMap[m.ID]) > 0,
+			URLUbah:      k.Aksi("/admin/mapel", "ubah", strconv.FormatUint(m.ID, 10)),
+			URLGuru:      k.Aksi("/admin/mapel", "guru", strconv.FormatUint(m.ID, 10)),
+			URLHapus:     k.Aksi("/admin/mapel", "hapus", strconv.FormatUint(m.ID, 10)),
 			Mapel:        m,
 		}
 	}
@@ -528,6 +573,9 @@ func renderHalamanMapel(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, statu
 			{Label: "Data master", Grup: true},
 			{Label: "Mapel"},
 		},
+	}
+	if data.Tabel.Galat != "" && status == http.StatusOK {
+		status = http.StatusBadRequest
 	}
 	if err := d.Renderer.Render(w, status, "mapel", data); err != nil && d.Log != nil {
 		d.Log.Error("render mapel", "err", err)

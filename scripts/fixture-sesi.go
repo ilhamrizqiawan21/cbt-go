@@ -179,16 +179,28 @@ func bukaFixture(ctx context.Context) (*sql.DB, *fixtureDatabase, error) {
 }
 
 type fixtureData struct {
-	database  string
-	nis       string
-	pin       string
-	ujianID   uint64
-	sesiID    uint64
-	guruUser  string
-	guruSandi string
+	database   string
+	nis        string
+	pin        string
+	ujianID    uint64
+	sesiID     uint64
+	guruUser   string
+	guruSandi  string
+	adminUser  string
+	adminSandi string
+	demoToken  string
 }
 
-func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string) (fixtureData, error) {
+const (
+	demoAdminUser     = "fixture-admin"
+	demoAdminPassword = "FixtureAdmin123!"
+	demoGuruUser      = "fixture-guru-demo"
+	demoGuruPassword  = "FixtureGuru123!"
+	demoStudentNIS    = "FIX-DEMO-001"
+	demoStudentPIN    = "864202"
+)
+
+func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string, demo bool) (fixtureData, error) {
 	var kini time.Time
 	if err := conn.QueryRowContext(ctx, "SELECT NOW()").Scan(&kini); err != nil {
 		return fixtureData{}, fmt.Errorf("baca jam database fixture: %w", err)
@@ -324,7 +336,329 @@ func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string) (fi
 	if err := buatSesiSelesaiFixture(ctx, conn, masterLayanan, pelakuGuru, kelas.ID, u.ID); err != nil {
 		return fixtureData{}, err
 	}
-	return fixtureData{database: namaDatabase, nis: siswa.NIS, pin: pin, ujianID: u.ID, sesiID: info.SesiID, guruUser: "fixture-sesi-guru", guruSandi: "FixtureSandi123!"}, nil
+	data := fixtureData{database: namaDatabase, nis: siswa.NIS, pin: pin, ujianID: u.ID, sesiID: info.SesiID, guruUser: "fixture-sesi-guru", guruSandi: "FixtureSandi123!"}
+	if demo {
+		tokenDemo, err := tambahDataDemo(ctx, conn, kini, masterLayanan)
+		if err != nil {
+			return fixtureData{}, err
+		}
+		data.adminUser = demoAdminUser
+		data.adminSandi = demoAdminPassword
+		data.demoToken = tokenDemo
+	}
+	return data, nil
+}
+
+// tambahDataDemo menambah keadaan sintetis yang cukup kaya untuk meninjau semua
+// menu utama tanpa menyentuh database di luar fixture cbt_test_*.
+func tambahDataDemo(ctx context.Context, conn *sql.DB, kini time.Time, masterLayanan *master.Layanan) (string, error) {
+	adminID, err := auth.BuatAdmin(ctx, conn, auth.AdminBaru{
+		Username: demoAdminUser,
+		Nama:     "Administrator Demo",
+		Password: demoAdminPassword,
+	})
+	if err != nil {
+		return "", fmt.Errorf("buat admin demo: %w", err)
+	}
+
+	guru, _, err := masterLayanan.BuatGuru(ctx, adminID, master.MasukanGuru{
+		Username: demoGuruUser,
+		Nama:     "Guru Demo Matematika",
+		Sandi:    demoGuruPassword,
+	})
+	if err != nil {
+		return "", fmt.Errorf("buat guru demo: %w", err)
+	}
+
+	pengaturan := master.Pengaturan{
+		NamaSekolah: "MTs Cakrawala Demo",
+		KopLaporan:  "Jl. Pendidikan No. 1\nKecamatan Cakrawala",
+	}
+	if _, err := masterLayanan.UbahPengaturan(ctx, adminID, pengaturan); err != nil {
+		return "", fmt.Errorf("atur pengaturan demo: %w", err)
+	}
+
+	kelas7, err := masterLayanan.BuatKelas(ctx, adminID, "VII-A Demo", 7)
+	if err != nil {
+		return "", fmt.Errorf("buat kelas VII demo: %w", err)
+	}
+	kelas8, err := masterLayanan.BuatKelas(ctx, adminID, "VIII-A Demo", 8)
+	if err != nil {
+		return "", fmt.Errorf("buat kelas VIII demo: %w", err)
+	}
+
+	mapelMat, err := masterLayanan.Buat(ctx, adminID, "MAT-DEMO", "Matematika")
+	if err != nil {
+		return "", fmt.Errorf("buat mapel matematika demo: %w", err)
+	}
+	mapelBio, err := masterLayanan.Buat(ctx, adminID, "BIO-DEMO", "Ilmu Pengetahuan Alam")
+	if err != nil {
+		return "", fmt.Errorf("buat mapel IPA demo: %w", err)
+	}
+	if err := masterLayanan.AturGuru(ctx, adminID, mapelMat.ID, []uint64{guru.ID}); err != nil {
+		return "", fmt.Errorf("atur guru matematika demo: %w", err)
+	}
+	if err := masterLayanan.AturGuru(ctx, adminID, mapelBio.ID, []uint64{guru.ID}); err != nil {
+		return "", fmt.Errorf("atur guru IPA demo: %w", err)
+	}
+
+	pelakuGuru := auth.Pelaku{ID: guru.ID, Peran: auth.PeranGuru, Nama: guru.Nama}
+	ujianLayanan := ujian.BaruLayanan(conn, akses.Baru(conn))
+	soalLayanan := bank.BaruLayananSoal(conn, akses.Baru(conn))
+
+	ujianBerlangsung, err := ujianLayanan.Buat(ctx, pelakuGuru, ujian.Masukan{
+		Judul:            "Demo Matematika Berlangsung",
+		MapelID:          mapelMat.ID,
+		DurasiMenit:      90,
+		Mulai:            kini.Add(-45 * time.Minute),
+		Selesai:          kini.Add(45 * time.Minute),
+		BatasPelanggaran: 3,
+		AcakSoal:         true,
+		AcakOpsi:         true,
+	})
+	if err != nil {
+		return "", fmt.Errorf("buat ujian berlangsung demo: %w", err)
+	}
+	tokenDemo, err := ujianLayanan.AturToken(ctx, pelakuGuru, ujianBerlangsung.ID, true)
+	if err != nil {
+		return "", fmt.Errorf("terbitkan token ujian berlangsung demo: %w", err)
+	}
+	if err := ujianLayanan.AturKelas(ctx, pelakuGuru, ujianBerlangsung.ID, []uint64{kelas8.ID}); err != nil {
+		return "", fmt.Errorf("atur kelas ujian berlangsung demo: %w", err)
+	}
+
+	ujianSelesai, err := ujianLayanan.Buat(ctx, pelakuGuru, ujian.Masukan{
+		Judul:            "Demo IPA Selesai",
+		MapelID:          mapelBio.ID,
+		DurasiMenit:      75,
+		Mulai:            kini.Add(-4 * time.Hour),
+		Selesai:          kini.Add(-2 * time.Hour),
+		BatasPelanggaran: 3,
+		AcakSoal:         false,
+		AcakOpsi:         false,
+	})
+	if err != nil {
+		return "", fmt.Errorf("buat ujian selesai demo: %w", err)
+	}
+	if err := ujianLayanan.AturKelas(ctx, pelakuGuru, ujianSelesai.ID, []uint64{kelas7.ID}); err != nil {
+		return "", fmt.Errorf("atur kelas ujian selesai demo: %w", err)
+	}
+
+	ujianMendatang, err := ujianLayanan.Buat(ctx, pelakuGuru, ujian.Masukan{
+		Judul:            "Demo Matematika Mendatang",
+		MapelID:          mapelMat.ID,
+		DurasiMenit:      60,
+		Mulai:            kini.Add(24 * time.Hour),
+		Selesai:          kini.Add(25 * time.Hour),
+		BatasPelanggaran: 3,
+		AcakSoal:         true,
+		AcakOpsi:         true,
+	})
+	if err != nil {
+		return "", fmt.Errorf("buat ujian mendatang demo: %w", err)
+	}
+	if err := ujianLayanan.AturKelas(ctx, pelakuGuru, ujianMendatang.ID, []uint64{kelas8.ID}); err != nil {
+		return "", fmt.Errorf("atur kelas ujian mendatang demo: %w", err)
+	}
+
+	if err := tambahSoalDemo(ctx, soalLayanan, pelakuGuru, ujianBerlangsung.ID, true); err != nil {
+		return "", err
+	}
+	if err := tambahSoalDemo(ctx, soalLayanan, pelakuGuru, ujianSelesai.ID, false); err != nil {
+		return "", err
+	}
+	if err := tambahSoalDemo(ctx, soalLayanan, pelakuGuru, ujianMendatang.ID, true); err != nil {
+		return "", err
+	}
+
+	if err := tambahPesertaDemo(ctx, conn, masterLayanan, adminID, kelas7.ID, kelas8.ID); err != nil {
+		return "", err
+	}
+	if err := tambahSesiDemo(ctx, conn, pelakuGuru, ujianBerlangsung.ID, ujianSelesai.ID, kelas8.ID); err != nil {
+		return "", err
+	}
+	return tokenDemo, nil
+}
+
+func tambahSoalDemo(ctx context.Context, l *bank.LayananSoal, guru auth.Pelaku, ujianID uint64, tambahJodoh bool) error {
+	opsiPG, err := json.Marshal([]bank.OpsiPG{
+		{ID: "A", Teks: "Hasil pertama"},
+		{ID: "B", Teks: "Hasil kedua"},
+		{ID: "C", Teks: "Hasil ketiga"},
+		{ID: "D", Teks: "Hasil keempat"},
+	})
+	if err != nil {
+		return fmt.Errorf("encode opsi PG demo: %w", err)
+	}
+	if _, err := l.Buat(ctx, guru, ujianID, bank.MasukanSoal{
+		Tipe:         bank.TipePG,
+		Pertanyaan:   "Berapakah hasil dari 2 + 3?",
+		Opsi:         opsiPG,
+		Kunci:        json.RawMessage(`"A"`),
+		BobotSeratus: 250,
+	}); err != nil {
+		return fmt.Errorf("buat soal PG demo: %w", err)
+	}
+	if tambahJodoh {
+		opsiJodoh, err := json.Marshal(bank.OpsiJodoh{
+			Kiri:  []bank.ItemJodoh{{ID: "k1", Teks: "Planet Merah"}, {ID: "k2", Teks: "Planet Biru"}},
+			Kanan: []bank.ItemJodoh{{ID: "n1", Teks: "Mars"}, {ID: "n2", Teks: "Bumi"}},
+		})
+		if err != nil {
+			return fmt.Errorf("encode opsi menjodohkan demo: %w", err)
+		}
+		if _, err := l.Buat(ctx, guru, ujianID, bank.MasukanSoal{
+			Tipe:         bank.TipeMenjodohkan,
+			Pertanyaan:   "Pasangkan deskripsi dengan jawabannya.",
+			Opsi:         opsiJodoh,
+			Kunci:        json.RawMessage(`{"k1":"n1","k2":"n2"}`),
+			BobotSeratus: 250,
+		}); err != nil {
+			return fmt.Errorf("buat soal menjodohkan demo: %w", err)
+		}
+	}
+	if _, err := l.Buat(ctx, guru, ujianID, bank.MasukanSoal{
+		Tipe:         bank.TipeEssayKertas,
+		Pertanyaan:   "Jelaskan langkah penyelesaianmu dengan singkat.",
+		BobotSeratus: 500,
+	}); err != nil {
+		return fmt.Errorf("buat soal essay demo: %w", err)
+	}
+	return nil
+}
+
+func tambahPesertaDemo(ctx context.Context, conn *sql.DB, m *master.Layanan, adminID, kelas7ID, kelas8ID uint64) error {
+	peserta := []struct {
+		nis, nama string
+		kelasID   uint64
+		pin       string
+	}{
+		{nis: "DEMO-7-001", nama: "Alya Demo", kelasID: kelas7ID, pin: "864202"},
+		{nis: "DEMO-7-002", nama: "Bima Demo", kelasID: kelas7ID, pin: "864202"},
+		{nis: "DEMO-7-003", nama: "Citra Demo", kelasID: kelas7ID, pin: "864202"},
+		{nis: demoStudentNIS, nama: "Dafa Demo", kelasID: kelas8ID, pin: demoStudentPIN},
+		{nis: "DEMO-8-002", nama: "Eka Demo Terkunci", kelasID: kelas8ID, pin: "864202"},
+		{nis: "DEMO-8-003", nama: "Fajar Demo", kelasID: kelas8ID, pin: "864202"},
+	}
+	for _, p := range peserta {
+		if _, _, err := m.BuatSiswa(ctx, adminID, master.MasukanSiswa{NIS: p.nis, Nama: p.nama, KelasID: p.kelasID, PIN: p.pin}); err != nil {
+			return fmt.Errorf("buat siswa %s demo: %w", p.nis, err)
+		}
+	}
+	// Satu siswa sengaja dinonaktifkan agar state nonaktif terlihat di menu siswa.
+	var siswaID uint64
+	if err := conn.QueryRowContext(ctx, "SELECT id FROM siswa WHERE nis=?", "DEMO-7-003").Scan(&siswaID); err != nil {
+		return fmt.Errorf("cari siswa nonaktif demo: %w", err)
+	}
+	if _, err := conn.ExecContext(ctx, "UPDATE siswa SET aktif=FALSE WHERE id=?", siswaID); err != nil {
+		return fmt.Errorf("nonaktifkan siswa demo: %w", err)
+	}
+	return nil
+}
+
+func siswaDemoID(ctx context.Context, conn *sql.DB, nis string) (uint64, error) {
+	var id uint64
+	if err := conn.QueryRowContext(ctx, "SELECT id FROM siswa WHERE nis=?", nis).Scan(&id); err != nil {
+		return 0, fmt.Errorf("cari siswa %s: %w", nis, err)
+	}
+	return id, nil
+}
+
+func soalDemoID(ctx context.Context, conn *sql.DB, ujianID uint64, tipe string) (uint64, error) {
+	var id uint64
+	if err := conn.QueryRowContext(ctx, "SELECT id FROM soal WHERE ujian_id=? AND tipe=? ORDER BY urutan,id LIMIT 1", ujianID, tipe).Scan(&id); err != nil {
+		return 0, fmt.Errorf("cari soal %s ujian %d: %w", tipe, ujianID, err)
+	}
+	return id, nil
+}
+
+func buatSesiSelesaiDemo(ctx context.Context, conn *sql.DB, ujianID, siswaID, seed uint64, jawab bool) (uint64, error) {
+	res, err := conn.ExecContext(ctx, `INSERT INTO sesi_ujian (ujian_id,siswa_id,status,seed_acak,mulai_pada,selesai_pada,cara_selesai)
+VALUES (?,?,'selesai',?,NOW()-INTERVAL 3 HOUR,NOW()-INTERVAL 2 HOUR,'waktu_habis')`, ujianID, siswaID, seed)
+	if err != nil {
+		return 0, fmt.Errorf("buat sesi selesai demo: %w", err)
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		return 0, fmt.Errorf("baca id sesi selesai demo: %w", err)
+	}
+	if jawab {
+		pgID, err := soalDemoID(ctx, conn, ujianID, string(bank.TipePG))
+		if err != nil {
+			return 0, err
+		}
+		if _, err := conn.ExecContext(ctx, "INSERT INTO jawaban (sesi_id,soal_id,isi,versi) VALUES (?,?,?,1)", id, pgID, json.RawMessage(`"A"`)); err != nil {
+			return 0, fmt.Errorf("buat jawaban PG demo: %w", err)
+		}
+		if jodohID, err := soalDemoID(ctx, conn, ujianID, string(bank.TipeMenjodohkan)); err == nil {
+			if _, err := conn.ExecContext(ctx, "INSERT INTO jawaban (sesi_id,soal_id,isi,versi) VALUES (?,?,?,1)", id, jodohID, json.RawMessage(`{"k1":"n1","k2":"n2"}`)); err != nil {
+				return 0, fmt.Errorf("buat jawaban menjodohkan demo: %w", err)
+			}
+		}
+	}
+	if err := db.DalamTx(ctx, conn, func(tx *sql.Tx) error { return penilaian.HitungSesi(ctx, tx, uint64(id)) }); err != nil {
+		return 0, fmt.Errorf("hitung sesi demo: %w", err)
+	}
+	return uint64(id), nil
+}
+
+func tambahSesiDemo(ctx context.Context, conn *sql.DB, guru auth.Pelaku, ujianBerlangsungID, ujianSelesaiID, kelas8ID uint64) error {
+	terkunciID, err := siswaDemoID(ctx, conn, "DEMO-8-002")
+	if err != nil {
+		return err
+	}
+	const tokenTiruan = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	res, err := conn.ExecContext(ctx, `INSERT INTO sesi_ujian (ujian_id,siswa_id,status,device_token,device_type,seed_acak,mulai_pada,batas_waktu,terakhir_aktif)
+VALUES (?,?,'keluar_paksa',?,'laptop',42,NOW()-INTERVAL 8 MINUTE,NOW()+INTERVAL 30 MINUTE,NOW()-INTERVAL 4 MINUTE)`, ujianBerlangsungID, terkunciID, tokenTiruan)
+	if err != nil {
+		return fmt.Errorf("buat sesi terkunci demo: %w", err)
+	}
+	terkunciSesiID, err := res.LastInsertId()
+	if err != nil {
+		return fmt.Errorf("baca id sesi terkunci demo: %w", err)
+	}
+	for _, jenis := range []string{"pindah_tab", "blur", "copy_paste"} {
+		if _, err := conn.ExecContext(ctx, "INSERT INTO pelanggaran (sesi_id,jenis,device_type) VALUES (?,?,?)", terkunciSesiID, jenis, "laptop"); err != nil {
+			return fmt.Errorf("buat pelanggaran %s demo: %w", jenis, err)
+		}
+	}
+
+	siswa1, err := siswaDemoID(ctx, conn, "DEMO-7-001")
+	if err != nil {
+		return err
+	}
+	siswa2, err := siswaDemoID(ctx, conn, "DEMO-7-002")
+	if err != nil {
+		return err
+	}
+	sesi1, err := buatSesiSelesaiDemo(ctx, conn, ujianSelesaiID, siswa1, 101, true)
+	if err != nil {
+		return err
+	}
+	if _, err := buatSesiSelesaiDemo(ctx, conn, ujianSelesaiID, siswa2, 102, false); err != nil {
+		return err
+	}
+	essayID, err := soalDemoID(ctx, conn, ujianSelesaiID, string(bank.TipeEssayKertas))
+	if err != nil {
+		return err
+	}
+	skor := 350
+	if err := penilaian.BaruLayananEssay(conn, akses.Baru(conn)).Simpan(ctx, guru, ujianSelesaiID, []penilaian.MasukanSkor{{SesiID: sesi1, SoalID: essayID, SkorSeratus: &skor}}); err != nil {
+		return fmt.Errorf("isi nilai essay demo: %w", err)
+	}
+	if _, err := conn.ExecContext(ctx, "INSERT INTO pelanggaran (sesi_id,jenis,device_type) VALUES (?,?,?)", sesi1, "blur", "laptop"); err != nil {
+		return fmt.Errorf("buat pelanggaran sesi selesai demo: %w", err)
+	}
+
+	// Memastikan peserta aktif kelas VIII tetap terlihat di monitor walau belum mulai.
+	var jumlah int
+	if err := conn.QueryRowContext(ctx, "SELECT COUNT(*) FROM siswa WHERE kelas_id=? AND aktif=TRUE", kelas8ID).Scan(&jumlah); err != nil {
+		return fmt.Errorf("cek peserta monitor demo: %w", err)
+	}
+	if jumlah < 2 {
+		return fmt.Errorf("peserta monitor demo kurang: %d", jumlah)
+	}
+	return nil
 }
 
 // buatSesiSelesaiFixture membuat dua siswa dengan sesi selesai untuk halaman nilai essay (NL-04b)
@@ -498,8 +832,13 @@ func jalankan(args []string) (runErr error) {
 	flags := flag.NewFlagSet("fixture-sesi", flag.ContinueOnError)
 	serve := flags.Bool("serve", false, "jalankan server sementara sampai dihentikan")
 	alamat := flags.String("addr", ":18088", "alamat server sementara")
+	demo := flags.Bool("demo", false, "isi fixture dengan data demo lintas menu")
+	seedCurrent := flags.Bool("seed-current", false, "isi database dari DATABASE_DSN tanpa menjalankan server")
 	if err := flags.Parse(args); err != nil {
 		return err
+	}
+	if *seedCurrent {
+		return seedDatabaseSaatIni()
 	}
 	if !*serve {
 		return errors.New("fixture harus dijalankan dengan --serve agar dapat dipakai browser")
@@ -538,7 +877,7 @@ func jalankan(args []string) (runErr error) {
 		}
 	}()
 
-	data, err := buatDataFixture(batas, conn, fixture.nama)
+	data, err := buatDataFixture(batas, conn, fixture.nama, *demo)
 	if err != nil {
 		return err
 	}
@@ -577,6 +916,12 @@ func jalankan(args []string) (runErr error) {
 	fmt.Printf("Guru: %s / %s\n", data.guruUser, data.guruSandi)
 	fmt.Printf("URL nilai essay: %s/guru/ujian/%d/nilai-essay\n", baseURL, data.ujianID)
 	fmt.Printf("URL rekap nilai: %s/guru/ujian/%d/rekap\n", baseURL, data.ujianID)
+	if *demo {
+		fmt.Printf("Admin: %s / %s\n", data.adminUser, data.adminSandi)
+		fmt.Printf("Guru demo: %s / %s\n", demoGuruUser, demoGuruPassword)
+		fmt.Printf("Siswa demo: %s / %s\n", demoStudentNIS, demoStudentPIN)
+		fmt.Printf("Token ujian demo: %s\n", data.demoToken)
+	}
 	fmt.Println("Hentikan dengan Ctrl-C untuk menghentikan server dan menghapus database fixture.")
 
 	<-ctx.Done()
@@ -586,6 +931,34 @@ func jalankan(args []string) (runErr error) {
 	if err := pastikanPortBebas(*alamat); err != nil {
 		return err
 	}
+	return nil
+}
+
+func seedDatabaseSaatIni() error {
+	dsn := os.Getenv("DATABASE_DSN")
+	if dsn == "" {
+		return errors.New("DATABASE_DSN wajib tersedia untuk --seed-current")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	conn, err := db.Open(ctx, dsn)
+	if err != nil {
+		return fmt.Errorf("buka database saat ini: %w", err)
+	}
+	defer conn.Close()
+	if err := db.Migrate(ctx, conn); err != nil {
+		return fmt.Errorf("migrasi database saat ini: %w", err)
+	}
+	data, err := buatDataFixture(ctx, conn, "database-saat-ini", true)
+	if err != nil {
+		return fmt.Errorf("isi data demo database saat ini: %w", err)
+	}
+	fmt.Println("Data demo berhasil diisi ke database yang sedang dipakai server.")
+	fmt.Printf("Admin: %s / %s\n", data.adminUser, data.adminSandi)
+	fmt.Printf("Guru demo: %s / %s\n", demoGuruUser, demoGuruPassword)
+	fmt.Printf("Siswa demo: %s / %s\n", demoStudentNIS, demoStudentPIN)
+	fmt.Printf("Token ujian demo: %s\n", data.demoToken)
+	fmt.Printf("Ujian demo berlangsung: /admin/ujian/2/monitor\n")
 	return nil
 }
 

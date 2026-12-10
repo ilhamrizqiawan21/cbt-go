@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -26,6 +27,11 @@ type barisKelas struct {
 type dataKelas struct {
 	Layout
 	Daftar          []barisKelas
+	Total           int
+	Tabel           tampilanKueri
+	KepalaNama      kepalaUrut
+	KepalaTingkat   kepalaUrut
+	KepalaSiswa     kepalaUrut
 	PesanSukses     string
 	DialogFormBuka  bool
 	FormModeTambah  bool
@@ -62,6 +68,47 @@ func validasiFormKelas(namaRaw, tingkatRaw string) (string, int, string, string)
 	return nama, tingkat, galatNama, galatTingkat
 }
 
+var spesKelas = spesKueri{
+	Urut:   []string{"tingkat", "nama", "siswa"},
+	Saring: map[string][]string{"tingkat": {"7", "8", "9"}},
+}
+
+// terapkanKueriKelas menyaring (nama, tingkat) lalu mengurutkan; seri dipecah nama lalu id.
+func terapkanKueriKelas(daftar []master.Kelas, k kueriTabel) []master.Kelas {
+	hasil := make([]master.Kelas, 0, len(daftar))
+	for _, kl := range daftar {
+		if t := k.Saring.Get("tingkat"); t != "" && strconv.Itoa(kl.Tingkat) != t {
+			continue
+		}
+		if cocokCari(k.Cari, kl.Nama) {
+			hasil = append(hasil, kl)
+		}
+	}
+	sort.SliceStable(hasil, func(i, j int) bool {
+		a, b := hasil[i], hasil[j]
+		var cmp int
+		switch k.Urut {
+		case "nama":
+			cmp = strings.Compare(strings.ToLower(a.Nama), strings.ToLower(b.Nama))
+		case "siswa":
+			cmp = a.JumlahSiswa - b.JumlahSiswa
+		default:
+			cmp = a.Tingkat - b.Tingkat
+		}
+		if cmp != 0 {
+			if k.Turun {
+				return cmp > 0
+			}
+			return cmp < 0
+		}
+		if c := strings.Compare(strings.ToLower(a.Nama), strings.ToLower(b.Nama)); c != 0 {
+			return c < 0
+		}
+		return a.ID < b.ID
+	})
+	return hasil
+}
+
 func renderHalamanKelas(w http.ResponseWriter, r *http.Request, d Deps, status int, pelaku auth.Pelaku, data dataKelas) {
 	daftar, err := d.Kelas.DaftarKelas(r.Context())
 	if err != nil {
@@ -72,9 +119,24 @@ func renderHalamanKelas(w http.ResponseWriter, r *http.Request, d Deps, status i
 		return
 	}
 
-	baris := make([]barisKelas, len(daftar))
-	for i, k := range daftar {
-		baris[i] = barisKelas{Nomor: i + 1, Kelas: k}
+	kueri, galatKueri := bacaKueri(kueriAsal(r), spesKelas)
+	hasil := terapkanKueriKelas(daftar, kueri)
+	info := kueri.Halamani("/admin/kelas", len(hasil), master.UkuranHalaman)
+	tampil := potongHalaman(hasil, info)
+	baris := make([]barisKelas, len(tampil))
+	for i, k := range tampil {
+		baris[i] = barisKelas{Nomor: info.Awal + i + 1, Kelas: k}
+	}
+	pilih := &pilihanFilter{Nama: "tingkat", Label: "Saring tingkat", Semua: "Semua tingkat",
+		Opsi: []opsiPilih{{"7", "Tingkat 7"}, {"8", "Tingkat 8"}, {"9", "Tingkat 9"}}}
+	data.Total = len(hasil)
+	data.Tabel = tampilanKueri{Kueri: kueri, Info: info, Galat: galatKueri, AdaFilter: kueri.AdaFilter(), TotalSemua: len(daftar),
+		Bilah: kueri.Bilah("/admin/kelas", "f-cari-kelas", "Cari nama kelas", pilih, galatKueri)}
+	data.KepalaTingkat = kueri.Kepala("/admin/kelas", "tingkat", "Tingkat")
+	data.KepalaNama = kueri.Kepala("/admin/kelas", "nama", "Nama kelas")
+	data.KepalaSiswa = kueri.Kepala("/admin/kelas", "siswa", "Jumlah siswa")
+	if galatKueri != "" && status == http.StatusOK {
+		status = http.StatusBadRequest
 	}
 
 	data.Layout = Layout{
@@ -191,7 +253,7 @@ func tanganiKelasBuat(d Deps) http.HandlerFunc {
 
 		_, err := d.Kelas.BuatKelas(r.Context(), pelaku.ID, nama, tingkat)
 		if err == nil {
-			http.Redirect(w, r, "/admin/kelas?pesan=kelas-dibuat", http.StatusSeeOther)
+			http.Redirect(w, r, urlSelesai(r, "/admin/kelas", spesKelas, "kelas-dibuat"), http.StatusSeeOther)
 			return
 		}
 		if errors.Is(err, master.ErrNamaKelasDipakai) {
@@ -259,7 +321,7 @@ func tanganiKelasUbah(d Deps) http.HandlerFunc {
 
 		_, err := d.Kelas.UbahKelas(r.Context(), pelaku.ID, id, nama, tingkat)
 		if err == nil {
-			http.Redirect(w, r, "/admin/kelas?pesan=kelas-diubah", http.StatusSeeOther)
+			http.Redirect(w, r, urlSelesai(r, "/admin/kelas", spesKelas, "kelas-diubah"), http.StatusSeeOther)
 			return
 		}
 		if errors.Is(err, master.ErrKelasTidakAda) {
@@ -310,7 +372,7 @@ func tanganiKelasHapus(d Deps) http.HandlerFunc {
 
 		err := d.Kelas.HapusKelas(r.Context(), pelaku.ID, id)
 		if err == nil {
-			http.Redirect(w, r, "/admin/kelas?pesan=kelas-dihapus", http.StatusSeeOther)
+			http.Redirect(w, r, urlSelesai(r, "/admin/kelas", spesKelas, "kelas-dihapus"), http.StatusSeeOther)
 			return
 		}
 		if errors.Is(err, master.ErrKelasTidakAda) {
