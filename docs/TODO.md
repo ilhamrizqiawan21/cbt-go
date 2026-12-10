@@ -88,7 +88,7 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 8 | 9 `jawaban` | UI-06 anggaran aset halaman ujian | Cl | perlu rinci | |
+| 8 | 9 `jawaban` | UI-06 anggaran aset halaman ujian | Cl | rinci siap (disetujui Claude, G-083) | |
 | 9 | 9 `jawaban` | UI-08 ukuran teks soal | Cl | perlu rinci | |
 | 10 | 10 `nilai_essay` | NL-04 input nilai essay [UI] [DB] | Cl | perlu rinci | Butuh BS-10 |
 | 11 | 11 `pelanggaran` | AC-03 klien lapor pelanggaran | Cl | perlu rinci | |
@@ -947,7 +947,7 @@ Riwayat: Gemini HO-176; review HO-179 LULUS.
 | [x] UI-03 | Halaman ujian siswa [UI] | G | GV-02, SE-09, JW-02, AU-12b | P0 | [UI-03](tiket/UI-03.md) (G-066; mencakup UI-04 dan antrean dasar UI-07; HO-160, review HO-161 REVISI, Revisi 1 HO-162, review HO-163 LULUS) |
 | [x] UI-04 | Layar terkunci, peringatan, diambil alih, selesai [UI] | Cl→G | UI-03, GV-03 | P0 | copy final + implementasi di [UI-03](tiket/UI-03.md) (review HO-163); peringatan ke-n di AC-03 |
 | [ ] UI-05 | Audit aksesibilitas seluruh halaman | Cl | UI-02, UI-03 | P1 | – |
-| [ ] UI-06 | Aset lokal, JS halaman ujian < 50 KB | Cl | UI-03 | P0 | – |
+| [~] UI-06 | Aset lokal, JS halaman ujian < 50 KB | Cl | UI-03 | P0 | rincian disetujui (G-083); implementasi belum |
 | [x] UI-07 | Antrean jawaban offline `localStorage` di klien | G | UI-03, JW-02 | P0 | di [UI-03](tiket/UI-03.md) (HO-162, review HO-163) |
 | [ ] UI-08 | Pengaturan ukuran teks soal oleh siswa (FR-08) [UI] | Cl | UI-03 | P0 | – |
 | [ ] UI-09 | Cache soal sesi di klien: reload saat offline tetap menampilkan soal | Cl | UI-07, SE-09 | P1 | – (dari SE-09, HO-177) |
@@ -971,8 +971,22 @@ Riwayat: Gemini, HO-160, HO-162; review HO-163 LULUS.
 - [x] (G) Implementasi terkunci, diambil alih, offline, waktu habis; tidak bisa ditutup oleh siswa (peringatan ke-n di AC-03)
 
 #### UI-06 Anggaran aset
-- [ ] Ukur total JS halaman ujian (tanpa gzip dan dengan gzip), tulis angka di HANDOFF
-- [ ] Tidak ada request ke luar origin (cek tab network Playwright)
+Rincian HO-220 disetujui Claude dengan tambahan (G-083): ambang 50 KB dinilai pada ukuran MENTAH (server tidak mengompresi, kompresi di luar scope), gzip hanya dilaporkan; tambah tes Go permanen agar anggaran tidak regresi diam-diam; tanpa perubahan kode aplikasi bila baseline sudah lolos. Implementasi belum dimulai.
+Konteks: PRD NFR-03, `docs/DESIGN.md` §Aset/Verifikasi, `docs/tiket/UI-03.md` Langkah B dan G-066. Halaman sesi memakai aset yang sudah disajikan lokal oleh `/static/`; tidak boleh menambah CDN, framework, build step, atau service worker.
+- [ ] Inventarisasi aset yang benar-benar dimuat oleh `layout/siswa.html` dan `halaman/siswa-sesi.html`: `tema-awal.js`, `dasar.js`, `antrean.js`, `ujian.js`, `app.css`, `token.css`, font lokal, dan sprite ikon. Pastikan semua URL memakai origin halaman atau path relatif lokal, tanpa URL absolut eksternal.
+- [ ] Ukur empat JS halaman sesi pada revisi akhir: jumlah byte mentah dan jumlah byte sesudah gzip level 9 per berkas serta totalnya. Total BYTE MENTAH harus < 51.200 (50 KiB; NFR-03/UI-03); angka gzip hanya dilaporkan. Angka asli ditempel di HANDOFF.
+- [ ] Verifikasi tidak ada request ke luar origin pada halaman sesi dengan Playwright, termasuk dokumen, CSS, JS, font, ikon, gambar soal, API sesi, dan polling. Request lintas origin, pelanggaran CSP, atau galat JS menggagalkan item.
+- [ ] Pertahankan perilaku UI-03/UI-04/UI-07: skeleton memuat, pita offline, layar terkunci/diambil alih/waktu habis, antrean jawaban, timer, dan dialog selesai tidak boleh berubah. Bila ukuran sudah memenuhi batas, perubahan kode tidak diperlukan.
+- [ ] Bila pengukuran menemukan pelanggaran, lakukan perbaikan sekecil mungkin hanya pada referensi/JS halaman sesi tanpa mengubah kontrak API atau perilaku antrean; ukur ulang setelah perubahan.
+- Tes wajib:
+  1. Pemeriksaan statis URL aset pada template, JS, dan CSS halaman sesi: tidak ada `http://`, `https://`, atau referensi CDN; `node --check` untuk JS halaman sesi.
+  2. Tes Go permanen (berkas baru `internal/tampilan/anggaran_aset_test.go`, memakai FS embed `web` yang sudah ada atau path relatif repo): total byte mentah JS yang dimuat `siswa-sesi.html` + `layout/siswa.html` (diturunkan dari tag `<script src>` pada template, bukan daftar tetap) harus < 51.200, dan semua `src`/`href` pada kedua template serta `url(...)` di `app.css`/`token.css` harus lokal (tanpa skema `http(s)://` atau `//`). Gagal bila terlampaui. Gzip level 9 hanya dicatat di HANDOFF.
+  3. Playwright dengan DB uji sintetis dan satu sesi siswa: 360 px dan 1280 px, tema terang dan gelap; catat seluruh request dan pastikan origin sama dengan halaman, konsol tanpa galat CSP/JS, `scrollWidth` tidak melebihi viewport, serta target sentuh siswa minimal 44 px.
+  4. Playwright keyboard smoke: Tab mencapai kontrol halaman sesi dengan fokus terlihat, navigasi soal dan dialog selesai dapat dioperasikan, lalu satu kontrol dari tiap kelompok aksi diklik tanpa request lintas origin.
+- Mutasi: mengganti satu `src` aset menjadi URL eksternal harus membuat tes origin gagal; menambahkan muatan JS hingga melewati ambang harus membuat tes ukuran gagal; menghapus `defer` dari JS halaman sesi harus membuat pemeriksaan kontrak asset-loading gagal atau dicatat sebagai regresi yang harus ditolak.
+- File boleh diubah: `internal/tampilan/anggaran_aset_test.go` (baru), `web/templates/layout/siswa.html`, `web/templates/halaman/siswa-sesi.html`, `web/static/js/tema-awal.js`, `web/static/js/dasar.js`, `web/static/js/antrean.js`, `web/static/js/ujian.js`, `docs/TODO.md`, `docs/HANDOFF.md`. File JS hanya diubah bila bukti ukuran atau pemuatan menuntut perbaikan.
+- Di luar scope: perubahan API/domain/database, perilaku soal/jawaban/timer/antrean, UI-08 ukuran teks, UI-09 cache offline, AC-03..AC-06, perubahan `token.css`, CDN atau dependensi baru, service worker, bundler, kompresi server, dan perubahan ambang 50 KB.
+- Baseline perincian, bukan bukti akhir: empat JS saat ini berjumlah 35.128 byte mentah dan 8.712 byte gzip level 9.
 
 #### UI-07 Antrean offline
 - [x] Kunci `localStorage` per sesi; versi per soal naik setiap perubahan

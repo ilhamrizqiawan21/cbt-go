@@ -11337,3 +11337,18 @@ Status: LULUS. BS-07 `[x]`.
 - Verifikasi reviewer, DSN uji aktif: `CBT_WAJIB_DB=1 go test -race ./internal/bank ./internal/penilaian` (TestSoal_*, TestSalin_*, HitungUlang*, termasuk `ParalelMulaiDanUbah` 20 putaran) PASS; `CBT_WAJIB_DB=1 make check` PASS; `CBT_WAJIB_DB=1 make test-race` exit 0 (19 paket ok, tanpa FAIL/DATA RACE); gofmt dan `git diff --check` bersih.
 - Belum diverifikasi: waktu hitung ulang di dalam request HTTP untuk ujian sangat besar (HitungUlangUjian 450 sesi 3,45 s di tes); layak dipantau saat uji beban.
 
+### HO-220 | 2026-12-10 | Codex | Rincian UI-06 anggaran aset halaman ujian
+Status: menunggu review rincian; implementasi belum dimulai
+Dikerjakan: Merinci UI-06 di bagian E `docs/TODO.md` berdasarkan NFR-03, UI-03, dan struktur aset halaman sesi yang sudah ada. Rincian menetapkan inventaris aset lokal, pengukuran byte mentah/gzip, pemeriksaan origin jaringan, regresi UI-03/UI-04/UI-07, mutasi wajib, file yang boleh diubah, dan batas scope.
+File: `docs/TODO.md`, `docs/HANDOFF.md`
+Bukti: Pemeriksaan read-only menemukan empat JS yang dimuat halaman sesi (`tema-awal.js`, `dasar.js`, `antrean.js`, `ujian.js`) berjumlah 35.128 byte mentah dan 8.712 byte gzip level 9. Pemeriksaan referensi eksternal pada template, JS, dan CSS halaman sesi menemukan 0 baris.
+Belum diverifikasi: Playwright network, ukuran aset yang benar-benar disajikan server, konsol CSP/JS, viewport, keyboard, dan gate `make check`; belum dijalankan karena sesi ini hanya merinci item dan tidak mengubah kode.
+Keputusan terkait: tidak ada keputusan produk baru.
+Lanjutan: User/Claude meninjau rincian; setelah disetujui, jalankan tes wajib terlebih dahulu, implementasi hanya bila bukti menemukan pelanggaran, lalu verifikasi UI dan tulis HANDOFF implementasi berstatus `[r]`.
+
+### HO-221 | 2026-12-10 | Claude | Review rincian UI-06 (HO-220)
+Status: rincian DISETUJUI dengan tambahan; keputusan G-083.
+
+- Ditambah: ambang dinilai pada byte mentah (< 51.200), gzip hanya dilaporkan; tes Go permanen `internal/tampilan/anggaran_aset_test.go` (daftar JS dari tag `<script src>`, tolak URL non-lokal); kode aplikasi tidak diubah bila baseline lolos.
+- Tidak ada kode diubah pada sesi ini.
+
