@@ -113,6 +113,13 @@
   <h1 id="judul-waktu-habis" class="judul-halaman" tabindex="-1">Waktu habis</h1>
   <p>Jawabanmu sedang dikirim. Jangan tutup halaman ini.</p>
 </section>
+
+<section id="layar-penuh" class="layar-blokir" aria-labelledby="judul-layar-penuh" hidden>
+  <span class="lencana-ikon lencana-primer"><svg class="ikon ikon-24" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-maximize"></use></svg></span>
+  <h1 id="judul-layar-penuh" class="judul-halaman">Masuk layar penuh</h1>
+  <p id="teks-layar-penuh" aria-live="polite"></p>
+  <button id="tombol-layar-penuh" type="button" class="tombol tombol-utama tombol-sentuh">Masuk layar penuh</button>
+</section>
 {{end}}
 {{define "skrip"}}
 <script src="{{aset "js/antrean.js"}}" defer></script>

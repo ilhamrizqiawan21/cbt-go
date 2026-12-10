@@ -193,6 +193,7 @@
   var COOLDOWN_FOKUS_MS = 2000;
   var DEBOUNCE_BLUR_MS = 400;
   var PESAN_PINTASAN = "Pintasan ini dinonaktifkan selama ujian.";
+  var TENGGANG_LAYAR_PENUH = 10; // detik (AC-06, G-088)
 
   function pasangPemicu(lapor, opsi) {
     var terakhirFokus = 0;
@@ -293,8 +294,86 @@
       }
     });
 
+    // AC-06 (G-088): layar penuh hanya laptop dengan Fullscreen API. Keadaan ke
+    // opsi.layarPenuh: minta, keluar (sisa detik), tercatat, ok.
+    var de = document.documentElement;
+    var mintaPenuh = de.requestFullscreen || de.webkitRequestFullscreen;
+    var fsBisa = !!(opsi.laptop && opsi.layarPenuh && mintaPenuh &&
+      (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+    var pernahPenuh = false;
+    var keadaanFs = "";
+    var sisaFs = 0;
+    var timerFs = null;
+
+    function setFs(k) {
+      keadaanFs = k;
+      opsi.layarPenuh(k, sisaFs);
+    }
+
+    function hentiFs() {
+      if (timerFs) {
+        clearInterval(timerFs);
+        timerFs = null;
+      }
+    }
+
+    function resetFs() {
+      hentiFs();
+      pernahPenuh = false;
+      keadaanFs = "";
+    }
+
+    function periksaFs() {
+      if (!fsBisa) {
+        return;
+      }
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        hentiFs();
+        pernahPenuh = true;
+        setFs("ok");
+      } else if (!pernahPenuh || !aktif()) {
+        resetFs();
+        setFs("minta");
+      } else if (keadaanFs === "keluar" || keadaanFs === "tercatat") {
+        setFs(keadaanFs);
+      } else {
+        var mulai = Date.now();
+        sisaFs = TENGGANG_LAYAR_PENUH;
+        setFs("keluar");
+        timerFs = setInterval(function () {
+          sisaFs--;
+          if (sisaFs > 0) {
+            setFs("keluar");
+            return;
+          }
+          hentiFs();
+          // Satu insiden satu hitungan: alt-tab yang sudah melapor tidak ditambah.
+          if (aktif() && terakhirFokus < mulai) {
+            terakhirFokus = Date.now();
+            lapor("keluar_fullscreen");
+          }
+          setFs("tercatat");
+        }, 1000);
+      }
+    }
+
+    if (fsBisa) {
+      pasang(document, "fullscreenchange", periksaFs);
+      pasang(document, "webkitfullscreenchange", periksaFs);
+    }
+
     return {
+      periksa: periksaFs,
+      reset: resetFs,
+      masukLayarPenuh: function () {
+        try {
+          return Promise.resolve(mintaPenuh.call(de));
+        } catch (err) {
+          return Promise.reject(err);
+        }
+      },
       lepas: function () {
+        hentiFs();
         batalBlur();
         for (var i = 0; i < pasangan.length; i++) {
           pasangan[i][0].removeEventListener(pasangan[i][1], pasangan[i][2]);

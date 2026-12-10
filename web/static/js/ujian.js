@@ -195,7 +195,42 @@
     }
   });
 
-  window.CBT_PEMICU_PELANGGARAN(pelapor.lapor, {
+  var layarPenuh = document.getElementById("layar-penuh");
+  var TEKS_LAYAR_PENUH = {
+    minta: "Ujian di laptop dikerjakan dalam layar penuh. Keluar dari layar penuh atau pindah jendela dihitung pelanggaran.",
+    tercatat: "Keluar dari layar penuh tercatat sebagai pelanggaran. Kembali ke layar penuh untuk melanjutkan."
+  };
+
+  function setTeks(id, teks) {
+    document.getElementById(id).textContent = teks;
+  }
+
+  // AC-06 (G-088): gerbang layar penuh menyembunyikan soal; layar blokir lain menang.
+  function tampilLayarPenuh(keadaan, sisa) {
+    if (!layarPenuh || terkunci || diambilAlih || waktuHabis || selesai) {
+      return;
+    }
+    var buka = keadaan !== "ok";
+    var baru = buka && layarPenuh.hidden;
+    akar.hidden = buka;
+    layarPenuh.hidden = !buka;
+    if (!buka) {
+      return;
+    }
+    if (dlgSelesai && dlgSelesai.open) {
+      dlgSelesai.close();
+    }
+    setTeks("judul-layar-penuh", keadaan === "minta" ? "Masuk layar penuh" : "Kembali ke layar penuh");
+    setTeks("teks-layar-penuh", keadaan === "keluar" ?
+      "Kembali dalam " + sisa + " detik agar tidak dihitung pelanggaran." : TEKS_LAYAR_PENUH[keadaan]);
+    if (baru) {
+      document.getElementById("tombol-layar-penuh").focus();
+    }
+  }
+
+  var pemicu = window.CBT_PEMICU_PELANGGARAN(pelapor.lapor, {
+    laptop: akar.dataset.perangkat === "laptop",
+    layarPenuh: tampilLayarPenuh,
     aktif: ujianAktif,
     beriTahu: function (pesan) {
       tampilToast(pesan);
@@ -357,6 +392,10 @@
   }
 
   function tutupSemuaLayar() {
+    if (layarPenuh) {
+      layarPenuh.hidden = true;
+      akar.hidden = false;
+    }
     layarTerkunci.hidden = true;
     layarDiambilAlih.hidden = true;
     layarWaktuHabis.hidden = true;
@@ -382,6 +421,7 @@
     }
     terkunci = true;
     pelapor.kosongkan();
+    pemicu.reset();
     bukaLayar(layarTerkunci, "judul-terkunci");
   }
 
@@ -817,6 +857,7 @@
         elBarBawah.hidden = false;
         perbaruiStatusSimpan();
         pelapor.kirimAntrean();
+        pemicu.periksa();
       }
     }).catch(function () {
       setOffline(true);
@@ -958,6 +999,14 @@
     hentikanSemuaPolling();
     bukaLayar(layarWaktuHabis, "judul-waktu-habis");
     selesaikanDenganAntre();
+  }
+
+  if (layarPenuh) {
+    document.getElementById("tombol-layar-penuh").addEventListener("click", function () {
+      pemicu.masukLayarPenuh().catch(function () {
+        setTeks("teks-layar-penuh", "Browser menolak layar penuh. Coba lagi atau panggil pengawas.");
+      });
+    });
   }
 
   if (elTombolRagu) {

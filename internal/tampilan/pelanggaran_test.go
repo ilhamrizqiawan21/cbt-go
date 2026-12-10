@@ -54,3 +54,23 @@ func TestPelanggaranJS_TanpaFungsiGlobal(t *testing.T) {
 		}
 	}
 }
+
+// AC-06 (G-088): gerbang layar penuh laptop ada di halaman, tersembunyi sampai
+// ujian.js memutuskan perlu (laptop + Fullscreen API), dengan tombol masuk.
+func TestTemplateSiswaSesi_GerbangLayarPenuh(t *testing.T) {
+	isi, err := fs.ReadFile(web.Templates(), "halaman/siswa-sesi.html")
+	if err != nil {
+		t.Fatalf("baca template siswa sesi: %v", err)
+	}
+	template := string(isi)
+	for _, wajib := range []string{
+		`<section id="layar-penuh" class="layar-blokir" aria-labelledby="judul-layar-penuh" hidden>`,
+		`id="teks-layar-penuh" aria-live="polite"`,
+		`id="tombol-layar-penuh"`,
+		`data-perangkat="{{.Perangkat}}"`,
+	} {
+		if !strings.Contains(template, wajib) {
+			t.Errorf("template siswa sesi tidak memuat %q", wajib)
+		}
+	}
+}

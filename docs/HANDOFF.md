@@ -11624,3 +11624,27 @@ Status: LULUS. AC-04, AC-05 `[x]`.
 - MINOR 1: `kembali` memanggil `kirimAntrean` pada setiap `focus` (no-op bila antrean kosong). Dibiarkan.
 - MINOR 2: Belum ada tes JS permanen; skrip Playwright hanya di scratchpad (masuk QA-04).
 - Subtugas bagian E: 8/8 dengan bukti HO-236; tidak ada perubahan API/domain/migrasi.
+
+### HO-238 | 2026-12-10 | Claude | AC-06 layar penuh laptop (menunggu review terpisah)
+Rincian bagian E dan keputusan G-088 ditulis dulu (status `perlu rinci` -> `[~]`).
+
+- `web/static/js/pelanggaran.js`: `pasangPemicu` kini menerima `opsi.laptop` dan `opsi.layarPenuh(keadaan, sisa)`, mengembalikan `{periksa, reset, masukLayarPenuh, lepas}`. Aktif hanya bila laptop dan Fullscreen API ada (standar atau `webkit`). Keadaan `minta`/`keluar`/`tercatat`/`ok`; tenggang 10 detik (`TENGGANG_LAYAR_PENUH`); `keluar_fullscreen` dilapor sekali per insiden, dilewati bila `pindah_tab`/`blur` sudah dilapor sejak insiden mulai (memakai `terakhirFokus` cooldown yang sama).
+- `web/static/js/ujian.js`: `tampilLayarPenuh` menyembunyikan `#akar-ujian` (bukan hanya `inert`), menutup `dlg-selesai`, fokus ke tombol saat gerbang baru tampil; diam bila terkunci/diambil alih/waktu habis/selesai. `tutupSemuaLayar` menyembunyikan gerbang; `tampilTerkunci` memanggil `pemicu.reset()`; `muatSoal` memanggil `pemicu.periksa()` sesudah soal tampil. Tombol memanggil `masukLayarPenuh`, galat -> teks "Browser menolak layar penuh...".
+- `web/templates/halaman/siswa-sesi.html`: `<section id="layar-penuh" class="layar-blokir" hidden>`; `web/static/icons/ikon.svg`: `i-maximize` (Lucide). Tes `TestTemplateSiswaSesi_GerbangLayarPenuh` (gagal dulu, lalu PASS).
+- Bukti gagal sebelum implementasi (Playwright 1280, fixture batas 3): `data-perangkat=laptop`, `#akar-ujian` tampil, tidak ada gerbang.
+- Sesudah: (1) gerbang `minta`, soal tersembunyi; klik -> layar penuh, soal tampil, 0 POST; (2) keluar 3 dtk (teks "Kembali dalam 8 detik") lalu masuk lagi: 0 POST sesudah 9 dtk; (3) keluar 11,5 dtk: POST `[keluar_fullscreen]`, toast ke-1 dari 3, teks `tercatat`; 12 dtk kemudian tetap 1 POST; (4) keluar lalu blur+hidden: tambahan hanya `pindah_tab`; (5) Ctrl+C ke-3: `#layar-terkunci` tampil, gerbang tersembunyi; buka kunci lewat `POST /api/staf/sesi/1/buka-kunci` (guru fixture) -> gerbang `minta` tanpa POST; (6) UA Android 360: `perangkat=hp`, tanpa gerbang, soal tampil, `fullscreenchange` tiruan + masuk/keluar layar penuh: 0 POST sesudah 11,5 dtk. Tangkapan 1280 terang/gelap (`minta`, `keluar`) dan 360 terang/gelap (HP) diperiksa; tangkapan gelap pertama HP tampak rusak karena diambil di tengah transisi tema, diulang dengan jeda 800 ms dan normal.
+- Gate: `CBT_WAJIB_DB=1 make check` PASS (putaran pertama `TestKehilangan_ServerDiputus` gagal "unexpected EOF" karena dua `make check` tidak sengaja berjalan bersamaan; paket diulang `-count=3` PASS, lalu `make check` penuh PASS sendirian). `gofmt -l` kosong, `node --check` PASS, `TestAnggaranAset_HalamanSiswa` PASS. Fixture dihentikan SIGTERM (exit 0).
+- Catatan uji: sesi fixture selalu id 1, jadi antrean `cbt:pelanggaran:1` di `localStorage` dari fixture lama ikut terkirim ke fixture baru; skrip masuk kini mengosongkan `localStorage` dulu.
+- Untuk AC-07: perilaku SEB (API layar penuh mati atau tidak), Esc saat dialog konfirmasi terbuka, dan alt-tab yang ikut keluar layar penuh perlu dicek di laptop nyata.
+
+### HO-239 | 2026-12-10 | Claude | Review AC-06 (HO-238)
+Status: LULUS. AC-06 `[x]`.
+
+- Catatan kejujuran: pengimplementasi dan reviewer sama-sama Claude dalam satu sesi, bukan review independen. Diff dibaca utuh (`pelanggaran.js` +79, `ujian.js` +45/-1, template +7, ikon +3, tes Go +20).
+- Correctness: masuk lagi membatalkan hitung mundur (`pelanggaran.js:329-332`); insiden baru dimulai hanya dari keadaan `ok`; fullscreenchange ganda (standar + webkit, `:361-362`) idempoten karena cabang `keluar`/`tercatat` hanya memancarkan ulang (`:336-337`). Terkunci memanggil `reset` (`ujian.js:424`) sehingga buka kunci kembali ke `minta`; waktu habis/diambil alih membuat `tampilLayarPenuh` diam (`ujian.js:209-211`) dan laporan disaring `aktif()` (`pelanggaran.js:351`).
+- Keamanan/otorisasi: tidak ada perubahan API/domain; jenis perangkat yang menentukan hitungan tetap dari DB (`sesi_ujian.device_type`), `data-perangkat` hanya memilih tampilan. Teks gerbang lewat `textContent`.
+- MINOR 1: saat buka kunci, `tutupSemuaLayar` (`ujian.js:394`) menampilkan soal lama sebentar sampai `muatSoal` selesai dan `periksa()` (`ujian.js:860`) memasang gerbang `minta`. Jendela sekitar satu request; dibiarkan.
+- MINOR 2: `#teks-layar-penuh` ber-`aria-live="polite"` (`siswa-sesi.html:120`) diperbarui tiap detik selama hitung mundur, sehingga pembaca layar bisa ramai. Dibiarkan; ganti bila ada keluhan dari AC-07.
+- MINOR 3 (bawaan, di luar scope): layar terkunci dan layar lain hanya `inert`, soal tetap terlihat di atasnya; gerbang AC-06 memakai `hidden`. Catat sebagai kandidat penyelarasan.
+- MINOR 4: UA dipalsukan menjadi HP melewati gerbang (sifat AU-07, penghalang ringan); SEB yang mematikan Fullscreen API juga tanpa gerbang (G-088). Cek di AC-07.
+- Subtugas bagian E: 5/5 dengan bukti HO-238; skrip Playwright hanya di scratchpad (masuk QA-04).

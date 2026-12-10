@@ -80,7 +80,7 @@ Aturan antrean:
 | 8 | `sesi_ujian` | SE-02..SE-10 [x] | halaman ujian UI-03/04, monitor PW-01/02 [x] | – |
 | 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | – |
 | 10 | `nilai_essay` | NL-01/02, NL-04a [x] | papan nilai NL-04b, impor NL-04c [x] | – |
-| 11 | `pelanggaran` | AC-00..02 [x] | klien lapor AC-03 [x], pemicu AC-04/05 [x] | AC-06 |
+| 11 | `pelanggaran` | AC-00..02 [x] | klien lapor AC-03 [x], pemicu AC-04/05 [x], layar penuh AC-06 [x] | – (uji perangkat nyata AC-07) |
 | 12 | `buka_kunci` | SE-06 [x] | PW-02 [x] | – |
 | 13 | `log_aktivitas` | PL-11 [x] | (LP-04, P1) | – |
 | 14 | `pengaturan` | DB-04 [x] | belum | MS-09 nama + kop (dimajukan G-075 karena kartu login butuh nama sekolah) |
@@ -88,7 +88,6 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 13 | 11 `pelanggaran` | AC-06 layar penuh laptop | Cl | perlu rinci | |
 | 14 | Laporan | LP-01 rekap nilai [UI] | Cl | perlu rinci | |
 | 15 | Laporan | LP-02 ekspor XLSX/CSV | Cl | perlu rinci | |
 | 16 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Prasyarat NL-04 sudah selesai (HO-233) |
@@ -105,7 +104,7 @@ Aturan antrean:
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: AC-06 layar penuh laptop (HO-238, review HO-239), AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -883,7 +882,7 @@ Dipecah Claude (G-073/G-078, keputusan teknis) menjadi tiga bagian berurutan; sa
 | [x] AC-03 | Klien `laporkanPelanggaran` HTTP → antrean (G-066) | Cl | AC-02, UI-03 | P0 | G-066, G-086, HO-234, review HO-235 |
 | [x] AC-04 | visibilitychange + blur (A6) | Cl | AC-03 | P0 | G-087, HO-236, review HO-237 |
 | [x] AC-05 | contextmenu, keydown, drag/drop (A3) | Cl | AC-03 | P0 | G-087, HO-236, review HO-237 |
-| [ ] AC-06 | Fullscreen wajib laptop, abaikan HP | Cl | AC-03, AU-07 | P0 | – |
+| [x] AC-06 | Fullscreen wajib laptop, abaikan HP | Cl | AC-03, AU-07 | P0 | G-088, HO-238, review HO-239 |
 | [ ] AC-07 | Uji manual perangkat nyata | U | AC-04, AC-05, AC-06 | P0 | – |
 
 #### AC-01 Catat
@@ -925,8 +924,15 @@ Dirinci Claude (G-087), dikerjakan bersama AC-05. Pemicu di `web/static/js/pelan
 - Di luar scope: layar penuh (AC-06), perubahan API/domain/migrasi, deteksi PrintScreen/perekam layar, blokir seleksi teks lewat CSS, runner tes JS (QA-04).
 
 #### AC-06 Fullscreen
-- [ ] Laptop: wajib fullscreen sebelum soal tampil; keluar = `keluar_fullscreen` + layar minta kembali
-- [ ] HP: tidak diminta dan tidak dihitung (server juga mengabaikan)
+Dirinci Claude (G-088). Jenis perangkat dari `data-perangkat` halaman (server, AU-07); klien tidak menebak dari UA. Server tetap mengabaikan `keluar_fullscreen` untuk HP (G-024).
+- [x] `pasangPemicu` di `pelanggaran.js` menerima `opsi.layarPenuh(keadaan, sisaDetik)` dan mengembalikan `{lepas, masukLayarPenuh, periksa, reset}` (`reset` dipanggil `tampilTerkunci`). Hanya aktif bila `opsi.laptop` true DAN Fullscreen API tersedia (`document.fullscreenEnabled` atau `webkitFullscreenEnabled`, plus `requestFullscreen`/`webkitRequestFullscreen`); selain itu tidak ada gerbang dan tidak ada laporan (HP, SEB/kios yang mematikan API). Event `fullscreenchange` + `webkitfullscreenchange`; `requestFullscreen` pada `document.documentElement`.
+- [x] Keadaan: `minta` (soal sudah dimuat, belum layar penuh, belum pernah keluar sesudah masuk: muat awal, muat ulang, sesudah buka kunci), `keluar` (keluar layar penuh sesudah masuk, hitung mundur 10 detik), `tercatat` (hitung mundur habis dan laporan dikirim), `ok` (layar penuh). Gerbang dievaluasi ulang oleh `ujian.js` lewat `periksa()` sesudah soal tampil dan sesudah layar terkunci ditutup.
+- [x] `keluar` -> `keluar_fullscreen` dilapor sekali per insiden bila 10 detik lewat tanpa kembali, `aktif()` true, dan tidak ada laporan `pindah_tab`/`blur` sejak insiden mulai (satu insiden, satu hitungan; alt-tab yang ikut keluar layar penuh tidak dobel). Tidak diulang selama tetap di luar: soal tertutup gerbang, tidak ada untung bertahan di luar, dan ulangan berkala mengunci siswa bila browser menolak masuk lagi. Kembali sebelum 10 detik: tidak dihitung (Esc tak sengaja, misalnya menutup dialog).
+- [x] UI di `siswa-sesi.html`: `<section id="layar-penuh" class="layar-blokir">` dengan ikon, judul, paragraf `aria-live="polite"`, tombol `tombol-utama tombol-sentuh` "Masuk layar penuh". Selama gerbang tampil `#akar-ujian` `hidden` (soal tidak terlihat, bukan hanya `inert`) dan `dlg-selesai` ditutup. Layar terkunci/diambil alih/waktu habis menang atas gerbang. Copy: `minta` judul "Masuk layar penuh", teks "Ujian di laptop dikerjakan dalam layar penuh. Keluar dari layar penuh atau pindah jendela dihitung pelanggaran."; `keluar` judul "Kembali ke layar penuh", teks "Kembali dalam {n} detik agar tidak dihitung pelanggaran."; `tercatat` teks "Keluar dari layar penuh tercatat sebagai pelanggaran. Kembali ke layar penuh untuk melanjutkan."; `requestFullscreen` ditolak: "Browser menolak layar penuh. Coba lagi atau panggil pengawas."
+- [x] Waktu ujian tetap berjalan di balik gerbang (timer server). `ujianAktif()` tidak berubah: pindah tab saat gerbang `minta` tetap dihitung bila soal sudah dimuat.
+- Tes: tampilan Go `siswa-sesi.html` memuat `id="layar-penuh"` ber-`hidden`; `TestAnggaranAset_HalamanSiswa` < 51.200 byte. Playwright fixture (batas 3), bukti gagal sebelum implementasi untuk 1-3: (1) laptop 1280: soal tersembunyi + gerbang `minta`; klik tombol -> layar penuh, soal tampil, 0 POST; (2) `exitFullscreen` lalu masuk lagi < 10 detik: 0 POST; (3) keluar dan bertahan > 10 detik: tepat 1 POST `keluar_fullscreen`, toast ke-1, teks `tercatat`, tidak ada POST kedua sesudah 12 detik berikutnya; (4) keluar lalu blur+hidden dalam 10 detik: 1 POST `pindah_tab` saja; (5) UA Android 360 px: tanpa gerbang, soal langsung tampil, `exitFullscreen`/`fullscreenchange` tiruan 0 POST. Tangkapan 360/1280 terang/gelap untuk gerbang `minta` dan `keluar` (1280) serta HP (360).
+- File boleh diubah: `web/static/js/pelanggaran.js`, `web/static/js/ujian.js`, `web/templates/halaman/siswa-sesi.html`, `web/static/css/app.css` (hanya bila perlu), `web/static/icons/ikon.svg` (ikon layar penuh), `internal/tampilan/` (tes), `docs/API.md` (baris pemicu), `docs/TODO.md`, `docs/HANDOFF.md`, `docs/DECISION.md`.
+- Di luar scope: perubahan API/domain/migrasi, deteksi SEB, mengunci keyboard (`navigator.keyboard.lock`), uji perangkat nyata (AC-07), perbaikan layar terkunci yang hanya `inert` (dicatat sebagai temuan bila relevan).
 
 #### AC-07 Uji manual (owner)
 - [ ] HP Android + Exambro: tekan lama teks, keyboard virtual, notifikasi masuk, dialog konfirmasi, putar layar, kunci layar sebentar
