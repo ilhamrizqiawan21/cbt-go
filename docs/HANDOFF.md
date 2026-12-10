@@ -11238,3 +11238,48 @@ Status: LULUS. BS-10 `[x]`.
 - BLOCKER/MAJOR/MINOR: tidak ada temuan.
 - Verifikasi reviewer, DSN uji aktif: `go test -race ./internal/halaman -run TestSoalHalaman_` PASS; `CBT_WAJIB_DB=1 make check` PASS (gate DB yang gagal di HO-214 karena DSN kosong kini terbukti); `node --check` PASS; `git diff --check` PASS. Playwright tidak diulang; bukti 390/1280 px dari HO-214.
 
+
+### HO-216 | 2026-12-10 | Codex | Rincian BS-07 menunggu review
+Status: menunggu review rincian; implementasi belum dimulai
+
+## Ringkasan
+- Merinci BS-07 di bagian E `docs/TODO.md` sesuai antrean teratas: kunci baris ujian yang sama pada `Mulai`, hitung ulang nilai dalam transaksi mutasi, cakupan semua mutasi bank, tes balapan, tes rollback, dan batas scope.
+- Menetapkan titik yang perlu ditinjau sebelum coding: `bank` tidak dapat mengimpor `penilaian` karena `penilaian` bergantung pada tipe `bank`; diperlukan seam tx-aware yang diinjeksi dan diwiring dari composition root.
+- Tidak menulis kode, tes, migrasi, atau keputusan produk/arsitektur; status TODO ditandai `[~]` hanya untuk menunjukkan rincian sedang menunggu review.
+
+## File
+- `docs/TODO.md`: rincian BS-07, tes wajib, file boleh diubah, dan di luar scope.
+- `docs/HANDOFF.md`: entri rincian sesi ini.
+
+## Verifikasi
+- `git diff --check` -> PASS; tidak ada tes kode karena implementasi belum dimulai.
+- `go test`, `make check`, dan `make test-race` -> tidak dijalankan; belum ada perubahan kode.
+- Playwright -> tidak relevan; sesi ini tidak mengubah UI.
+
+## Definition of Done (TODO A.2)
+- [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan; belum dimulai.
+- [ ] `CBT_WAJIB_DB=1 make check` dengan DSN uji hijau; belum dimulai.
+- [ ] Race test relevan hijau; belum dimulai.
+- [ ] Tidak ada query atau migrasi baru; belum dinilai karena belum ada implementasi.
+- [ ] Tidak ada dependensi baru; belum dinilai karena belum ada implementasi.
+- [x] File perubahan berada dalam daftar file yang diizinkan BS-07; rincian daftar sudah dicatat di TODO.
+- [ ] Status TODO `[r]` dan laporan HANDOFF ditulis; status masih menunggu review rincian, bukan `[r]` implementasi.
+- [x] Commit dan push tidak dilakukan.
+
+## Keputusan & asumsi
+- Tidak ada keputusan produk baru.
+- Tidak memilih sendiri bentuk seam tx-aware. Opsi yang dicatat adalah fungsi/interface penghitung yang menerima `*sql.Tx`, dengan wiring produksi dari composition root; keputusan arsitektur ini perlu direview sebelum implementasi.
+- Tidak mengubah `docs/DECISION.md` karena belum ada keputusan owner/Claude.
+
+## Risiko / sisa pekerjaan / pertanyaan untuk Claude
+- Mohon review rincian BS-07, khususnya batas perubahan kontrak NL-02/constructor `LayananSoal` dan bentuk seam tx-aware.
+- Setelah disetujui, langkah berikutnya wajib: tes DB gagal dulu, implementasi minimal, `CBT_WAJIB_DB=1 make check` dengan DSN uji aktif, `make test-race`, lalu HANDOFF implementasi berstatus `[r]`.
+
+### HO-217 | 2026-12-10 | Claude | Review rincian BS-07 (HO-216)
+Status: rincian DISETUJUI dengan perubahan; keputusan G-082.
+
+- Seam tx: `penilaian.HitungSesi` sudah tx-aware; tambah `HitungUlangUjianTx` + pembungkus lama, `bank.PenghitungUlang` terinjeksi lewat `DenganPenghitungUlang`, constructor tetap, fail-closed bila nil dan ada sesi selesai.
+- Ditolak: menaikkan `Mulai` ke `FOR UPDATE` (sudah `FOR SHARE`, sudah terserialisasi dengan bank; FOR UPDATE membuat awal ujian massal antre). `mulai.go` tidak diubah; balapan dibuktikan tes.
+- Diubah: `AturUrutan` tidak menghitung ulang (urutan tidak memengaruhi skor).
+- Ditambah: periksa urutan kunci jalur penilaian lain sebelum implementasi; uji fail-closed.
+- Tidak ada kode diubah pada sesi ini; hanya TODO E, DECISION G-082, HANDOFF.
