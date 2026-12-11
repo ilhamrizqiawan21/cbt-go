@@ -129,8 +129,16 @@ func TestKartu_PilihKelas(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa/kartu", ""))
 	b := rec.Body.String()
-	if rec.Code != http.StatusOK || !strings.Contains(b, `name="kelas"`) || !strings.Contains(b, "Kelas") || !strings.Contains(b, "VII-A (32 siswa)") {
+	if rec.Code != http.StatusOK || !strings.Contains(b, `href="/admin/siswa/kartu?kelas=5"`) || !strings.Contains(b, "VII-A") || !strings.Contains(b, "Tingkat 7") || !strings.Contains(b, `class="angka">32</span> siswa terdaftar`) {
 		t.Fatalf("pilih kelas: status=%d body=%s", rec.Code, b)
+	}
+
+	kp.daftar = []master.Kelas{{ID: 6, Nama: "VII-B", Tingkat: 7}}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa/kartu", ""))
+	b = rec.Body.String()
+	if !strings.Contains(b, "belum ada siswa") || strings.Contains(b, "kartu?kelas=6") {
+		t.Fatalf("kelas tanpa siswa harus nonaktif: %s", b)
 	}
 
 	kp.daftar = nil

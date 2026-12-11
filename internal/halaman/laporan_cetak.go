@@ -26,15 +26,40 @@ type dataLaporanCetak struct {
 	Layout
 	dataTabUjian
 	Kop, Subjudul, Galat, Bentuk, Dari, Sampai string
-	Kelas                                      []master.Kelas
-	KelasID                                    uint64
-	SesiID                                     uint64
-	Kolom                                      []string
-	Baris                                      [][]string
-	Ringkasan                                  []string
+	// TanggalCetak tampil di blok tanda tangan laporan cetak, mis. "11 Desember 2026".
+	TanggalCetak string
+	Kelas        []master.Kelas
+	KelasID      uint64
+	SesiID       uint64
+	Kolom        []string
+	Baris        [][]string
+	Ringkasan    []string
 	// CetakOtomatis membuka dialog cetak (simpan PDF) begitu halaman dimuat.
 	CetakOtomatis bool
 	URLExcel      string
+	// DaftarUjian mengisi panel "Laporan per ujian"; JenisNav menjadi pindah-cepat antarjenis
+	// pada halaman laporan satu ujian.
+	DaftarUjian []ujian.Ujian
+	JenisNav    []jenisLaporanNav
+}
+
+type jenisLaporanNav struct {
+	Label, Href string
+	Aktif       bool
+}
+
+// jenisLaporanUjian adalah laporan cetak per ujian, berurutan seperti di layar.
+var jenisLaporanUjian = []struct{ Kode, Label string }{
+	{"hasil", "Hasil ujian"}, {"hadir", "Daftar hadir"}, {"pelanggaran", "Rekap pelanggaran"}, {"berita-acara", "Berita acara"},
+}
+
+func jenisLaporanSah(kode string) bool {
+	for _, j := range jenisLaporanUjian {
+		if j.Kode == kode {
+			return true
+		}
+	}
+	return false
 }
 
 func nilaiCetak(n *int) string {
@@ -67,7 +92,26 @@ func tanganiLaporanCetak(d Deps, awal string, l pembacaLaporanCetak) http.Handle
 			}
 			judul, err = muatCetakUjian(r.Context(), d, p, awal, l, id, &data, r.PathValue("jenis"))
 		} else {
+			if q.Get("jenis") == "ujian" {
+				// Panel "Laporan per ujian": arahkan ke halaman cetak ujian itu. Hak akses
+				// diperiksa di sana, bukan di sini.
+				id, sah := parseIDKelas(q.Get("ujian"))
+				if sah && jenisLaporanSah(q.Get("laporan")) {
+					tujuan := awal + "/ujian/" + strconv.FormatUint(id, 10) + "/cetak/" + q.Get("laporan")
+					if k := q.Get("kelas_ujian"); k != "" && q.Get("laporan") != "pelanggaran" {
+						if kid, ok := parseIDKelas(k); ok {
+							tujuan += "?kelas=" + strconv.FormatUint(kid, 10)
+						}
+					}
+					http.Redirect(w, r, tujuan, http.StatusSeeOther)
+					return
+				}
+				status, data.Galat = http.StatusBadRequest, "Pilih ujian dan jenis laporannya."
+			}
 			data.Kelas, err = d.Kelas.DaftarKelas(r.Context())
+			if err == nil && d.Ujian != nil {
+				data.DaftarUjian, err = d.Ujian.Daftar(r.Context(), p)
+			}
 			if err == nil {
 				switch q.Get("jenis") {
 				case "leger":
@@ -101,23 +145,19 @@ func tanganiLaporanCetak(d Deps, awal string, l pembacaLaporanCetak) http.Handle
 				d.Renderer.Galat(w, http.StatusBadRequest)
 				return
 			}
-			baris := make([][]string, 0, len(data.Baris)+len(data.Ringkasan)+4)
-			baris = append(baris, []string{d.Sekolah.Nama()}, []string{judul})
-			if data.Subjudul != "" {
-				baris = append(baris, []string{data.Subjudul})
+			tabel := tabelEkspor(d, judul, judul, data.Subjudul)
+			tabel.Ringkasan, tabel.Kolom, tabel.Baris = data.Ringkasan, data.Kolom, data.Baris
+			if data.Bentuk == "rentang" {
+				tabel.Subjudul = "Periode " + tanggalID(data.Dari) + " sampai " + tanggalID(data.Sampai)
 			}
-			for _, ringkasan := range data.Ringkasan {
-				baris = append(baris, []string{ringkasan})
-			}
-			baris = append(baris, data.Kolom)
-			baris = append(baris, data.Baris...)
-			kirimEksporData(w, d, "laporan-ujian", baris)
+			kirimEksporTabel(w, d, tabel, judul, data.Subjudul)
 			return
 		}
 		if len(data.Baris) > 0 {
 			q.Set("format", "xlsx")
 			data.URLExcel = "?" + q.Encode()
 		}
+		data.TanggalCetak = tanggalCetak(time.Now())
 		if err := d.Renderer.Render(w, status, "laporan-cetak", data); err != nil && d.Log != nil {
 			d.Log.Error("render laporan cetak", "err", err)
 		}
@@ -132,7 +172,7 @@ func muatCetakLeger(ctx context.Context, p auth.Pelaku, l pembacaLaporanCetak, d
 	if err != nil {
 		return err
 	}
-	d.Subjudul = hasil.Kelas
+	d.Subjudul = "Kelas " + hasil.Kelas
 	d.Kolom = []string{"NIS", "Nama"}
 	for _, k := range hasil.Kolom {
 		d.Kolom = append(d.Kolom, k.Judul)
@@ -184,6 +224,13 @@ func muatCetakUjian(ctx context.Context, d Deps, p auth.Pelaku, awal string, l p
 		return "", err
 	}
 	out.Subjudul = rekap.Judul
+	for _, j := range jenisLaporanUjian {
+		href := awal + "/ujian/" + strconv.FormatUint(id, 10) + "/cetak/" + j.Kode
+		if out.KelasID != 0 && j.Kode != "pelanggaran" {
+			href += "?kelas=" + strconv.FormatUint(out.KelasID, 10)
+		}
+		out.JenisNav = append(out.JenisNav, jenisLaporanNav{Label: j.Label, Href: href, Aktif: j.Kode == jenis})
+	}
 	switch jenis {
 	case "hasil", "jawaban":
 		kkm := 75
@@ -268,4 +315,20 @@ func muatCetakUjian(ctx context.Context, d Deps, p auth.Pelaku, awal string, l p
 		return "Berita acara", nil
 	}
 	return "", ujian.ErrJenisUjian
+}
+
+// tanggalID mengubah YYYY-MM-DD menjadi DD/MM/YYYY; masukan lain dikembalikan apa adanya.
+func tanggalID(v string) string {
+	if t, err := time.Parse(time.DateOnly, v); err == nil {
+		return t.Format("02/01/2006")
+	}
+	return v
+}
+
+var namaBulanID = [...]string{"Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
+
+// tanggalCetak memformat tanggal panjang Indonesia (WIB), mis. "11 Desember 2026".
+func tanggalCetak(t time.Time) string {
+	t = t.In(zonaWIB)
+	return fmt.Sprintf("%d %s %d", t.Day(), namaBulanID[t.Month()-1], t.Year())
 }

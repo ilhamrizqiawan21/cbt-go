@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"cbt-go/internal/auth"
@@ -153,7 +154,7 @@ func tanganiRekapEkspor(d Deps, f laporan.FormatEkspor) http.HandlerFunc {
 			return
 		}
 		var buf bytes.Buffer
-		if err := laporan.TulisEkspor(&buf, f, rekap); err != nil {
+		if err := laporan.TulisEksporBerkop(&buf, f, rekap, kopEkspor(d)); err != nil {
 			if d.Log != nil {
 				d.Log.Error("tulis ekspor rekap", "format", f, "err", err)
 			}
@@ -170,4 +171,16 @@ func tanganiRekapEkspor(d Deps, f laporan.FormatEkspor) http.HandlerFunc {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(buf.Bytes())
 	}
+}
+
+// kopEkspor memberi XLSX rekap kop sekolah dari pengaturan.
+func kopEkspor(d Deps) laporan.KopEkspor {
+	if d.Sekolah == nil {
+		return laporan.KopEkspor{}
+	}
+	k := laporan.KopEkspor{Instansi: d.Sekolah.Nama()}
+	if kop := strings.TrimSpace(d.Sekolah.Ambil().KopLaporan); kop != "" {
+		k.Kop = strings.Split(kop, "\n")
+	}
+	return k
 }

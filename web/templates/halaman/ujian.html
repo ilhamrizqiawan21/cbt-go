@@ -79,14 +79,14 @@
 
 {{if .Daftar}}
 <div class="tabel-bungkus tabel-responsif">
-  <table class="tabel">
+  <table class="tabel tabel-daftar-ujian">
     <thead>
       <tr>
         {{template "kepala-urut" (dict "K" .KepalaJudul)}}
         {{template "kepala-urut" (dict "K" .KepalaJadwal)}}
-        <th scope="col">Durasi</th>
+        <th scope="col" class="kol-durasi">Durasi</th>
         <th scope="col">Kelas</th>
-        <th scope="col">Token</th>
+        <th scope="col" class="kol-token">Token</th>
         <th scope="col">Status</th>
         <th scope="col">Aksi</th>
       </tr>
@@ -96,9 +96,9 @@
       <tr>
         <td class="kiri" data-utama data-label="Ujian"><a class="sel-potong tautan-judul" href="{{$.Awal}}/ujian/{{.ID}}" title="{{.Judul}}"><strong>{{.Judul}}</strong></a><span class="sel-potong meta" title="{{.NamaMapel}}">{{.NamaMapel}}</span></td>
         <td class="tanpa-patah" data-label="Jadwal">{{tanggal .Mulai}}<br><span class="meta">{{jam .Mulai}} - {{jam .Selesai}}</span></td>
-        <td class="angka tanpa-patah" data-label="Durasi">{{.DurasiMenit}} menit</td>
+        <td class="angka tanpa-patah kol-durasi" data-label="Durasi">{{.DurasiMenit}} menit</td>
         <td data-label="Kelas">{{.KelasTeks}}</td>
-        <td class="tanpa-patah" data-label="Token">{{if .Token}}<span class="kode">{{.Token}}</span>{{else}}-{{end}}</td>
+        <td class="tanpa-patah kol-token" data-label="Token">{{if .Token}}<span class="kode">{{.Token}}</span>{{else}}-{{end}}</td>
         <td data-label="Status"><span class="badge {{.KelasSt}}">{{.Status}}</span></td>
         <td class="kolom-aksi" data-label="Aksi">
           <span class="aksi">

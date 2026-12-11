@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/galat"
@@ -15,14 +16,30 @@ import (
 	"cbt-go/internal/master"
 )
 
-func kirimEksporData(w http.ResponseWriter, d Deps, nama string, baris [][]string) {
+// tabelEkspor menyiapkan lembar XLSX berkop sekolah; pemanggil mengisi Kolom dan Baris.
+func tabelEkspor(d Deps, lembar, judul, subjudul string) laporan.Tabel {
+	t := laporan.Tabel{Lembar: lembar, Judul: judul, Subjudul: subjudul}
+	if d.Sekolah != nil {
+		t.Instansi = d.Sekolah.Nama()
+		if kop := strings.TrimSpace(d.Sekolah.Ambil().KopLaporan); kop != "" {
+			t.Kop = strings.Split(kop, "\n")
+		}
+	}
+	return t
+}
+
+// kirimEksporTabel menyusun XLSX di buffer dulu agar galat tulis menjadi 500, bukan
+// unduhan terpotong. Nama berkas disusun dari bagian-bagiannya plus tanggal WIB.
+func kirimEksporTabel(w http.ResponseWriter, d Deps, t laporan.Tabel, bagianNama ...string) {
 	var buf bytes.Buffer
-	if err := laporan.TulisTabelXLSX(&buf, baris); err != nil {
-		jawabGalatEssay(w, d, err, "tulis ekspor "+nama)
+	t.Waktu = time.Now()
+	if err := laporan.TulisLembarXLSX(&buf, t); err != nil {
+		jawabGalatEssay(w, d, err, "tulis ekspor "+t.Judul)
 		return
 	}
+	nama := laporan.NamaBerkasTabel("xlsx", t.Waktu, bagianNama...)
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	w.Header().Set("Content-Disposition", `attachment; filename="`+nama+`.xlsx"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+nama+`"`)
 	w.Header().Set("Cache-Control", "no-store")
 	if _, err := w.Write(buf.Bytes()); err != nil && d.Log != nil {
 		d.Log.Error("kirim ekspor", "nama", nama, "err", err)
@@ -37,7 +54,14 @@ func tanganiEksporSiswa(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusBadRequest)
 			return
 		}
-		baris := [][]string{{"NIS", "Nama", "Kelas", "Status"}}
+		tabel := tabelEkspor(d, "Siswa", "Daftar siswa", "Semua kelas")
+		tabel.Kolom = []string{"No", "NIS", "Nama", "Kelas", "Status"}
+		if filter.KelasID != 0 {
+			tabel.Subjudul = "Kelas terpilih"
+		}
+		if filter.Cari != "" {
+			tabel.Subjudul += " · pencarian \"" + filter.Cari + "\""
+		}
 		for {
 			hasil, err := d.Siswa.DaftarSiswa(r.Context(), filter)
 			if err != nil {
@@ -52,14 +76,15 @@ func tanganiEksporSiswa(d Deps) http.HandlerFunc {
 				case s.Aktif:
 					status = "Aktif"
 				}
-				baris = append(baris, []string{s.NIS, s.Nama, s.NamaKelas, status})
+				tabel.Baris = append(tabel.Baris, []string{strconv.Itoa(len(tabel.Baris) + 1), s.NIS, s.Nama, s.NamaKelas, status})
 			}
 			if len(hasil.Siswa) == 0 || filter.Halaman*master.UkuranHalaman >= hasil.Total {
 				break
 			}
 			filter.Halaman++
 		}
-		kirimEksporData(w, d, "siswa", baris)
+		tabel.Ringkasan = []string{strconv.Itoa(len(tabel.Baris)) + " siswa"}
+		kirimEksporTabel(w, d, tabel, "daftar-siswa")
 	}
 }
 
@@ -103,16 +128,23 @@ func tanganiEksporPelanggaran(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
 		}
-		semua, _, err := semuaPelanggaran(r.Context(), d, p, filterPelanggaranDari(r))
+		f := filterPelanggaranDari(r)
+		semua, ringkas, err := semuaPelanggaran(r.Context(), d, p, f)
 		if err != nil {
 			jawabGalatEssay(w, d, err, "muat ekspor pelanggaran")
 			return
 		}
-		baris := [][]string{{"Waktu (WIB)", "NIS", "Nama", "Kelas", "Ujian", "Pelanggaran", "Perangkat"}}
-		for _, b := range semua {
-			baris = append(baris, []string{waktuLog(b.Waktu), b.NIS, b.Siswa, b.Kelas, b.Ujian, labelJenis(b.Jenis), labelPerangkat(b.Perangkat)})
+		tabel := tabelEkspor(d, "Pelanggaran", "Log kecurangan", subjudulPelanggaran(f))
+		bagian := []string{fmt.Sprintf("%d pelanggaran", len(semua))}
+		for _, j := range ringkas {
+			bagian = append(bagian, fmt.Sprintf("%s %d", labelJenis(j.Jenis), j.Jumlah))
 		}
-		kirimEksporData(w, d, "log-kecurangan", baris)
+		tabel.Ringkasan = []string{strings.Join(bagian, " · ")}
+		tabel.Kolom = []string{"No", "Waktu (WIB)", "NIS", "Nama", "Kelas", "Ujian", "Pelanggaran", "Perangkat"}
+		for i, b := range semua {
+			tabel.Baris = append(tabel.Baris, []string{strconv.Itoa(i + 1), waktuLog(b.Waktu), b.NIS, b.Siswa, b.Kelas, b.Ujian, labelJenis(b.Jenis), labelPerangkat(b.Perangkat)})
+		}
+		kirimEksporTabel(w, d, tabel, "log-kecurangan")
 	}
 }
 
@@ -156,6 +188,7 @@ func tanganiCetakPelanggaran(d Deps, awal string) http.HandlerFunc {
 		data.Layout = Layout{Judul: "Rekap pelanggaran", Pelaku: p, Menu: MenuUntuk(p.Peran, awal+"/pelanggaran"),
 			Remah: remahStaf(awal, Remah{Label: "Pelanggaran", Href: urlPelanggaran(f, 1, awal)}, Remah{Label: "Cetak"})}
 		w.Header().Set("Cache-Control", "no-store")
+		data.TanggalCetak = tanggalCetak(time.Now())
 		if err := d.Renderer.Render(w, status, "laporan-cetak", data); err != nil && d.Log != nil {
 			d.Log.Error("render cetak pelanggaran", "err", err)
 		}
@@ -189,13 +222,14 @@ func tanganiEksporNilaiEssay(d Deps) http.HandlerFunc {
 			jawabGalatEssay(w, d, err, "muat ekspor nilai essay")
 			return
 		}
-		judul := []string{"NIS", "Nama", "Kelas"}
+		judul := []string{"No", "NIS", "Nama", "Kelas"}
 		for _, s := range papan.Soal {
 			judul = append(judul, "Soal "+strconv.Itoa(s.Urutan))
 		}
-		baris := [][]string{judul}
-		for _, b := range papan.Baris {
-			sel := []string{b.NIS, b.Nama, b.Kelas}
+		tabel := tabelEkspor(d, "Nilai essay", "Nilai essay", papan.Judul)
+		tabel.Kolom = judul
+		for i, b := range papan.Baris {
+			sel := []string{strconv.Itoa(i + 1), b.NIS, b.Nama, b.Kelas}
 			for _, s := range papan.Soal {
 				nilai := ""
 				if skor := b.Skor[s.ID]; skor != nil {
@@ -203,8 +237,8 @@ func tanganiEksporNilaiEssay(d Deps) http.HandlerFunc {
 				}
 				sel = append(sel, nilai)
 			}
-			baris = append(baris, sel)
+			tabel.Baris = append(tabel.Baris, sel)
 		}
-		kirimEksporData(w, d, "nilai-essay-"+strconv.FormatUint(id, 10), baris)
+		kirimEksporTabel(w, d, tabel, "nilai-essay", "ujian-"+strconv.FormatUint(id, 10))
 	}
 }

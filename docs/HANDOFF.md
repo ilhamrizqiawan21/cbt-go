@@ -12747,3 +12747,10 @@ Status: [r] menunggu review terpisah. Keputusan teknis (Diputuskan Claude, deleg
 Perubahan: warna baru biru, hijau, jingga (total indigo, biru, teal, hijau, jingga, beri); dropdown diganti radio berkartu dengan contoh menu samping, tombol utama, dan latar lembut; `WarnaDasarSah` memakai daftar; tes `TestWarnaDasarSahEnamPilihan`. Menjawab dugaan HO-292: HTTP 500 Pengaturan di port 8080 berasal dari proses lama yang belum dimuat ulang terhadap `PilihanWarna`; perlu build ulang dan restart.
 Bukti: `CBT_WAJIB_DB=1 go test ./internal/master ./internal/halaman ./internal/tampilan` hijau; gofmt bersih. Playwright fixture: 1280 terang dan 360 gelap dilihat (tanpa scroll horizontal); simpan Jingga bata mengubah sidebar/tombol, lalu dikembalikan ke indigo.
 Belum: 1280 gelap, 360 terang, 768 dilihat; antislop; kontras AA teks putih di biru/hijau/jingga dihitung; konsol belum dipastikan bersih; `make check` penuh.
+
+### HO-294 | 2026-12-11 | Claude | UI-14: laporan (Excel berkop, cetak PDF profesional), kartu login, ujian
+
+Status: [r] menunggu review terpisah. Keputusan teknis (Diputuskan Claude): PDF tetap lewat halaman cetak `laporan-cetak` (dialog cetak peramban), bukan generator PDF di server; kop, judul tengah, tabel, blok tanda tangan, dan nomor halaman diatur lewat CSS `@media print` + `@page`. Export XLSX satu penulis `laporan.TulisLembarXLSX`.
+Perubahan: kop surat (logo, nama, alamat, garis ganda) di `laporan-cetak.html` dan `rekap.html`; judul/ringkasan/tanda tangan/tanggal cetak (`tanggalCetak`); tabel cetak A4 dengan header berulang; XLSX berkop (`xlsx_tabel.go`); perubahan kartu login dan ujian dari sesi sebelumnya ikut komit ini.
+Bukti: `CBT_WAJIB_DB=1 make check` lulus; gofmt bersih; PDF A4 Leger nilai dirender via Playwright dan dilihat.
+Belum: jenis cetak lain (hasil, hadir, berita acara, pelanggaran, rincian jawaban), tabel multi-halaman, halaman Rekap, logo asli (fixture 404), nama kepala sekolah otomatis (butuh field Pengaturan), tema gelap, 768px, kontras AA, antislop, tampilan XLSX di Excel/LibreOffice asli.

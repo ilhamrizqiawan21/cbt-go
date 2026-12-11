@@ -1,5 +1,17 @@
 # AGENTS.md: aturan bersama agen di repo ini
 
+<!-- BAKU:mulai (seragam di semua project; ubah di semua repo sekaligus) -->
+## Aturan baku
+
+- **Prioritas:** permintaan User di sesi ini > file ini > instruksi global agen (`~/.claude/CLAUDE.md`).
+- **Peran:** Claude mengerjakan seluruh siklus (rancang, kode, tes, review). Codex dan Gemini hanya dipakai bila User mengaktifkannya di sesi; hasilnya direview Claude sebelum diserahkan. Keputusan teknis diputuskan agen dan dicatat singkat; tanya User hanya untuk keputusan produk/bisnis, perubahan scope data, dan aksi berisiko atau tak bisa dibatalkan (`git push`, hapus data, reset/migrasi DB produksi).
+- **Eksekusi paralel (setara `Promise.all`):** langkah yang tidak saling bergantung (baca file, grep, cek status, tes, lint, build) dijalankan sekaligus: banyak tool call dalam satu giliran, atau di shell `cmd1 & cmd2 & wait` / `xargs -P`, dengan exit code tiap perintah dicatat. Tetap berurutan bila satu langkah bergantung pada yang lain (edit lalu tes) atau dua perintah menulis ke berkas/DB yang sama. Suite besar memakai runner paralel (`artisan test --parallel`, `pest --parallel`, `playwright --workers`).
+- **Tidak berputar-putar:** jangan mengulang perintah tanpa hipotesis baru. Setelah 2 perbaikan gagal pada akar yang sama, ganti pendekatan: catat yang terbukti dan terbantah, kumpulkan bukti baru, baru coba lagi.
+- **Efisien tanpa mengorbankan hasil:** baca kode sebelum mengubahnya, tes bertarget dulu, suite penuh untuk kode bersama/otorisasi/data. Kerjakan yang diminta; tanpa refactor di luar scope.
+- **UI:** acuan `~/Projects/standar-ui-project` dan skill `antislop-ui`; arah desain khusus repo ada di bagian UI file ini. Verifikasi di browser nyata (Playwright, 360 dan 1280 px, terang dan gelap bila ada) dan lihat screenshot sebelum melapor selesai. Antarmuka berbahasa Indonesia.
+- **Laporan jujur:** sebut hanya perintah dan hasil yang benar-benar dijalankan; yang tidak diverifikasi ditulis "belum diverifikasi".
+<!-- BAKU:selesai -->
+
 Proyek: **cbt-go**, aplikasi ujian berbasis komputer untuk LAN sekolah (Go 1.26, MySQL 8, HTML + JS tanpa framework).
 Referensi perilaku: `~/Projects/CBT-Sekolah` (Node): **read-only**, jangan diubah.
 
@@ -73,7 +85,7 @@ Rinciannya di `docs/TODO.md` A.1; di sini hanya ringkasan:
 - Jam acuan = jam database (`NOW()`), zona Asia/Jakarta.
 
 **UI**
-- UI WAJIB mengikuti `~/Projects/standar-ui-project` (global + `projects/cbt-sekolah/`) dan `docs/DESIGN.md`, memenuhi DoD UI di `docs/TODO.md` A.2, dan lulus Delivery Gate **antislop** (laporan PASS/FAIL dilampirkan di HANDOFF). Bahasa antarmuka Indonesia.
+- UI WAJIB mengikuti `~/Projects/standar-ui-project` (global + `projects/cbt-sekolah/`) dan lulus skill **antislop-ui** (laporan PASS/FAIL dilampirkan di HANDOFF). Bahasa antarmuka Indonesia.
 
 **Pembuktian dan batas percobaan**
 - Jangan menandai selesai tanpa bukti. "Belum diverifikasi" wajib ditulis jujur.

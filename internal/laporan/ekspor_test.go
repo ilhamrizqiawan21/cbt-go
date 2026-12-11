@@ -3,6 +3,7 @@ package laporan_test
 import (
 	"bytes"
 	"encoding/csv"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -61,7 +62,8 @@ func TestTulisEkspor_CSV(t *testing.T) {
 
 func TestTulisEkspor_XLSX(t *testing.T) {
 	var buf bytes.Buffer
-	if err := laporan.TulisEkspor(&buf, laporan.FormatXLSX, rekapEkspor()); err != nil {
+	kop := laporan.KopEkspor{Instansi: "SMP Uji Nusantara", Kop: []string{"Jl. Contoh No. 1"}}
+	if err := laporan.TulisEksporBerkop(&buf, laporan.FormatXLSX, rekapEkspor(), kop); err != nil {
 		t.Fatal(err)
 	}
 	xf, err := excelize.OpenReader(&buf)
@@ -76,45 +78,59 @@ func TestTulisEkspor_XLSX(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Join(rows[0], "|") != strings.Join(headerEkspor, "|") {
-		t.Fatalf("header %q", rows[0])
+	h := 0 // nomor baris header (1-based)
+	for i, r := range rows {
+		if len(r) > 0 && r[0] == "No" {
+			h = i + 1
+			break
+		}
 	}
-	sel := func(c string) string {
-		v, err := xf.GetCellValue("Nilai", c)
+	if h == 0 || strings.Join(rows[h-1], "|") != strings.Join(headerEkspor, "|") {
+		t.Fatalf("header tidak ditemukan: %q", rows)
+	}
+	if rows[0][0] != "SMP Uji Nusantara" || rows[1][0] != "Jl. Contoh No. 1" || rows[2][0] != "Rekap nilai PTS Matematika" {
+		t.Errorf("blok judul: %q", rows[:3])
+	}
+	sel := func(kol string, baris int) string {
+		v, err := xf.GetCellValue("Nilai", kol+strconv.Itoa(h+baris))
 		if err != nil {
 			t.Fatal(err)
 		}
 		return v
 	}
-	if sel("C2") != "عبد الله" || sel("B2") != "0012" || sel("C3") != "=1+1" || sel("D3") != "+62" || sel("B4") != "-5" {
-		t.Errorf("teks tidak utuh: %q %q %q %q %q", sel("C2"), sel("B2"), sel("C3"), sel("D3"), sel("B4"))
+	if sel("C", 1) != "عبد الله" || sel("B", 1) != "0012" || sel("C", 2) != "=1+1" || sel("D", 2) != "+62" || sel("B", 3) != "-5" {
+		t.Errorf("teks tidak utuh: %q %q %q %q %q", sel("C", 1), sel("B", 1), sel("C", 2), sel("D", 2), sel("B", 3))
 	}
-	if f, _ := xf.GetCellFormula("Nilai", "C3"); f != "" {
+	if f, _ := xf.GetCellFormula("Nilai", "C"+strconv.Itoa(h+2)); f != "" {
 		t.Errorf("sel menjadi rumus %q", f)
 	}
-	for c, tipe := range map[string]excelize.CellType{"B2": excelize.CellTypeSharedString, "C3": excelize.CellTypeSharedString, "E2": excelize.CellTypeUnset, "G2": excelize.CellTypeUnset} {
-		got, err := xf.GetCellType("Nilai", c)
+	for kol, teks := range map[string]bool{"B": true, "C": true, "E": false, "G": false} {
+		got, err := xf.GetCellType("Nilai", kol+strconv.Itoa(h+1))
 		if err != nil {
 			t.Fatal(err)
 		}
-		// excelize melaporkan sel angka tanpa atribut t sebagai Unset.
-		if tipe == excelize.CellTypeSharedString && got != excelize.CellTypeSharedString && got != excelize.CellTypeInlineString {
-			t.Errorf("%s harus teks, dapat %v", c, got)
-		}
-		if tipe == excelize.CellTypeUnset && got != excelize.CellTypeUnset && got != excelize.CellTypeNumber {
-			t.Errorf("%s harus angka, dapat %v", c, got)
+		isTeks := got == excelize.CellTypeSharedString || got == excelize.CellTypeInlineString
+		if isTeks != teks {
+			t.Errorf("%s: teks=%v, dapat %v", kol, teks, got)
 		}
 	}
-	raw, _ := xf.GetCellValue("Nilai", "E2", excelize.Options{RawCellValue: true})
-	if raw != "12.5" || sel("E2") != "12.50" || sel("G2") != "83" || sel("J4") != "3" {
-		t.Errorf("angka: raw E2 %q, E2 %q, G2 %q, J4 %q", raw, sel("E2"), sel("G2"), sel("J4"))
+	raw, _ := xf.GetCellValue("Nilai", "E"+strconv.Itoa(h+1), excelize.Options{RawCellValue: true})
+	if raw != "12.5" || sel("E", 1) != "12.50" || sel("G", 1) != "83" || sel("J", 3) != "3" {
+		t.Errorf("angka: raw E %q, E %q, G %q, J %q", raw, sel("E", 1), sel("G", 1), sel("J", 3))
 	}
-	if sel("E3") != "" || sel("G3") != "" {
-		t.Errorf("nil harus kosong: %q %q", sel("E3"), sel("G3"))
+	if sel("E", 2) != "" || sel("G", 2) != "" {
+		t.Errorf("nil harus kosong: %q %q", sel("E", 2), sel("G", 2))
 	}
 	panes, err := xf.GetPanes("Nilai")
-	if err != nil || !panes.Freeze || panes.YSplit != 1 {
-		t.Errorf("header tidak dibekukan: %+v %v", panes, err)
+	if err != nil || !panes.Freeze || panes.YSplit != h {
+		t.Errorf("header tidak dibekukan: %+v %v (header baris %d)", panes, err, h)
+	}
+	tata, err := xf.GetPageLayout("Nilai")
+	if err != nil || tata.Orientation == nil || *tata.Orientation != "landscape" || tata.FitToWidth == nil || *tata.FitToWidth != 1 {
+		t.Errorf("tata letak cetak: %+v %v", tata, err)
+	}
+	if lebar, _ := xf.GetColWidth("Nilai", "C"); lebar < 10 {
+		t.Errorf("lebar kolom Nama %v terlalu sempit", lebar)
 	}
 }
 

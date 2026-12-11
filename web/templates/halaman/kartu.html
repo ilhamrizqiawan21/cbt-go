@@ -8,46 +8,92 @@
 </div>
 
 {{if eq .Keadaan "pilih"}}
-<section class="kartu kartu-pilih-kelas">
-  <h2 class="judul-kartu">Pilih kelas</h2>
-  {{if .DaftarKelas}}
-  <form method="get" action="/admin/siswa/kartu" class="form-halaman">
-    <div class="field">
-      <label class="label wajib" for="kartu-kelas">Kelas</label>
-      <select class="select" id="kartu-kelas" name="kelas" required>
-        <option value="">Pilih kelas</option>
-        {{range .DaftarKelas}}<option value="{{.ID}}">{{.Nama}} ({{.JumlahSiswa}} siswa)</option>{{end}}
-      </select>
+{{if .DaftarKelas}}
+<ol class="langkah-kartu" aria-label="Tahapan cetak kartu">
+  <li aria-current="step"><span class="no">1</span> Pilih kelas</li>
+  <li><span class="no">2</span> Konfirmasi PIN baru</li>
+  <li><span class="no">3</span> Cetak kartu</li>
+</ol>
+<ul class="pilihan-kelas" aria-label="Daftar kelas">
+  {{range .DaftarKelas}}
+  <li>
+    {{if .JumlahSiswa}}
+    <a class="kartu kartu-tautan pilih-kelas kat-siswa" href="/admin/siswa/kartu?kelas={{.ID}}">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-id-card"></use></svg></span>
+      <span class="isi-kelas">
+        <span class="nama-kelas">{{.Nama}}</span>
+        <span class="meta">Tingkat {{.Tingkat}} &middot; <span class="angka">{{.JumlahSiswa}}</span> siswa terdaftar</span>
+      </span>
+      <svg class="ikon panah" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg>
+      <span class="sr-only">Lanjut ke konfirmasi kartu kelas {{.Nama}}</span>
+    </a>
+    {{else}}
+    <div class="kartu pilih-kelas pilih-kelas-mati kat-siswa" aria-disabled="true">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-id-card"></use></svg></span>
+      <span class="isi-kelas">
+        <span class="nama-kelas">{{.Nama}}</span>
+        <span class="meta">Tingkat {{.Tingkat}} &middot; belum ada siswa</span>
+      </span>
+      <a class="tautan-kecil" href="/admin/siswa/impor">Impor siswa</a>
     </div>
-    <div class="kaki-form"><button class="tombol tombol-utama" type="submit">Lanjut</button></div>
-  </form>
-  {{else}}
-  <div class="kosong">
-    <svg class="ikon ikon-24" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
-    <p>Belum ada kelas untuk dicetak kartunya.</p>
-    <a class="tombol tombol-utama" href="/admin/kelas">Buat kelas</a>
-  </div>
+    {{end}}
+  </li>
   {{end}}
-</section>
+</ul>
+<p class="meta catatan-kartu"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-info"></use></svg>Mencetak kartu membuat PIN baru untuk semua siswa aktif di kelas yang dipilih; siswa nonaktif tidak ikut dicetak.</p>
+{{else}}
+<div class="kartu kosong kat-siswa">
+  <div class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
+  </div>
+  <p>Belum ada kelas untuk dicetak kartunya.</p>
+  <a class="tombol tombol-utama" href="/admin/kelas">Buat kelas</a>
+</div>
+{{end}}
 {{else if eq .Keadaan "konfirmasi"}}
-<form class="kartu" method="post" action="/admin/siswa/kartu">
-  <h2 class="judul-kartu">Buat PIN baru untuk seluruh kelas</h2>
+<ol class="langkah-kartu" aria-label="Tahapan cetak kartu">
+  <li class="selesai"><span class="no">1</span> Pilih kelas</li>
+  <li aria-current="step"><span class="no">2</span> Konfirmasi PIN baru</li>
+  <li><span class="no">3</span> Cetak kartu</li>
+</ol>
+<form class="kartu kartu-konfirmasi-pin" method="post" action="/admin/siswa/kartu">
+  <div class="kepala-panel">
+    <h2 class="judul-kartu"><span class="lencana-ikon kat-peringatan" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-triangle-alert"></use></svg></span>Buat PIN baru untuk kelas {{.NamaKelas}}</h2>
+  </div>
   {{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
-  <p>PIN tersimpan sebagai sandi acak sehingga tidak bisa dibaca lagi. Mencetak ulang berarti membuat PIN baru untuk semua siswa aktif di kelas {{.NamaKelas}}.</p>
-  <p><strong>PIN lama siswa kelas ini tidak berlaku.</strong> Siswa yang sedang masuk akan keluar dan harus memakai kartu baru.</p>
+  <ul class="akibat-kartu">
+    <li>PIN semua siswa aktif di kelas {{.NamaKelas}} diganti sekaligus.</li>
+    <li><strong>PIN lama siswa kelas ini tidak berlaku.</strong> Siswa yang sedang masuk akan keluar dan harus memakai kartu baru.</li>
+    <li>PIN tersimpan sebagai sandi acak sehingga tidak bisa dibaca lagi; hanya tampil sekali di halaman berikutnya.</li>
+  </ul>
   <input type="hidden" name="kelas_id" value="{{.KelasID}}">
   <div class="bilah-alat">
-    <button class="tombol tombol-utama" type="submit" data-kirim>Buat PIN baru dan tampilkan kartu</button>
-    <a class="tombol" href="/admin/siswa?kelas={{.KelasID}}">Batal</a>
+    <button class="tombol tombol-utama" type="submit" data-kirim>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-id-card"></use></svg>
+      <span>Buat PIN baru dan tampilkan kartu</span>
+    </button>
+    <a class="tombol" href="/admin/siswa/kartu">Pilih kelas lain</a>
   </div>
 </form>
 {{else}}
-<div class="kartu">
-  <h2 class="judul-kartu">{{.Total}} kartu siap dicetak</h2>
-  <p class="meta">PIN hanya tampil di halaman ini. Cetak sekarang; bila halaman ditutup, cetak ulang akan membuat PIN baru lagi.</p>
+<ol class="langkah-kartu" aria-label="Tahapan cetak kartu">
+  <li class="selesai"><span class="no">1</span> Pilih kelas</li>
+  <li class="selesai"><span class="no">2</span> Konfirmasi PIN baru</li>
+  <li aria-current="step"><span class="no">3</span> Cetak kartu</li>
+</ol>
+<div class="kartu kartu-hasil-cetak kat-siswa">
+  <div class="kepala-panel">
+    <h2 class="judul-kartu"><span class="lencana-ikon" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-id-card"></use></svg></span><span class="angka">{{.Total}}</span> kartu siap dicetak</h2>
+    <span class="badge">{{len .Lembar}} lembar A4</span>
+  </div>
+  <p class="meta"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-shield-alert"></use></svg>PIN hanya tampil di halaman ini. Cetak sekarang; bila halaman ditutup, cetak ulang akan membuat PIN baru lagi.</p>
   <div class="bilah-alat">
-    <button class="tombol tombol-utama" type="button" data-cetak-kartu>Cetak kartu</button>
+    <button class="tombol tombol-utama" type="button" data-cetak-kartu>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
+      <span>Cetak kartu</span>
+    </button>
     <a class="tombol" href="/admin/siswa?kelas={{.KelasID}}">Ke daftar siswa</a>
+    <a class="tombol" href="/admin/siswa/kartu">Cetak kelas lain</a>
   </div>
 </div>
 <div class="area-kartu tampil">
