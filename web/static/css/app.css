@@ -719,7 +719,7 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .kartu-login-judul { font-size: var(--text-xs); color: var(--muted-foreground); }
 .kartu-login-data { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--s-3); }
 .kartu-login-data dt { color: var(--muted-foreground); }
-.kartu-login-pin { font-size: var(--text-lg); font-weight: 700; letter-spacing: 0.12em; }
+.kode-besar { font-size: var(--text-lg); font-weight: 700; letter-spacing: 0.12em; }
 .kartu-login-alamat { font-size: var(--text-xs); overflow-wrap: anywhere; }
 @media (max-width: 480px) { .lembar { grid-template-columns: 1fr; } }
 

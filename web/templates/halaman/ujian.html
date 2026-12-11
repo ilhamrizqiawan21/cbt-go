@@ -1,4 +1,8 @@
 {{define "layout"}}admin{{end}}
+{{define "tombol-tambah-ujian"}}<button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-ujian-form" data-mode="tambah" data-aksi="{{.Awal}}/ujian" data-judul="Tambah ujian" data-tombol="Simpan ujian">
+  <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+  <span>Tambah ujian</span>
+</button>{{end}}
 {{define "konten"}}
 <div class="kepala-halaman">
   <div>
@@ -7,10 +11,7 @@
   </div>
   <div class="aksi-kepala">
     {{if .PilihanMapel}}
-    <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-ujian-form" data-mode="tambah" data-aksi="{{.Awal}}/ujian" data-judul="Tambah ujian" data-tombol="Simpan ujian">
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
-      <span>Tambah ujian</span>
-    </button>
+    {{template "tombol-tambah-ujian" .}}
     {{end}}
   </div>
 </div>
@@ -134,10 +135,7 @@
   </div>
   <p>Belum ada ujian</p>
   {{if .PilihanMapel}}
-  <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-ujian-form" data-mode="tambah" data-aksi="{{.Awal}}/ujian" data-judul="Tambah ujian" data-tombol="Simpan ujian">
-    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
-    <span>Tambah ujian</span>
-  </button>
+  {{template "tombol-tambah-ujian" .}}
   {{else}}
   <p class="meta">Belum ada mapel yang Anda ampu. Minta admin menugaskan mapel lebih dulu.</p>
   {{end}}
@@ -246,7 +244,7 @@
   <div class="isi">
     <h2 class="judul-kartu" id="dut-judul">Token {{.TokenJudul}}</h2>
     {{if .TokenSekarang}}
-    <p>Token saat ini: <span class="kode kartu-login-pin">{{.TokenSekarang}}</span></p>
+    <p>Token saat ini: <span class="kode kode-besar">{{.TokenSekarang}}</span></p>
     <p class="meta">Bacakan token ini ke siswa saat ujian dimulai. Menerbitkan token baru membuat token lama tidak berlaku bagi siswa yang belum mulai.</p>
     {{else}}
     <p class="meta">Ujian ini tanpa token. Siswa langsung mulai tanpa kode.</p>
@@ -256,10 +254,16 @@
     <button class="tombol" type="button" data-tutup-dialog>Tutup</button>
     {{if .TokenSekarang}}
     <form method="post" action="{{.Awal}}/ujian/{{.TokenID}}/token">
-    <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}"><input type="hidden" name="aksi" value="matikan"><button class="tombol" type="submit" data-kirim>Matikan token</button></form>
+      <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}">
+      <input type="hidden" name="aksi" value="matikan">
+      <button class="tombol" type="submit" data-kirim>Matikan token</button>
+    </form>
     {{end}}
     <form method="post" action="{{.Awal}}/ujian/{{.TokenID}}/token">
-    <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}"><input type="hidden" name="aksi" value="terbit"><button class="tombol tombol-utama" type="submit" data-kirim>{{if .TokenSekarang}}Terbitkan token baru{{else}}Terbitkan token{{end}}</button></form>
+      <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}">
+      <input type="hidden" name="aksi" value="terbit">
+      <button class="tombol tombol-utama" type="submit" data-kirim>{{if .TokenSekarang}}Terbitkan token baru{{else}}Terbitkan token{{end}}</button>
+    </form>
   </div>
 </dialog>
 
