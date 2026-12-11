@@ -14,6 +14,7 @@ import (
 )
 
 var pesanSiswaMap = map[string]string{
+	"siswa-dibuat":  "Siswa ditambahkan",
 	"siswa-diubah":  "Data siswa diperbarui",
 	"siswa-dihapus": "Siswa dihapus",
 	"siswa-lulus":   "Siswa kelas 9 diluluskan",
@@ -23,7 +24,6 @@ var pesanSiswaMap = map[string]string{
 type barisSiswa struct {
 	Nomor    int
 	URLUbah  string
-	URLReset string
 	URLHapus string
 	master.Siswa
 }
@@ -67,16 +67,6 @@ type dataSiswa struct {
 	GalatNIS        string
 	GalatNama       string
 	GalatKelas      string
-	GalatPIN        string
-	DialogPinBuka   bool
-	PinSiswaNama    string
-	PinSiswaNIS     string
-	PinMentah       string
-	PinReset        bool
-	URLPinSelesai   string
-	DialogResetBuka bool
-	ResetID         uint64
-	ResetNama       string
 	DialogHapusBuka bool
 	HapusID         uint64
 	HapusNama       string
@@ -159,12 +149,12 @@ func buatTautanHalaman(f master.FilterSiswa, hal, jumlahHal int) []tautanHalaman
 	return out
 }
 
-func validasiFormSiswa(nisRaw, namaRaw, kelasRaw, pinRaw string, wajibCekPIN bool, daftarKelas []master.Kelas) (master.MasukanSiswa, string, string, string, string) {
+func validasiFormSiswa(nisRaw, namaRaw, kelasRaw string, daftarKelas []master.Kelas) (master.MasukanSiswa, string, string, string) {
 	nis := strings.TrimSpace(nisRaw)
 	nama := strings.TrimSpace(namaRaw)
 	kelasID, _ := parseIDKelas(strings.TrimSpace(kelasRaw))
 
-	var gNIS, gNama, gKelas, gPIN string
+	var gNIS, gNama, gKelas string
 	if !master.NISSah(nis) {
 		gNIS = "NIS 1-32 karakter: huruf, angka, titik, garis miring, atau tanda hubung."
 	}
@@ -181,15 +171,11 @@ func validasiFormSiswa(nisRaw, namaRaw, kelasRaw, pinRaw string, wajibCekPIN boo
 	if !kelasAda {
 		gKelas = "Pilih kelas."
 	}
-	if wajibCekPIN && pinRaw != "" && !master.PINSah(pinRaw) {
-		gPIN = "PIN harus 6 angka."
-	}
 	return master.MasukanSiswa{
 		NIS:     nis,
 		Nama:    nama,
 		KelasID: kelasID,
-		PIN:     pinRaw,
-	}, gNIS, gNama, gKelas, gPIN
+	}, gNIS, gNama, gKelas
 }
 
 func renderHalamanSiswa(w http.ResponseWriter, r *http.Request, d Deps, status int, pelaku auth.Pelaku, daftarKelas []master.Kelas, data dataSiswa, muatDaftar bool) {
@@ -238,7 +224,6 @@ func renderHalamanSiswa(w http.ResponseWriter, r *http.Request, d Deps, status i
 		baris[i] = barisSiswa{
 			Nomor:    awal + i,
 			URLUbah:  urlSiswa(data.Filter, "ubah", idStr),
-			URLReset: urlSiswa(data.Filter, "reset", idStr),
 			URLHapus: urlSiswa(data.Filter, "hapus", idStr),
 			Siswa:    s,
 		}
@@ -284,7 +269,6 @@ func renderHalamanSiswa(w http.ResponseWriter, r *http.Request, d Deps, status i
 	data.AdaFilter = data.Filter.KelasID > 0 || data.Filter.Cari != ""
 	data.URLTambah = urlSiswa(data.Filter, "tambah", "1")
 	data.URLHapusFilter = "/admin/siswa"
-	data.URLPinSelesai = urlSiswa(data.Filter)
 
 	if err := d.Renderer.Render(w, status, "siswa", data); err != nil && d.Log != nil {
 		d.Log.Error("render siswa", "err", err)
@@ -342,27 +326,6 @@ func tanganiSiswaDaftar(d Deps) http.HandlerFunc {
 			data.FormNama = s.Nama
 			data.FormKelasID = s.KelasID
 			data.FormAktif = s.Aktif
-		} else if rawReset := q.Get("reset"); rawReset != "" {
-			id, valid := parseIDKelas(rawReset)
-			if !valid {
-				d.Renderer.Galat(w, http.StatusNotFound)
-				return
-			}
-			s, err := d.Siswa.AmbilSiswa(r.Context(), id)
-			if errors.Is(err, master.ErrSiswaTidakAda) {
-				d.Renderer.Galat(w, http.StatusNotFound)
-				return
-			}
-			if err != nil {
-				if d.Log != nil {
-					d.Log.Error("ambil siswa reset", "id", id, "err", err)
-				}
-				d.Renderer.Galat(w, http.StatusInternalServerError)
-				return
-			}
-			data.DialogResetBuka = true
-			data.ResetID = s.ID
-			data.ResetNama = s.Nama
 		} else if rawHapus := q.Get("hapus"); rawHapus != "" {
 			id, valid := parseIDKelas(rawHapus)
 			if !valid {
@@ -419,9 +382,8 @@ func tanganiSiswaBuat(d Deps) http.HandlerFunc {
 		nisRaw := r.PostFormValue("nis")
 		namaRaw := r.PostFormValue("nama")
 		kelasRaw := r.PostFormValue("kelas_id")
-		pinRaw := r.PostFormValue("pin")
-		masukan, gNIS, gNama, gKelas, gPIN := validasiFormSiswa(nisRaw, namaRaw, kelasRaw, pinRaw, true, daftarKelas)
-		if gNIS != "" || gNama != "" || gKelas != "" || gPIN != "" {
+		masukan, gNIS, gNama, gKelas := validasiFormSiswa(nisRaw, namaRaw, kelasRaw, daftarKelas)
+		if gNIS != "" || gNama != "" || gKelas != "" {
 			renderHalamanSiswa(w, r, d, http.StatusBadRequest, pelaku, daftarKelas, dataSiswa{
 				Filter:         filter,
 				DialogFormBuka: true,
@@ -433,21 +395,13 @@ func tanganiSiswaBuat(d Deps) http.HandlerFunc {
 				GalatNIS:       gNIS,
 				GalatNama:      gNama,
 				GalatKelas:     gKelas,
-				GalatPIN:       gPIN,
 			}, true)
 			return
 		}
 
-		siswa, pinTerbit, err := d.Siswa.BuatSiswa(r.Context(), pelaku.ID, masukan)
+		_, _, err = d.Siswa.BuatSiswa(r.Context(), pelaku.ID, masukan)
 		if err == nil {
-			w.Header().Set("Cache-Control", "no-store")
-			renderHalamanSiswa(w, r, d, http.StatusOK, pelaku, daftarKelas, dataSiswa{
-				Filter:        filter,
-				DialogPinBuka: true,
-				PinSiswaNama:  siswa.Nama,
-				PinSiswaNIS:   siswa.NIS,
-				PinMentah:     pinTerbit,
-			}, true)
+			http.Redirect(w, r, urlSiswa(filter, "pesan", "siswa-dibuat"), http.StatusSeeOther)
 			return
 		}
 		if errors.Is(err, master.ErrNISDipakai) {
@@ -519,7 +473,7 @@ func tanganiSiswaUbah(d Deps) http.HandlerFunc {
 		namaRaw := r.PostFormValue("nama")
 		kelasRaw := r.PostFormValue("kelas_id")
 		aktif := r.PostFormValue("aktif") == "1"
-		masukan, gNIS, gNama, gKelas, _ := validasiFormSiswa(nisRaw, namaRaw, kelasRaw, "", false, daftarKelas)
+		masukan, gNIS, gNama, gKelas := validasiFormSiswa(nisRaw, namaRaw, kelasRaw, daftarKelas)
 		if gNIS != "" || gNama != "" || gKelas != "" {
 			renderHalamanSiswa(w, r, d, http.StatusBadRequest, pelaku, daftarKelas, dataSiswa{
 				Filter:         filter,
@@ -582,69 +536,6 @@ func tanganiSiswaUbah(d Deps) http.HandlerFunc {
 			d.Log.Error("ubah siswa", "id", id, "err", err)
 		}
 		d.Renderer.Galat(w, http.StatusInternalServerError)
-	}
-}
-
-func tanganiSiswaResetPIN(d Deps) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		pelaku, ok := auth.PelakuDari(r.Context())
-		if !ok {
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
-			return
-		}
-		id, valid := parseIDKelas(r.PathValue("id"))
-		if !valid {
-			d.Renderer.Galat(w, http.StatusNotFound)
-			return
-		}
-		if err := r.ParseForm(); err != nil {
-			d.Renderer.Galat(w, http.StatusBadRequest)
-			return
-		}
-
-		filter, cariSah := parseFilterSiswa(r.PostFormValue("f_cari"), r.PostFormValue("f_kelas"), r.PostFormValue("f_hal"))
-		if !cariSah {
-			filter.Cari = ""
-		}
-
-		siswa, err := d.Siswa.AmbilSiswa(r.Context(), id)
-		if errors.Is(err, master.ErrSiswaTidakAda) {
-			d.Renderer.Galat(w, http.StatusNotFound)
-			return
-		}
-		if err != nil {
-			if d.Log != nil {
-				d.Log.Error("ambil siswa reset pin", "id", id, "err", err)
-			}
-			d.Renderer.Galat(w, http.StatusInternalServerError)
-			return
-		}
-
-		pinBaru, err := d.Siswa.ResetPIN(r.Context(), pelaku.ID, id)
-		if errors.Is(err, master.ErrSiswaTidakAda) {
-			d.Renderer.Galat(w, http.StatusNotFound)
-			return
-		}
-		if err != nil {
-			if d.Log != nil {
-				d.Log.Error("reset pin siswa", "id", id, "err", err)
-			}
-			d.Renderer.Galat(w, http.StatusInternalServerError)
-			return
-		}
-		if d.Pembatas != nil {
-			d.Pembatas.BukaSiswa(siswa.NIS)
-		}
-
-		w.Header().Set("Cache-Control", "no-store")
-		renderHalamanSiswa(w, r, d, http.StatusOK, pelaku, nil, dataSiswa{
-			Filter:        filter,
-			DialogPinBuka: true,
-			PinSiswaNama:  siswa.Nama,
-			PinSiswaNIS:   siswa.NIS,
-			PinMentah:     pinBaru,
-			PinReset:      true,
-		}, true)
 	}
 }
 

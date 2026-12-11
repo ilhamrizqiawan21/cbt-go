@@ -263,36 +263,6 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 	return hasil, nil
 }
 
-// ResetPIN membangkitkan PIN baru, memperbarui hash, menghapus sesi_login siswa, dan mengembalikan PIN baru sekali.
-func (l *Layanan) ResetPIN(ctx context.Context, pelakuID, id uint64) (string, error) {
-	pinBaru, err := bangkitkanPIN()
-	if err != nil {
-		return "", err
-	}
-	// Hash dihitung sebelum membuka transaksi agar argon2 tidak menahan kunci DB.
-	pinHash, err := auth.Hash(pinBaru)
-	if err != nil {
-		return "", fmt.Errorf("master: hash reset PIN: %w", err)
-	}
-
-	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
-		if _, err := kunciSiswa(ctx, tx, id); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE siswa SET pin_hash = ? WHERE id = ?`, pinHash, id); err != nil {
-			return fmt.Errorf("master: simpan reset PIN: %w", err)
-		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM sesi_login WHERE siswa_id = ?`, id); err != nil {
-			return fmt.Errorf("master: hapus sesi login siswa: %w", err)
-		}
-		return catatSiswa(ctx, tx, pelakuID, audit.AksiSiswaResetPIN, id, nil)
-	})
-	if err != nil {
-		return "", err
-	}
-	return pinBaru, nil
-}
-
 // HapusSiswa menghapus siswa bila belum memiliki baris sesi_ujian apa pun.
 func (l *Layanan) HapusSiswa(ctx context.Context, pelakuID, id uint64) error {
 	return db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {

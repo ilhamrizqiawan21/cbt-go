@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-	"time"
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/halaman"
@@ -85,19 +84,6 @@ func (s *siswaPalsu) UbahSiswa(_ context.Context, pelakuID, id uint64, m master.
 		return master.Siswa{}, s.errUbah
 	}
 	return master.Siswa{ID: id, NIS: m.NIS, Nama: m.Nama, KelasID: m.KelasID, Aktif: aktif}, nil
-}
-
-func (s *siswaPalsu) ResetPIN(_ context.Context, pelakuID, id uint64) (string, error) {
-	s.panggilReset = true
-	s.lastPelakuID = pelakuID
-	s.lastID = id
-	if s.errReset != nil {
-		return "", s.errReset
-	}
-	if s.pinReset == "" {
-		return "987654", nil
-	}
-	return s.pinReset, nil
 }
 
 func (s *siswaPalsu) HapusSiswa(_ context.Context, pelakuID, id uint64) error {
@@ -366,40 +352,26 @@ func TestSiswa_StateKosongDanTanpaKelas(t *testing.T) {
 	})
 }
 
-func TestSiswa_TambahSuksesDanDialogPIN(t *testing.T) {
-	var logBuf bytes.Buffer
-	log := slog.New(slog.NewTextHandler(&logBuf, nil))
+func TestSiswa_TambahSuksesRedirectTanpaPIN(t *testing.T) {
 	sp := &siswaPalsu{pinBaru: "482910"}
-	h := siapkanRouterSiswa(t, sp, log)
+	h := siapkanRouterSiswa(t, sp, nil)
 
 	form := url.Values{
-		"nis": {"2026001"}, "nama": {"Nabila"}, "kelas_id": {"3"}, "pin": {""},
+		"nis": {"2026001"}, "nama": {"Nabila"}, "kelas_id": {"3"},
 		"f_cari": {"nab"}, "f_kelas": {"3"}, "f_hal": {"2"},
 	}
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, reqAdmin(http.MethodPost, "/admin/siswa", form.Encode()))
 
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status=%d, harap 200", rec.Code)
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status=%d, harap 303", rec.Code)
 	}
-	if rec.Header().Get("Cache-Control") != "no-store" {
-		t.Fatalf("Cache-Control=%q, harap no-store", rec.Header().Get("Cache-Control"))
-	}
-	if rec.Header().Get("Location") != "" {
-		t.Fatalf("tidak boleh redirect: Location=%q", rec.Header().Get("Location"))
+	loc := rec.Header().Get("Location")
+	if !strings.Contains(loc, "pesan=siswa-dibuat") || !strings.Contains(loc, "cari=nab") || strings.Contains(loc, "482910") {
+		t.Fatalf("Location=%q tidak sesuai", loc)
 	}
 	if sp.lastMasukan.PIN != "" {
-		t.Fatalf("PIN kosong harus diteruskan kosong, dapat %q", sp.lastMasukan.PIN)
-	}
-	body := rec.Body.String()
-	if strings.Count(body, "482910") != 1 {
-		t.Fatalf("PIN tiruan harus muncul tepat 1x di body, muncul %d kali", strings.Count(body, "482910"))
-	}
-	if !strings.Contains(body, `name="f_cari" value="nab"`) {
-		t.Fatalf("filter hidden tidak dipertahankan di render")
-	}
-	if strings.Contains(logBuf.String(), "482910") {
-		t.Fatal("PIN bocor ke log")
+		t.Fatalf("PIN tidak boleh diteruskan dari form, dapat %q", sp.lastMasukan.PIN)
 	}
 }
 
@@ -411,7 +383,6 @@ func TestSiswa_TambahValidasiDanKonflik(t *testing.T) {
 		{"Nama 151 rune", "202601", strings.Repeat("é", 151), "3", "", "Nama wajib diisi, maksimal 150 karakter."},
 		{"Kelas kosong", "202601", "Nabila", "", "", "Pilih kelas."},
 		{"Kelas tak ada", "202601", "Nabila", "999", "", "Pilih kelas."},
-		{"PIN huruf", "202601", "Nabila", "3", "12a456", "PIN harus 6 angka."},
 	} {
 		t.Run(tc.nama, func(t *testing.T) {
 			sp := &siswaPalsu{}
@@ -481,35 +452,6 @@ func TestSiswa_UbahDanFilterRedirect(t *testing.T) {
 	}
 }
 
-func TestSiswa_ResetPIN(t *testing.T) {
-	var logBuf bytes.Buffer
-	log := slog.New(slog.NewTextHandler(&logBuf, nil))
-	sp := &siswaPalsu{
-		ambil:    map[uint64]master.Siswa{5: {ID: 5, NIS: "202605", Nama: "Rafi", KelasID: 3}},
-		pinReset: "778899",
-	}
-	h := siapkanRouterSiswa(t, sp, log)
-
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, reqAdmin(http.MethodPost, "/admin/siswa/5/reset-pin", ""))
-	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "no-store" {
-		t.Fatalf("status=%d cc=%q", rec.Code, rec.Header().Get("Cache-Control"))
-	}
-	body := rec.Body.String()
-	if !strings.Contains(body, "778899") || !strings.Contains(body, "keluar dari perangkat") {
-		t.Fatalf("isi dialog reset PIN tidak lengkap")
-	}
-	if strings.Contains(logBuf.String(), "778899") {
-		t.Fatal("PIN reset bocor ke log")
-	}
-
-	rec404 := httptest.NewRecorder()
-	h.ServeHTTP(rec404, reqAdmin(http.MethodPost, "/admin/siswa/999/reset-pin", ""))
-	if rec404.Code != http.StatusNotFound {
-		t.Fatalf("id tidak ada status=%d, harap 404", rec404.Code)
-	}
-}
-
 func TestSiswa_Hapus(t *testing.T) {
 	t.Run("sukses 303", func(t *testing.T) {
 		sp := &siswaPalsu{}
@@ -568,77 +510,5 @@ func TestSiswa_DialogOpenTanpaJS(t *testing.T) {
 	h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa?tambah=1", ""))
 	if !strings.Contains(rec.Body.String(), `open data-buka-otomatis`) {
 		t.Fatal("dialog ?tambah=1 siswa harus memiliki atribut open")
-	}
-}
-
-func TestSiswaResetPIN_MembukaKunciLogin(t *testing.T) {
-	pembatas := auth.BaruPembatasMasuk(time.Now)
-	sp := &siswaPalsu{
-		ambil:    map[uint64]master.Siswa{5: {ID: 5, NIS: "202605", Nama: "Rafi", KelasID: 3}},
-		pinReset: "778899",
-	}
-	h := siapkanRouter(t, halaman.Deps{
-		Penyimpan: &penyimpanPalsu{
-			sesiByToken: map[string]auth.Pelaku{
-				"tok-admin": {ID: 1, Nama: "Admin", Peran: auth.PeranAdmin},
-			},
-		},
-		Pembatas: pembatas,
-		Kelas:    &kelasPalsu{daftar: []master.Kelas{{ID: 3, Nama: "9A", Tingkat: 9}}},
-		Siswa:    sp,
-	})
-
-	kunciNIS := func(nis string) {
-		for i := 0; i < auth.MaksGagalAkun; i++ {
-			_, _ = auth.MasukSiswaTerbatas(context.Background(), nil, nil, pembatas, auth.MasukSiswaInput{
-				NIS: nis,
-				PIN: "salah",
-				IP:  "10.0.0.5",
-			})
-		}
-		_, err := auth.MasukSiswaTerbatas(context.Background(), nil, nil, pembatas, auth.MasukSiswaInput{
-			NIS: nis,
-			PIN: "salah",
-			IP:  "10.0.0.5",
-		})
-		var gt *auth.GalatTunggu
-		if !errors.As(err, &gt) {
-			t.Fatalf("NIS %s seharusnya terkunci, got %v", nis, err)
-		}
-	}
-
-	kunciNIS("202605")
-	kunciNIS("202606")
-
-	// Reset PIN gagal (siswa tidak ada -> 404) tidak boleh membuka kunci NIS lain.
-	rec404 := httptest.NewRecorder()
-	h.ServeHTTP(rec404, reqAdmin(http.MethodPost, "/admin/siswa/999/reset-pin", ""))
-	if rec404.Code != http.StatusNotFound {
-		t.Fatalf("status=%d, harap 404", rec404.Code)
-	}
-	_, err202606 := auth.MasukSiswaTerbatas(context.Background(), nil, nil, pembatas, auth.MasukSiswaInput{
-		NIS: "202606",
-		PIN: "salah",
-		IP:  "10.0.0.5",
-	})
-	var gt *auth.GalatTunggu
-	if !errors.As(err202606, &gt) {
-		t.Fatalf("NIS 202606 seharusnya tetap terkunci setelah reset 404")
-	}
-
-	// Reset PIN sukses membuka kunci NIS 202605.
-	recOK := httptest.NewRecorder()
-	h.ServeHTTP(recOK, reqAdmin(http.MethodPost, "/admin/siswa/5/reset-pin", ""))
-	if recOK.Code != http.StatusOK {
-		t.Fatalf("reset PIN status=%d, harap 200", recOK.Code)
-	}
-
-	_, err202605 := auth.MasukSiswaTerbatas(context.Background(), nil, nil, pembatas, auth.MasukSiswaInput{
-		NIS: "202605",
-		PIN: "salah",
-		IP:  "10.0.0.5",
-	})
-	if errors.As(err202605, &gt) {
-		t.Fatalf("NIS 202605 seharusnya sudah terbuka setelah reset PIN, masih GalatTunggu")
 	}
 }

@@ -149,9 +149,6 @@
             <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-siswa-form" data-mode="ubah" data-aksi="/admin/siswa/{{.ID}}" data-judul="Ubah siswa" data-tombol="Simpan siswa" data-isi-nis="{{.NIS}}" data-isi-nama="{{.Nama}}" data-isi-kelas_id="{{.KelasID}}" data-isi-aktif="{{if .Aktif}}1{{end}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
             </button>
-            <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-siswa-reset" data-aksi="/admin/siswa/{{.ID}}/reset-pin" data-judul="Reset PIN {{.Nama}}?" aria-label="Reset PIN {{.Nama}}" title="Reset PIN {{.Nama}}">
-              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-lock"></use></svg>
-            </button>
             <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-siswa-hapus" data-aksi="/admin/siswa/{{.ID}}/hapus" data-judul="Hapus siswa {{.Nama}}?" aria-label="Hapus {{.Nama}}" title="Hapus {{.Nama}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
             </button>
@@ -242,7 +239,7 @@
       {{end}}
       <div class="field"{{if .GalatNIS}} data-galat{{end}}>
         <label class="label wajib" for="fs-nis">NIS</label>
-        <input class="input" id="fs-nis" name="nis" maxlength="32" autocomplete="off" required value="{{.FormNIS}}"{{if .GalatNIS}} aria-invalid="true" aria-describedby="g-nis" autofocus{{else if and (not .GalatNama) (not .GalatKelas) (not .GalatPIN)}} autofocus{{end}}>
+        <input class="input" id="fs-nis" name="nis" maxlength="32" autocomplete="off" required value="{{.FormNIS}}"{{if .GalatNIS}} aria-invalid="true" aria-describedby="g-nis" autofocus{{else if and (not .GalatNama) (not .GalatKelas)}} autofocus{{end}}>
         {{if .GalatNIS}}<p class="galat" id="g-nis">{{.GalatNIS}}</p>{{end}}
       </div>
       <div class="field"{{if .GalatNama}} data-galat{{end}}>
@@ -260,14 +257,7 @@
         </select>
         {{if .GalatKelas}}<p class="galat" id="g-kelas-siswa">{{.GalatKelas}}</p>{{end}}
       </div>
-      {{if .FormModeTambah}}
-      <div class="field"{{if .GalatPIN}} data-galat{{end}}>
-        <label class="label" for="fs-pin">PIN (opsional)</label>
-        <input class="input" id="fs-pin" name="pin" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}"{{if .GalatPIN}} aria-invalid="true" aria-describedby="g-pin-siswa" autofocus{{else}} aria-describedby="b-pin-siswa"{{end}}>
-        <p class="meta" id="b-pin-siswa">Kosongkan agar dibuat otomatis</p>
-        {{if .GalatPIN}}<p class="galat" id="g-pin-siswa">{{.GalatPIN}}</p>{{end}}
-      </div>
-      {{else}}
+      {{if not .FormModeTambah}}
       <label class="cek">
         <input type="checkbox" name="aktif" value="1"{{if .FormAktif}} checked{{end}}>
         <span>Siswa aktif</span>
@@ -279,37 +269,6 @@
       <button class="tombol tombol-utama" type="submit" data-kirim>Simpan siswa</button>
     </div>
   </form>
-</dialog>
-
-<dialog class="dialog dialog-konfirmasi" id="dlg-siswa-pin"{{if .DialogPinBuka}} open data-buka-otomatis{{end}} aria-labelledby="dp-judul">
-  <div class="isi">
-    <h2 class="judul-kartu" id="dp-judul">PIN siswa</h2>
-    <p><strong>{{.PinSiswaNama}}</strong> (NIS {{.PinSiswaNIS}})</p>
-    <output class="pin-tampil">{{.PinMentah}}</output>
-    <p class="meta">Catat PIN ini sekarang. PIN tidak bisa dilihat lagi; bila lupa, reset PIN.</p>
-    {{if .PinReset}}
-    <p class="meta">Siswa ini keluar dari perangkat yang sedang login.</p>
-    {{end}}
-  </div>
-  <div class="kaki">
-    <a class="tombol tombol-utama" href="{{.URLPinSelesai}}" autofocus>Selesai</a>
-  </div>
-</dialog>
-
-<dialog class="dialog dialog-konfirmasi" id="dlg-siswa-reset"{{if .DialogResetBuka}} open data-buka-otomatis{{end}} aria-labelledby="dr-judul">
-  <div class="isi">
-    <h2 class="judul-kartu" id="dr-judul" data-judul-dialog>Reset PIN {{.ResetNama}}?</h2>
-    <p>PIN lama tidak berlaku lagi dan siswa akan keluar dari perangkat yang sedang login.</p>
-  </div>
-  <div class="kaki">
-    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
-    <form method="post" action="/admin/siswa/{{.ResetID}}/reset-pin">
-      <input type="hidden" name="f_cari" value="{{.Filter.Cari}}">
-      <input type="hidden" name="f_kelas" value="{{if .Filter.KelasID}}{{.Filter.KelasID}}{{end}}">
-      <input type="hidden" name="f_hal" value="{{.Filter.Halaman}}">
-      <button class="tombol tombol-aksen" type="submit" data-kirim>Reset PIN</button>
-    </form>
-  </div>
 </dialog>
 
 {{template "dialog-hapus" (dict "ID" "dlg-siswa-hapus" "Buka" .DialogHapusBuka "Judul" (printf "Hapus siswa %s?" .HapusNama) "Teks" "Data login siswa akan dihapus permanen." "Galat" .GalatHapus "Aksi" (printf "/admin/siswa/%d/hapus" .HapusID) "Tombol" "Hapus siswa" "Tersembunyi" .HapusTersembunyi)}}

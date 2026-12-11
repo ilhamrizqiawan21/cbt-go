@@ -259,7 +259,6 @@ type PengelolaSiswa interface {
 	AmbilSiswa(ctx context.Context, id uint64) (master.Siswa, error)
 	BuatSiswa(ctx context.Context, pelakuID uint64, m master.MasukanSiswa) (master.Siswa, string, error)
 	UbahSiswa(ctx context.Context, pelakuID, id uint64, m master.MasukanSiswa, aktif bool) (master.Siswa, error)
-	ResetPIN(ctx context.Context, pelakuID, id uint64) (string, error)
 	HapusSiswa(ctx context.Context, pelakuID, id uint64) error
 	AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []uint64, aksi string, kelasID uint64) error
 }
