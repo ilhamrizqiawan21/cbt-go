@@ -2,11 +2,20 @@
 package httpx
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
+	"fmt"
+	"io/fs"
 	"log/slog"
+	"mime"
 	"net/http"
+	"path"
+	"strconv"
+	"strings"
 	"time"
 
 	"cbt-go/internal/config"
@@ -26,7 +35,18 @@ type Deps struct {
 func NewRouter(d Deps) http.Handler {
 	muxLuar := http.NewServeMux()
 	muxLuar.HandleFunc("GET /healthz", healthz(d.DB))
-	muxLuar.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(web.Static())))
+	versiAset := ""
+	if d.Renderer != nil {
+		versiAset = d.Renderer.VersiAset()
+	}
+	muxLuar.Handle("GET /static/", asetStatis(web.Static(), versiAset))
+	muxLuar.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) {
+		url := "/static/favicon.svg"
+		if versiAset != "" {
+			url += "?v=" + versiAset
+		}
+		http.Redirect(w, r, url, http.StatusMovedPermanently)
+	})
 
 	muxDalam := http.NewServeMux()
 	if d.Rute != nil {
@@ -48,6 +68,98 @@ func NewRouter(d Deps) http.Handler {
 	// berbasis header Sec-Fetch-Site / Origin (Go 1.25+).
 	cop := http.NewCrossOriginProtection()
 	return RequestLog(d.Log, Recover(d.Log, securityHeaders(cop.Handler(muxLuar))))
+}
+
+type asetCache struct {
+	isi       []byte
+	gzip      []byte
+	etag      string
+	contentTy string
+}
+
+func asetStatis(fsys fs.FS, versi string) http.Handler {
+	cache := make(map[string]asetCache)
+	_ = fs.WalkDir(fsys, ".", func(nama string, ent fs.DirEntry, err error) error {
+		if err != nil || ent.IsDir() {
+			return err
+		}
+		isi, err := fs.ReadFile(fsys, nama)
+		if err != nil {
+			return err
+		}
+		hash := sha256.Sum256(isi)
+		ac := asetCache{isi: isi, etag: fmt.Sprintf("\"%x\"", hash)}
+		ac.contentTy = mime.TypeByExtension(path.Ext(nama))
+		if ac.contentTy == "" {
+			ac.contentTy = http.DetectContentType(isi)
+		}
+		if asetBisaGzip(nama, ac.contentTy) {
+			var buf bytes.Buffer
+			zw := gzip.NewWriter(&buf)
+			if _, err := zw.Write(isi); err == nil && zw.Close() == nil {
+				ac.gzip = buf.Bytes()
+			}
+		}
+		cache[nama] = ac
+		return nil
+	})
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		nama := strings.TrimPrefix(path.Clean(strings.TrimPrefix(r.URL.Path, "/static/")), "/")
+		if nama == "." || strings.HasPrefix(nama, "../") {
+			http.NotFound(w, r)
+			return
+		}
+		ac, ok := cache[nama]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		versiCocok := versi != "" && r.URL.Query().Get("v") == versi
+		if versiCocok {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else if strings.HasPrefix(nama, "fonts/") {
+			w.Header().Set("Cache-Control", "public, max-age=2592000")
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+			w.Header().Set("ETag", ac.etag)
+			if r.Header.Get("If-None-Match") == ac.etag {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+		}
+		w.Header().Set("Content-Type", ac.contentTy)
+		isi := ac.isi
+		if len(ac.gzip) > 0 && menerimaGzip(r.Header.Get("Accept-Encoding")) {
+			w.Header().Set("Content-Encoding", "gzip")
+			w.Header().Set("Vary", "Accept-Encoding")
+			isi = ac.gzip
+		}
+		w.Header().Set("Content-Length", strconv.Itoa(len(isi)))
+		_, _ = w.Write(isi)
+	})
+}
+
+func asetBisaGzip(nama, contentType string) bool {
+	if contentType == "" {
+		return extGzip(path.Ext(nama))
+	}
+	contentType = strings.TrimSpace(strings.SplitN(contentType, ";", 2)[0])
+	return contentType == "text/css" || contentType == "application/javascript" || contentType == "text/javascript" || contentType == "image/svg+xml"
+}
+
+func menerimaGzip(header string) bool {
+	for _, bagian := range strings.Split(header, ",") {
+		bagian = strings.TrimSpace(strings.ToLower(bagian))
+		if bagian == "gzip" || strings.HasPrefix(bagian, "gzip;") {
+			return !strings.Contains(bagian, "q=0")
+		}
+	}
+	return false
+}
+
+func extGzip(ext string) bool {
+	return ext == ".css" || ext == ".js" || ext == ".svg"
 }
 
 func healthz(db *sql.DB) http.HandlerFunc {

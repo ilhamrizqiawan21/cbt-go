@@ -1,39 +1,39 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
 <div class="kepala-halaman">
-  <h1 class="judul-halaman">Log aktivitas</h1>
-  <p class="meta">Jejak tindakan admin, guru, dan kejadian masuk. Waktu dalam WIB.</p>
+  <div>
+    <h1 class="judul-halaman">Log aktivitas</h1>
+    <p class="meta">Jejak tindakan admin, guru, dan kejadian masuk. Waktu dalam WIB.</p>
+  </div>
 </div>
 
+<div class="blok-daftar">
 {{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
 
-<form method="get" action="/admin/log" class="bilah-alat bilah-filter bilah-filter-label" aria-label="Saring log">
+<form method="get" action="/admin/log" class="bilah-alat bilah-filter" aria-label="Saring log">
   <div>
-    <label class="label" for="f-log-pelaku">Pelaku</label>
+    <label class="sr-only" for="f-log-pelaku">Pelaku</label>
     <select class="select select-auto" id="f-log-pelaku" name="pelaku">
       <option value="">Semua pelaku</option>
       {{range .DaftarPelaku}}<option value="{{.ID}}"{{if eq $.Filter.PenggunaID .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
     </select>
   </div>
   <div>
-    <label class="label" for="f-log-kelompok">Jenis aksi</label>
+    <label class="sr-only" for="f-log-kelompok">Jenis aksi</label>
     <select class="select select-auto" id="f-log-kelompok" name="kelompok">
       <option value="">Semua aksi</option>
       {{range .Kelompok}}<option value="{{.Nilai}}"{{if eq $.Filter.Kelompok .Nilai}} selected{{end}}>{{.Label}}</option>{{end}}
     </select>
   </div>
-  <div>
-    <label class="label" for="f-log-dari">Dari tanggal</label>
-    <input class="input select-auto" type="date" id="f-log-dari" name="dari" value="{{.Filter.Dari}}">
-  </div>
-  <div>
-    <label class="label" for="f-log-sampai">Sampai tanggal</label>
-    <input class="input select-auto" type="date" id="f-log-sampai" name="sampai" value="{{.Filter.Sampai}}">
-  </div>
-  <div class="bilah-filter">
-    <button class="tombol tombol-utama" type="submit">Tampilkan</button>
-    {{if .AdaFilter}}<a class="tombol" href="/admin/log">Hapus filter</a>{{end}}
-  </div>
+  <details class="filter-lanjut"{{if .FilterLanjutan}} open{{end}}>
+    <summary class="tombol">Filter lainnya{{if .FilterLanjutan}} <span class="badge st-netral">{{.FilterLanjutan}}</span>{{end}}</summary>
+    <div class="filter-lanjut-grid">
+      <div class="field"><label class="label" for="f-log-dari">Dari tanggal</label><input class="input" type="date" id="f-log-dari" name="dari" value="{{.Filter.Dari}}"></div>
+      <div class="field"><label class="label" for="f-log-sampai">Sampai tanggal</label><input class="input" type="date" id="f-log-sampai" name="sampai" value="{{.Filter.Sampai}}"></div>
+    </div>
+  </details>
+  <button class="tombol" type="submit">Terapkan</button>
+  {{if .AdaFilter}}<a class="tombol tombol-hantu" href="/admin/log">Hapus filter</a>{{end}}
 </form>
 
 {{if not .Baris}}
@@ -45,24 +45,24 @@
   <p class="meta">{{if .AdaFilter}}Ubah atau hapus filter untuk melihat aktivitas lain.{{else}}Tindakan admin dan guru akan muncul di sini.{{end}}</p>
 </div>
 {{else}}
-<div class="tabel-bungkus tabel-log">
+<div class="tabel-bungkus tabel-log tabel-responsif">
   <table class="tabel">
     <thead>
       <tr>
-        <th scope="col" class="kiri">Waktu</th>
-        <th scope="col" class="kiri">Pelaku</th>
-        <th scope="col" class="kiri">Aksi</th>
-        <th scope="col" class="kiri">Objek</th>
-        <th scope="col" class="kiri">Keterangan</th>
-        <th scope="col" class="kiri">IP</th>
+        <th scope="col">Waktu</th>
+        <th scope="col">Pelaku</th>
+        <th scope="col">Aksi</th>
+        <th scope="col">Objek</th>
+        <th scope="col">Keterangan</th>
+        <th scope="col">IP</th>
       </tr>
     </thead>
     <tbody>
       {{range .Baris}}
       <tr>
         <td class="kiri" data-label="Waktu">{{.Waktu}}</td>
-        <td class="kiri" data-label="Pelaku">{{.Pelaku}}</td>
-        <th scope="row" class="kiri" title="{{.KodeAksi}}">{{.Aksi}}</th>
+        <td class="kiri" data-utama data-label="Pelaku">{{.Pelaku}}</td>
+        <th scope="row" class="kiri" data-label="Aksi" title="{{.KodeAksi}}">{{.Aksi}}</th>
         <td class="kiri" data-label="Objek">{{.Objek}}</td>
         <td class="kiri" data-label="Keterangan">{{if .Ringkasan}}{{.Ringkasan}}{{else}}–{{end}}</td>
         <td class="kiri" data-label="IP">{{.IP}}</td>
@@ -102,4 +102,5 @@
   {{end}}
 </div>
 {{end}}
+ </div>
 {{end}}

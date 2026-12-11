@@ -1,10 +1,13 @@
 {{define "layout"}}dasar{{end}}
 {{define "konten"}}
 <main class="layar-blokir">
-  <h1 class="judul-halaman">{{.Status}} - {{.Judul}}</h1>
+  <div class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#{{if eq .Status 404}}i-search{{else if eq .Status 403}}i-lock{{else}}i-triangle-alert{{end}}"></use></svg>
+  </div>
+  <h1 class="judul-halaman">{{.Judul}}</h1>
   <p>{{.Pesan}}</p>
-  {{if eq .Status 403}}
   <a class="tombol tombol-utama" href="/">Kembali ke beranda</a>
-  {{end}}
+  {{if eq .Status 500}}<button class="tombol" type="button" data-muat-ulang>Muat ulang</button>{{end}}
+  <p class="meta">Kode {{.Status}}</p>
 </main>
 {{end}}

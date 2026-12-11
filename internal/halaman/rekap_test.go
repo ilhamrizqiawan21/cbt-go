@@ -125,7 +125,7 @@ func TestRekap_RenderKolomDanLabel(t *testing.T) {
 	for _, mau := range []string{
 		"Rekap nilai", "PTS &lt;b&gt;", "Matematika",
 		"NIS", "Skor PG", "Skor essay", "Nilai akhir", ">Status<", "Cara selesai", "Pelanggaran",
-		"12.50", "4.00", ">83<", "Final", "Waktu habis",
+		"12,50", "4,00", "83,00", "Final", "Waktu habis",
 		"Belum ikut", "Terkunci", "Ani &lt;i&gt;",
 		"3 peserta", "1 selesai", "1 belum ikut",
 	} {

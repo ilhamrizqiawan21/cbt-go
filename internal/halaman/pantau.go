@@ -84,7 +84,7 @@ func tanganiPantau(d Deps) http.HandlerFunc {
 		}
 		data.Layout = Layout{
 			Judul: "Ujian berlangsung", Pelaku: pelaku, Menu: MenuUntuk(pelaku.Peran, "/admin/pemantauan"),
-			Remah: []Remah{{Label: "Pemantauan", Grup: true}, {Label: "Ujian berlangsung"}},
+			Remah: remahStaf("/admin", Remah{Label: "Ujian berlangsung"}),
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		if err := d.Renderer.Render(w, http.StatusOK, "pantau", &data); err != nil && d.Log != nil {
@@ -106,27 +106,34 @@ type selRingkasJenis struct {
 }
 
 type dataPelanggaran struct {
+	Awal string
 	Layout
-	Filter        laporan.FilterPelanggaran
-	DaftarUjian   []laporan.OpsiUjian
-	DaftarKelas   []laporan.KelasOpsi
-	DaftarJenis   []opsiKelompok
-	AdaFilter     bool
-	Galat         string
-	Baris         []selPelanggaran
-	Ringkasan     []selRingkasJenis
-	Total         int
-	MulaiNomor    int
-	AkhirNomor    int
-	JumlahHalaman int
-	AdaSebelumnya bool
-	AdaBerikutnya bool
-	URLSebelumnya string
-	URLBerikutnya string
-	DaftarHalaman []tautanHalaman
+	Filter         laporan.FilterPelanggaran
+	DaftarUjian    []laporan.OpsiUjian
+	DaftarKelas    []laporan.KelasOpsi
+	DaftarJenis    []opsiKelompok
+	AdaFilter      bool
+	FilterLanjutan int
+	Galat          string
+	Baris          []selPelanggaran
+	Ringkasan      []selRingkasJenis
+	Total          int
+	MulaiNomor     int
+	AkhirNomor     int
+	JumlahHalaman  int
+	AdaSebelumnya  bool
+	AdaBerikutnya  bool
+	URLSebelumnya  string
+	URLBerikutnya  string
+	DaftarHalaman  []tautanHalaman
 }
 
-func urlPelanggaran(f laporan.FilterPelanggaran, hal int) string {
+func urlPelanggaran(f laporan.FilterPelanggaran, hal int, awalan ...string) string {
+	awal := "/admin"
+	if len(awalan) > 0 {
+		awal = awalan[0]
+	}
+
 	q := url.Values{}
 	if f.UjianID != 0 {
 		q.Set("ujian", strconv.FormatUint(f.UjianID, 10))
@@ -147,12 +154,16 @@ func urlPelanggaran(f laporan.FilterPelanggaran, hal int) string {
 		q.Set("hal", strconv.Itoa(hal))
 	}
 	if len(q) == 0 {
-		return "/admin/pelanggaran"
+		return awal + "/pelanggaran"
 	}
-	return "/admin/pelanggaran?" + q.Encode()
+	return awal + "/pelanggaran?" + q.Encode()
 }
 
-func tanganiPelanggaran(d Deps) http.HandlerFunc {
+func tanganiPelanggaran(d Deps, awalan ...string) http.HandlerFunc {
+	awalPeran := "/admin"
+	if len(awalan) > 0 {
+		awalPeran = awalan[0]
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		pelaku, ok := auth.PelakuDari(r.Context())
 		if !ok {
@@ -173,9 +184,14 @@ func tanganiPelanggaran(d Deps) http.HandlerFunc {
 		f.KelasID, _ = strconv.ParseUint(q.Get("kelas"), 10, 64)
 		f.Halaman, _ = strconv.Atoi(q.Get("hal"))
 
-		data := dataPelanggaran{Filter: f}
+		data := dataPelanggaran{Filter: f, Awal: awalPeran}
 		status := http.StatusOK
-		hasil, err := d.Pantau.DaftarPelanggaran(r.Context(), pelaku, f)
+
+		baca, opsi := d.Pantau.DaftarPelanggaran, d.Pantau.OpsiFilterPelanggaran
+		if guru, ok := d.Pantau.(pembacaLaporanGuru); ok && awalPeran == "/guru" {
+			baca, opsi = guru.DaftarPelanggaranGuru, guru.OpsiFilterPelanggaranGuru
+		}
+		hasil, err := baca(r.Context(), pelaku, f)
 		switch {
 		case errors.Is(err, galat.ErrTidakValid):
 			status = http.StatusBadRequest
@@ -185,7 +201,7 @@ func tanganiPelanggaran(d Deps) http.HandlerFunc {
 			jawabGalatEssay(w, d, err, "muat pelanggaran")
 			return
 		}
-		data.DaftarUjian, data.DaftarKelas, err = d.Pantau.OpsiFilterPelanggaran(r.Context(), pelaku)
+		data.DaftarUjian, data.DaftarKelas, err = opsi(r.Context(), pelaku)
 		if err != nil {
 			jawabGalatEssay(w, d, err, "muat opsi pelanggaran")
 			return
@@ -195,6 +211,15 @@ func tanganiPelanggaran(d Deps) http.HandlerFunc {
 		}
 		fh := data.Filter
 		data.AdaFilter = fh.UjianID != 0 || fh.KelasID != 0 || fh.Jenis != "" || fh.Dari != "" || fh.Sampai != ""
+		if fh.Jenis != "" {
+			data.FilterLanjutan++
+		}
+		if fh.Dari != "" {
+			data.FilterLanjutan++
+		}
+		if fh.Sampai != "" {
+			data.FilterLanjutan++
+		}
 		data.Total = hasil.Total
 		data.JumlahHalaman = hasil.JumlahHalaman
 		for _, j := range hasil.Ringkasan {
@@ -211,20 +236,20 @@ func tanganiPelanggaran(d Deps) http.HandlerFunc {
 			data.AkhirNomor = data.MulaiNomor + len(hasil.Baris) - 1
 		}
 		if hasil.Halaman > 1 {
-			data.AdaSebelumnya, data.URLSebelumnya = true, urlPelanggaran(fh, hasil.Halaman-1)
+			data.AdaSebelumnya, data.URLSebelumnya = true, urlPelanggaran(fh, hasil.Halaman-1, awalPeran)
 		}
 		if hasil.Halaman < hasil.JumlahHalaman {
-			data.AdaBerikutnya, data.URLBerikutnya = true, urlPelanggaran(fh, hasil.Halaman+1)
+			data.AdaBerikutnya, data.URLBerikutnya = true, urlPelanggaran(fh, hasil.Halaman+1, awalPeran)
 		}
 		awal := max(1, hasil.Halaman-2)
 		akhir := min(hasil.JumlahHalaman, awal+4)
 		awal = max(1, akhir-4)
 		for i := awal; hasil.Total > 0 && i <= akhir; i++ {
-			data.DaftarHalaman = append(data.DaftarHalaman, tautanHalaman{Nomor: i, Href: urlPelanggaran(fh, i), Aktif: i == hasil.Halaman})
+			data.DaftarHalaman = append(data.DaftarHalaman, tautanHalaman{Nomor: i, Href: urlPelanggaran(fh, i, awalPeran), Aktif: i == hasil.Halaman})
 		}
 		data.Layout = Layout{
-			Judul: "Pelanggaran", Pelaku: pelaku, Menu: MenuUntuk(pelaku.Peran, "/admin/pelanggaran"),
-			Remah: []Remah{{Label: "Pemantauan", Grup: true}, {Label: "Pelanggaran"}},
+			Judul: "Pelanggaran", Pelaku: pelaku, Menu: MenuUntuk(pelaku.Peran, awalPeran+"/pelanggaran"),
+			Remah: remahStaf(awalPeran, Remah{Label: "Pelanggaran"}),
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		if err := d.Renderer.Render(w, status, "pelanggaran", &data); err != nil && d.Log != nil {
@@ -244,6 +269,7 @@ type selHasil struct {
 }
 
 type dataHasil struct {
+	Awal string
 	Layout
 	Baris         []selHasil
 	Total         int
@@ -257,14 +283,23 @@ type dataHasil struct {
 	DaftarHalaman []tautanHalaman
 }
 
-func urlHasil(hal int) string {
-	if hal > 1 {
-		return "/admin/hasil?hal=" + strconv.Itoa(hal)
+func urlHasil(hal int, awalan ...string) string {
+	awal := "/admin"
+	if len(awalan) > 0 {
+		awal = awalan[0]
 	}
-	return "/admin/hasil"
+
+	if hal > 1 {
+		return awal + "/hasil?hal=" + strconv.Itoa(hal)
+	}
+	return awal + "/hasil"
 }
 
-func tanganiHasil(d Deps) http.HandlerFunc {
+func tanganiHasil(d Deps, awalan ...string) http.HandlerFunc {
+	awalPeran := "/admin"
+	if len(awalan) > 0 {
+		awalPeran = awalan[0]
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		pelaku, ok := auth.PelakuDari(r.Context())
 		if !ok {
@@ -276,12 +311,17 @@ func tanganiHasil(d Deps) http.HandlerFunc {
 			return
 		}
 		hal, _ := strconv.Atoi(r.URL.Query().Get("hal"))
-		hasil, err := d.Pantau.HasilLintas(r.Context(), pelaku, hal)
+
+		baca := d.Pantau.HasilLintas
+		if guru, ok := d.Pantau.(pembacaLaporanGuru); ok && awalPeran == "/guru" {
+			baca = guru.HasilLintasGuru
+		}
+		hasil, err := baca(r.Context(), pelaku, hal)
 		if err != nil {
 			jawabGalatEssay(w, d, err, "muat hasil lintas ujian")
 			return
 		}
-		data := dataHasil{Total: hasil.Total, JumlahHalaman: hasil.JumlahHalaman}
+		data := dataHasil{Awal: awalPeran, Total: hasil.Total, JumlahHalaman: hasil.JumlahHalaman}
 		for _, b := range hasil.Baris {
 			s := selHasil{BarisHasil: b, Jadwal: waktuLog(b.Mulai), RataNilai: "–"}
 			switch b.Status {
@@ -302,24 +342,30 @@ func tanganiHasil(d Deps) http.HandlerFunc {
 			data.AkhirNomor = data.MulaiNomor + len(hasil.Baris) - 1
 		}
 		if hasil.Halaman > 1 {
-			data.AdaSebelumnya, data.URLSebelumnya = true, urlHasil(hasil.Halaman-1)
+			data.AdaSebelumnya, data.URLSebelumnya = true, urlHasil(hasil.Halaman-1, awalPeran)
 		}
 		if hasil.Halaman < hasil.JumlahHalaman {
-			data.AdaBerikutnya, data.URLBerikutnya = true, urlHasil(hasil.Halaman+1)
+			data.AdaBerikutnya, data.URLBerikutnya = true, urlHasil(hasil.Halaman+1, awalPeran)
 		}
 		awal := max(1, hasil.Halaman-2)
 		akhir := min(hasil.JumlahHalaman, awal+4)
 		awal = max(1, akhir-4)
 		for i := awal; hasil.Total > 0 && i <= akhir; i++ {
-			data.DaftarHalaman = append(data.DaftarHalaman, tautanHalaman{Nomor: i, Href: urlHasil(i), Aktif: i == hasil.Halaman})
+			data.DaftarHalaman = append(data.DaftarHalaman, tautanHalaman{Nomor: i, Href: urlHasil(i, awalPeran), Aktif: i == hasil.Halaman})
 		}
 		data.Layout = Layout{
-			Judul: "Hasil dan rekap", Pelaku: pelaku, Menu: MenuUntuk(pelaku.Peran, "/admin/hasil"),
-			Remah: []Remah{{Label: "Ujian", Grup: true}, {Label: "Hasil & rekap"}},
+			Judul: "Hasil dan rekap", Pelaku: pelaku, Menu: MenuUntuk(pelaku.Peran, awalPeran+"/hasil"),
+			Remah: remahStaf(awalPeran, Remah{Label: "Hasil & rekap"}),
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		if err := d.Renderer.Render(w, http.StatusOK, "hasil", &data); err != nil && d.Log != nil {
 			d.Log.Error("render hasil", "err", err)
 		}
 	}
+}
+
+type pembacaLaporanGuru interface {
+	DaftarPelanggaranGuru(context.Context, auth.Pelaku, laporan.FilterPelanggaran) (laporan.HalamanPelanggaran, error)
+	OpsiFilterPelanggaranGuru(context.Context, auth.Pelaku) ([]laporan.OpsiUjian, []laporan.KelasOpsi, error)
+	HasilLintasGuru(context.Context, auth.Pelaku, int) (laporan.HalamanHasil, error)
 }

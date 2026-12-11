@@ -24,28 +24,28 @@ func remahDari(t *testing.T, body string) string {
 	return body[awal : awal+akhir]
 }
 
-// Aturan breadcrumb (mengikuti grup sidebar): "Grup / Halaman"; grup berupa teks tanpa tautan,
-// halaman terakhir aria-current. Beranda berdiri sendiri tanpa nama sekolah.
+// Aturan breadcrumb: Beranda selalu menjadi akar bertaut, seluruh langkah tengah bertaut,
+// dan halaman terakhir aria-current.
 func TestRemah_PolaKonsisten(t *testing.T) {
-	t.Run("ujian admin dan guru: Ujian / Daftar ujian", func(t *testing.T) {
+	t.Run("ujian admin dan guru: Beranda / Daftar ujian", func(t *testing.T) {
 		h := routerUjian(t, &kelolaUjianPalsu{}, wib(2026, 12, 10, 8, 0))
 		for _, c := range []struct{ path, tok string }{{"/admin/ujian", "tok-admin"}, {"/guru/ujian", "tok-guru"}} {
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, reqToken(http.MethodGet, c.path, "", c.tok))
 			r := remahDari(t, rec.Body.String())
-			if !strings.Contains(r, `<li><span>Ujian</span></li>`) || !strings.Contains(r, `<span aria-current="page">Daftar ujian</span>`) {
-				t.Errorf("%s: remah harus 'Ujian / Daftar ujian':\n%s", c.path, r)
+			if !strings.Contains(r, `href="`+strings.TrimSuffix(c.path, "/ujian")+`"`) || !strings.Contains(r, `<span aria-current="page">Daftar ujian</span>`) {
+				t.Errorf("%s: remah harus memiliki Beranda bertaut dan halaman aktif:\n%s", c.path, r)
 			}
 		}
 	})
 
-	t.Run("pengaturan: Sistem / Pengaturan", func(t *testing.T) {
+	t.Run("pengaturan: Beranda / Pengaturan", func(t *testing.T) {
 		rec := httptest.NewRecorder()
 		siapkanRouterPengaturan(t, &pengaturanPalsu{}, halaman.BaruSumberSekolah(master.Pengaturan{NamaSekolah: "Sekolah Uji"})).
 			ServeHTTP(rec, reqToken(http.MethodGet, "/admin/pengaturan", "", "tok-admin"))
 		r := remahDari(t, rec.Body.String())
-		if !strings.Contains(r, `<li><span>Sistem</span></li>`) || !strings.Contains(r, `<span aria-current="page">Pengaturan</span>`) {
-			t.Errorf("remah harus 'Sistem / Pengaturan':\n%s", r)
+		if !strings.Contains(r, `href="/admin"`) || !strings.Contains(r, `<span aria-current="page">Pengaturan</span>`) {
+			t.Errorf("remah harus 'Beranda / Pengaturan':\n%s", r)
 		}
 	})
 
@@ -61,7 +61,7 @@ func TestRemah_PolaKonsisten(t *testing.T) {
 		rec := httptest.NewRecorder()
 		siapkanRouter(t, deps).ServeHTTP(rec, req)
 		r := remahDari(t, rec.Body.String())
-		if strings.Count(r, "<li>") != 1 || !strings.Contains(r, `<span aria-current="page">Beranda</span>`) {
+		if strings.Count(r, `class="remah-item"`) != 1 || !strings.Contains(r, `<span aria-current="page">Beranda</span>`) {
 			t.Errorf("remah beranda harus hanya 'Beranda':\n%s", r)
 		}
 	})

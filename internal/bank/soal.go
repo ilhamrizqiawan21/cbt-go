@@ -110,7 +110,7 @@ func validasiMasukanSoal(m MasukanSoal) (masukanTervalidasi, error) {
 		arahTeks:   arah,
 		bobot:      bobot,
 	}
-	if m.Tipe != TipeEssayKertas {
+	if !m.Tipe.EssayDinilaiGuru() {
 		var err error
 		out.opsiDB, out.opsiBytes, err = compactJSON(m.Opsi)
 		if err != nil {

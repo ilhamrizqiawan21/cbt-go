@@ -1,6 +1,7 @@
 package halaman
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -35,8 +36,7 @@ type kolomNilaiEssay struct {
 
 type dataNilaiEssay struct {
 	Layout
-	Awal        string
-	Ujian       ujian.Ujian
+	dataTabUjian
 	Kolom       []kolomNilaiEssay
 	Baris       []barisNilaiEssay
 	PesanSukses string
@@ -106,7 +106,7 @@ func tanganiNilaiEssay(d Deps, awal string) http.HandlerFunc {
 			jawabGalatEssay(w, d, err, "ambil ujian nilai essay")
 			return
 		}
-		data := dataNilaiEssay{Awal: awal, Ujian: u, Kolom: susunKolomEssay(papan), Baris: susunBarisEssay(papan)}
+		data := dataNilaiEssay{dataTabUjian: dataTabUjian{Awal: awal, Ujian: u}, Kolom: susunKolomEssay(papan), Baris: susunBarisEssay(papan)}
 		status := http.StatusOK
 		if r.Method == http.MethodPost {
 			var selesai bool
@@ -184,16 +184,16 @@ func jawabGalatEssay(w http.ResponseWriter, d Deps, err error, konteks string) {
 
 func renderNilaiEssay(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataNilaiEssay) {
 	w.Header().Set("Cache-Control", "no-store")
+	if tab, err := muatTabUjian(context.Background(), d, pelaku, awal, data.Ujian, "Nilai essay", ""); err == nil {
+		data.dataTabUjian = tab
+	} else if d.Log != nil {
+		d.Log.Error("muat tab nilai essay", "err", err)
+	}
 	data.Layout = Layout{
 		Judul:  "Nilai essay",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-		Remah: []Remah{
-			{Label: "Ujian", Grup: true},
-			{Label: "Daftar ujian", Href: awal + "/ujian"},
-			{Label: data.Ujian.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, data.Ujian.ID)},
-			{Label: "Nilai essay"},
-		},
+		Remah:  remahStaf(awal, Remah{Label: "Daftar ujian", Href: awal + "/ujian"}, Remah{Label: data.Ujian.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, data.Ujian.ID)}, Remah{Label: "Nilai essay"}),
 	}
 	if err := d.Renderer.Render(w, status, "nilai-essay", data); err != nil && d.Log != nil {
 		d.Log.Error("render nilai essay", "err", err)

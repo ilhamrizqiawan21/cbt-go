@@ -97,7 +97,7 @@ func TestNilaiEssay_GETMenampilkanPapanTerEscape(t *testing.T) {
 		t.Fatalf("kode %d", rec.Code)
 	}
 	b := rec.Body.String()
-	for _, mau := range []string{`name="skor_21_11"`, `name="skor_21_12"`, `name="skor_22_11"`, `value="2.50"`, "Ani &lt;i&gt;", "Maks 4.00", "Maks 3.00", "Menunggu essay", "Final"} {
+	for _, mau := range []string{`name="skor_21_11"`, `name="skor_21_12"`, `name="skor_22_11"`, `value="2.50"`, "Ani &lt;i&gt;", "Maks 4,00", "Maks 3,00", "Menunggu essay", "Final"} {
 		if !strings.Contains(b, mau) {
 			t.Errorf("tidak memuat %q", mau)
 		}

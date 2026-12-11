@@ -1,0 +1,13 @@
+{{define "tab-ujian"}}
+{{if .Tab}}<nav aria-label="Bagian ujian">
+  <ul class="tab-hub">
+    {{range .Tab}}
+    <li><a href="{{.Href}}"{{if .Aktif}} aria-current="page" data-tab-aktif{{end}}>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#{{.Ikon}}"></use></svg>
+      <span>{{.Label}}</span>
+    </a></li>
+    {{end}}
+  </ul>
+</nav>
+{{end}}
+{{end}}

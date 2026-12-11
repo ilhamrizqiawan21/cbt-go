@@ -358,7 +358,7 @@ func TestSoalHalaman_DaftarEssayKertasEscape(t *testing.T) {
 		t.Fatalf("status daftar essay = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"Essay kertas", "&lt;script&gt;alert(1)&lt;/script&gt;", "4.00", "Ubah soal 1"} {
+	for _, want := range []string{"Essay kertas", "&lt;script&gt;alert(1)&lt;/script&gt;", "4,00", "Ubah soal 1"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("daftar essay tidak memuat %q", want)
 		}

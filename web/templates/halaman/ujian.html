@@ -1,13 +1,23 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
 <div class="kepala-halaman">
-  <h1 class="judul-halaman">Ujian</h1>
-  {{if .TotalSemua}}<p class="meta"><span class="angka">{{.Tabel.Info.Total}}</span>{{if .AdaFilter}} dari <span class="angka">{{.TotalSemua}}</span>{{end}} ujian</p>{{end}}
+  <div>
+    <h1 class="judul-halaman">Ujian</h1>
+    {{if .TotalSemua}}<p class="meta"><span class="angka">{{.Tabel.Info.Total}}</span>{{if .AdaFilter}} dari <span class="angka">{{.TotalSemua}}</span>{{end}} ujian</p>{{end}}
+  </div>
+  <div class="aksi-kepala">
+    {{if .PilihanMapel}}
+    <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-ujian-form" data-mode="tambah" data-aksi="{{.Awal}}/ujian" data-judul="Tambah ujian" data-tombol="Simpan ujian">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+      <span>Tambah ujian</span>
+    </button>
+    {{end}}
+  </div>
 </div>
 
-<div class="bilah-alat bilah-ujian">
+<div class="blok-daftar">
 {{if .TotalSemua}}
-<form method="get" action="{{.Awal}}/ujian" class="bilah-filter bilah-filter-label">
+<form method="get" action="{{.Awal}}/ujian" class="bilah-alat bilah-filter" aria-label="Saring ujian">
   <div class="field"{{if .Tabel.Galat}} data-galat{{end}}>
     <div class="input-grup input-grup-cari">
       <svg class="ikon ikon-cari" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
@@ -18,65 +28,61 @@
   </div>
   {{range .TersembunyiUrut}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}">
   {{end}}
-  <div class="field"{{if .GalatFilter}} data-galat{{end}}>
-    <label class="label" for="f-dari">Dari tanggal</label>
-    <input class="input" type="date" id="f-dari" name="dari" value="{{.Filter.Dari}}"{{if .GalatFilter}} aria-invalid="true" aria-describedby="g-filter-ujian"{{end}}>
-  </div>
-  <div class="field">
-    <label class="label" for="f-sampai">Sampai tanggal</label>
-    <input class="input" type="date" id="f-sampai" name="sampai" value="{{.Filter.Sampai}}">
-  </div>
   {{if .PilihanMapel}}
-  <div class="field">
-    <label class="label" for="f-mapel-ujian">Mapel</label>
+  <div>
+    <label class="sr-only" for="f-mapel-ujian">Mapel</label>
     <select class="select select-auto" id="f-mapel-ujian" name="mapel_filter">
       <option value="">Semua mapel</option>
       {{range .PilihanMapel}}<option value="{{.ID}}"{{if eq $.Filter.MapelID .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
     </select>
   </div>
   {{end}}
-  <div class="field">
-    <label class="label" for="f-kelas-ujian">Kelas</label>
-    <select class="select select-auto" id="f-kelas-ujian" name="kelas_filter">
-      <option value="">Semua kelas</option>
-      {{range .SemuaKelas}}<option value="{{.ID}}"{{if eq $.Filter.KelasID .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
-    </select>
-  </div>
-  <div class="field">
-    <label class="label" for="f-durasi">Durasi</label>
-    <select class="select select-auto" id="f-durasi" name="durasi">
-      <option value="">Semua durasi</option>
-      {{range .OpsiDurasi}}<option value="{{.Nilai}}"{{if eq $.Filter.Durasi .Nilai}} selected{{end}}>{{.Label}}</option>{{end}}
-    </select>
-  </div>
-  <div class="field">
-    <label class="label" for="f-status">Status</label>
+  <div>
+    <label class="sr-only" for="f-status">Status</label>
     <select class="select select-auto" id="f-status" name="status">
       <option value="">Semua status</option>
       {{range .OpsiStatus}}<option value="{{.Nilai}}"{{if eq $.Filter.Status .Nilai}} selected{{end}}>{{.Label}}</option>{{end}}
     </select>
   </div>
+  <details class="filter-lanjut"{{if .FilterLanjutan}} open{{end}}>
+    <summary class="tombol">Filter lainnya{{if .FilterLanjutan}} <span class="badge st-netral">{{.FilterLanjutan}}</span>{{end}}</summary>
+    <div class="filter-lanjut-grid">
+      <div class="field">
+        <label class="label" for="f-kelas-ujian">Kelas</label>
+        <select class="select" id="f-kelas-ujian" name="kelas_filter">
+          <option value="">Semua kelas</option>
+          {{range .SemuaKelas}}<option value="{{.ID}}"{{if eq $.Filter.KelasID .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="f-durasi">Durasi</label>
+        <select class="select" id="f-durasi" name="durasi">
+          <option value="">Semua durasi</option>
+          {{range .OpsiDurasi}}<option value="{{.Nilai}}"{{if eq $.Filter.Durasi .Nilai}} selected{{end}}>{{.Label}}</option>{{end}}
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="f-dari">Dari tanggal</label>
+        <input class="input" type="date" id="f-dari" name="dari" value="{{.Filter.Dari}}">
+      </div>
+      <div class="field">
+        <label class="label" for="f-sampai">Sampai tanggal</label>
+        <input class="input" type="date" id="f-sampai" name="sampai" value="{{.Filter.Sampai}}">
+      </div>
+    </div>
+  </details>
   <button class="tombol" type="submit">Terapkan</button>
   {{if .AdaFilter}}<a class="tombol tombol-hantu" href="{{.Awal}}/ujian">Hapus filter</a>{{end}}
   {{if .GalatFilter}}<p class="galat" id="g-filter-ujian">{{.GalatFilter}}</p>{{end}}
 </form>
 {{end}}
-  <div class="dorong">
-    {{if .PilihanMapel}}
-    <a class="tombol tombol-utama" href="{{.URLTambah}}">
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
-      <span>Tambah ujian</span>
-    </a>
-    {{end}}
-  </div>
-</div>
 
 {{if .Daftar}}
-<div class="tabel-bungkus">
+<div class="tabel-bungkus tabel-responsif">
   <table class="tabel">
     <thead>
       <tr>
-        {{template "kepala-urut" (dict "K" .KepalaJudul "Kelas" "kiri")}}
+        {{template "kepala-urut" (dict "K" .KepalaJudul)}}
         {{template "kepala-urut" (dict "K" .KepalaJadwal)}}
         <th scope="col">Durasi</th>
         <th scope="col">Kelas</th>
@@ -88,23 +94,23 @@
     <tbody>
       {{range .Daftar}}
       <tr>
-        <td class="kiri"><a class="sel-potong tautan-judul" href="{{$.Awal}}/ujian/{{.ID}}" title="{{.Judul}}"><strong>{{.Judul}}</strong></a><span class="sel-potong meta" title="{{.NamaMapel}}">{{.NamaMapel}}</span></td>
-        <td class="tanpa-patah">{{tanggal .Mulai}}<br><span class="meta">{{jam .Mulai}} - {{jam .Selesai}}</span></td>
-        <td class="angka tanpa-patah">{{.DurasiMenit}} menit</td>
-        <td>{{.KelasTeks}}</td>
-        <td class="tanpa-patah">{{if .Token}}<span class="kode">{{.Token}}</span>{{else}}-{{end}}</td>
-        <td><span class="badge {{.KelasSt}}">{{.Status}}</span></td>
-        <td>
+        <td class="kiri" data-utama data-label="Ujian"><a class="sel-potong tautan-judul" href="{{$.Awal}}/ujian/{{.ID}}" title="{{.Judul}}"><strong>{{.Judul}}</strong></a><span class="sel-potong meta" title="{{.NamaMapel}}">{{.NamaMapel}}</span></td>
+        <td class="tanpa-patah" data-label="Jadwal">{{tanggal .Mulai}}<br><span class="meta">{{jam .Mulai}} - {{jam .Selesai}}</span></td>
+        <td class="angka tanpa-patah" data-label="Durasi">{{.DurasiMenit}} menit</td>
+        <td data-label="Kelas">{{.KelasTeks}}</td>
+        <td class="tanpa-patah" data-label="Token">{{if .Token}}<span class="kode">{{.Token}}</span>{{else}}-{{end}}</td>
+        <td data-label="Status"><span class="badge {{.KelasSt}}">{{.Status}}</span></td>
+        <td class="kolom-aksi" data-label="Aksi">
           <span class="aksi">
             <a class="tombol tombol-ikon tombol-kecil" href="{{$.Awal}}/ujian/{{.ID}}" aria-label="Buka {{.Judul}}" title="Buka {{.Judul}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
             </a>
-            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLUbah}}" aria-label="Ubah {{.Judul}}" title="Ubah {{.Judul}}">
+            <button class="tombol tombol-ikon tombol-kecil" type="button" data-muat-dialog="{{.URLUbah}}" aria-label="Ubah {{.Judul}}" title="Ubah {{.Judul}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
-            </a>
-            <a class="tombol tombol-ikon tombol-kecil hapus" href="{{.URLHapus}}" aria-label="Hapus {{.Judul}}" title="Hapus {{.Judul}}">
+            </button>
+            <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-ujian-hapus" data-aksi="{{$.Awal}}/ujian/{{.ID}}/hapus" data-judul="Hapus ujian {{.Judul}}?" aria-label="Hapus {{.Judul}}" title="Hapus {{.Judul}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
-            </a>
+            </button>
           </span>
         </td>
       </tr>
@@ -128,15 +134,16 @@
   </div>
   <p>Belum ada ujian</p>
   {{if .PilihanMapel}}
-  <a class="tombol tombol-utama" href="{{.URLTambah}}">
+  <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-ujian-form" data-mode="tambah" data-aksi="{{.Awal}}/ujian" data-judul="Tambah ujian" data-tombol="Simpan ujian">
     <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
     <span>Tambah ujian</span>
-  </a>
+  </button>
   {{else}}
   <p class="meta">Belum ada mapel yang Anda ampu. Minta admin menugaskan mapel lebih dulu.</p>
   {{end}}
 </div>
 {{end}}
+</div>
 
 {{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 
@@ -144,7 +151,7 @@
   <form method="post" action="{{.FormAction}}">
     <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}">
     <div class="isi">
-      <h2 class="judul-kartu" id="duf-judul">{{if .FormTambah}}Tambah ujian{{else}}Ubah ujian{{end}}</h2>
+      <h2 class="judul-kartu" id="duf-judul" data-judul-dialog>{{if .FormTambah}}Tambah ujian{{else}}Ubah ujian{{end}}</h2>
       {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
       <div class="field"{{if .GalatJudul}} data-galat{{end}}>
         <label class="label wajib" for="fu-judul">Judul ujian</label>
@@ -160,6 +167,21 @@
         </select>
         {{if .GalatMapel}}<p class="galat" id="g-mapel-ujian">{{.GalatMapel}}</p>{{end}}
       </div>
+      <div class="field">
+        <label class="label" for="fu-jenis">Jenis ujian</label>
+        <select class="select" id="fu-jenis" name="jenis">
+          {{range .PilihanJenis}}<option value="{{.}}"{{if eq $.FormJenis .}} selected{{end}}>{{.}}</option>{{end}}
+        </select>
+      </div>
+      {{if .PilihanTahun}}
+      <div class="field">
+        <label class="label" for="fu-tahun">Tahun ajaran</label>
+        <select class="select" id="fu-tahun" name="tahun_ajaran_id">
+          <option value="0">{{if .FormTambah}}Tahun ajaran aktif{{else}}Pertahankan tahun ajaran{{end}}</option>
+          {{range .PilihanTahun}}<option value="{{.ID}}"{{if eq $.FormTahun .ID}} selected{{end}}>{{.Nama}} · {{.Semester}}{{if .Aktif}} (aktif){{end}}</option>{{end}}
+        </select>
+      </div>
+      {{end}}
       <div class="field"{{if .GalatJadwal}} data-galat{{end}}>
         <label class="label wajib" for="fu-mulai">Mulai (WIB)</label>
         <input class="input" id="fu-mulai" name="mulai" type="datetime-local" required value="{{.FormMulai}}"{{if .GalatJadwal}} aria-invalid="true" aria-describedby="g-jadwal-ujian"{{end}}>

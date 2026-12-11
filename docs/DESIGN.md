@@ -44,6 +44,7 @@ Satu aksen, **amber** (`--accent`), hanya untuk hal yang menunggu tindakan manus
 | Tanpa gradien di aplikasi | Tidak ada hierarki yang membutuhkannya. Standar mengizinkan satu gradien, dan kita memilih nol |
 | Tema terang dan gelap dengan toggle | Ruang ujian bisa terang atau redup, dan tidak ada alasan memaksa satu mode (R-21). Kedua mode wajib diuji (R-34) |
 | Kartu ringkasan dengan garis atas 3 px warna kategori | Aturan 11. Warna kategori bermakna tetap di seluruh aplikasi |
+| Sidebar bermotif kotak penanda (G-102) | Permintaan owner agar sidebar tidak polos; motif identitas, bukan dekorasi stok |
 
 ## Token
 Nilai warna diambil persis dari `themes/presets/indigo-pulse.md` dan token bersama `themes/presets/README.md`, lalu ditulis di `web/static/css/token.css`. Jangan membuat nilai warna baru di CSS lain.
@@ -53,7 +54,7 @@ Skala: tipografi `text-xs` sampai `text-3xl` (aturan 01), spasi kelipatan 4 px.
 ## Area dan layout
 | Area | Prefix | Layout |
 |---|---|---|
-| Publik | `/`, `/login` | Form terpusat, tanpa landing marketing |
+| Publik | `/`, `/login`, `/siswa/login` | Portal formal terpusat dengan jalur masuk siswa dan staf, lalu form masuk |
 | Admin | `/admin/...` | Sidebar gelap ber-tint primary (bisa diciutkan), topbar + breadcrumb, berubah menjadi sheet di ponsel |
 | Guru | `/guru/...` | Sama dengan admin, menu guru |
 | Siswa | `/ujian` | Kiosk: topbar (judul, nama, timer), status simpan, kartu soal, navigasi soal, tombol selesai |

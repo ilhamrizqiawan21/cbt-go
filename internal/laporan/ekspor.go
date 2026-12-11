@@ -207,3 +207,24 @@ func slug(s string) string {
 	}
 	return strings.TrimRight(b.String()[:min(b.Len(), 40)], "-")
 }
+
+func TulisTabelXLSX(w io.Writer, baris [][]string) error {
+	buku := excelize.NewFile()
+	defer buku.Close()
+	lembar := buku.GetSheetName(0)
+	for i, row := range baris {
+		for j, isi := range row {
+			sel, err := excelize.CoordinatesToCellName(j+1, i+1)
+			if err != nil {
+				return fmt.Errorf("laporan: koordinat ekspor: %w", err)
+			}
+			if err := buku.SetCellStr(lembar, sel, isi); err != nil {
+				return fmt.Errorf("laporan: isi sel %s: %w", sel, err)
+			}
+		}
+	}
+	if err := buku.Write(w); err != nil {
+		return fmt.Errorf("laporan: tulis tabel XLSX: %w", err)
+	}
+	return nil
+}

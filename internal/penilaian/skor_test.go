@@ -143,3 +143,29 @@ func FuzzHitung(f *testing.F) {
 		}
 	})
 }
+
+func TestHitung_BenarSalah(t *testing.T) {
+	for _, tc := range []struct {
+		nama, kunci, jawaban string
+		skor                 int
+		rusak                bool
+	}{
+		{"benar", `"benar"`, `"benar"`, 250, false}, {"salah", `"salah"`, `"salah"`, 250, false}, {"beda", `"benar"`, `"salah"`, 0, false},
+		{"kosong", `"benar"`, ``, 0, false}, {"null", `"benar"`, `null`, 0, false}, {"huruf besar", `"benar"`, `"Benar"`, 0, false},
+		{"kunci liar", `"A"`, `"A"`, 0, true}, {"kunci null", `null`, `null`, 0, true}, {"kunci nil", ``, `"benar"`, 0, true},
+	} {
+		t.Run(tc.nama, func(t *testing.T) { cekSkor(t, bank.TipeBenarSalah, tc.kunci, tc.jawaban, tc.skor, tc.rusak) })
+	}
+}
+
+func TestHitung_EssayKetikMenungguGuru(t *testing.T) {
+	b := Butir{SoalID: 9, Tipe: bank.TipeEssayKetik, BobotSeratus: 400, Jawaban: json.RawMessage(`"Jawaban panjang"`)}
+	got, err := Hitung([]Butir{b})
+	if err != nil || got != (Hasil{MaksSeratus: 400, AdaEssay: true}) {
+		t.Fatalf("got %+v err %v", got, err)
+	}
+	b.Kunci = json.RawMessage(`"x"`)
+	if _, err := Hitung([]Butir{b}); !errors.Is(err, ErrKunciRusak) {
+		t.Fatalf("kunci tidak null harus rusak: %v", err)
+	}
+}

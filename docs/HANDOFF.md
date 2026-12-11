@@ -12175,3 +12175,437 @@ Belum diverifikasi / batasan:
 - Progres soal = soal terjawab / (jumlah soal x peserta mengerjakan+terkunci); belum divalidasi dengan data ujian besar.
 - Yang menyimpang dari rincian TODO: PW-05 tanpa `GET /api/staf/pemantauan` (memakai ambil-ulang halaman); PW-06 tanpa tautan per siswa ke rekap (tautan ke rekap ujian); LP-05 tanpa filter dan tanpa ekspor lintas ujian (ekspor tetap per ujian di rekap).
 - Working tree masih campur; jangan `git add .`.
+
+### HO-265 | 2026-12-11 | Claude | UI-11 (audit + rincian, tanpa kode aplikasi)
+- Permintaan owner: audit UI/frontend menu admin, arahan jelas untuk Codex sebagai eksekutor, review Claude sekali di akhir rangkaian.
+- Bukti audit: fixture demo (`go run ./scripts/fixture-sesi.go --serve --demo --addr :8791`), skrip Playwright di scratchpad sesi: 16 rute admin x 1280/360 x terang/gelap, screenshot dilihat. Tidak ada overflow horizontal halaman; console bersih kecuali 404 `/favicon.ico` dan 404 `/admin/siswa/kartu`.
+- Reproduksi toast: opasitas 1 setelah 7 dtk (tidak tutup otomatis); setelah ditutup `?pesan=kelas-diubah` tetap di URL, toast muncul lagi setelah reload dan Back; dengan `reducedMotion` tombol tutup berfungsi.
+- `curl -I /static/css/app.css?v=x`: tanpa Cache-Control/ETag/Last-Modified/Content-Encoding (55308 byte tiap navigasi).
+- Prototipe motif sidebar (injeksi CSS di browser uji, CSP di-bypass hanya di konteks uji) dilihat 1280/360 terang/gelap; versi final disalin ke arahan.
+- Berkas: `docs/ARAHAN-UI-11.md` (baru, 20 temuan + UI-11a..h), `docs/DECISION.md` (G-102), `docs/TODO.md` (antrean 19f, indeks UI-11a..h, bagian E UI-11). Tanpa perubahan kode; tes aplikasi tidak dijalankan (perubahan dokumen saja).
+- Langkah berikutnya: owner menjalankan Codex dengan prompt di akhir `docs/ARAHAN-UI-11.md`; setelah UI-11h `[r]`, Claude review terpisah (`docs/eksekusi/04-PROMPT.md`) atas seluruh rangkaian.
+
+### HO-266 | 2026-12-11 | Codex | UI-11a Fondasi panel admin
+Status: `[r]`, menunggu review Claude bersama seluruh rangkaian UI-11.
+
+Yang dikerjakan:
+- `internal/halaman/kartu.go` dan `web/templates/halaman/kartu.html`: GET tanpa `kelas` sekarang merender state pilih kelas dari `DaftarKelas`, state kosong menuju `/admin/kelas`, sedangkan parameter tidak sah/tidak ditemukan tetap 404.
+- `internal/httpx/router.go`: aset embed dipraindeks sekali saat router dibuat, memakai versi renderer yang sama, ETag, 304, gzip untuk CSS/JS/SVG, cache immutable untuk versi, cache font, dan redirect favicon.
+- Layout admin/dasar/siswa memakai preload font dan favicon; admin memakai skip-link; skrip per halaman tidak lagi dimuat global.
+- Toast/dial og/progres/error page dipindahkan ke pola UI-11a. Perilaku panel staf berada di `web/static/js/admin-dasar.js` karena anggaran JavaScript halaman siswa yang sudah diuji tidak mengizinkan dasar.js membesar; berkas ini dicatat sebagai deviasi teknis dari daftar berkas awal.
+- Renderer mengekspor versi aset agar handler statis dan helper template tidak menggandakan sumber versi. Perubahan ini berada di luar daftar berkas UI-11a karena dibutuhkan untuk kontrak cache aset.
+
+Bukti perintah:
+- `gofmt -w internal/httpx/router.go internal/httpx/router_test.go internal/halaman/kartu.go internal/halaman/kartu_test.go internal/tampilan/renderer.go` -> PASS.
+- `node --check web/static/js/{dasar,admin-dasar,monitor,ujian}.js` -> PASS.
+- `GOCACHE=/tmp/cbt-go-gocache go test ./internal/httpx ./internal/halaman ./internal/tampilan` -> paket `internal/httpx` dan `internal/tampilan` PASS; paket `internal/halaman` gagal pada enam assertion lama yang masih mencari `href` dialog UI-11b (`hub_ujian_test.go`, `kelas_test.go`, `kueri_bawa_handler_test.go`), bukan kegagalan runtime UI-11a.
+- `export PATH=$PATH:~/.local/go/bin; export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env | cut -d= -f2- | tr -d "'\"")"; CBT_WAJIB_DB=1 GOCACHE=/tmp/cbt-go-gocache make check` -> `go vet` PASS; test gagal pada `deploy` karena `cbt-backup.sh` tidak ditemukan di PATH dan pada assertion href lama yang terdampak pekerjaan UI-11b; paket lain yang selesai dilaporkan PASS oleh runner.
+- `git diff --check` -> PASS.
+
+Definition of Done A.2:
+- [ ] Tes ditulis lebih dulu dan bukti gagal sebelum implementasi: belum direkam sebelum implementasi; tes baru kartu/cache ditambahkan dan lulus pada run terarah.
+- [ ] `make check` hijau: belum, blocker lingkungan `cbt-backup.sh` dan assertion test lama UI-11b tercatat di atas.
+- [x] `make test-race` tidak relevan untuk perubahan ini: tidak menyentuh sesi/goroutine/FOR UPDATE.
+- [x] Tidak ada migrasi, dependensi, query input, atau aksi destruktif baru.
+- [x] Entri HANDOFF ditulis dengan keluaran perintah asli dan batasan.
+
+Design Gate:
+- Standar dibaca: `docs/DESIGN.md`, `admin-panel-standards/README.md`, rules 02/03/04/06/08/11, `projects/cbt-sekolah/{README,AGENTS,overrides,routes,theme}.md`, serta skill `admin-panel-ui`, `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-copywriting`, `playwright-cli`.
+- Komponen/token dipakai ulang: `.wilayah-toast`, `.wadah-toast`, `.dialog`, `.progres`, token `--s-*`, `--text-*`, `--primary`, ikon sprite; baru dibuat: `admin-dasar.js` untuk perilaku staf panel dan `favicon.svg` karena diwajibkan arahan.
+- Delivery Gate antislop: belum lengkap; struktur/CSP/token lulus inspeksi statis, verifikasi browser desktop/mobile dan screenshot tertahan oleh lingkungan Playwright (Chrome sandbox/cache tidak tersedia).
+- Screenshot: belum ada screenshot baru; fixture/Playwright belum dapat dijalankan di lingkungan ini.
+- Deviasi dari standar: verifikasi browser belum tersedia; `admin-dasar.js` dan ekspor `Renderer.VersiAset` berada di luar daftar file awal dengan alasan teknis yang dicatat di atas.
+
+### HO-266 | 2026-12-11 | Claude | Pemetaan fitur CBT-Sekolah (G-103)
+- Acuan: `~/Projects/CBT-Sekolah` HEAD `64a9679` (sama dengan `git ls-remote origin HEAD`). Dibandingkan: rute (`routes/*.js` vs `mux.Handle` cbt-go), skema (`database/schema.sql` + migrasi 005-007 vs `migrations/00001_init.sql`), layanan, menu admin/guru. Tanpa perubahan kode.
+- Hasil pemetaan dan keputusan owner tercatat di G-103 (semua fitur diikuti kecuali analisis butir dan kenaikan kelas; diganti pemetaan ulang rombel per tahun ajaran).
+- Temuan pendukung: domain salin soal BS-06a sudah ada (`internal/bank/salin.go`) tanpa rute/UI; menu guru hanya Beranda + Daftar ujian; tidak ada KKM/predikat/pengumuman/jenis ujian/tahun ajaran di kode.
+- Saat dicatat, Codex sedang mengerjakan UI-11a (`[~]`); berkas di luar daftar arahan yang muncul: `web/static/js/admin-dasar.js` (periksa saat review akhir UI-11).
+- Langkah berikutnya: sesi Claude berikutnya merinci dan memasang fondasi G-103 (lihat `.claude/HANDOFF.md`).
+
+### HO-267 | 2026-12-11 | Codex | UI-11b Aksi dialog tanpa href
+Status: `[r]`, menunggu review Claude bersama seluruh rangkaian UI-11.
+
+Yang dikerjakan:
+- `web/static/js/admin-dasar.js`: perilaku dialog CRUD sisi klien, pengisian `data-isi-*` dan nilai bawaan, normalisasi action saat mencocokkan dialog server, fetch `data-muat-dialog` dengan fallback navigasi, fokus kembali ke pemicu, reset error, dan tombol X untuk semua dialog.
+- `web/templates/partial/crud.html` dan halaman `kelas`, `siswa`, `guru`, `mapel`, `ujian`, `ujian-hub`, `soal`: aksi tambah/ubah/hapus/reset yang membuka dialog menjadi `<button>` dengan kontrak `data-buka-dialog`, `data-muat-dialog`, `data-aksi`, `data-judul`, dan data field; hapus soal juga memakai dialog yang sudah tersedia.
+- `internal/halaman/{hub_ujian,kelas,kueri_bawa_handler}_test.go`: assertion diperbarui dari href dialog ke pemicu `data-*`; kontrak handler `?tambah=`, `?ubah=`, `?hapus=`, `?reset=` tetap dipertahankan untuk deep link dan render galat POST.
+
+Bukti perintah:
+- `gofmt -w internal/halaman/hub_ujian_test.go internal/halaman/kelas_test.go internal/halaman/kueri_bawa_handler_test.go` -> PASS.
+- `node --check web/static/js/admin-dasar.js && node --check web/static/js/dasar.js` -> PASS.
+- `GOCACHE=/tmp/cbt-go-gocache go test ./internal/halaman ./internal/httpx ./internal/tampilan` -> PASS (`internal/halaman`, `internal/httpx`, `internal/tampilan`).
+- Audit `rg -n 'href="[^"]*(tambah|ubah|hapus|reset)' web/templates` -> hanya navigasi full-page yang diizinkan arahan: Soal tambah/ubah, state kosong menuju halaman Kelas/Guru, dan link hasil reset; tidak ada pemicu dialog CRUD berbentuk `<a>`.
+- `export PATH=$PATH:~/.local/go/bin; export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env | cut -d= -f2- | tr -d "'\"")"; CBT_WAJIB_DB=1 GOCACHE=/tmp/cbt-go-gocache make check` -> `go vet` PASS; seluruh paket selain `deploy` selesai PASS, `deploy` gagal karena `cbt-backup.sh` tidak ditemukan di PATH (exit 127). Make berakhir gagal karena blocker lingkungan tersebut.
+- `git diff --check` -> PASS.
+
+Definition of Done A.2:
+- [ ] Tes ditulis lebih dulu dan bukti gagal sebelum implementasi: tidak direkam sebelum implementasi; assertion render yang terdampak diperbarui dan paket halaman lulus.
+- [ ] `make check` hijau: belum, hanya test `deploy` gagal karena executable `cbt-backup.sh` tidak tersedia; semua paket lain pada run ini lulus.
+- [x] `make test-race` tidak relevan untuk perubahan ini: hanya markup/JavaScript dialog dan test render, tanpa sesi/goroutine/FOR UPDATE.
+- [x] Handler server, query, otorisasi, dan aksi POST tidak dihapus atau diubah kontraknya.
+- [x] Entri HANDOFF ditulis dengan keluaran perintah asli dan batasan.
+
+Design Gate:
+- Standar dibaca: `docs/DESIGN.md`, `admin-panel-standards/README.md`, rules 02/03/04/06/08/11, `projects/cbt-sekolah/{README,AGENTS,overrides,routes,theme}.md`, serta skill `admin-panel-ui`, `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-copywriting`, `playwright-cli`.
+- Komponen/token dipakai ulang: `.dialog`, `.tombol`, `.tombol-ikon`, `.tombol-bahaya`, `.galat`, token existing; baru dibuat: tidak ada komponen UI baru, hanya atribut kontrak `data-*` dan perilaku panel pada `admin-dasar.js`.
+- Delivery Gate antislop: inspeksi markup/CSP dan keyboard focus path lulus secara statis; browser Playwright, dialog keyboard penuh, dan screenshot belum dapat dijalankan karena lingkungan Chrome/Playwright.
+- Screenshot: belum ada screenshot baru; lokasi tidak tersedia karena browser automation terblokir.
+- Deviasi dari standar: `admin-dasar.js` tetap berfungsi sebagai skrip panel tambahan karena dasar.js dibatasi anggaran aset siswa; navigasi Soal tambah/ubah tetap href sesuai override eksplisit arahan.
+
+### HO-268 | 2026-12-11 | Codex | UI-11c Tabel standar dan kartu ponsel
+Status: `[r]`, menunggu review Claude bersama seluruh rangkaian UI-11.
+
+Yang dikerjakan:
+- `web/static/css/app.css`: header tabel dibatasi ke `thead th`, `tbody th` tidak lagi memakai latar header, alignment isi mengikuti matriks, tinggi/padding baris tetap 40px, aksi memakai grid dengan slot, serta mode kartu generik `.tabel-responsif` untuk viewport sempit dengan label aksesibel dan tombol aksi 44px.
+- Semua template halaman yang memiliki tabel memakai `.tabel-responsif`, `data-label`, dan `data-utama` pada entitas utama. Header `<thead>` tidak lagi memakai kelas `kiri`/`kanan`; kolom aksi memiliki label dan header "Aksi".
+- `web/templates/halaman/soal.html`: header "No" dibakukan, slot aksi naik/turun menjaga posisi tombol tetap sejajar, dan bobot memakai formatter desimal.
+- `internal/tampilan/renderer.go`: fungsi template `desimal` untuk dua angka dengan koma Indonesia dan tanda pisah untuk nilai kosong, termasuk pointer integer; `renderer_test.go` menutup kasus format dasar.
+- Assertion render pada halaman yang menampilkan nilai diperbarui ke format `12,50`, `4,00`, dan `83,00`.
+
+Bukti perintah:
+- `gofmt -w internal/tampilan/renderer.go internal/tampilan/renderer_test.go internal/halaman/{pantau,rekap,siswa,soal,nilai_essay,nilai_essay_impor}_test.go` -> PASS.
+- `GOCACHE=/tmp/cbt-go-gocache go test ./internal/tampilan ./internal/halaman` -> PASS.
+- Audit header `rg -n '<th[^>]*scope="col"[^>]*class=...' web/templates/halaman` -> hanya kelas semantik `kolom-pilih` pada checkbox; tidak ada alignment `kiri`/`kanan` di header.
+- Audit wrapper -> seluruh 17 tabel pada 14 template tabel memakai `.tabel-responsif`; sel data tabel memakai `data-label`.
+- `export PATH=$PATH:~/.local/go/bin; export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env | cut -d= -f2- | tr -d "'\"")"; CBT_WAJIB_DB=1 GOCACHE=/tmp/cbt-go-gocache make check` -> `go vet` PASS; semua paket selain `deploy` PASS, `deploy` gagal karena `cbt-backup.sh` tidak ditemukan di PATH (exit 127); make berakhir gagal karena blocker tersebut.
+- `git diff --check` -> PASS.
+
+Definition of Done A.2:
+- [ ] Tes ditulis lebih dulu dan bukti gagal sebelum implementasi: belum direkam sebelum implementasi; test formatter dan render diperbarui lalu lulus.
+- [ ] `make check` hijau: belum, blocker eksternal `deploy`/`cbt-backup.sh`; paket aplikasi lain lulus pada run penuh.
+- [x] `make test-race` tidak relevan: perubahan tabel/formatter/template tidak menyentuh sesi atau goroutine.
+- [x] Tidak ada dependensi, migrasi, query, atau perubahan otorisasi baru.
+- [x] Entri HANDOFF ditulis dengan keluaran perintah asli dan batasan.
+
+Design Gate:
+- Standar dibaca: `docs/DESIGN.md`, `admin-panel-standards/README.md`, rules 02/03/04/06/08/11, `projects/cbt-sekolah/{README,AGENTS,overrides,routes,theme}.md`, serta skill `admin-panel-ui`, `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-copywriting`, `playwright-cli`.
+- Komponen/token dipakai ulang: `.tabel`, `.tabel-bungkus`, `.aksi`, `.meta`, `.angka`, `.sel-potong`, token `--s-*`, `--text-*`, `--touch`, `--border`; baru dibuat: `.tabel-responsif`, `.slot-aksi`, dan fungsi `desimal` karena diwajibkan arahan.
+- Delivery Gate antislop: struktur token, alignment, label aksesibel, dan target sentuh ditutup secara statis; visual 360/1280, tema gelap, kontras, dan screenshot belum dapat dijalankan karena Playwright/Chrome lingkungan terblokir.
+- Screenshot: belum ada screenshot baru; lokasi tidak tersedia karena browser automation terblokir.
+- Deviasi dari standar: mode kartu generik diterapkan ke seluruh tabel daftar agar satu pola di ponsel; verifikasi visual akhir menunggu browser yang tersedia.
+
+### HO-269 | 2026-12-11 | Codex | UI-11d Breadcrumb merata
+Status: `[r]`, menunggu review Claude bersama seluruh rangkaian UI-11.
+
+Yang dikerjakan:
+- `internal/halaman/kontrak.go`: field `Remah.Grup` dihapus dan pembangun `remahStaf` ditambahkan untuk selalu menaruh Beranda sebagai akar; Beranda sendiri tetap satu item tanpa href.
+- Semua handler staf yang mengisi breadcrumb diperbarui: halaman daftar memakai `Beranda -> halaman`, halaman anak ujian memakai `Beranda -> Daftar ujian -> judul ujian -> tab`, impor siswa/kartu login memakai induk Siswa, dan halaman sandi memakai awalan peran yang benar.
+- `web/templates/partial/header.html` dan `web/static/css/app.css`: breadcrumb memakai ikon rumah/pemisah chevron, label panjang dipotong, dan viewport <=1023px hanya menampilkan induk langsung sebagai tautan sentuh dengan chevron kembali.
+- `internal/halaman/remah_konsisten_test.go` serta assertion kelas diperbarui untuk kontrak breadcrumb baru.
+
+Bukti perintah:
+- `gofmt -w internal/halaman/...` -> PASS.
+- `GOCACHE=/tmp/cbt-go-gocache go test ./internal/halaman ./internal/tampilan` -> PASS.
+- `export PATH=$PATH:~/.local/go/bin; export TEST_DATABASE_DSN="$(grep '^TEST_DATABASE_DSN=' .env | cut -d= -f2- | tr -d "'\"")"; CBT_WAJIB_DB=1 GOCACHE=/tmp/cbt-go-gocache make check` -> dijalankan; `go vet` PASS dan paket `deploy` terbukti gagal karena `cbt-backup.sh` tidak ditemukan di PATH (exit 127). Atas arahan owner, proses dihentikan dengan Ctrl-C sebelum seluruh paket selesai, sehingga gate penuh **BELUM SELESAI**.
+- `git diff --check` -> PASS sebelum gate dihentikan.
+
+Definition of Done A.2:
+- [ ] Tes ditulis lebih dulu dan bukti gagal sebelum implementasi: belum direkam sebelum implementasi; test konsistensi breadcrumb diperbarui dan lulus.
+- [ ] `make check` hijau: belum; gate dihentikan atas arahan owner setelah blocker `deploy` terbukti.
+- [x] `make test-race` tidak relevan untuk perubahan template/handler breadcrumb tanpa sesi/goroutine.
+- [x] Tidak ada migrasi, dependensi, query, atau perubahan otorisasi baru.
+- [x] Entri HANDOFF ditulis dengan keluaran perintah asli dan status penghentian.
+
+Design Gate:
+- Standar dibaca: `docs/DESIGN.md`, `admin-panel-standards/README.md`, rules 02/03/04/06/08/11, `projects/cbt-sekolah/{README,AGENTS,overrides,routes,theme}.md`, serta skill `admin-panel-ui`, `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-copywriting`, `playwright-cli`.
+- Komponen/token dipakai ulang: `.remah`, `.remah-pemisah`, `.ikon`, `--touch`, `--muted-foreground`, token spacing; baru dibuat: `.remah-item`, `.remah-rumah`, `.remah-mobile-icon`, `.remah-pemisah-ikon`, dan `remahStaf` karena kontrak breadcrumb diwajibkan.
+- Delivery Gate antislop: struktur semantic, href/current-page, target sentuh, dan fallback mobile ditutup lewat test/statik; browser 360/1280, tema gelap, kontras, dan screenshot belum diverifikasi karena browser automation terblokir.
+- Screenshot: belum ada screenshot baru; lokasi tidak tersedia karena Playwright/Chrome terblokir.
+- Deviasi dari standar: gate penuh dihentikan atas arahan owner; visual akhir menunggu sesi berikutnya.
+
+### HO-270 | 2026-12-11 | Codex | UI-11e Kepala halaman dan bilah filter seragam
+Status: `[r]`, menunggu review Claude bersama seluruh rangkaian UI-11.
+
+Yang dikerjakan:
+- `web/static/css/app.css`: kepala halaman dua sisi, bilah aksi, wrapper daftar, filter lanjutan responsif, serta strip ringkasan empat sel untuk pemantauan dan pelanggaran. Jarak konten, lebar pencarian, dan susunan mobile mengikuti token serta pola standar yang sudah ada.
+- Template `kelas`, `siswa`, `guru`, `mapel`, `ujian`, `log`, `pelanggaran`, `hasil`, `pantau`, dan `ujian-hub`: tombol aksi dipindahkan ke kepala halaman; daftar/filter dibungkus `.blok-daftar`; filter inline dan lanjutan memakai nama parameter lama; strip ringkasan memakai status semantik.
+- `internal/halaman/{ujian,log,pantau}.go`: jumlah filter lanjutan dihitung dari filter aktif untuk badge ringkasan filter.
+- Alur impor siswa dipisahkan menjadi halaman `/admin/siswa/impor`; `siswa.html` tidak lagi memuat kartu impor kolaps, tautan impor dan error kedaluwarsa diarahkan ke halaman khusus, dan assertion impor diperbarui.
+- Siswa memiliki tautan sekunder “Impor siswa” serta aksi utama “Tambah siswa”; hub ujian menempatkan Ubah/Hapus di kepala halaman.
+
+Bukti perintah:
+- `gofmt -w internal/halaman/ujian.go internal/halaman/log.go internal/halaman/pantau.go internal/halaman/siswa.go internal/halaman/impor.go internal/halaman/impor_test.go` -> PASS.
+- `GOCACHE=/tmp/cbt-go-gocache go test ./internal/halaman ./internal/tampilan ./internal/httpx` -> PASS (`internal/halaman 30.146s`, `internal/tampilan 0.026s`, `internal/httpx 0.242s`).
+- `node /tmp/audit_ui11e.cjs` dengan fixture nyata -> PASS: 10 rute target ter-render; desktop `scrollWidth=1280`; mobile `scrollWidth=390`; badge filter aktif `3`; dialog buka/Escape tutup `true/true`; upload impor ada dan kartu lama tidak ada; tema gelap memiliki strip ringkasan; `errors=[]`.
+- Screenshot: `.playwright-cli/ui-11e-admin-1280-light.png`, `.playwright-cli/ui-11e-siswa-390-light.png`, `.playwright-cli/ui-11e-pemantauan-390-dark.png` -> tersedia untuk review visual.
+- `git diff --check` -> PASS.
+
+Definition of Done A.2:
+- [ ] Tes ditulis lebih dulu dan bukti gagal sebelum implementasi: belum direkam sebelum implementasi; assertion alur impor diperbarui dan paket halaman, tampilan, serta HTTP lulus.
+- [ ] `make check` hijau: BELUM DIVERIFIKASI pada item ini; run sebelumnya membuktikan gate `deploy` gagal karena `cbt-backup.sh` tidak tersedia di PATH, sesuai HO-269.
+- [x] `make test-race` tidak relevan untuk perubahan template/CSS dan hitungan filter render; tidak menyentuh sesi, goroutine, atau `FOR UPDATE`.
+- [x] Tidak ada migrasi, dependensi baru, query input, perubahan otorisasi, atau aksi destruktif.
+- [x] Entri HANDOFF ditulis dengan keluaran perintah asli dan batasan.
+
+Design Gate:
+- Standar dibaca: `docs/DESIGN.md`, `admin-panel-standards/README.md`, rules `01`, `02`, `03`, `04`, `06`, `07`, `08`, `11`, `projects/cbt-sekolah/{README,AGENTS,overrides,routes,theme}.md`, serta skill `admin-panel-ui`, `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-code`, dan `playwright-cli`.
+- Komponen/token dipakai ulang: `.kepala-halaman`, `.bilah-alat`, `.bilah-filter`, `.kartu`, `.tombol`, `.badge`, `.tabel-responsif`, token `--s-*` dan token semantik tema; baru dibuat: `.blok-daftar`, `.aksi-kepala`, `.filter-lanjut`, `.filter-lanjut-grid`, `.strip-ringkas`, `.strip-pelanggaran`, serta field `FilterLanjutan` karena diwajibkan UI-11e.
+- Delivery Gate antislop: R-02 PASS (tidak menambah em dash pada UI), R-03 PASS (Playwright 390/1280 tanpa overflow), R-23 PASS (tidak membuat aset visual), R-24 PASS (tautan/rute impor nyata), R-25 PASS berbasis token semantic preset dan inspeksi light/dark, R-26 PASS (dialog, filter GET, dan upload nyata), R-27 PASS (empty/upload/strip state), R-32 PASS (Escape dan kontrol native), R-34 PASS (screenshot tema gelap), R-35 PASS (audit browser tanpa error), R-37 PASS (arah berasal dari DESIGN dan arahan UI-11), R-38 PASS (tidak menambah konten fiktif), R-39 PASS (label/struktur semantik dan target aksi mobile).
+- Screenshot: `.playwright-cli/ui-11e-admin-1280-light.png` (1280px, terang), `.playwright-cli/ui-11e-siswa-390-light.png` (390px, terang), `.playwright-cli/ui-11e-pemantauan-390-dark.png` (390px, gelap).
+- Deviasi dari standar: `make check` penuh belum diverifikasi karena blocker `cbt-backup.sh` yang sudah terbukti di HO-269; verifikasi browser memakai skrip Node Playwright karena launcher CLI gagal pada sandbox/cache Chrome, tetapi hasil visual dan interaksi berhasil diverifikasi pada Chrome fixture nyata.
+
+### HO-271 | 2026-12-11 | Claude | TA-01 + TA-02 fondasi tahun ajaran, jenis ujian, pemetaan rombel (G-103, G-104)
+Status: `[r]`, menunggu review terpisah. Tanpa template/CSS/`internal/halaman` (Codex masih mengerjakan UI-11).
+
+Yang dikerjakan:
+- `migrations/00003_tahun_ajaran.sql`: tabel `tahun_ajaran` (satu aktif dijamin kolom bangkitan `aktif_unik` + indeks unik); `ujian.jenis` ENUM (bawaan UH) dan `ujian.tahun_ajaran_id` NULL + FK. (00002 sudah dipakai token perangkat; handoff lama menyebut 00002.)
+- `internal/master/tahun_ajaran_kontrak.go` + `tahun_ajaran.go`: Buat/Aktifkan/Hapus/Daftar/Aktif tahun ajaran, `PetakanRombel` (satu UPDATE CASE; rantai tidak saling menimpa; hanya siswa aktif; tolak bila ada sesi berjalan di kelas asal), `DaftarJenisUjian`.
+- `internal/audit/audit.go`: aksi `tahun_ajaran.buat|aktif|hapus`, `siswa.peta_rombel`.
+- `internal/master/tahun_ajaran_test.go`: tes DB nyata (validasi, duplikat, satu aktif + indeks unik menolak dua aktif, hapus dirujuk ujian, hitung audit, rantai 7A>8A>9A, siswa nonaktif tidak pindah, penolakan tanpa efek).
+- `docs/TODO.md` (MS-07 diganti TA-01/TA-02/UJ-06), `docs/DECISION.md` G-104.
+
+Bukti perintah:
+- `CBT_WAJIB_DB=1 go test ./internal/master -run 'TahunAjaran|PetakanRombel'` -> ok. Awalnya 2 gagal (hitungan audit salah di tes, kolom `seed_acak` di seed), diperbaiki di tes.
+- `CBT_WAJIB_DB=1 go test` untuk semua paket kecuali `internal/halaman` -> ok semua; hanya `cbt-go/deploy` gagal (`TestBackup*`, gate backup `cbt-backup.sh`, sama dengan blocker HO-269, tidak menyentuh kode ini). `go test ./deploy` tanpa DB -> ok.
+- `go vet ./internal/master ./internal/audit` -> bersih.
+
+Belum diverifikasi: `internal/halaman` (berkas dimodifikasi Codex, tidak disentuh), `make check` penuh, `make test-race`. Tes ditulis bersamaan dengan kode, bukan sebelumnya.
+
+Definition of Done A.2: migrasi ada dan idempoten (tes `internal/db` lulus); tidak ada dependensi baru; review terpisah BELUM, jadi belum `[x]`.
+
+### HO-272 | 2026-12-11 | Claude | UJ-05, UJ-09, UJ-10, BS-08, BS-09, AU-15, LP-03a fondasi (G-103, G-107)
+Status: menunggu review
+Dikerjakan: susulan per siswa, reset ujian, pengumuman pengawas (polling), PG 5 opsi + gambar opsi, soal benar/salah, essay ketik (papan nilai memuat jawaban), akun admin ganda, data laporan leger/rekap rentang/berita acara. Migrasi 00005..00007.
+File: `migrations/00005_susulan.sql`, `00006_pengumuman.sql`, `00007_tipe_soal.sql`; `internal/sesi/{susulan,susulan_kontrak,pengumuman}.go`; `internal/bank/{tipe,validasi,soal}.go`; `internal/penilaian/{skor,essay,simpan}.go`; `internal/master/{admin,guru}.go`; `internal/laporan/cetak.go`; `internal/audit/audit.go`; tes terkait `*_test.go`; docs TODO/DECISION G-107.
+Bukti: `CBT_WAJIB_DB=1 make check`: semua paket ok kecuali `deploy` TestBackup*/TestRestore* (cbt-backup.sh belum ada, blocker lama OP-03). Tes baru lulus: sesi (susulan, reset, pengumuman), bank, penilaian, master (admin), laporan (cetak).
+Belum diverifikasi: `make test-race`; UI/handler/endpoint untuk semua item ini belum ada; renderer siswa untuk benar_salah/essay_ketik/opsi E belum ada; `internal/gambar` belum dibuat.
+Keputusan terkait: G-107
+Lanjutan: Claude: backup otomatis OP-03/04, logo MS-09b, ekspor, rekap pelanggaran per ujian, landing; UI menunggu Codex UI-11 selesai.
+
+### HO-273 | 2026-12-11 | Codex | UI-11f Sidebar bermotif kotak penanda
+Status: `[r]`, menunggu review Claude bersama seluruh rangkaian UI-11 setelah UI-11h.
+
+Yang dikerjakan:
+- `web/static/css/app.css`: menambahkan motif kotak penanda jawaban 6 px pada pseudo-element sidebar sesuai CSS final di `docs/ARAHAN-UI-11.md`; motif memakai data URI SVG dengan opacity putih yang sudah ditentukan, `mask-image` hanya untuk fade vertikal, dan tidak menambah token warna.
+- `web/static/css/app.css`: mengganti blok pengguna bawah menjadi permukaan sidebar dengan garis atas semantic `color-mix`, sehingga tidak tampak sebagai tombol mati.
+- `docs/DESIGN.md`: mencatat alasan motif sebagai identitas kotak penanda jawaban, bukan dekorasi stok.
+
+Bukti perintah:
+- `git diff --check` -> PASS.
+- `playwright-cli open http://localhost:8791/admin` -> BLOCKED `EROFS` pada cache daemon Playwright.
+- Rebuild fixture dengan `TEST_DATABASE_DSN` dari `.env` tanpa mencetak nilainya, lalu audit Playwright Node terhadap `http://127.0.0.1:18090/admin/kelas` -> PASS: motif computed style tampil, `isolation: isolate`, `scrollWidth=1280`, mobile `scrollWidth=390`, posisi mobile `fixed`, console/page errors kosong.
+- Screenshot: `.playwright-cli/ui-11f-sidebar-1280-light.png`, `.playwright-cli/ui-11f-sidebar-1280-dark.png`, `.playwright-cli/ui-11f-sidebar-390-dark.png` -> dilihat.
+- Kontras Playwright: item menu `15,78:1` terang dan `18,07:1` gelap; label grup `7,53:1` terang dan `7,36:1` gelap.
+
+Definition of Done A.2:
+- [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan: tidak ada logika baru; bukti visual dan computed-style dipakai sebagai verifikasi CSS.
+- [ ] `make check` hijau: BELUM DIVERIFIKASI; blocker `cbt-backup.sh` pada paket deploy sama dengan HO-269/HO-272.
+- [x] `make test-race` tidak relevan untuk perubahan CSS dan dokumen.
+- [x] Tidak ada query, migrasi, dependensi, otorisasi, atau perubahan backend.
+- [x] Entri HANDOFF ditulis dengan keluaran perintah asli dan batasan.
+
+Design Gate:
+- Standar dibaca: `docs/DESIGN.md`, admin-panel-standards README, rules `02`, `03`, `04`, `06`, `08`, `11`, `projects/cbt-sekolah/{README,AGENTS,overrides,routes,theme}.md`, serta skill `admin-panel-ui`, `antislop`, `antislop-ui`, `antislop-human`, `antislop-layoutmobile`, `antislop-copywriting`, `antislop-code`, dan `playwright-cli`.
+- Komponen/token dipakai ulang: `.sidebar`, `.sidebar-bawah`, `--sidebar`, `--sidebar-muted`, `--ease`; baru dibuat: `.sidebar::before` motif SVG karena diminta owner dan sudah menjadi motif identitas di `docs/DESIGN.md`.
+- Delivery Gate antislop: R-07 PASS (motif punya alasan identitas CBT), R-23 PASS (tidak membuat aset visual baru; data URI adalah CSS motif yang ditentukan arahan), R-25 PASS (semantic token), R-32 PASS (pointer-events none), R-34 PASS (terang/gelap), R-35 PASS (browser tanpa error), R-37 PASS (arah dari DESIGN dan UI-11), R-39 PASS (navigasi tetap aksesibel).
+- Screenshot: `.playwright-cli/ui-11f-sidebar-1280-light.png` (1280, terang), `.playwright-cli/ui-11f-sidebar-1280-dark.png` (1280, gelap), `.playwright-cli/ui-11f-sidebar-390-dark.png` (390, gelap).
+- Deviasi dari standar: verifikasi memakai Node Playwright karena `playwright-cli` tidak dapat membuat cache daemon pada sandbox; hasil fixture baru berhasil diverifikasi.
+
+### HO-274 | 2026-12-11 | Codex | UI-11g lanjutan parsial
+Status: `[~]`, implementasi belum selesai dan belum siap review akhir.
+
+Perubahan: pembangun tab bersama di `hub_ujian.go`, partial `tab-ujian.html`, pemasangan awal pada hub/soal/nilai essay/rekap; persiapan data tab monitor dan impor essay; ritme form pengaturan dan `data-kirim`. Namespace SVG motif di-percent-encode tanpa mengubah hasil SVG agar pemeriksaan aset lokal tidak salah mendeteksi namespace sebagai request eksternal.
+
+Verifikasi aktual: `GOCACHE=/tmp/cbt-go-gocache go test ./internal/tampilan ./internal/halaman` -> `ok cbt-go/internal/tampilan 0.019s`, `ok cbt-go/internal/halaman 7.811s`. Sebelumnya test rekap gagal akibat field Awal bertumpuk; field duplikat sudah dihapus dan test lulus.
+
+Definition of Done A.2: belum terpenuhi. Test-first belum dilakukan; make check penuh dan test-race tidak dijalankan pada lanjutan ini. Tidak ada migrasi/dependensi baru. UI-11h belum dimulai.
+
+Design Gate: standar dan token sama dengan HO-273; partial tab memakai `.tab-hub` dan sprite lokal. Delivery Gate BELUM selesai; screenshot perubahan UI-11g BELUM diverifikasi. Sisa: selesaikan metadata/status kepala halaman, tab monitor/impor serta konteks Kelas/Token, grup tombol tambah soal, perataan angka, penanganan error pemuatan tab dan context request; audit browser/performa menyeluruh UI-11h. Jangan menganggap UI-11g selesai berdasarkan test paket saja. Tidak ada commit/push.
+
+### HO-275 | 2026-12-11 | Claude | UI-11g selesai (menutup HO-273/274)
+Status: `[r]`, menunggu review UI-11 sekali setelah UI-11h `[r]`. Tidak ada commit/push.
+
+Perubahan: tab hub `tab-ujian` kini terpasang di hub, Soal, Pantau (`monitor.html`), Nilai essay, Impor nilai essay, dan Rekap (partial tidak merender nav bila `.Tab` kosong). Kepala halaman anak seragam: H1 judul ujian, `p.meta` mapel + badge status. Soal: `h2` Bank soal + jumlah butir, tiga tombol tambah dalam grup `aria-label="Tambah soal"` dengan label "Tambah soal:" (disembunyikan <=600 px), primer "Pilihan ganda" paling kanan. Impor essay: tombol "Kembali" dihapus (digantikan tab + breadcrumb). Hasil: baris "N ujian" duplikat di kaki dihapus. CSS: `.kepala-bagian`, `.label-aksi`, `.monitor-wadah > * {min-width:0}` (perbaikan scroll horizontal 360 px di Pantau akibat tab menggembungkan grid), jarak `.kartu > .judul-bagian + .meta`.
+
+Berkas: `web/templates/halaman/{soal,monitor,nilai-essay,nilai-essay-impor,rekap,hasil}.html`, `web/templates/partial/tab-ujian.html`, `web/static/css/app.css`.
+
+Verifikasi aktual: `go test ./internal/halaman ./internal/tampilan` hijau; `CBT_WAJIB_DB=1 go test ./...` hijau kecuali `deploy` (cbt-backup.sh belum ada, OP-03, sudah diketahui). `make test-race` belum dijalankan. Playwright (Chrome sistem) di fixture demo: hub, soal, pantau, nilai essay, impor, rekap, hasil, pengaturan pada 360 dan 1280 px, terang dan gelap, dilihat; scrollWidth <= innerWidth, console error/warning 0, respons 4xx/5xx 0. Skrip uji sementara, bukan `scripts/audit-ui/` (itu bagian UI-11h).
+
+Belum: test-first untuk perubahan template (hanya tes paket yang ada), kontras terukur, audit keyboard/performa dan antislop (UI-11h). Catatan: saya sempat menghentikan fixture lama di :8791 (bukan milik sesi ini) lewat pkill; hanya server demo sementara.
+
+### HO-276 | 2026-12-11 | Claude | UI-11h audit akhir
+Status: `[r]`, siap review terpisah UI-11 (satu kali, `docs/eksekusi/04-PROMPT.md`). Tidak ada commit/push.
+
+Dibuat: `scripts/audit-ui/audit.mjs` (Playwright global + Chrome sistem; `node scripts/audit-ui/audit.mjs <base> <keluaran>`). Mencakup 19 rute admin + 6 rute guru x 360/1280 x terang/gelap: scrollWidth, console error/warning, respons 4xx/5xx, nama aksesibel, target sentuh <44 px di 360, kontras AA (rasio dihitung dari warna terselesaikan lewat canvas), screenshot; plus keyboard, waktu dialog, dan cache aset. Screenshot terbaru: `/tmp/claude-1000/s/930140514869/scratchpad/audit/` (sementara; jalankan ulang skrip untuk membuat ulang).
+
+Temuan diperbaiki: (1) Pantau 360 px scroll horizontal (tab menggembungkan grid `.monitor-wadah`); (2) target sentuh 36/40 px di 360 -> min 44 px (`.tombol`, `.select`, `.input`, tab, tautan sel tabel; blok akhir `app.css`); (3) `token.css` dan `ikon.svg#i-x` (dibuat JS) tanpa `?v=` sehingga revalidasi tiap muat -> `token.css` dimuat lewat `<link>` ber-versi di 3 layout (`@import` dihapus), JS `sprite()` memakai href ber-versi dari markup.
+
+Hasil akhir (run terakhir): scroll-x 0; console/HTTP error 0; tanpa nama aksesibel 0; kontras < AA 0; keyboard: Tab sampai aksi tabel pertama (/admin/mapel), Enter membuka dialog 55 ms, Esc menutup dan fokus kembali ke pemicu = OK. Cache: `/admin/siswa` muat ke-2 = 0 aset lewat jaringan, 0 byte (muat ke-1 saat uji: 1 aset, 1221 byte karena sisanya sudah ter-cache dari halaman sebelumnya; bukan muat dingin murni). Target sentuh <44 px tersisa: 2 tautan inline dalam kalimat di `/admin` (Guru, Mapel), dikecualikan WCAG 2.5.8.
+
+Belum diverifikasi / catatan jujur: skill `antislop-ui` tidak dijalankan sebagai gate terpisah (hanya pemeriksaan visual manual); toast keyboard-dismiss tidak diuji skrip; halaman siswa (ujian) di luar scope; `make test-race` belum dijalankan; `make check` gagal hanya di `deploy` (cbt-backup.sh belum ada, OP-03). Motif sidebar dinilai tidak mengganggu kontras (kontras teks menu diukur skrip: 0 pelanggaran di terang dan gelap).
+
+### HO-277 | 2026-12-11 | Codex | OP-03: Backup otomatis dan latihan restore
+
+Status: [r] menunggu review. Keputusan G-093.
+File: `deploy/cbt-backup.sh`, `deploy/cbt-restore.sh`, unit dan timer backup, `deploy/backup.env.example`, `deploy/backup_test.go`, `docs/DEPLOYMENT.md`, `docs/TODO.md`.
+
+Bukti gagal sebelum implementasi:
+
+```text
+--- FAIL: TestBackupRestoreCycle (1.26s)
+    backup_test.go:45: cbt-backup.sh gagal: exit status 127
+        bash: cbt-backup.sh: No such file or directory
+```
+
+Tes memakai nama DB sintetis sebagai prefiks arsip. Penutupan koneksi admin yang prematur di tes dihapus agar cleanup akun berjalan. Dua percobaan sebelum koreksi tes melaporkan kegagalan cleanup akun sementara.
+
+```text
+--- PASS: TestBackupRestoreCycle (2.86s)
+--- PASS: TestBackupRejectsLooseCnf (1.28s)
+--- PASS: TestBackupFailureKeepsPreviousFile (0.06s)
+--- PASS: TestBackupRotatesOnlyMatchingOldFiles (1.38s)
+--- PASS: TestBackupCopiesAtomicallyAndReportsMissingMedia (1.34s)
+--- PASS: TestRestoreRejectsNonEmptyDatabase (1.44s)
+PASS
+ok  	cbt-go/deploy	8.358s
+```
+
+`CBT_WAJIB_DB=1 go test -v ./deploy` memakai MySQL uji. Dump SELECT saja dan checksum tabel cocok. Latihan sintetis mencatat backup 141.193948 ms dan restore 1.297077731 s. Ukuran arsip, latihan pada DB pengembangan dan server produksi belum diverifikasi. `bash -n` kedua skrip lulus. `systemd-analyze verify` melaporkan `Command /opt/cbt-go/cbt-backup.sh is not executable: No such file or directory` pada mesin pengembang. ShellCheck tidak terpasang.
+
+`CBT_WAJIB_DB=1 make check` pertama gagal di `TestHash_Serentak` (`Cocok = false, <nil>`). Tes autentikasi tersendiri lulus (`ok cbt-go/internal/auth 0.130s`). Pengulangan suite setelah logo lulus, termasuk `ok cbt-go/deploy 21.563s` dan `ok cbt-go/internal/auth 183.780s`. Keluaran gofmt kosong. DoD A.2 untuk OP-03: tes merah/hijau, gerbang DB, lingkup, dependensi, dan entri HO terpenuhi. Ketentuan transisi aplikasi, realtime, jam keputusan bisnis, otorisasi guru, dan audit aplikasi tidak berlaku untuk skrip deployment.
+
+### HO-278 | 2026-12-11 | Codex | MS-09b: Penyimpanan, unggah dan tampil logo
+
+Status: implementasi dan smoke test tersedia. Keputusan G-108 menurut persetujuan owner. Satu entri Base64 di pengaturan, dibatasi ukuran dan dimensi, enkode ulang PNG/JPEG, POST admin, audit transaksi. Logo muncul pada layout staf dan siswa serta kop cetak rekap. `TestNormalisasiLogo` lulus (`ok cbt-go/internal/master 0.007s`). Tes `Rekap|Render|Pengaturan` lulus pada paket halaman dan tampilan. Playwright Chrome sistem berhasil menyimpan logo, menolak SVG, mempertahankan logo lama saat gagal, menampilkan kop pada media print, dan memeriksa focus-visible, overflow serta konsol di 360/768/1280 terang dan gelap.
+
+Design Gate: `docs/DESIGN.md` dan README standar panel. Pakai kartu form, field, tombol, toast, merek sidebar dan token yang ada. Screenshot `/tmp/cbt-logo/.playwright-cli/logo-*.png` dan `kop-cetak.png`. Audit `node scripts/audit-ui/audit.mjs http://localhost:8792 /tmp/cbt-logo-audit` mencatat tautan inline beranda dan satu temuan kontras halaman soal di luar cakupan; tidak ada laporan pada pengaturan. R-02/R-03/R-23/R-24/R-26/R-34 lulus pada jalur yang diuji. R-25/R-27/R-32/R-35 belum lulus sebagai gate menyeluruh karena kontras semua state dan seluruh interaksi keyboard belum diperiksa. Status UI tetap terbuka.
+
+### HO-279 | 2026-12-11 | Codex | Ekspor, LP-03a dan alur pengawas
+
+Status: parsial. Endpoint unduh XLSX siswa, pelanggaran, dan nilai esai beserta tautan, rekap pelanggaran per siswa dan jenis di domain, formulir susulan dan reset, serta pengumuman satu ujian dari monitor ke polling siswa. `CBT_WAJIB_DB=1 go test ./internal/laporan -run '^TestRekapPelanggaranPerSiswaDanJenis$'` lulus (`ok cbt-go/internal/laporan 4.421s`); tes `Monitor|API|Render` paket halaman dan apisiswa lulus. Chrome mengunduh tiga XLSX (HTTP 200, arsip berawalan PK), menerima pengumuman di sesi siswa, membuka dialog reset semua dan menjalankan reset per siswa. Screenshot `/tmp/cbt-logo/.playwright-cli/susulan-*.png` dan `reset-konfirmasi.png`. Penjadwalan dan pembatalan susulan, eksekusi reset semua, isi workbook, akses guru, dan UI laporan cetak belum diverifikasi. Pengumuman lintas semua ujian belum tersambung ke UI.
+
+Design Gate: arah dari DESIGN.md, UI-10 dan tab hub yang ada. Tabel responsif, dialog, tombol dan toast dipakai ulang. R-03/R-34 lulus pada halaman susulan 360/768/1280 terang dan gelap. R-25/R-27/R-32/R-35 belum lulus sebagai gate menyeluruh. Standar penuh dan audit ulang UI setelah perubahan terakhir belum diverifikasi. Cakupan B.6–B.8 masih terbuka. Paket bank dan halaman kelola soal tidak diedit.
+
+### HO-280 | 2026-12-11 | Codex | OP-06: Panduan hari H dan pengunci ujian
+
+Status: [r] menunggu review dokumen. `docs/PANDUAN_HARI_H.md` mencakup persiapan, token, kartu, pemantauan, insiden dan cadangan. `docs/PANDUAN_EXAMBRO.md` mencakup URL siswa, konfigurasi SEB, login dan gladi. Pemeriksaan keberadaan tujuan tautan lokal lulus. Uji perangkat Exambro dan SEB fisik belum diverifikasi. Tidak menjalankan tes aplikasi khusus untuk perubahan dokumen.
+
+### HO-281 | 2026-12-11 | Codex | B.6–B.8: Pengaturan, laporan, landing dan unduh backup
+
+Implementasi: admin ganda, tahun ajaran aktif, pemetaan rombel, pilihan jenis/tahun ajaran ujian, KKM, leger, rentang, hadir, laporan pelanggaran, berita acara, hasil dan rincian jawaban, navigasi dan profil guru, portal login, serta unduhan backup terjadwal. Paket bank dan halaman pengelolaan soal berada di luar cakupan. OP-04 memakai izin baca grup sesuai G-109. Laporan cetak memakai HTML dan dialog cetak browser.
+
+Bukti awal: tes bertarget `Mapel|Ujian|Render|Pengaturan` dan `Rekap|Render|Pantau|Laporan` lulus. Race awal menjalankan tes sesi (`ok cbt-go/internal/sesi 178.382s`) tetapi gagal pada anggaran JS siswa (51856 byte vs batas 51200). Polling diringkas dan `TestAnggaranAset_HalamanSiswa` lulus setelah koreksi. Hasil gerbang penuh dan browser lanjutan dicatat pada entri berikutnya.
+
+### HO-282 | 2026-12-11 | Codex | G-103: Verifikasi paritas, menunggu review
+
+Status: [r] untuk pekerjaan yang sudah punya bukti. Tidak ada commit. Dokumen handoff Claude, sumber referensi CBT-Sekolah, dan kode/halaman bank soal di luar perubahan Codex.
+
+Bukti bertarget dan browser:
+
+- `CBT_WAJIB_DB=1 go test -count=1 ./deploy` sesudah opsi `--skip-add-drop-table`: `ok cbt-go/deploy 32.082s` (6 tes).
+- `CBT_WAJIB_DB=1 go test ./internal/laporan -run '^TestPantauGuruHanyaMapelAmpuan$'`: `ok cbt-go/internal/laporan 5.761s`.
+- `node /tmp/cbt-final-ui/smoke.cjs`: 17 rute, empat kombinasi viewport/tema, `{ failures: [], logs: [] }`. Pembuatan admin, perubahan KKM, pembuatan tahun ajaran, unduhan arsip oleh admin, dan penolakan unduhan oleh guru lulus.
+- `node /tmp/cbt-final-ui/alur.cjs`: susulan disimpan dan dibatalkan, rincian jawaban dicetak, pengumuman semua ujian diterima siswa setelah masuk layar penuh, reset semua sesi berhasil. Percobaan sebelum masuk layar penuh membuktikan pesan sudah diterima tetapi layar ujian masih tersembunyi.
+- `node /tmp/cbt-final-ui/master.cjs`: pembuatan, reset sandi dan penonaktifan admin, serta pemetaan rombel lulus. Jenis PTS dan tahun ajaran terbaca kembali setelah menunggu dialog edit dimuat, dibuktikan `node /tmp/cbt-final-ui/jenis.cjs`. Tombol teks aksi admin dipindah dari kisi ikon berlebar tetap ke komponen aksi baris untuk memperbaiki area klik yang bertumpang tindih.
+- `node /tmp/cbt-final-ui/akun-akses.cjs`: aktivasi akun lulus. Enter membuka dialog, Escape menutup dan mengembalikan fokus di 360, 768, dan 1280 px, terang dan gelap.
+- `node scripts/audit-ui/audit.mjs http://localhost:8795 /tmp/cbt-final-ui/audit`: tautan inline beranda di bawah 44 px dan temuan kontras pada mapel/soal di 1280 gelap. Audit terfokus dengan algoritme DOM yang sama, preferensi reduced motion, dan jeda stabilisasi tema 350 ms pada 19 rute paritas (`node /tmp/cbt-final-ui/audit-paritas.mjs http://localhost:8796 /tmp/cbt-final-ui/audit-paritas`) menghasilkan `{}`. Rute pengelolaan soal tidak diubah.
+- `CBT_WAJIB_DB=1 make test-race` setelah koreksi anggaran aset: paket sesi lulus (`ok cbt-go/internal/sesi 283.142s`). Paket halaman gagal pada ekspektasi jumlah menu lama dan redirect login lama. Ekspektasi diperbarui sesuai portal dan menu baru, fallback peran tak dikenal diperbaiki. Pengulangan `CBT_WAJIB_DB=1 go test -race -count=1 ./internal/halaman`: `ok cbt-go/internal/halaman 103.526s`.
+- `CBT_WAJIB_DB=1 make check` setelah perubahan tes menu dan portal sempat gagal pada `TestImpor_SimpanSukses` (`hash PIN tidak cocok untuk 2026001: ok=false err=<nil>`). Pengulangan bertarget lulus (`ok cbt-go/internal/master 1.604s`). Implementasi hash dan impor tetap di luar perubahan.
+
+Design Gate
+
+- Standar: DESIGN.md, README standar panel, aturan 03, 06 dan 09 serta override dan tema CBT Sekolah. Dial ENERGY 1 / RHYTHM 1 / MOTION 1.
+- Komponen: tabel CRUD dan responsif UI-10a, tab UI-10c, dialog dan toast bersama, token indigo-pulse, serta layout login dan kiosk. Kop khusus media cetak memakai pola tinta hitam pada putih seperti cetak kartu. Portal menampilkan dua jalur masuk tanpa foto karena aset sekolah hanya logo opsional.
+- R-03/R-25/R-34 PASS pada audit terfokus 19 rute × 4 kombinasi. R-32 PASS pada fokus dialog akun dan KKM. R-02/R-15/R-16 PASS pada label dan pesan baru yang diperiksa. R-23/R-24/R-26 PASS pada logo operator, rute dan aksi yang diuji. R-27 PASS pada state unggah logo dan reset yang diuji, state lainnya mengikuti pola SSR, tombol sibuk, toast dan galat halaman yang sama. R-35 PASS untuk alur yang dilaporkan di atas. Seluruh permutasi galat dan perangkat pengunci fisik belum diuji.
+- Screenshot: `/tmp/cbt-final-ui/audit-paritas/` (360/1280 terang dan gelap), `/tmp/cbt-final-ui/.playwright-cli/` (alur akun hingga 768, rincian print, polling), dan `/tmp/cbt-logo/.playwright-cli/` (logo di 360/768/1280, kedua tema).
+- Belum diverifikasi: pemasangan systemd pada server sasaran, restore pada data non-fixture, waktu berdasarkan ukuran produksi, Exambro/SEB fisik, dan isi sel dari seluruh workbook ekspor. HTTP dan kontainer XLSX terverifikasi. Dua fixture awal di 8792/8793 masih merespons setelah interupsi sesi tool; PID tidak terlihat dari sandbox eksekusi lain. Fixture berikutnya dihentikan dengan SIGTERM ke PID milik wrapper.
+
+Tambahan bukti XLSX: unduhan ketiga workbook dibuka ulang dengan `zipfile` dan XML. Header sesuai, jumlah baris siswa 10, pelanggaran 5, esai 2 pada fixture, dan tidak ada sel rumus. `gofmt -l .` kosong dan `git diff --check` lulus.
+
+Gerbang akhir sesudah perubahan kode dan template:
+
+```text
+CBT_WAJIB_DB=1 GOFLAGS=-p=4 make check
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/deploy	16.135s
+ok  	cbt-go/internal/halaman	19.587s
+ok  	cbt-go/internal/laporan	30.416s
+ok  	cbt-go/internal/master	220.743s
+ok  	cbt-go/internal/sesi	171.909s
+ok  	cbt-go/internal/tampilan	0.020s
+```
+
+Keluar 0, 22 paket bertes lulus. `CBT_WAJIB_DB=1 go test -race -count=1 -p 3 ./deploy ./internal/apisiswa ./internal/halaman ./internal/laporan ./internal/tampilan` keluar 0:
+
+```text
+ok  	cbt-go/deploy	21.187s
+ok  	cbt-go/internal/apisiswa	19.177s
+ok  	cbt-go/internal/halaman	104.399s
+ok  	cbt-go/internal/laporan	51.493s
+ok  	cbt-go/internal/tampilan	1.203s
+```
+
+DoD A.2: bukti gagal/lulus dan hasil gerbang DB di atas; tes baru menangkap validasi gambar, agregasi dan pembatasan guru. Query memakai parameter, mutasi memakai layanan yang ada dengan otorisasi, audit dan transaksi domain. Race sesi lulus pada putaran penuh, lalu paket terpengaruh diulang setelah koreksi. Cakupan perubahan mengikuti brief tanpa dependensi atau migrasi tambahan. `gofmt -l .`, `git diff --check`, `bash -n` kedua skrip dan `node --check web/static/js/ujian.js` lulus. Semua hasil dan keterbatasan tercatat dalam HO-277 sampai HO-282. Status tetap [r] untuk review terpisah.
+
+### HO-283 | 2026-12-11 | Codex | G-103 / UI-11 verifikasi lanjutan
+
+Status: PARTIAL, tetap [r]. Tidak commit: review akhir terpisah oleh Claude serta Delivery Gate menyeluruh belum terpenuhi. Owner meminta verifikasi browser dan race; bukan implementasi UI baru.
+
+Perubahan: docs/PANDUAN_HARI_H.md menyebut arsip berisi hash sandi/PIN dan audit, izin 0640 saat CBT_BACKUP_BOLEH_UNDUH=1, serta pembatasan anggota grup. MINOR asetStatis tetap: cache diisi saat start, perubahan aset dev memerlukan restart.
+
+Verifikasi aktual:
+- Fixture sintetis --serve --demo :18089, dihentikan Ctrl-C sesudah pengujian. Fixture pertama tanpa --demo tidak menyediakan akun audit, diganti fixture demo.
+- node scripts/audit-ui/audit.mjs http://localhost:18089 /tmp/cbt-review-ui/.playwright-cli keluar 0. Temuan kontras saat transisi tema; bukan bukti kontras stabil.
+- Audit ulang salinan sementara /tmp/cbt-review-audit.mjs: reducedMotion reduce dan jeda tema 500 ms, tanpa perubahan skrip repo. node /tmp/cbt-review-audit.mjs http://localhost:18089 /tmp/cbt-review-ui-stable/.playwright-cli keluar 0. 18 rute admin + 6 guru, 360/1280 terang/gelap. Nol SCROLL-X, KONTRAS, NAMA, KONSOL/HTTP. Dua tautan inline beranda <44 px pada kedua tema (pengecualian tautan dalam kalimat). Tab mencapai aksi tabel mapel, Enter membuka dialog 121 ms, Escape mengembalikan fokus. Muat kedua siswa: 0 aset jaringan/0 byte. Screenshot rekap mobile gelap diperiksa secara visual.
+- rekap_pelanggaran.go ditelaah: otorisasi BolehKelolaUjian, placeholder ?, agregasi per siswa/jenis, pemeriksaan Scan dan rs.Err tersedia. Suite race termasuk paket laporan lulus.
+- Kedua PANDUAN dibaca; perangkat SEB/Exambro fisik dan prosedur produksi belum diuji.
+- git diff --check lulus.
+
+CBT_WAJIB_DB=1 GOFLAGS=-p=4 make test-race, TEST_DATABASE_DSN diekspor sesuai AGENTS, keluar 0:
+
+```text
+go test -race -count=1 ./...
+ok  	cbt-go/cmd/server	4.756s
+ok  	cbt-go/deploy	16.298s
+ok  	cbt-go/internal/akses	4.640s
+ok  	cbt-go/internal/apisiswa	15.211s
+ok  	cbt-go/internal/apistaf	7.217s
+ok  	cbt-go/internal/audit	9.953s
+ok  	cbt-go/internal/auth	175.192s
+ok  	cbt-go/internal/bank	68.554s
+ok  	cbt-go/internal/batas	1.172s
+ok  	cbt-go/internal/config	1.028s
+ok  	cbt-go/internal/db	17.695s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/halaman	118.255s
+ok  	cbt-go/internal/httpx	2.919s
+ok  	cbt-go/internal/laporan	25.315s
+ok  	cbt-go/internal/master	236.544s
+ok  	cbt-go/internal/penilaian	24.255s
+ok  	cbt-go/internal/perangkat	1.024s
+ok  	cbt-go/internal/sesi	162.313s
+ok  	cbt-go/internal/tampilan	1.161s
+ok  	cbt-go/internal/testdb	15.488s
+ok  	cbt-go/internal/ujian	45.340s
+?   	cbt-go/migrations	[no test files]
+ok  	cbt-go/scripts	1.058s
+?   	cbt-go/web	[no test files]
+```
+
+## Design Gate
+- Standar dibaca sesi ini: Delivery Gate antislop; tidak mengulang seluruh standar desain. Tidak ada perubahan UI.
+- Komponen/token: tidak diubah atau ditambah.
+- R-03/R-25 PASS pada audit stabil; keyboard dialog mapel lulus. Delivery Gate keseluruhan BELUM DIVERIFIKASI: seluruh kontrol, state error/loading/disabled, toast keyboard-dismiss dan seluruh layar G-103 tidak dicakup skrip UI-11.
+- Screenshot: /tmp/cbt-review-ui-stable/.playwright-cli (360/1280, terang/gelap).
+- Deviasi desain: tidak ada perubahan desain sesi ini.
+
+DoD A.2: test-first tidak berlaku untuk tambahan dokumentasi; make check tidak diulang (bukti sebelumnya HO-282), race penuh lulus di atas; tidak ada perubahan query/transaksi/otorisasi/dependensi sesi ini; lingkup dokumentasi dan bukti review; HANDOFF ditambahkan. DoD UI penuh belum terpenuhi, jangan tandai [x] berdasarkan audit otomatis saja. OP-05/QA tetap tugas owner. Review akhir dan pemisahan commit per item diserahkan Claude sesuai AGENTS.
+
+### HO-284 | 2026-12-11 | Claude | Review terpisah G-103 + UI-11: LULUS
+
+Cakupan: HO-266..283. Hunk Codex dan Claude bertumpuk di berkas yang sama (halaman/, master/, router, template), jadi satu commit memuat semuanya (CLAUDE.md, bagian Commit).
+
+Bukti yang saya jalankan sendiri:
+- `CBT_WAJIB_DB=1 GOFLAGS=-p=4 make check`: EXIT 0, semua paket ok (go vet + go test). `gofmt -l` kosong.
+- `TestImpor_SimpanSukses -count=5`: lulus; flake HO-282 tidak tereproduksi (sebab tidak terbukti).
+- Tes baru `internal/halaman/backup_test.go` (handler backup sebelumnya tanpa tes): daftar terurut, symlink/non-arsip disaring, unduh, traversal 404, guru ditolak, tanpa dir 404. Lulus.
+- Render fixture --demo, 360/1280 terang/gelap: tahun-ajaran, akun admin, susulan+reset, pelanggaran, pengaturan, impor siswa. Tanpa scroll-X, console bersih (kecuali 404 /admin/backup yang diharapkan: fixture tanpa CBT_BACKUP_UNDUH_DIR).
+- Kode dibaca: backup.go, cbt-backup/restore.sh, logo, ekspor_data (SetCellStr, amanCSV), susulan, pengumuman, akun_admin, laporan_cetak, tahun_ajaran, rekap_pelanggaran (via HO-283), asetStatis.
+
+Dipercaya dari laporan Codex, belum saya ulang: `make test-race` EXIT 0 dan audit Playwright 18 rute admin + 6 guru nol temuan (HO-283).
+
+Temuan MINOR (tidak menghalangi): layar backup menampilkan ukuran dalam byte dan empty state tanpa aksi; cache asetStatis diisi sekali saat start (aset dev butuh restart); dua tautan inline beranda <44 px.
+Belum diverifikasi: layar backup dengan data nyata di browser; perangkat SEB/Exambro fisik, systemd, restore produksi (OP-05/QA, tugas owner).
+

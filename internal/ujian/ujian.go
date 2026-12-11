@@ -18,7 +18,7 @@ import (
 
 const objekUjian = "ujian"
 
-const kolomUjian = `id, judul, mapel_id, guru_id, durasi_menit, mulai, selesai, batas_pelanggaran, acak_soal, acak_opsi, COALESCE(token_ujian, '')`
+const kolomUjian = `id, judul, jenis, tahun_ajaran_id, mapel_id, guru_id, durasi_menit, mulai, selesai, batas_pelanggaran, acak_soal, acak_opsi, COALESCE(token_ujian, '')`
 
 // Layanan menjalankan aturan domain ujian di atas database dan pemeriksa akses.
 type Layanan struct {
@@ -29,6 +29,33 @@ type Layanan struct {
 // BaruLayanan membuat Layanan ujian dengan koneksi pool conn dan pemeriksa akses a.
 func BaruLayanan(conn *sql.DB, a *akses.Pemeriksa) *Layanan {
 	return &Layanan{conn: conn, akses: a}
+}
+
+// jenisDari menormalkan jenis ujian: kosong -> UH, tak dikenal -> ErrJenisUjian.
+func jenisDari(j string) (string, error) {
+	j = strings.ToUpper(strings.TrimSpace(j))
+	if j == "" {
+		return "UH", nil
+	}
+	if !jenisSah[j] {
+		return "", fmt.Errorf("%w: %q", ErrJenisUjian, j)
+	}
+	return j, nil
+}
+
+// tahunAjaranAktif mengembalikan id tahun ajaran aktif, atau nil bila belum ada.
+func tahunAjaranAktif(ctx context.Context, q interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}) (*uint64, error) {
+	var id uint64
+	err := q.QueryRowContext(ctx, `SELECT id FROM tahun_ajaran WHERE aktif = TRUE`).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("ujian: baca tahun ajaran aktif: %w", err)
+	}
+	return &id, nil
 }
 
 func validasiMasukan(m Masukan) (string, int, error) {
@@ -59,10 +86,15 @@ func validasiMasukan(m Masukan) (string, int, error) {
 
 func pindaiUjian(row interface{ Scan(...any) error }) (Ujian, error) {
 	var u Ujian
+	var ta sql.NullInt64
 	err := row.Scan(
-		&u.ID, &u.Judul, &u.MapelID, &u.GuruID, &u.DurasiMenit,
+		&u.ID, &u.Judul, &u.Jenis, &ta, &u.MapelID, &u.GuruID, &u.DurasiMenit,
 		&u.Mulai, &u.Selesai, &u.BatasPelanggaran, &u.AcakSoal, &u.AcakOpsi, &u.Token,
 	)
+	if ta.Valid {
+		v := uint64(ta.Int64)
+		u.TahunAjaranID = &v
+	}
 	return u, err
 }
 
@@ -137,12 +169,30 @@ func (l *Layanan) Buat(ctx context.Context, p auth.Pelaku, m Masukan) (Ujian, er
 		return Ujian{}, err
 	}
 
+	jenis, err := jenisDari(m.Jenis)
+	if err != nil {
+		return Ujian{}, err
+	}
+
 	var dibuat Ujian
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		var ta *uint64
+		if m.TahunAjaranID != 0 {
+			var ada uint64
+			if err := tx.QueryRowContext(ctx, `SELECT id FROM tahun_ajaran WHERE id = ?`, m.TahunAjaranID).Scan(&ada); err != nil {
+				if errors.Is(err, sql.ErrNoRows) {
+					return fmt.Errorf("%w: tahun ajaran tidak ada", ErrInputUjian)
+				}
+				return fmt.Errorf("ujian: cek tahun ajaran: %w", err)
+			}
+			ta = &m.TahunAjaranID
+		} else if ta, err = tahunAjaranAktif(ctx, tx); err != nil {
+			return err
+		}
 		res, err := tx.ExecContext(ctx,
-			`INSERT INTO ujian (judul, mapel_id, guru_id, durasi_menit, mulai, selesai, batas_pelanggaran, acak_soal, acak_opsi)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			judul, m.MapelID, p.ID, m.DurasiMenit, m.Mulai, m.Selesai, batas, m.AcakSoal, m.AcakOpsi,
+			`INSERT INTO ujian (judul, jenis, tahun_ajaran_id, mapel_id, guru_id, durasi_menit, mulai, selesai, batas_pelanggaran, acak_soal, acak_opsi)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			judul, jenis, ta, m.MapelID, p.ID, m.DurasiMenit, m.Mulai, m.Selesai, batas, m.AcakSoal, m.AcakOpsi,
 		)
 		if err != nil {
 			return fmt.Errorf("ujian: insert: %w", err)
@@ -154,12 +204,15 @@ func (l *Layanan) Buat(ctx context.Context, p auth.Pelaku, m Masukan) (Ujian, er
 		if err := catat(ctx, tx, p.ID, audit.AksiUjianBuat, uint64(id), map[string]any{
 			"judul":    judul,
 			"mapel_id": m.MapelID,
+			"jenis":    jenis,
 		}); err != nil {
 			return err
 		}
 		dibuat = Ujian{
 			ID:               uint64(id),
 			Judul:            judul,
+			Jenis:            jenis,
+			TahunAjaranID:    ta,
 			MapelID:          m.MapelID,
 			GuruID:           p.ID,
 			DurasiMenit:      m.DurasiMenit,
@@ -180,6 +233,10 @@ func (l *Layanan) Buat(ctx context.Context, p auth.Pelaku, m Masukan) (Ujian, er
 // Ubah memperbarui ujian setelah memeriksa otorisasi dan larangan ubah jadwal/aturan saat sesi berjalan.
 func (l *Layanan) Ubah(ctx context.Context, p auth.Pelaku, id uint64, m Masukan) (Ujian, error) {
 	judul, batas, err := validasiMasukan(m)
+	if err != nil {
+		return Ujian{}, err
+	}
+	jenis, err := jenisDari(m.Jenis)
 	if err != nil {
 		return Ujian{}, err
 	}
@@ -205,7 +262,26 @@ func (l *Layanan) Ubah(ctx context.Context, p auth.Pelaku, id uint64, m Masukan)
 			}
 		}
 
+		ta := lama.TahunAjaranID
+		if m.TahunAjaranID != 0 {
+			var ada uint64
+			if err := tx.QueryRowContext(ctx, `SELECT id FROM tahun_ajaran WHERE id = ?`, m.TahunAjaranID).Scan(&ada); err != nil {
+				if errors.Is(err, sql.ErrNoRows) {
+					return fmt.Errorf("%w: tahun ajaran tidak ada", ErrInputUjian)
+				}
+				return fmt.Errorf("ujian: cek tahun ajaran: %w", err)
+			}
+			ta = &m.TahunAjaranID
+		}
+
 		selainJudul, berubah := fieldBerubah(lama, judul, m, batas)
+		// Jenis dan tahun ajaran hanya label: tidak memengaruhi sesi berjalan.
+		if lama.Jenis != jenis {
+			berubah = append(berubah, "jenis")
+		}
+		if (lama.TahunAjaranID == nil) != (ta == nil) || (ta != nil && *lama.TahunAjaranID != *ta) {
+			berubah = append(berubah, "tahun_ajaran_id")
+		}
 		if selainJudul {
 			var adaBerjalan bool
 			if err := tx.QueryRowContext(ctx,
@@ -220,9 +296,9 @@ func (l *Layanan) Ubah(ctx context.Context, p auth.Pelaku, id uint64, m Masukan)
 		}
 
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE ujian SET judul = ?, mapel_id = ?, durasi_menit = ?, mulai = ?, selesai = ?, batas_pelanggaran = ?, acak_soal = ?, acak_opsi = ?
+			`UPDATE ujian SET judul = ?, jenis = ?, tahun_ajaran_id = ?, mapel_id = ?, durasi_menit = ?, mulai = ?, selesai = ?, batas_pelanggaran = ?, acak_soal = ?, acak_opsi = ?
 			 WHERE id = ?`,
-			judul, m.MapelID, m.DurasiMenit, m.Mulai, m.Selesai, batas, m.AcakSoal, m.AcakOpsi, id,
+			judul, jenis, ta, m.MapelID, m.DurasiMenit, m.Mulai, m.Selesai, batas, m.AcakSoal, m.AcakOpsi, id,
 		); err != nil {
 			return fmt.Errorf("ujian: update: %w", err)
 		}
@@ -236,6 +312,8 @@ func (l *Layanan) Ubah(ctx context.Context, p auth.Pelaku, id uint64, m Masukan)
 		hasil = Ujian{
 			ID:               id,
 			Judul:            judul,
+			Jenis:            jenis,
+			TahunAjaranID:    ta,
 			MapelID:          m.MapelID,
 			GuruID:           lama.GuruID,
 			DurasiMenit:      m.DurasiMenit,
@@ -308,21 +386,36 @@ func (l *Layanan) Ambil(ctx context.Context, p auth.Pelaku, id uint64) (Ujian, e
 
 // Daftar mengembalikan daftar ujian sesuai peran pelaku (admin: semua; guru: mapel ampuannya).
 func (l *Layanan) Daftar(ctx context.Context, p auth.Pelaku) ([]Ujian, error) {
+	return l.DaftarSaring(ctx, p, Filter{})
+}
+
+// DaftarSaring seperti Daftar, ditambah saringan tahun ajaran dan jenis (UJ-06).
+func (l *Layanan) DaftarSaring(ctx context.Context, p auth.Pelaku, f Filter) ([]Ujian, error) {
+	jenis := ""
+	if f.Jenis != "" {
+		var err error
+		if jenis, err = jenisDari(f.Jenis); err != nil {
+			return nil, err
+		}
+	}
 	var rows *sql.Rows
 	var err error
 	switch p.Peran {
 	case auth.PeranAdmin:
 		rows, err = l.conn.QueryContext(ctx,
-			`SELECT `+kolomUjian+` FROM ujian ORDER BY mulai DESC, id DESC`,
+			`SELECT `+kolomUjian+` FROM ujian
+			 WHERE (? = 0 OR tahun_ajaran_id = ?) AND (? = '' OR jenis = ?)
+			 ORDER BY mulai DESC, id DESC`,
+			f.TahunAjaranID, f.TahunAjaranID, jenis, jenis,
 		)
 	case auth.PeranGuru:
 		rows, err = l.conn.QueryContext(ctx,
-			`SELECT u.id, u.judul, u.mapel_id, u.guru_id, u.durasi_menit, u.mulai, u.selesai, u.batas_pelanggaran, u.acak_soal, u.acak_opsi, COALESCE(u.token_ujian, '')
+			`SELECT u.id, u.judul, u.jenis, u.tahun_ajaran_id, u.mapel_id, u.guru_id, u.durasi_menit, u.mulai, u.selesai, u.batas_pelanggaran, u.acak_soal, u.acak_opsi, COALESCE(u.token_ujian, '')
 			 FROM ujian u
 			 JOIN guru_mapel gm ON gm.mapel_id = u.mapel_id
-			 WHERE gm.pengguna_id = ?
+			 WHERE gm.pengguna_id = ? AND (? = 0 OR u.tahun_ajaran_id = ?) AND (? = '' OR u.jenis = ?)
 			 ORDER BY u.mulai DESC, u.id DESC`,
-			p.ID,
+			p.ID, f.TahunAjaranID, f.TahunAjaranID, jenis, jenis,
 		)
 	default:
 		return nil, akses.ErrTidakBerwenang

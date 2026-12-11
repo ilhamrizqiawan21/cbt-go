@@ -1,9 +1,14 @@
 package httpx
 
 import (
+	"compress/gzip"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"cbt-go/internal/tampilan"
+	"cbt-go/web"
 )
 
 func TestHealthz_TanpaDB(t *testing.T) {
@@ -114,5 +119,70 @@ func TestRouter_StatisTanpaSesi(t *testing.T) {
 	}
 	if hitSesi != 2 {
 		t.Fatalf("Sesi terpanggil %d kali untuk halaman/404, harap 2", hitSesi)
+	}
+}
+
+func TestRouter_StatisCacheGzipDanFavicon(t *testing.T) {
+	renderer, err := tampilan.Baru(web.Templates(), false, "versi-uji")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := NewRouter(Deps{Renderer: renderer})
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/static/css/app.css?v=versi-uji", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" {
+		t.Fatalf("aset berversi: status=%d cache=%q", rec.Code, rec.Header().Get("Cache-Control"))
+	}
+	if rec.Header().Get("Content-Encoding") != "gzip" || rec.Header().Get("Vary") != "Accept-Encoding" {
+		t.Fatalf("aset gzip: encoding=%q vary=%q", rec.Header().Get("Content-Encoding"), rec.Header().Get("Vary"))
+	}
+	zr, err := gzip.NewReader(rec.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	isiGzip, err := io.ReadAll(zr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = zr.Close()
+
+	recMentah := httptest.NewRecorder()
+	h.ServeHTTP(recMentah, httptest.NewRequest(http.MethodGet, "/static/css/app.css?v=lain", nil))
+	if recMentah.Code != http.StatusOK || recMentah.Header().Get("Content-Encoding") != "" {
+		t.Fatalf("aset mentah: status=%d encoding=%q", recMentah.Code, recMentah.Header().Get("Content-Encoding"))
+	}
+	if string(isiGzip) != recMentah.Body.String() {
+		t.Fatal("hasil dekompresi gzip berbeda dari isi aset mentah")
+	}
+	if recMentah.Header().Get("Cache-Control") != "no-cache" || recMentah.Header().Get("ETag") == "" {
+		t.Fatalf("cache aset biasa: cache=%q etag=%q", recMentah.Header().Get("Cache-Control"), recMentah.Header().Get("ETag"))
+	}
+	req304 := httptest.NewRequest(http.MethodGet, "/static/css/app.css", nil)
+	req304.Header.Set("If-None-Match", recMentah.Header().Get("ETag"))
+	rec304 := httptest.NewRecorder()
+	h.ServeHTTP(rec304, req304)
+	if rec304.Code != http.StatusNotModified {
+		t.Fatalf("etag: status=%d, harap 304", rec304.Code)
+	}
+
+	recFont := httptest.NewRecorder()
+	h.ServeHTTP(recFont, httptest.NewRequest(http.MethodGet, "/static/fonts/plus-jakarta-sans-latin-wght-normal.woff2", nil))
+	if recFont.Code != http.StatusOK || recFont.Header().Get("Cache-Control") != "public, max-age=2592000" || recFont.Header().Get("Content-Encoding") != "" {
+		t.Fatalf("font: status=%d cache=%q encoding=%q", recFont.Code, recFont.Header().Get("Cache-Control"), recFont.Header().Get("Content-Encoding"))
+	}
+
+	recFavicon := httptest.NewRecorder()
+	h.ServeHTTP(recFavicon, httptest.NewRequest(http.MethodGet, "/favicon.ico", nil))
+	if recFavicon.Code != http.StatusMovedPermanently || recFavicon.Header().Get("Location") != "/static/favicon.svg?v=versi-uji" {
+		t.Fatalf("favicon: status=%d location=%q", recFavicon.Code, recFavicon.Header().Get("Location"))
+	}
+
+	recMissing := httptest.NewRecorder()
+	h.ServeHTTP(recMissing, httptest.NewRequest(http.MethodGet, "/static/tidak-ada.css", nil))
+	if recMissing.Code != http.StatusNotFound {
+		t.Fatalf("aset hilang: status=%d", recMissing.Code)
 	}
 }

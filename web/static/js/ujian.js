@@ -913,6 +913,22 @@
     });
   }
 
+  var sejak = 0;
+  var pengumuman = document.createElement("p");
+  pengumuman.role = "status";
+  pengumuman.className = "pita-offline";
+  pengumuman.hidden = true;
+  elPitaOffline.after(pengumuman);
+
+  async function muatPengumuman() {
+    if (diambilAlih || selesai || offline) return;
+    var hasil = await kirimJSON("/api/sesi/" + sesiId + "/pengumuman?sejak=" + sejak, "GET").catch(() => null);
+    if (!hasil?.body?.length || diambilAlih || selesai) return;
+    sejak = hasil.body.at(-1).id;
+    pengumuman.textContent = hasil.body.map(item => item.pesan).join(" · ");
+    pengumuman.hidden = false;
+  }
+
   function kirimDetak() {
     if (diambilAlih || selesai || terkunci || waktuHabis) {
       return;
@@ -1086,5 +1102,8 @@
       sinkronSekarang();
     }
   }, jedaSinkronMs);
-  intervalDetak = setInterval(kirimDetak, jedaDetakMs);
+  intervalDetak = setInterval(function () {
+    kirimDetak();
+    muatPengumuman();
+  }, jedaDetakMs);
 })();

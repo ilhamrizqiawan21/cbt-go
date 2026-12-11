@@ -218,6 +218,96 @@ Kondisi sehat menghasilkan HTTP `200` dengan JSON `{"status":"ok"}`. Jika aplika
 
 Dari HP atau laptop di LAN, buka `http://<ip-server>:8080/login`, lalu login memakai admin yang baru dibuat. Jika halaman tidak terbuka, periksa IP tetap, subnet WiFi, firewall port 8080, dan apakah proses aplikasi masih berjalan.
 
+## Backup terjadwal
+
+Salin berkas dari komputer pengelola ke server.
+
+```bash
+ssh operator@server mkdir -p /tmp/cbt-go
+scp deploy/cbt-{backup,restore}.sh deploy/cbt-backup.{service,timer} deploy/backup.env.example operator@server:/tmp/cbt-go/
+```
+
+Pada server, pasang skrip dan unit sebagai root. Jalankan `useradd` satu kali.
+
+```bash
+sudo useradd --system --user-group --shell /usr/sbin/nologin cbt-backup
+sudo install -d -m 0700 -o cbt-backup -g cbt-backup /var/backups/cbt-go
+sudo install -d -m 0755 /etc/cbt-go
+sudo install -m 0755 /tmp/cbt-go/cbt-{backup,restore}.sh /opt/cbt-go/
+sudo install -m 0644 /tmp/cbt-go/cbt-backup.{service,timer} /etc/systemd/system/
+sudo install -m 0644 /tmp/cbt-go/backup.env.example /etc/cbt-go/backup.env
+sudo install -m 0600 -o cbt-backup -g cbt-backup /dev/null /etc/cbt-go/backup.cnf
+sudoedit /etc/cbt-go/backup.cnf
+```
+
+Di MySQL, buat akun backup melalui sesi admin interaktif. Ganti nilai sandi dengan sandi unik sebelum menjalankan perintah.
+
+```sql
+CREATE USER 'cbt_backup'@'127.0.0.1' IDENTIFIED BY '<sandi>';
+GRANT SELECT ON cbt_sekolah_go.* TO 'cbt_backup'@'127.0.0.1';
+SHOW GRANTS FOR 'cbt_backup'@'127.0.0.1';
+```
+
+Isi `backup.cnf` dengan bagian berikut dan sandi yang sama.
+
+```ini
+[client]
+host=127.0.0.1
+user=cbt_backup
+password=<sandi>
+```
+
+Untuk media kedua, pasang sistem berkas yang mendukung izin Unix, misalnya ext4. Daftarkan UUID dan opsi `nofail` di `/etc/fstab`, lalu pasang media di `/mnt/cbt-backup`. Beri akun sistem backup izin tulis sesudah media terpasang. Isi `CBT_BACKUP_SALINAN=/mnt/cbt-backup` di `backup.env`. Tambahkan drop-in dengan `sudo systemctl edit cbt-backup.service`.
+
+```ini
+[Service]
+ReadWritePaths=/mnt/cbt-backup
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl start cbt-backup.service
+sudo systemctl enable --now cbt-backup.timer
+systemctl list-timers cbt-backup.timer
+sudo journalctl -u cbt-backup.service -n 20
+sudo ls -lt /var/backups/cbt-go
+```
+
+Timer berjalan setiap 10 menit. Retensi bawaan 24 jam. Bila media kedua hilang, backup utama tetap tersimpan dan unit mencatat kegagalan di journal.
+
+### Unduhan admin
+
+Aktifkan akses baca arsip utama hanya bila admin aplikasi boleh mengunduh seluruh isi database. Jalankan pada server.
+
+```bash
+sudo chgrp cbt-go /var/backups/cbt-go
+sudo chmod 2750 /var/backups/cbt-go
+sudoedit /etc/cbt-go/backup.env
+sudo systemctl edit cbt-go.service
+```
+
+Tambahkan `CBT_BACKUP_BOLEH_UNDUH=1` pada `backup.env`. Gunakan drop-in berikut untuk unit aplikasi.
+
+```ini
+[Service]
+Environment=CBT_BACKUP_UNDUH_DIR=/var/backups/cbt-go
+```
+
+Jalankan `sudo systemctl daemon-reload`, `sudo systemctl restart cbt-go.service`, lalu `sudo systemctl start cbt-backup.service`. Unduh arsip baru melalui **Pengaturan → Unduh backup**. Arsip lama dengan mode 0600 memerlukan perubahan izin oleh operator bila perlu disediakan lewat UI.
+
+## Pulihkan dan latihan restore
+
+Latih pemulihan secara berkala menggunakan arsip terbaru dan database kosong. Ganti nama arsip pada perintah berikut dengan nama berkas yang diperiksa.
+
+```bash
+sudo CBT_RESTORE_CNF= /opt/cbt-go/cbt-restore.sh /var/backups/cbt-go/cbt_sekolah_go-YYYYMMDD-HHMMSS.sql.gz cbt_latihan_pulih
+```
+
+Catat waktu pemulihan dan bandingkan jumlah baris yang dicetak dengan jumlah pada sumber saat backup diambil. Setelah verifikasi, hapus database latihan lewat sesi admin MySQL.
+
+Untuk pemulihan produksi, hentikan `cbt-go.service` dan jalankan `sudo systemctl start cbt-backup.service` untuk membuat backup pengaman. Pastikan arsip pengaman dan arsip pemulihan tersedia. Operator menghapus dan membuat ulang database tujuan melalui `sudo mysql` interaktif setelah memastikan nama database. Pulihkan dengan perintah di atas memakai nama database produksi, jalankan kembali layanan, lalu periksa `/healthz` dan login.
+
+
 ## 9. Rollback binary
 
 Simpan setiap binary lama dengan nama versi. Untuk rollback layanan:
@@ -231,12 +321,10 @@ sudo -u cbt-go sh -c 'cd /opt/cbt-go && ./cbt-go versi'
 
 Verifikasi lagi `/healthz` dan login admin.
 
-Rollback binary tidak membalikkan migrasi database secara otomatis. Jika binary baru sudah menjalankan migrasi, jangan kembali ke binary lama sebelum database dipulihkan dari backup yang sesuai. Prosedur backup dan uji restore ada di OP-03.
+Rollback binary tidak membalikkan migrasi database secara otomatis. Jika binary baru sudah menjalankan migrasi, jangan kembali ke binary lama sebelum database dipulihkan dari backup yang sesuai. Ikuti bagian [Pulihkan dan latihan restore](#pulihkan-dan-latihan-restore).
 
 ## 10. Belum tersedia
 
 Fitur berikut belum tersedia di repository ini:
 
-- Backup terjadwal dan latihan restore dikerjakan di OP-03.
 - Pengecekan koneksi dari setiap area jaringan sekolah dikerjakan di OP-05.
-- Panduan operasional hari H dikerjakan di OP-06.

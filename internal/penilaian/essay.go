@@ -3,6 +3,7 @@ package penilaian
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -35,6 +36,7 @@ type SoalEssay struct {
 	Urutan       int
 	Pertanyaan   string
 	BobotSeratus int
+	Tipe         bank.Tipe // essay_kertas atau essay_ketik
 }
 
 // BarisEssay adalah satu siswa (sesi selesai). Skor[soalID] nil/tidak ada = belum dinilai.
@@ -46,6 +48,7 @@ type BarisEssay struct {
 	StatusKoreksi string
 	NilaiAkhir    *int
 	Skor          map[uint64]*int
+	Jawaban       map[uint64]string // jawaban ketikan siswa per soal essay_ketik; kosong untuk essay kertas
 }
 
 // PapanEssay adalah tabel siswa x soal essay untuk satu ujian.
@@ -80,14 +83,14 @@ func (l *LayananEssay) Papan(ctx context.Context, p auth.Pelaku, ujianID uint64)
 		return PapanEssay{}, fmt.Errorf("penilaian: baca ujian: %w", err)
 	}
 
-	rs, err := l.conn.QueryContext(ctx, `SELECT id,urutan,pertanyaan,CAST(bobot*100 AS UNSIGNED) FROM soal WHERE ujian_id=? AND tipe='essay_kertas' ORDER BY urutan,id`, ujianID)
+	rs, err := l.conn.QueryContext(ctx, `SELECT id,urutan,pertanyaan,CAST(bobot*100 AS UNSIGNED),tipe FROM soal WHERE ujian_id=? AND tipe IN ('essay_kertas','essay_ketik') ORDER BY urutan,id`, ujianID)
 	if err != nil {
 		return PapanEssay{}, fmt.Errorf("penilaian: muat soal essay: %w", err)
 	}
 	defer rs.Close()
 	for rs.Next() {
 		var s SoalEssay
-		if err := rs.Scan(&s.ID, &s.Urutan, &s.Pertanyaan, &s.BobotSeratus); err != nil {
+		if err := rs.Scan(&s.ID, &s.Urutan, &s.Pertanyaan, &s.BobotSeratus, &s.Tipe); err != nil {
 			return PapanEssay{}, fmt.Errorf("penilaian: baca soal essay: %w", err)
 		}
 		out.Soal = append(out.Soal, s)
@@ -115,11 +118,35 @@ func (l *LayananEssay) Papan(ctx context.Context, p auth.Pelaku, ujianID uint64)
 			b.NilaiAkhir = &v
 		}
 		b.Skor = map[uint64]*int{}
+		b.Jawaban = map[uint64]string{}
 		idx[b.SesiID] = len(out.Baris)
 		out.Baris = append(out.Baris, b)
 	}
 	if err := rb.Err(); err != nil {
 		return PapanEssay{}, fmt.Errorf("penilaian: iterasi sesi selesai: %w", err)
+	}
+
+	rj, err := l.conn.QueryContext(ctx, `SELECT j.sesi_id,j.soal_id,j.isi FROM jawaban j JOIN soal q ON q.id=j.soal_id JOIN sesi_ujian s ON s.id=j.sesi_id
+		WHERE s.ujian_id=? AND s.status='selesai' AND q.tipe='essay_ketik'`, ujianID)
+	if err != nil {
+		return PapanEssay{}, fmt.Errorf("penilaian: muat jawaban essay: %w", err)
+	}
+	defer rj.Close()
+	for rj.Next() {
+		var sesiID, soalID uint64
+		var isi []byte
+		if err := rj.Scan(&sesiID, &soalID, &isi); err != nil {
+			return PapanEssay{}, fmt.Errorf("penilaian: baca jawaban essay: %w", err)
+		}
+		var teks *string
+		if json.Unmarshal(isi, &teks) == nil && teks != nil {
+			if i, ok := idx[sesiID]; ok {
+				out.Baris[i].Jawaban[soalID] = *teks
+			}
+		}
+	}
+	if err := rj.Err(); err != nil {
+		return PapanEssay{}, fmt.Errorf("penilaian: iterasi jawaban essay: %w", err)
 	}
 
 	rn, err := l.conn.QueryContext(ctx, `SELECT n.sesi_id,n.soal_id,CAST(n.skor*100 AS UNSIGNED)
@@ -248,7 +275,7 @@ func (l *LayananEssay) Simpan(ctx context.Context, p auth.Pelaku, ujianID uint64
 }
 
 func bobotEssay(ctx context.Context, tx *sql.Tx, ujianID uint64) (map[uint64]int, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id,CAST(bobot*100 AS UNSIGNED) FROM soal WHERE ujian_id=? AND tipe=?`, ujianID, string(bank.TipeEssayKertas))
+	rows, err := tx.QueryContext(ctx, `SELECT id,CAST(bobot*100 AS UNSIGNED) FROM soal WHERE ujian_id=? AND tipe IN (?,?)`, ujianID, string(bank.TipeEssayKertas), string(bank.TipeEssayKetik))
 	if err != nil {
 		return nil, fmt.Errorf("penilaian: muat bobot essay: %w", err)
 	}

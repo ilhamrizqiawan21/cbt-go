@@ -1,32 +1,33 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
 <div class="kepala-halaman">
-  <h1 class="judul-halaman">Guru</h1>
-  {{if .Tabel.TotalSemua}}
-  <p class="meta"><span class="angka">{{.Total}}</span>{{if .Tabel.AdaFilter}} dari <span class="angka">{{.Tabel.TotalSemua}}</span>{{end}} guru</p>
-  {{end}}
+  <div>
+    <h1 class="judul-halaman">Guru</h1>
+    {{if .Tabel.TotalSemua}}<p class="meta"><span class="angka">{{.Total}}</span>{{if .Tabel.AdaFilter}} dari <span class="angka">{{.Tabel.TotalSemua}}</span>{{end}} guru</p>{{end}}
+  </div>
+  <div class="aksi-kepala">
+    <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-guru-form" data-mode="tambah" data-aksi="/admin/guru" data-judul="Tambah guru" data-tombol="Simpan guru">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+      <span>Tambah guru</span>
+    </button>
+  </div>
 </div>
 
 {{if .GalatUmum}}
 <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
 {{end}}
+<div class="blok-daftar">
 <div class="bilah-alat">
   {{if .Tabel.TotalSemua}}{{template "bilah-cari" .Tabel.Bilah}}{{end}}
-  <div class="dorong">
-    <a class="tombol tombol-utama" href="{{.URLTambah}}">
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
-      <span>Tambah guru</span>
-    </a>
-  </div>
 </div>
 
 {{if .Daftar}}
-<div class="tabel-bungkus">
+<div class="tabel-bungkus tabel-responsif">
   <table class="tabel">
     <thead>
       <tr>
         <th scope="col">No</th>
-        {{template "kepala-urut" (dict "K" .KepalaNama "Kelas" "kiri")}}
+        {{template "kepala-urut" (dict "K" .KepalaNama)}}
         {{template "kepala-urut" (dict "K" .KepalaUsername)}}
         <th scope="col">Mapel</th>
         {{template "kepala-urut" (dict "K" .KepalaStatus)}}
@@ -36,28 +37,28 @@
     <tbody>
       {{range .Daftar}}
       <tr>
-        <td>{{.Nomor}}</td>
-        <td class="kiri">{{.Nama}}</td>
-        <td>{{.Username}}</td>
-        <td>{{.MapelTeks}}</td>
-        <td>
+        <td class="no" data-label="No">{{.Nomor}}</td>
+        <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
+        <td data-label="Username">{{.Username}}</td>
+        <td data-label="Mapel">{{.MapelTeks}}</td>
+        <td data-label="Status">
           {{if .Aktif}}
           <span class="badge st-selesai">Aktif</span>
           {{else}}
           <span class="badge st-netral">Nonaktif</span>
           {{end}}
         </td>
-        <td>
+        <td class="kolom-aksi" data-label="Aksi">
           <span class="aksi">
-            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLUbah}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
+            <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-guru-form" data-mode="ubah" data-aksi="/admin/guru/{{.ID}}" data-judul="Ubah guru" data-tombol="Simpan guru" data-isi-nama="{{.Nama}}" data-isi-username="{{.Username}}" data-isi-aktif="{{if .Aktif}}1{{end}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
-            </a>
-            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLReset}}" aria-label="Reset kata sandi {{.Nama}}" title="Reset kata sandi {{.Nama}}">
+            </button>
+            <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-guru-reset" data-aksi="/admin/guru/{{.ID}}/reset-sandi" data-judul="Reset kata sandi {{.Nama}}?" aria-label="Reset kata sandi {{.Nama}}" title="Reset kata sandi {{.Nama}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-lock"></use></svg>
-            </a>
-            <a class="tombol tombol-ikon tombol-kecil hapus" href="{{.URLHapus}}" aria-label="Hapus {{.Nama}}" title="Hapus {{.Nama}}">
+            </button>
+            <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-guru-hapus" data-aksi="/admin/guru/{{.ID}}/hapus" data-judul="Hapus guru {{.Nama}}?" aria-label="Hapus {{.Nama}}" title="Hapus {{.Nama}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
-            </a>
+            </button>
           </span>
         </td>
       </tr>
@@ -80,12 +81,13 @@
     <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
   </div>
   <p>Belum ada guru</p>
-  <a class="tombol tombol-utama" href="{{.URLTambah}}">
+  <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-guru-form" data-mode="tambah" data-aksi="/admin/guru" data-judul="Tambah guru" data-tombol="Simpan guru">
     <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
     <span>Tambah guru</span>
-  </a>
+  </button>
 </div>
 {{end}}
+</div>
 
 {{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 
@@ -93,7 +95,7 @@
   <form method="post" action="{{.FormAction}}">
     <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}">
     <div class="isi">
-      <h2 class="judul-kartu" id="dfg-judul">{{if .FormModeTambah}}Tambah guru{{else}}Ubah guru{{end}}</h2>
+      <h2 class="judul-kartu" id="dfg-judul" data-judul-dialog>{{if .FormModeTambah}}Tambah guru{{else}}Ubah guru{{end}}</h2>
       {{if .GalatUmum}}
       <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
       {{end}}
@@ -148,7 +150,7 @@
 
 <dialog class="dialog dialog-konfirmasi" id="dlg-guru-reset"{{if .DialogResetBuka}} open data-buka-otomatis{{end}} aria-labelledby="dgr-judul">
   <div class="isi">
-    <h2 class="judul-kartu" id="dgr-judul">Reset kata sandi {{.ResetNama}}?</h2>
+    <h2 class="judul-kartu" id="dgr-judul" data-judul-dialog>Reset kata sandi {{.ResetNama}}?</h2>
     <p>Kata sandi lama tidak berlaku lagi dan guru akan keluar dari semua perangkat yang sedang login.</p>
   </div>
   <div class="kaki">

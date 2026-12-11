@@ -1,6 +1,7 @@
 package halaman
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -50,8 +51,7 @@ type itemJodohForm struct {
 
 type dataSoal struct {
 	Layout
-	Awal        string
-	Ujian       ujian.Ujian
+	dataTabUjian
 	Daftar      []barisSoal
 	PesanSukses string
 
@@ -87,17 +87,16 @@ func renderSoal(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, 
 	if data.FormTipe == "" {
 		data.FormTipe = bank.TipePG
 	}
-	data.Awal = awal
+	if tab, err := muatTabUjian(context.Background(), d, pelaku, awal, data.Ujian, "Soal", ""); err == nil {
+		data.dataTabUjian = tab
+	} else if d.Log != nil {
+		d.Log.Error("muat tab bank soal", "err", err)
+	}
 	data.Layout = Layout{
 		Judul:  "Bank soal",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-		Remah: []Remah{
-			{Label: "Ujian", Grup: true},
-			{Label: "Daftar ujian", Href: awal + "/ujian"},
-			{Label: data.Ujian.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, data.Ujian.ID)},
-			{Label: "Bank soal"},
-		},
+		Remah:  remahStaf(awal, Remah{Label: "Daftar ujian", Href: awal + "/ujian"}, Remah{Label: data.Ujian.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, data.Ujian.ID)}, Remah{Label: "Bank soal"}),
 	}
 	if err := d.Renderer.Render(w, status, "soal", data); err != nil && d.Log != nil {
 		d.Log.Error("render bank soal", "err", err)
@@ -626,7 +625,7 @@ func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
 		}
-		data := dataSoal{Ujian: ujian.Ujian{ID: id}, FormTambah: tambah, FormTipe: bank.TipePG}
+		data := dataSoal{dataTabUjian: dataTabUjian{Ujian: ujian.Ujian{ID: id}}, FormTambah: tambah, FormTipe: bank.TipePG}
 		if !muatDataSoalDenganWriter(w, r, d, pelaku, awal, &data) {
 			return
 		}

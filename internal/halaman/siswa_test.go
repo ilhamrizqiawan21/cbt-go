@@ -334,7 +334,7 @@ func TestSiswa_FilterDanPaginasi(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa?hal=2", ""))
 		body := rec.Body.String()
-		if !strings.Contains(body, "<td>51</td>") || !strings.Contains(body, "Menampilkan 51-100 dari 132 siswa") {
+		if !strings.Contains(body, `data-label="No">51</td>`) || !strings.Contains(body, "Menampilkan 51-100 dari 132 siswa") {
 			t.Fatalf("penomoran atau ringkasan paginasi salah")
 		}
 		if !strings.Contains(body, `aria-label="Halaman"`) || !strings.Contains(body, `aria-current="page"`) {

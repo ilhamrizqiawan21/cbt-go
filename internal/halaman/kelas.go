@@ -143,10 +143,7 @@ func renderHalamanKelas(w http.ResponseWriter, r *http.Request, d Deps, status i
 		Judul:  "Kelas",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, "/admin/kelas"),
-		Remah: []Remah{
-			{Label: "Data master", Grup: true},
-			{Label: "Kelas"},
-		},
+		Remah:  remahStaf("/admin", Remah{Label: "Kelas"}),
 	}
 	data.Daftar = baris
 

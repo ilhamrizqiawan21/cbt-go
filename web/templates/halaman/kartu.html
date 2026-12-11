@@ -4,7 +4,29 @@
   <h1 class="judul-halaman">Cetak kartu login{{if .NamaKelas}} kelas {{.NamaKelas}}{{end}}</h1>
 </div>
 
-{{if eq .Keadaan "konfirmasi"}}
+{{if eq .Keadaan "pilih"}}
+<section class="kartu kartu-pilih-kelas">
+  <h2 class="judul-kartu">Pilih kelas</h2>
+  {{if .DaftarKelas}}
+  <form method="get" action="/admin/siswa/kartu" class="form-halaman">
+    <div class="field">
+      <label class="label wajib" for="kartu-kelas">Kelas</label>
+      <select class="select" id="kartu-kelas" name="kelas" required>
+        <option value="">Pilih kelas</option>
+        {{range .DaftarKelas}}<option value="{{.ID}}">{{.Nama}} ({{.JumlahSiswa}} siswa)</option>{{end}}
+      </select>
+    </div>
+    <div class="kaki-form"><button class="tombol tombol-utama" type="submit">Lanjut</button></div>
+  </form>
+  {{else}}
+  <div class="kosong">
+    <svg class="ikon ikon-24" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
+    <p>Belum ada kelas untuk dicetak kartunya.</p>
+    <a class="tombol tombol-utama" href="/admin/kelas">Buat kelas</a>
+  </div>
+  {{end}}
+</section>
+{{else if eq .Keadaan "konfirmasi"}}
 <form class="kartu" method="post" action="/admin/siswa/kartu">
   <h2 class="judul-kartu">Buat PIN baru untuk seluruh kelas</h2>
   {{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
@@ -28,6 +50,6 @@
 <div class="area-kartu tampil">
   {{template "lembar-kartu" .Lembar}}
 </div>
-<script src="{{aset "js/kartu.js"}}" defer></script>
 {{end}}
 {{end}}
+{{define "skrip"}}<script src="{{aset "js/kartu.js"}}" defer></script>{{end}}

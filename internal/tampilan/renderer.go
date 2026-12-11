@@ -55,6 +55,16 @@ type Renderer struct {
 	halaman    map[string]*template.Template
 	galat      *template.Template
 	sumberNama atomic.Pointer[func() string]
+	logoAda    atomic.Bool
+}
+
+// VersiAset mengembalikan versi yang dipakai template saat membentuk URL aset.
+// Handler aset statis memakai nilai yang sama agar cache immutable konsisten.
+func (r *Renderer) VersiAset() string {
+	if r == nil {
+		return ""
+	}
+	return r.versiAset
 }
 
 // namaSekolahBawaan sama dengan master.NamaSekolahBawaan; ditulis ulang agar tampilan tidak
@@ -70,6 +80,8 @@ func (r *Renderer) AturSumberNamaSekolah(f func() string) {
 	}
 	r.sumberNama.Store(&f)
 }
+
+func (r *Renderer) TandaiLogoAda() { r.logoAda.Store(true) }
 
 func (r *Renderer) namaSekolah() string {
 	if f := r.sumberNama.Load(); f != nil {
@@ -90,6 +102,7 @@ func Baru(fsys fs.FS, dev bool, versiAset string) (*Renderer, error) {
 	}
 	r.funcMap = buatFuncMap(versiAset)
 	r.funcMap["namaSekolah"] = r.namaSekolah
+	r.funcMap["logoSekolahAda"] = r.logoAda.Load
 	halaman, galat, err := r.parseSemua()
 	if err != nil {
 		return nil, err
@@ -181,12 +194,12 @@ func (r *Renderer) Galat(w http.ResponseWriter, status int) {
 		}
 	}
 
-	pesan := "Terjadi kesalahan pada server"
-	judul := "Kesalahan Server"
+	pesan := "Muat ulang halaman. Jika masalah berlanjut, hubungi pengelola aplikasi."
+	judul := "Terjadi kesalahan"
 	switch status {
 	case http.StatusNotFound:
-		judul = "Halaman Tidak Ditemukan"
-		pesan = "Halaman yang Anda cari tidak tersedia."
+		judul = "Halaman tidak ditemukan"
+		pesan = "Periksa alamat halaman atau kembali ke beranda untuk melanjutkan."
 	case http.StatusForbidden:
 		judul = "Akses ditolak"
 		pesan = "Halaman ini tidak tersedia untuk akun Anda."
@@ -233,6 +246,7 @@ func buatFuncMap(versiAset string) template.FuncMap {
 	return template.FuncMap{
 		"tanggal": formatTanggal,
 		"jam":     formatJam,
+		"desimal": formatDesimal,
 		"aset": func(p string) string {
 			bersih := strings.TrimPrefix(p, "/")
 			return "/static/" + bersih + "?v=" + versiAset
@@ -245,6 +259,33 @@ func buatFuncMap(versiAset string) template.FuncMap {
 			return "ltr"
 		},
 	}
+}
+
+// formatDesimal menampilkan angka dengan dua tempat desimal dan koma Indonesia.
+// String kosong/nilai yang tidak tersedia memakai tanda pisah agar tabel konsisten.
+func formatDesimal(v any) string {
+	switch p := v.(type) {
+	case *int:
+		if p == nil {
+			return "–"
+		}
+		return formatDesimal(*p)
+	case *string:
+		if p == nil {
+			return "–"
+		}
+		return formatDesimal(*p)
+	}
+	s := strings.TrimSpace(fmt.Sprint(v))
+	if s == "" || s == "<nil>" || s == "–" || s == "-" {
+		return "–"
+	}
+	s = strings.ReplaceAll(s, ",", ".")
+	n, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return fmt.Sprint(v)
+	}
+	return strings.ReplaceAll(strconv.FormatFloat(n, 'f', 2, 64), ".", ",")
 }
 
 // dict merangkai pasangan kunci-nilai menjadi map agar partial bisa menerima beberapa parameter.

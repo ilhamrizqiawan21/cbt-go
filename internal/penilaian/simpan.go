@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"cbt-go/internal/bank"
 	"cbt-go/internal/db"
 )
 
@@ -193,7 +192,7 @@ func tulisNilaiSesi(ctx context.Context, stmt *sql.Stmt, id uint64, soal []Butir
 	lengkap := true
 	for i := range butir {
 		butir[i].Jawaban = jawaban[butir[i].SoalID]
-		if butir[i].Tipe == bank.TipeEssayKertas {
+		if butir[i].Tipe.EssayDinilaiGuru() {
 			if _, ada := essay[butir[i].SoalID]; !ada {
 				lengkap = false
 			}

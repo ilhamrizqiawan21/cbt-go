@@ -14,7 +14,9 @@ func raw(v any) json.RawMessage {
 	}
 	return b
 }
-func pg() []OpsiPG { return []OpsiPG{{"A", "Satu"}, {"B", "Dua"}, {"C", "Tiga"}, {"D", "Empat"}} }
+func pg() []OpsiPG {
+	return []OpsiPG{{ID: "A", Teks: "Satu"}, {ID: "B", Teks: "Dua"}, {ID: "C", Teks: "Tiga"}, {ID: "D", Teks: "Empat"}}
+}
 func jodoh() OpsiJodoh {
 	return OpsiJodoh{Kiri: []ItemJodoh{{"k1", "Kiri satu"}, {"k2", "Kiri dua"}}, Kanan: []ItemJodoh{{"n1", "Kanan satu"}, {"n2", "Kanan dua"}}}
 }
@@ -33,7 +35,16 @@ func TestValidasi_PG(t *testing.T) {
 	}{
 		{name: "sah", k: `"B"`},
 		{"tiga", func(p []OpsiPG) []OpsiPG { return p[:3] }, `"A"`, ErrOpsiTidakSah},
-		{"lima", func(p []OpsiPG) []OpsiPG { return append(p, OpsiPG{"E", "Lima"}) }, `"A"`, ErrOpsiTidakSah},
+		{"lima sah", func(p []OpsiPG) []OpsiPG { return append(p, OpsiPG{ID: "E", Teks: "Lima"}) }, `"E"`, nil},
+		{"enam", func(p []OpsiPG) []OpsiPG {
+			return append(p, OpsiPG{ID: "E", Teks: "Lima"}, OpsiPG{ID: "F", Teks: "Enam"})
+		}, `"A"`, ErrOpsiTidakSah},
+		{"gambar tanpa teks", func(p []OpsiPG) []OpsiPG {
+			p[0].Teks = ""
+			p[0].Gambar = "0123456789abcdef0123456789abcdef.png"
+			return p
+		}, `"A"`, nil},
+		{"gambar nama liar", func(p []OpsiPG) []OpsiPG { p[0].Gambar = "../etc/passwd"; return p }, `"A"`, ErrOpsiTidakSah},
 		{"urutan", func(p []OpsiPG) []OpsiPG { p[0], p[1] = p[1], p[0]; return p }, `"A"`, ErrOpsiTidakSah},
 		{"duplikat", func(p []OpsiPG) []OpsiPG { p[1].ID = "A"; return p }, `"A"`, ErrOpsiTidakSah},
 		{"kosong", func(p []OpsiPG) []OpsiPG { p[0].Teks = ""; return p }, `"A"`, ErrOpsiTidakSah},
@@ -205,6 +216,56 @@ func TestValidasi_NamaPropertiHurufKecil(t *testing.T) {
 				err = Validasi(tc.tipe, tc.opsi, tc.kunci)
 			}
 			cekErr(t, err, tc.want)
+		})
+	}
+}
+
+func TestValidasi_TipeBaru(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		tipe          Tipe
+		opsi, kunci   string
+		want          error
+		wantOpsiGalat bool
+	}{
+		{"benar", TipeBenarSalah, `null`, `"benar"`, nil, false},
+		{"salah", TipeBenarSalah, `null`, `"salah"`, nil, false},
+		{"kunci liar", TipeBenarSalah, `null`, `"B"`, ErrKunciTidakSah, false},
+		{"kunci kosong", TipeBenarSalah, `null`, `null`, ErrKunciTidakSah, false},
+		{"opsi tidak null", TipeBenarSalah, `[]`, `"benar"`, ErrOpsiTidakSah, false},
+		{"ketik sah", TipeEssayKetik, `null`, `null`, nil, false},
+		{"ketik berkunci", TipeEssayKetik, `null`, `"x"`, ErrKunciTidakSah, false},
+		{"ketik beropsi", TipeEssayKetik, `[]`, `null`, ErrOpsiTidakSah, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cekErr(t, Validasi(tc.tipe, json.RawMessage(tc.opsi), json.RawMessage(tc.kunci)), tc.want)
+		})
+	}
+}
+
+func TestValidasiJawaban_TipeBaru(t *testing.T) {
+	lima := raw(append(pg(), OpsiPG{ID: "E", Teks: "Lima"}))
+	for _, tc := range []struct {
+		name string
+		tipe Tipe
+		opsi json.RawMessage
+		isi  string
+		want error
+	}{
+		{"pg E pada lima opsi", TipePG, lima, `"E"`, nil},
+		{"pg E pada empat opsi", TipePG, raw(pg()), `"E"`, ErrJawabanTidakSah},
+		{"pg F", TipePG, lima, `"F"`, ErrJawabanTidakSah},
+		{"benar", TipeBenarSalah, nil, `"benar"`, nil},
+		{"salah", TipeBenarSalah, nil, `"salah"`, nil},
+		{"benar_salah liar", TipeBenarSalah, nil, `"A"`, ErrJawabanTidakSah},
+		{"benar_salah null mengosongkan", TipeBenarSalah, nil, `null`, nil},
+		{"ketik teks", TipeEssayKetik, nil, `"Jawaban saya"`, nil},
+		{"ketik angka", TipeEssayKetik, nil, `12`, ErrJawabanTidakSah},
+		{"ketik terlalu panjang", TipeEssayKetik, nil, `"` + strings.Repeat("a", MaksJawabanEssay+1) + `"`, ErrJawabanTidakSah},
+		{"ketik batas", TipeEssayKetik, nil, `"` + strings.Repeat("ع", MaksJawabanEssay) + `"`, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cekErr(t, ValidasiJawaban(tc.tipe, tc.opsi, json.RawMessage(tc.isi)), tc.want)
 		})
 	}
 }

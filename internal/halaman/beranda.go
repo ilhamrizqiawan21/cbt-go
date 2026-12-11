@@ -143,9 +143,7 @@ func tanganiBeranda(d Deps, templat string, pathAktif string) http.HandlerFunc {
 				Judul:  "Beranda",
 				Pelaku: pelaku,
 				Menu:   MenuUntuk(pelaku.Peran, pathAktif),
-				Remah: []Remah{
-					{Label: "Beranda"},
-				},
+				Remah:  remahStaf(pathAktif),
 			},
 			Admin:       admin,
 			Awal:        pathAktif,

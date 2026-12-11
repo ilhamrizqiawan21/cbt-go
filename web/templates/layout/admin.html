@@ -4,24 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{if .Judul}}{{.Judul}} - {{namaSekolah}}{{else}}Panel Admin - {{namaSekolah}}{{end}}</title>
+<link rel="stylesheet" href="{{aset "css/token.css"}}">
 <link rel="stylesheet" href="{{aset "css/app.css"}}">
+<link rel="preload" href="/static/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" type="image/svg+xml" href="{{aset "favicon.svg"}}">
 <script src="{{aset "js/tema-awal.js"}}"></script>
 <script src="{{aset "js/dasar.js"}}" defer></script>
 <script src="{{aset "js/sidebar.js"}}" defer></script>
-<script src="{{aset "js/siswa.js"}}" defer></script>
-<script src="{{aset "js/soal.js"}}" defer></script>
+<script src="{{aset "js/admin-dasar.js"}}" defer></script>
+{{block "skrip" .}}{{end}}
 </head>
 <body>
+<a class="lompat-konten" href="#konten-utama">Lompat ke konten</a>
 <div class="kerangka-admin">
   {{template "sidebar" .}}
   <div class="area-utama">
     {{template "header" .}}
-    <main class="konten">
+    <main class="konten" id="konten-utama" tabindex="-1">
       {{template "konten" .}}
     </main>
   </div>
 </div>
-{{template "toast" .}}
+<div class="wilayah-toast" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>
 {{end}}

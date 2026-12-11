@@ -1,20 +1,12 @@
 {{define "toast-sukses"}}
-<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
-  <div class="toast st-selesai" role="status">
-    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
-    <div><strong>{{.}}</strong></div>
-    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
-    </button>
-  </div>
-</div>
+<template data-toast="sukses" role="status" data-tutup-toast aria-label="Tutup notifikasi">{{.}}</template>
 {{end}}
 
 {{/* Dialog konfirmasi hapus. Parameter (lewat dict): ID, Kueri (opsional, kueri daftar yang dibawa ke POST), Buka, Judul, Teks, Galat, Aksi, Tombol, Tersembunyi ([]map Nama/Nilai). */}}
 {{define "dialog-hapus"}}
 <dialog class="dialog dialog-konfirmasi" id="{{.ID}}"{{if .Buka}} open data-buka-otomatis{{end}} aria-labelledby="{{.ID}}-judul">
   <div class="isi">
-    <h2 class="judul-kartu" id="{{.ID}}-judul">{{.Judul}}</h2>
+    <h2 class="judul-kartu" id="{{.ID}}-judul" data-judul-dialog>{{.Judul}}</h2>
     {{if .Teks}}<p>{{.Teks}}</p>{{end}}
     {{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
   </div>
@@ -23,7 +15,7 @@
     <form method="post" action="{{.Aksi}}">
       {{if .Kueri}}<input type="hidden" name="kueri" value="{{.Kueri}}">
       {{end}}{{range .Tersembunyi}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}">
-      {{end}}<button class="tombol tombol-bahaya" type="submit" data-kirim>{{.Tombol}}</button>
+      {{end}}<button class="tombol tombol-bahaya" type="submit" data-kirim data-tombol-kirim>{{.Tombol}}</button>
     </form>
   </div>
 </dialog>

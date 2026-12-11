@@ -1,0 +1,9 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<h1 class="judul-halaman">Profil</h1>
+<section class="kartu form-halaman" aria-labelledby="profil-nama">
+  <h2 class="judul-kartu" id="profil-nama">{{.Pelaku.Nama}}</h2>
+  <p class="meta">Guru</p>
+  <div class="bilah-alat"><a class="tombol" href="/akun/sandi">Ganti kata sandi</a></div>
+</section>
+{{end}}

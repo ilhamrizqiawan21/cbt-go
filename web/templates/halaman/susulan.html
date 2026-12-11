@@ -1,0 +1,73 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<h1 class="judul-halaman">{{.Ujian.Judul}}</h1>
+{{template "tab-ujian" .}}
+{{if .Pesan}}<template data-toast="sukses">{{.Pesan}}</template>{{end}}
+<form class="kartu form-halaman" method="post">
+  <h2 class="judul-kartu">Jadwalkan ujian susulan</h2>
+  {{if .Daftar}}
+  <div class="field">
+    <label class="label wajib" for="susulan-siswa">Siswa</label>
+    <select class="select" id="susulan-siswa" name="siswa_id" required>
+      <option value="">Pilih siswa</option>
+      {{range .Daftar}}<option value="{{.SiswaID}}">{{.Nama}} · {{.Kelas}} · {{.NIS}}</option>{{end}}
+    </select>
+  </div>
+  <div class="field">
+    <label class="label wajib" for="susulan-mulai">Mulai (WIB)</label>
+    <input class="input" id="susulan-mulai" type="datetime-local" name="mulai" required>
+  </div>
+  <div class="field">
+    <label class="label wajib" for="susulan-selesai">Selesai (WIB)</label>
+    <input class="input" id="susulan-selesai" type="datetime-local" name="selesai" required>
+  </div>
+  <div class="field">
+    <label class="label" for="susulan-catatan">Catatan</label>
+    <input class="input" id="susulan-catatan" name="catatan" maxlength="255">
+  </div>
+  <div class="bilah-alat"><input type="hidden" name="aksi" value="jadwal"><button class="tombol tombol-utama" type="submit" data-kirim>Simpan jadwal</button></div>
+  {{else}}<p class="meta">Tidak ada peserta yang bisa dijadwalkan susulan.</p>{{end}}
+</form>
+
+{{range .Daftar}}{{if .Mulai}}
+<form class="bilah-alat" method="post">
+  <input type="hidden" name="aksi" value="batal">
+  <input type="hidden" name="siswa_id" value="{{.SiswaID}}">
+  <span>{{.Nama}} · {{.Mulai.Format "02/01/2006 15:04"}} sampai {{.Selesai.Format "02/01/2006 15:04"}} WIB</span>
+  <button class="tombol" type="submit" data-kirim aria-label="Batalkan susulan {{.Nama}}">Batalkan susulan</button>
+</form>
+{{end}}{{end}}
+
+<div class="bilah-alat">
+  <h2 class="judul-kartu">Sesi peserta</h2>
+  <div class="dorong"><button class="tombol tombol-bahaya" type="button" data-buka-dialog="dlg-reset-sesi" data-isi-siswa_id="semua" data-judul="Reset semua sesi ujian"{{if not .AdaSesi}} disabled{{end}}>Reset semua sesi</button></div>
+</div>
+{{if .Peserta}}
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel">
+    <thead><tr><th scope="col">Nama</th><th scope="col">NIS</th><th scope="col">Kelas</th><th scope="col">Aksi</th></tr></thead>
+    <tbody>
+      {{range .Peserta}}<tr>
+        <th scope="row" data-utama data-label="Nama">{{.Nama}}</th><td data-label="NIS">{{.NIS}}</td><td data-label="Kelas">{{.Kelas}}</td>
+        <td data-label="Aksi"><button class="tombol" type="button" data-buka-dialog="dlg-reset-sesi" data-isi-siswa_id="{{.SiswaID}}" data-judul="Reset sesi {{.Nama}}" aria-label="Reset sesi {{.Nama}}"{{if not .SesiID}} disabled{{end}}>Reset sesi</button></td>
+      </tr>{{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}<p class="meta">Belum ada peserta.</p>{{end}}
+
+<dialog class="dialog" id="dlg-reset-sesi" aria-labelledby="judul-reset-sesi">
+  <h2 id="judul-reset-sesi" class="judul-kartu" data-judul-dialog>Reset sesi ujian</h2>
+  <div class="isi">
+    <p>Jawaban, nilai, dan pelanggaran dalam sesi yang direset akan terhapus. Peserta dapat memulai ulang sesuai jadwal ujian.</p>
+    <form method="post">
+      <input type="hidden" name="siswa_id">
+      <input type="hidden" name="aksi" value="reset" data-bawaan="reset">
+      <div class="aksi">
+        <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+        <button class="tombol tombol-bahaya" type="submit" data-kirim>Reset sesi</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+{{end}}

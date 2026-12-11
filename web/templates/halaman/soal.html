@@ -1,29 +1,43 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
 <div class="kepala-halaman">
-  <h1 class="judul-halaman">Bank soal</h1>
-  <p class="meta">{{.Ujian.Judul}} · <span class="angka">{{len .Daftar}}</span> butir soal</p>
+  <div>
+    <h1 class="judul-halaman">{{.Ujian.Judul}}</h1>
+    <p class="meta">{{.NamaMapel}} <span class="badge {{.KelasSt}}">{{.Status}}</span></p>
+  </div>
 </div>
 
-<div class="bilah-alat">
-  <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}">Kembali ke ujian</a>
-  <div class="dorong">
+{{template "tab-ujian" .}}
+
+<div class="kepala-halaman kepala-bagian">
+  <div>
+    <h2 class="judul-bagian">Bank soal</h2>
+    <p class="meta"><span class="angka">{{len .Daftar}}</span> butir soal</p>
+  </div>
+  <div class="aksi-kepala" role="group" aria-label="Tambah soal">
+    <span class="meta label-aksi">Tambah soal:</span>
+    <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=essay_kertas">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+      <span>Essay kertas</span>
+    </a>
+    <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=menjodohkan">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+      <span>Menjodohkan</span>
+    </a>
     <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
-      <span>Tambah soal pilihan ganda</span>
+      <span>Pilihan ganda</span>
     </a>
-    <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=menjodohkan">Tambah soal menjodohkan</a>
-    <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=essay_kertas">Tambah soal essay kertas</a>
   </div>
 </div>
 
 {{if .Daftar}}
-<div class="tabel-bungkus tabel-soal">
+<div class="tabel-bungkus tabel-soal tabel-responsif">
   <table class="tabel">
     <thead>
       <tr>
-        <th scope="col">No.</th>
-        <th scope="col" class="kiri">Pertanyaan</th>
+        <th scope="col">No</th>
+        <th scope="col">Pertanyaan</th>
         <th scope="col">Tipe</th>
         <th scope="col">Bobot</th>
         <th scope="col">Aksi</th>
@@ -32,8 +46,8 @@
     <tbody>
       {{range .Daftar}}
       <tr>
-        <td>{{.Urutan}}</td>
-        <td class="kiri soal-konten">
+        <td class="no" data-label="No">{{.Urutan}}</td>
+        <td class="kiri soal-konten" data-utama data-label="Pertanyaan">
           <div class="pertanyaan-soal" dir="{{.ArahTeks}}">{{.Pertanyaan}}</div>
           {{if .Opsi}}
           {{$baris := .}}<details class="ringkas-opsi">
@@ -52,30 +66,30 @@
           </details>
           {{end}}
         </td>
-        <td>{{.TipeLabel}}</td>
-        <td class="angka">{{.BobotTeks}}</td>
-        <td>
+        <td data-label="Tipe">{{.TipeLabel}}</td>
+        <td class="angka" data-label="Bobot">{{desimal .BobotTeks}}</td>
+        <td class="kolom-aksi" data-label="Aksi">
           <span class="aksi">
             {{if .BisaNaik}}
             <form method="post" action="{{$.Awal}}/ujian/{{$.Ujian.ID}}/soal/urutan">
               <input type="hidden" name="soal_id" value="{{.ID}}"><input type="hidden" name="geser" value="naik">
               <button class="tombol tombol-ikon tombol-kecil" type="submit" data-kirim aria-label="Naikkan soal {{.Urutan}}" title="Naikkan soal">↑</button>
             </form>
-            {{end}}
+            {{else}}<span class="slot-aksi" aria-hidden="true"></span>{{end}}
             {{if .BisaTurun}}
             <form method="post" action="{{$.Awal}}/ujian/{{$.Ujian.ID}}/soal/urutan">
               <input type="hidden" name="soal_id" value="{{.ID}}"><input type="hidden" name="geser" value="turun">
               <button class="tombol tombol-ikon tombol-kecil" type="submit" data-kirim aria-label="Turunkan soal {{.Urutan}}" title="Turunkan soal">↓</button>
             </form>
-            {{end}}
+            {{else}}<span class="slot-aksi" aria-hidden="true"></span>{{end}}
             {{if .BisaEdit}}
             <a class="tombol tombol-ikon tombol-kecil" href="{{$.Awal}}/ujian/{{$.Ujian.ID}}/soal?ubah={{.ID}}" aria-label="Ubah soal {{.Urutan}}" title="Ubah soal">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
             </a>
             {{end}}
-            <a class="tombol tombol-ikon tombol-kecil hapus" href="{{$.Awal}}/ujian/{{$.Ujian.ID}}/soal?hapus={{.ID}}" aria-label="Hapus soal {{.Urutan}}" title="Hapus soal">
+            <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-soal-hapus" data-aksi="{{$.Awal}}/ujian/{{$.Ujian.ID}}/soal/{{.ID}}/hapus" data-judul="Hapus soal {{.Urutan}}?" aria-label="Hapus soal {{.Urutan}}" title="Hapus soal">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
-            </a>
+            </button>
           </span>
         </td>
       </tr>
@@ -98,15 +112,7 @@
 {{end}}
 
 {{if .PesanSukses}}
-<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
-  <div class="toast st-selesai" role="status">
-    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
-    <div><strong>{{.PesanSukses}}</strong></div>
-    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
-    </button>
-  </div>
-</div>
+<template data-toast="sukses">{{.PesanSukses}}</template>
 {{end}}
 
 <dialog class="dialog dialog-soal" id="dlg-soal-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="dsf-judul">
@@ -215,7 +221,7 @@
 
 <dialog class="dialog dialog-konfirmasi" id="dlg-soal-hapus"{{if .DialogHapusBuka}} open data-buka-otomatis{{end}} aria-labelledby="dsh-judul">
   <div class="isi">
-    <h2 class="judul-kartu" id="dsh-judul">Hapus soal ini?</h2>
+    <h2 class="judul-kartu" id="dsh-judul" data-judul-dialog>Hapus soal ini?</h2>
     <p>Soal akan dihapus dan urutan soal sesudahnya dirapatkan. Tindakan ini tidak dapat dibatalkan.</p>
     {{if .HapusPertanyaan}}<p class="meta pertanyaan-soal">{{.HapusPertanyaan}}</p>{{end}}
     {{if .GalatHapus}}<div class="peringatan-galat" role="alert">{{.GalatHapus}}</div>{{end}}
@@ -228,3 +234,4 @@
   </div>
 </dialog>
 {{end}}
+{{define "skrip"}}<script src="{{aset "js/soal.js"}}" defer></script>{{end}}

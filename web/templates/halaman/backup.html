@@ -1,0 +1,15 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<h1 class="judul-halaman">Unduh backup</h1>
+{{if .Daftar}}
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel">
+    <thead><tr><th scope="col">Arsip</th><th scope="col">Waktu (WIB)</th><th scope="col">Ukuran (byte)</th><th scope="col">Aksi</th></tr></thead>
+    <tbody>{{range .Daftar}}
+      <tr><th scope="row" class="kiri" data-utama data-label="Arsip">{{.Nama}}</th><td data-label="Waktu">{{.Waktu}}</td><td data-label="Ukuran (byte)">{{.Ukuran}}</td>
+      <td data-label="Aksi"><a class="tombol" href="/admin/backup/{{.Nama}}" aria-label="Unduh {{.Nama}}">Unduh</a></td></tr>
+    {{end}}</tbody>
+  </table>
+</div>
+{{else}}<p class="meta">Belum ada arsip backup terjadwal.</p>{{end}}
+{{end}}

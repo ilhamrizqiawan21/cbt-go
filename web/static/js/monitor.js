@@ -37,7 +37,6 @@
   var perluPollUlang = false;
 
   var elTambahSemua = document.getElementById("tombol-tambah-semua");
-  var elWilayahToast = document.getElementById("wilayah-toast-monitor");
 
   var dlgKelola = document.getElementById("dlg-kelola");
   var elKelolaJudul = document.getElementById("kelola-judul");
@@ -578,19 +577,7 @@
   }
 
   function tampilToast(pesan) {
-    if (!elWilayahToast) {
-      return;
-    }
-    var t = document.createElement("div");
-    t.className = "toast st-selesai";
-    t.setAttribute("role", "status");
-    var teks = document.createElement("strong");
-    teks.textContent = pesan;
-    t.appendChild(teks);
-    elWilayahToast.appendChild(t);
-    setTimeout(function () {
-      window.CBT_TUTUP_TOAST(t);
-    }, 3500);
+    if (typeof window.CBT_TOAST === "function") window.CBT_TOAST(pesan, "sukses");
   }
 
   function tampilGalatDialog(el, pesan) {

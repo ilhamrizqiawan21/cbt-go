@@ -40,11 +40,13 @@ func normalisasiMasukanGuru(m MasukanGuru, cekSandi bool) (username, nama string
 	return username, nama, nil
 }
 
-func bangkitkanSandi() (string, error) {
+func bangkitkanSandi() (string, error) { return bangkitkanSandiPanjang(PanjangSandiBangkit) }
+
+func bangkitkanSandiPanjang(panjang int) (string, error) {
 	var b strings.Builder
-	b.Grow(PanjangSandiBangkit)
+	b.Grow(panjang)
 	batas := big.NewInt(int64(len(AbjadSandi)))
-	for i := 0; i < PanjangSandiBangkit; i++ {
+	for i := 0; i < panjang; i++ {
 		n, err := rand.Int(rand.Reader, batas)
 		if err != nil {
 			return "", fmt.Errorf("master: bangkitkan sandi guru: %w", err)

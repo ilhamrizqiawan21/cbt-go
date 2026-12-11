@@ -1,12 +1,16 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
 <div class="kepala-halaman">
-  <h1 class="judul-halaman">Impor nilai essay</h1>
-  <p class="meta">Isi skor dari file, periksa pratinjaunya, lalu simpan.</p>
+  <div>
+    <h1 class="judul-halaman">{{.Ujian.Judul}}</h1>
+    <p class="meta">{{.NamaMapel}} <span class="badge {{.KelasSt}}">{{.Status}}</span></p>
+  </div>
 </div>
 
-<div class="bilah-alat">
-  <a class="tombol" href="{{.Awal}}/ujian/{{.UjianID}}/nilai-essay">Kembali ke nilai essay</a>
+{{template "tab-ujian" .}}
+<div>
+  <h2 class="judul-bagian">Impor nilai essay</h2>
+  <p class="meta">Isi skor dari file, periksa pratinjaunya, lalu simpan.</p>
 </div>
 
 {{if eq .Keadaan "unggah"}}
@@ -39,11 +43,11 @@
 <p class="meta">File <strong>{{.NamaFile}}</strong></p>
 {{if .Galat}}
 <div class="peringatan-galat" role="alert"><strong>{{len .Galat}} galat</strong> ditemukan. Tidak ada skor yang disimpan. Perbaiki file lalu unggah lagi.</div>
-<div class="tabel-bungkus">
+<div class="tabel-bungkus tabel-responsif">
   <table class="tabel">
-    <thead><tr><th scope="col">Baris</th><th scope="col">Kolom</th><th scope="col" class="kiri">Masalah</th></tr></thead>
+    <thead><tr><th scope="col">Baris</th><th scope="col">Kolom</th><th scope="col">Masalah</th></tr></thead>
     <tbody>
-      {{range .Galat}}<tr><td class="angka">{{.Baris}}</td><td>{{.Kolom}}</td><td class="kiri">{{.Pesan}}</td></tr>{{end}}
+      {{range .Galat}}<tr><td class="angka" data-label="Baris">{{.Baris}}</td><td data-label="Kolom">{{.Kolom}}</td><td class="kiri" data-label="Masalah">{{.Pesan}}</td></tr>{{end}}
     </tbody>
   </table>
 </div>
@@ -56,16 +60,16 @@
 <div class="bilah-alat"><a class="tombol" href="{{.Awal}}/ujian/{{.UjianID}}/nilai-essay/impor">Unggah file lain</a></div>
 {{else}}
 <p><strong>{{len .Perubahan}} perubahan</strong> siap disimpan{{if .TanpaPerubahan}} · {{.TanpaPerubahan}} sel tidak berubah{{end}}.</p>
-<div class="tabel-bungkus tabel-nilai-essay">
+<div class="tabel-bungkus tabel-nilai-essay tabel-responsif">
   <table class="tabel">
-    <thead><tr><th scope="col" class="kiri">Siswa</th><th scope="col">Soal</th><th scope="col">Skor lama</th><th scope="col">Skor baru</th></tr></thead>
+    <thead><tr><th scope="col">Siswa</th><th scope="col">Soal</th><th scope="col">Skor lama</th><th scope="col">Skor baru</th></tr></thead>
     <tbody>
       {{range .Tampil}}
       <tr>
-        <th scope="row" class="kiri">{{.Nama}} <span class="meta">{{.NIS}} · {{.Kelas}}</span></th>
+        <th scope="row" class="kiri" data-utama data-label="Siswa">{{.Nama}} <span class="meta">{{.NIS}} · {{.Kelas}}</span></th>
         <td data-label="Soal">{{.Urutan}}</td>
-        <td class="angka" data-label="Skor lama">{{if .Awal}}{{.Awal}}{{else}}-{{end}}</td>
-        <td class="angka" data-label="Skor baru"><strong>{{.Baru}}</strong></td>
+        <td class="angka" data-label="Skor lama">{{desimal .Awal}}</td>
+        <td class="angka" data-label="Skor baru"><strong>{{desimal .Baru}}</strong></td>
       </tr>
       {{end}}
     </tbody>

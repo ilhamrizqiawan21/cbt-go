@@ -2,21 +2,16 @@
 {{define "konten"}}
 <div class="kepala-halaman">
   <h1 class="judul-halaman">Pengaturan</h1>
+  {{if .BisaBackup}}<a class="tombol" href="/admin/backup">Unduh backup</a>{{end}}
+  {{if .BisaAkun}}<a class="tombol" href="/admin/akun">Akun admin</a>{{end}}
+  {{if .BisaTahun}}<a class="tombol" href="/admin/tahun-ajaran">Tahun ajaran</a>{{end}}
 </div>
 
 {{if .PesanSukses}}
-<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
-  <div class="toast st-selesai" role="status">
-    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
-    <div><strong>{{.PesanSukses}}</strong></div>
-    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
-    </button>
-  </div>
-</div>
+<template data-toast="sukses">{{.PesanSukses}}</template>
 {{end}}
 
-<form class="kartu" method="post" action="/admin/pengaturan" novalidate>
+<form class="kartu form-halaman" method="post" action="/admin/pengaturan" novalidate>
   <h2 class="judul-kartu">Identitas sekolah</h2>
   {{if .GalatUmum}}
   <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
@@ -35,7 +30,23 @@
   </div>
   <div class="bilah-alat">
     <div class="dorong">
-      <button class="tombol tombol-utama" type="submit">Simpan pengaturan</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan pengaturan</button>
+    </div>
+  </div>
+</form>
+
+<form class="kartu form-halaman" method="post" action="/admin/pengaturan/logo" enctype="multipart/form-data">
+  <h2 class="judul-kartu">Logo sekolah</h2>
+  {{if .GalatLogo}}<div class="peringatan-galat" id="g-logo" role="alert">{{.GalatLogo}}</div>{{end}}
+  {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="64" height="64" alt="Logo sekolah saat ini">{{end}}
+  <div class="field">
+    <label class="label wajib" for="ps-logo">Berkas logo</label>
+    <input class="input" id="ps-logo" type="file" name="logo" accept="image/png,image/jpeg" aria-describedby="b-logo{{if .GalatLogo}} g-logo{{end}}"{{if .GalatLogo}} aria-invalid="true" autofocus{{end}} required>
+    <p class="meta" id="b-logo">PNG atau JPEG, maksimal 512 × 512 piksel dan 2 MiB.</p>
+  </div>
+  <div class="bilah-alat">
+    <div class="dorong">
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan logo</button>
     </div>
   </div>
 </form>

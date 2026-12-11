@@ -2,6 +2,7 @@ package halaman
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -11,12 +12,14 @@ import (
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/penilaian"
+	"cbt-go/internal/ujian"
 )
 
 const maksPerubahanTampil = 100
 
 type dataNilaiEssayImpor struct {
 	Layout
+	dataTabUjian
 	Awal           string
 	UjianID        uint64
 	Keadaan        string // "unggah" | "pratinjau"
@@ -33,16 +36,21 @@ type dataNilaiEssayImpor struct {
 func renderNilaiEssayImpor(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataNilaiEssayImpor) {
 	w.Header().Set("Cache-Control", "no-store")
 	data.Awal = awal
+	u := data.Ujian
+	if u.ID == 0 {
+		u = ujian.Ujian{ID: data.UjianID}
+	}
+	if tab, err := muatTabUjian(context.Background(), d, pelaku, awal, u, "Nilai essay", ""); err == nil {
+		data.dataTabUjian = tab
+		data.UjianID = data.Ujian.ID
+	} else if d.Log != nil {
+		d.Log.Error("muat tab impor nilai essay", "err", err)
+	}
 	data.Layout = Layout{
 		Judul:  "Impor nilai essay",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-		Remah: []Remah{
-			{Label: "Ujian", Grup: true},
-			{Label: "Daftar ujian", Href: awal + "/ujian"},
-			{Label: "Nilai essay", Href: fmt.Sprintf("%s/ujian/%d/nilai-essay", awal, data.UjianID)},
-			{Label: "Impor"},
-		},
+		Remah:  remahStaf(awal, Remah{Label: "Daftar ujian", Href: awal + "/ujian"}, Remah{Label: "Nilai essay", Href: fmt.Sprintf("%s/ujian/%d/nilai-essay", awal, data.UjianID)}, Remah{Label: "Impor"}),
 	}
 	if err := d.Renderer.Render(w, status, "nilai-essay-impor", data); err != nil && d.Log != nil {
 		d.Log.Error("render impor nilai essay", "err", err)

@@ -1,6 +1,7 @@
 package halaman
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -15,19 +16,65 @@ type tabHub struct {
 	Aktif             bool
 }
 
-type dataUjianHub struct {
-	Layout
+type dataTabUjian struct {
 	Awal      string
 	Ujian     ujian.Ujian
 	NamaMapel string
-	Kelas     []string
 	Status    string
 	KelasSt   string
 	Tab       []tabHub
-	URLUbah   string
-	URLHapus  string
-	URLKelas  string
-	URLToken  string
+	TabAktif  string
+}
+
+type dataUjianHub struct {
+	Layout
+	dataTabUjian
+	Kelas    []string
+	URLUbah  string
+	URLHapus string
+	URLKelas string
+	URLToken string
+}
+
+func buatTabUjian(awal string, u ujian.Ujian, namaMapel, status, kelasSt, aktif string) dataTabUjian {
+	dasar := fmt.Sprintf("%s/ujian/%d", awal, u.ID)
+	tab := []tabHub{
+		{Label: "Ringkasan", Href: dasar, Ikon: "i-file-text"},
+		{Label: "Soal", Href: dasar + "/soal", Ikon: "i-clipboard-list"},
+		{Label: "Kelas", Href: fmt.Sprintf("%s/ujian?kelas=%d", awal, u.ID), Ikon: "i-school"},
+		{Label: "Token", Href: fmt.Sprintf("%s/ujian?token=%d", awal, u.ID), Ikon: "i-lock-open"},
+		{Label: "Pantau", Href: dasar + "/monitor", Ikon: "i-eye"},
+		{Label: "Nilai essay", Href: dasar + "/nilai-essay", Ikon: "i-pen-line"},
+		{Label: "Rekap", Href: dasar + "/rekap", Ikon: "i-chart-column"},
+	}
+	for i := range tab {
+		tab[i].Aktif = tab[i].Label == aktif
+	}
+	return dataTabUjian{Awal: awal, Ujian: u, NamaMapel: namaMapel, Status: status, KelasSt: kelasSt, Tab: tab, TabAktif: aktif}
+}
+
+func muatTabUjian(ctx context.Context, d Deps, pelaku auth.Pelaku, awal string, u ujian.Ujian, aktif, namaMapel string) (dataTabUjian, error) {
+	if d.KelolaUjian != nil {
+		var err error
+		u, err = d.KelolaUjian.Ambil(ctx, pelaku, u.ID)
+		if err != nil {
+			return dataTabUjian{}, fmt.Errorf("ambil ujian untuk tab: %w", err)
+		}
+	}
+	if namaMapel == "" && d.Mapel != nil {
+		mapel, err := d.Mapel.Daftar(ctx)
+		if err != nil {
+			return dataTabUjian{}, fmt.Errorf("daftar mapel untuk tab: %w", err)
+		}
+		for _, m := range mapel {
+			if m.ID == u.MapelID {
+				namaMapel = m.Nama
+				break
+			}
+		}
+	}
+	status, kelasSt := statusUjian(u, d.sekarang())
+	return buatTabUjian(awal, u, namaMapel, status, kelasSt, aktif), nil
 }
 
 // tanganiUjianHub menampilkan ringkasan satu ujian dan tab menuju halaman kerjanya.
@@ -95,32 +142,19 @@ func susunHubUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, u u
 		}
 	}
 	st, cls := statusUjian(u, d.sekarang())
-	dasar := fmt.Sprintf("%s/ujian/%d", awal, u.ID)
 	data := &dataUjianHub{
-		Awal: awal, Ujian: u, NamaMapel: namaMapel, Kelas: nama, Status: st, KelasSt: cls,
-		URLUbah:  fmt.Sprintf("%s/ujian?ubah=%d", awal, u.ID),
-		URLHapus: fmt.Sprintf("%s/ujian?hapus=%d", awal, u.ID),
-		URLKelas: fmt.Sprintf("%s/ujian?kelas=%d", awal, u.ID),
-		URLToken: fmt.Sprintf("%s/ujian?token=%d", awal, u.ID),
-		Tab: []tabHub{
-			{Label: "Ringkasan", Href: dasar, Ikon: "i-file-text", Aktif: true},
-			{Label: "Soal", Href: dasar + "/soal", Ikon: "i-clipboard-list"},
-			{Label: "Kelas", Href: fmt.Sprintf("%s/ujian?kelas=%d", awal, u.ID), Ikon: "i-school"},
-			{Label: "Token", Href: fmt.Sprintf("%s/ujian?token=%d", awal, u.ID), Ikon: "i-lock-open"},
-			{Label: "Pantau", Href: dasar + "/monitor", Ikon: "i-eye"},
-			{Label: "Nilai essay", Href: dasar + "/nilai-essay", Ikon: "i-pen-line"},
-			{Label: "Rekap", Href: dasar + "/rekap", Ikon: "i-chart-column"},
-		},
+		dataTabUjian: buatTabUjian(awal, u, namaMapel, st, cls, "Ringkasan"),
+		Kelas:        nama,
+		URLUbah:      fmt.Sprintf("%s/ujian?ubah=%d", awal, u.ID),
+		URLHapus:     fmt.Sprintf("%s/ujian?hapus=%d", awal, u.ID),
+		URLKelas:     fmt.Sprintf("%s/ujian?kelas=%d", awal, u.ID),
+		URLToken:     fmt.Sprintf("%s/ujian?token=%d", awal, u.ID),
 	}
 	data.Layout = Layout{
 		Judul:  u.Judul,
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-		Remah: []Remah{
-			{Label: "Ujian", Grup: true},
-			{Label: "Daftar ujian", Href: awal + "/ujian"},
-			{Label: u.Judul},
-		},
+		Remah:  remahStaf(awal, Remah{Label: "Daftar ujian", Href: awal + "/ujian"}, Remah{Label: u.Judul}),
 	}
 	return data, true
 }

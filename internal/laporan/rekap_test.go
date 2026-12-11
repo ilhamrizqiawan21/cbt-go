@@ -248,3 +248,19 @@ func TestRekap_StatementTetapTanpaNPlus1(t *testing.T) {
 		t.Fatalf("statement 1 siswa=%d, 50 siswa=%d: ada query per baris", satu, limapuluh)
 	}
 }
+
+func TestRekapPelanggaranPerSiswaDanJenis(t *testing.T) {
+	t.Parallel()
+	c := testdb.Baru(t)
+	f := fixtureBaru(t, c)
+	s := f.sesi(t, f.siswa(t, "Joko", f.kelasA), "sedang_ujian")
+	exec(t, c, "INSERT INTO pelanggaran(sesi_id, jenis) VALUES (?,'blur'), (?,'blur'), (?,'copy_paste')", s, s, s)
+	r, err := layanan(c).RekapPelanggaran(context.Background(), admin, f.ujian)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r) != 2 || r[0].Nama != "Joko" || r[0].Jenis != "blur" || r[0].Jumlah != 2 ||
+		r[1].Jenis != "copy_paste" || r[1].Jumlah != 1 {
+		t.Fatalf("rekap pelanggaran: %+v", r)
+	}
+}

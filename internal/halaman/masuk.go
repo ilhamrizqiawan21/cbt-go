@@ -32,19 +32,23 @@ func ipDariRequest(r *http.Request) string {
 	return r.RemoteAddr
 }
 
-func tanganiRoot(w http.ResponseWriter, r *http.Request) {
-	tujuan := "/login"
-	if pelaku, ok := auth.PelakuDari(r.Context()); ok {
-		switch pelaku.Peran {
-		case auth.PeranAdmin:
-			tujuan = "/admin"
-		case auth.PeranGuru:
-			tujuan = "/guru"
-		case auth.PeranSiswa:
-			tujuan = "/siswa"
+func tanganiRoot(d Deps) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if p, ok := auth.PelakuDari(r.Context()); ok {
+			tujuan := "/login"
+			switch p.Peran {
+			case auth.PeranAdmin, auth.PeranGuru:
+				tujuan = tujuanBeranda(p.Peran)
+			case auth.PeranSiswa:
+				tujuan = "/siswa"
+			}
+			http.Redirect(w, r, tujuan, http.StatusSeeOther)
+			return
+		}
+		if err := d.Renderer.Render(w, http.StatusOK, "landing", dataLogin{Judul: "Portal ujian"}); err != nil && d.Log != nil {
+			d.Log.Error("render halaman depan", "err", err)
 		}
 	}
-	http.Redirect(w, r, tujuan, http.StatusSeeOther)
 }
 
 func tanganiLoginGet(d Deps) http.HandlerFunc {

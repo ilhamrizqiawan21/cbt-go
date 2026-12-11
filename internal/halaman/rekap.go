@@ -8,6 +8,7 @@ import (
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/laporan"
+	"cbt-go/internal/ujian"
 )
 
 // selRekap adalah satu baris rekap yang sudah diformat untuk template (LP-01).
@@ -27,10 +28,12 @@ type ringkasRekap struct {
 
 type dataRekap struct {
 	Layout
-	Awal    string
-	Rekap   laporan.Rekap
-	Baris   []selRekap
-	Ringkas ringkasRekap
+	dataTabUjian
+	Rekap     laporan.Rekap
+	Baris     []selRekap
+	Ringkas   ringkasRekap
+	Kop       string
+	BisaCetak bool
 }
 
 // labelStatusRekap memberi label (laporan.LabelStatus, sama dengan berkas ekspor)
@@ -117,14 +120,23 @@ func tanganiRekap(d Deps, awal string) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		data := dataRekap{Awal: awal, Rekap: rekap}
+		data := dataRekap{dataTabUjian: dataTabUjian{Awal: awal}, Rekap: rekap, Kop: d.Sekolah.Ambil().KopLaporan}
 		data.Baris, data.Ringkas = susunRekap(rekap)
+		_, data.BisaCetak = d.Rekap.(pembacaLaporanCetak)
+		data.BisaCetak = data.BisaCetak && d.Kelas != nil
+		u := ujian.Ujian{ID: rekap.UjianID, Judul: rekap.Judul}
+		data.dataTabUjian = buatTabUjian(awal, u, rekap.Mapel, "", "", "Rekap")
+		if tab, err := muatTabUjian(r.Context(), d, pelaku, awal, u, "Rekap", rekap.Mapel); err == nil {
+			data.dataTabUjian = tab
+		} else if d.Log != nil {
+			d.Log.Error("muat tab rekap nilai", "err", err)
+		}
 		w.Header().Set("Cache-Control", "no-store")
 		data.Layout = Layout{
 			Judul:  "Rekap nilai",
 			Pelaku: pelaku,
 			Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-			Remah:  []Remah{{Label: "Ujian", Grup: true}, {Label: "Daftar ujian", Href: awal + "/ujian"}, {Label: rekap.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, rekap.UjianID)}, {Label: "Rekap nilai"}},
+			Remah:  remahStaf(awal, Remah{Label: "Daftar ujian", Href: awal + "/ujian"}, Remah{Label: rekap.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, rekap.UjianID)}, Remah{Label: "Rekap nilai"}),
 		}
 		if err := d.Renderer.Render(w, http.StatusOK, "rekap", &data); err != nil && d.Log != nil {
 			d.Log.Error("render rekap nilai", "err", err)

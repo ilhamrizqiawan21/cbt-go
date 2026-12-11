@@ -179,6 +179,7 @@ type dataUjian struct {
 	Filter          filterUjian
 	GalatFilter     string
 	AdaFilter       bool
+	FilterLanjutan  int
 	SemuaKelas      []master.Kelas
 	OpsiDurasi      []struct{ Nilai, Label string }
 	OpsiStatus      []struct{ Nilai, Label string }
@@ -195,6 +196,10 @@ type dataUjian struct {
 	FormAction     string
 	FormJudul      string
 	FormMapelID    uint64
+	FormJenis      string
+	FormTahun      uint64
+	PilihanTahun   []master.TahunAjaran
+	PilihanJenis   []string
 	FormMulai      string
 	FormSelesai    string
 	FormDurasi     string
@@ -293,6 +298,18 @@ func spesUjian() spesKueri {
 }
 
 func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, data *dataUjian) bool {
+	data.PilihanJenis = []string{"UH", "PTS", "PAS", "PAT", "KUIS", "TO", "LAIN"}
+	if pembaca, ok := d.Pengaturan.(pembacaTahunAjaran); ok {
+		var err error
+		data.PilihanTahun, err = pembaca.DaftarTahunAjaran(r.Context())
+		if err != nil {
+			if d.Log != nil {
+				d.Log.Error("muat tahun ajaran", "err", err)
+			}
+			return false
+		}
+	}
+
 	daftar, err := d.KelolaUjian.Daftar(r.Context(), pelaku)
 	if err != nil {
 		if d.Log != nil {
@@ -335,6 +352,7 @@ func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, d
 	data.URLTambah = awal + "/ujian?tambah=1"
 	f := parseFilterUjian(kueriAsal(r))
 	data.Filter, data.GalatFilter, data.AdaFilter = f, f.galat, f.aktif()
+	data.FilterLanjutan = jumlahFilterUjianLanjutan(f)
 	data.SemuaKelas, data.OpsiDurasi, data.OpsiStatus = kelas, opsiDurasiUjian, opsiStatusUjian
 	data.TotalSemua = len(daftar)
 	kueri, galatKueri := bacaKueri(kueriAsal(r), spesUjian())
@@ -415,6 +433,23 @@ func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, d
 	return true
 }
 
+func jumlahFilterUjianLanjutan(f filterUjian) int {
+	n := 0
+	if f.KelasID != 0 {
+		n++
+	}
+	if f.Durasi != "" {
+		n++
+	}
+	if f.Dari != "" {
+		n++
+	}
+	if f.Sampai != "" {
+		n++
+	}
+	return n
+}
+
 func renderUjian(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataUjian) {
 	data.Awal = awal
 	if data.URLTambah == "" {
@@ -424,7 +459,7 @@ func renderUjian(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string,
 		Judul:  "Ujian",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-		Remah:  []Remah{{Label: "Ujian", Grup: true}, {Label: "Daftar ujian"}},
+		Remah:  remahStaf(awal, Remah{Label: "Daftar ujian"}),
 	}
 	if data.Tabel.Galat != "" && status == http.StatusOK {
 		status = http.StatusBadRequest
@@ -437,6 +472,10 @@ func renderUjian(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string,
 func isiFormDariUjian(data *dataUjian, u ujian.Ujian) {
 	data.FormJudul = u.Judul
 	data.FormMapelID = u.MapelID
+	data.FormJenis = u.Jenis
+	if u.TahunAjaranID != nil {
+		data.FormTahun = *u.TahunAjaranID
+	}
 	data.FormMulai = u.Mulai.In(zonaJakarta).Format(formatWaktuForm)
 	data.FormSelesai = u.Selesai.In(zonaJakarta).Format(formatWaktuForm)
 	data.FormDurasi = strconv.Itoa(u.DurasiMenit)
@@ -558,6 +597,9 @@ func bacaFormUjian(r *http.Request, data *dataUjian) (ujian.Masukan, bool) {
 		data.FormMapelID = id
 	}
 
+	data.FormJenis = r.FormValue("jenis")
+	data.FormTahun, _ = strconv.ParseUint(r.FormValue("tahun_ajaran_id"), 10, 64)
+	m.Jenis, m.TahunAjaranID = data.FormJenis, data.FormTahun
 	m.Judul = strings.TrimSpace(data.FormJudul)
 	if n := utf8.RuneCountInString(m.Judul); n < 1 || n > ujian.MaksRuneJudul {
 		data.GalatJudul = fmt.Sprintf("Judul wajib diisi, maksimal %d karakter.", ujian.MaksRuneJudul)

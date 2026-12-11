@@ -22,12 +22,13 @@ type kartuTampil struct {
 
 type dataKartu struct {
 	Layout
-	Keadaan   string // "konfirmasi" | "lembar"
-	KelasID   uint64
-	NamaKelas string
-	Galat     string
-	Lembar    [][]kartuTampil
-	Total     int
+	Keadaan     string // "pilih" | "konfirmasi" | "lembar"
+	KelasID     uint64
+	NamaKelas   string
+	DaftarKelas []master.Kelas
+	Galat       string
+	Lembar      [][]kartuTampil
+	Total       int
 }
 
 // susunLembar membagi siswa menjadi kartu, kartuPerLembar per lembar. host berasal dari request.
@@ -49,11 +50,7 @@ func renderKartu(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, status int, 
 		Judul:  "Cetak kartu login",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, "/admin/siswa"),
-		Remah: []Remah{
-			{Label: "Data master", Grup: true},
-			{Label: "Siswa", Href: "/admin/siswa"},
-			{Label: "Kartu login"},
-		},
+		Remah:  remahStaf("/admin", Remah{Label: "Siswa", Href: "/admin/siswa"}, Remah{Label: "Kartu login"}),
 	}
 	if err := d.Renderer.Render(w, status, "kartu", data); err != nil && d.Log != nil {
 		d.Log.Error("render kartu login", "err", err)
@@ -71,7 +68,21 @@ func tanganiKartuKonfirmasi(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusInternalServerError)
 			return
 		}
-		id, ok := parseIDKelas(r.URL.Query().Get("kelas"))
+		kelasParam, adaKelas := r.URL.Query()["kelas"]
+		if !adaKelas || len(kelasParam) == 0 || kelasParam[0] == "" {
+			daftar, err := d.Kelas.DaftarKelas(r.Context())
+			if err != nil {
+				if d.Log != nil {
+					d.Log.Error("daftar kelas kartu", "err", err)
+				}
+				d.Renderer.Galat(w, http.StatusInternalServerError)
+				return
+			}
+			keadaan := &dataKartu{Keadaan: "pilih", DaftarKelas: daftar}
+			renderKartu(w, d, pelaku, http.StatusOK, keadaan)
+			return
+		}
+		id, ok := parseIDKelas(kelasParam[0])
 		if !ok {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return

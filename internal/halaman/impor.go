@@ -15,6 +15,8 @@ import (
 
 const maksPratinjauTampil = 100
 
+const galatImporKedaluwarsa = "Pratinjau sudah kedaluwarsa atau sudah dipakai. Unggah file lagi."
+
 type barisPratinjauTampil struct {
 	Nomor     int
 	NIS       string
@@ -48,10 +50,18 @@ type dataImpor struct {
 	TotalSimpan    int
 }
 
-// tanganiImporUnggah mengalihkan: form unggah kini ada di kartu impor halaman Siswa.
-func tanganiImporUnggah(_ Deps) http.HandlerFunc {
+func tanganiImporUnggah(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "/admin/siswa?impor=1", http.StatusSeeOther)
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		data := &dataImpor{Keadaan: "unggah"}
+		if r.URL.Query().Get("pesan") == "impor-kedaluwarsa" {
+			data.GalatUnggah = galatImporKedaluwarsa
+		}
+		renderHalamanImpor(w, d, pelaku, http.StatusOK, data)
 	}
 }
 
@@ -212,7 +222,7 @@ func tanganiImporSimpan(d Deps) http.HandlerFunc {
 		token := strings.TrimSpace(r.FormValue("token"))
 		format, baris, ok := d.Pratinjau.Ambil(pelaku.ID, token)
 		if !ok {
-			http.Redirect(w, r, "/admin/siswa?pesan=impor-kedaluwarsa", http.StatusSeeOther)
+			http.Redirect(w, r, "/admin/siswa/impor?pesan=impor-kedaluwarsa", http.StatusSeeOther)
 			return
 		}
 
@@ -307,11 +317,7 @@ func renderHalamanImpor(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, statu
 		Judul:  "Impor siswa",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, "/admin/siswa"),
-		Remah: []Remah{
-			{Label: "Data master", Grup: true},
-			{Label: "Siswa", Href: "/admin/siswa"},
-			{Label: "Impor siswa"},
-		},
+		Remah:  remahStaf("/admin", Remah{Label: "Siswa", Href: "/admin/siswa"}, Remah{Label: "Impor siswa"}),
 	}
 	if err := d.Renderer.Render(w, status, "impor", data); err != nil && d.Log != nil {
 		d.Log.Error("render impor siswa", "err", err)

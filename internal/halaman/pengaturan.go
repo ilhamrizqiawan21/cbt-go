@@ -20,17 +20,22 @@ type dataPengaturan struct {
 	GalatNama   string
 	GalatKop    string
 	GalatUmum   string
+	GalatLogo   string
+	BisaTahun   bool
+	BisaAkun    bool
+	BisaBackup  bool
 }
 
 func renderPengaturan(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, status int, data *dataPengaturan) {
+	_, adaTahun := d.Pengaturan.(pengelolaTahunAjaran)
+	_, data.BisaAkun = d.Pengaturan.(pengelolaAdmin)
+	data.BisaTahun = adaTahun && d.Kelas != nil
+	data.BisaBackup = d.DirektoriBackup != ""
 	data.Layout = Layout{
 		Judul:  "Pengaturan",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, "/admin/pengaturan"),
-		Remah: []Remah{
-			{Label: "Sistem", Grup: true},
-			{Label: "Pengaturan"},
-		},
+		Remah:  remahStaf("/admin", Remah{Label: "Pengaturan"}),
 	}
 	if err := d.Renderer.Render(w, status, "pengaturan", data); err != nil && d.Log != nil {
 		d.Log.Error("render pengaturan", "err", err)
@@ -55,6 +60,7 @@ func tanganiPengaturanGet(d Deps) http.HandlerFunc {
 
 var pesanPengaturanMap = map[string]string{
 	"pengaturan-disimpan": "Pengaturan disimpan",
+	"logo-disimpan":       "Logo sekolah disimpan",
 }
 
 func tanganiPengaturanSimpan(d Deps) http.HandlerFunc {

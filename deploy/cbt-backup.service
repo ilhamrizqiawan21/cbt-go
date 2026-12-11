@@ -1,0 +1,16 @@
+[Unit]
+Description=Backup database CBT
+
+[Service]
+Type=oneshot
+User=cbt-backup
+Group=cbt-backup
+EnvironmentFile=-/etc/cbt-go/backup.env
+ExecStart=/opt/cbt-go/cbt-backup.sh
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/backups/cbt-go
+ProtectHome=yes
+PrivateTmp=yes

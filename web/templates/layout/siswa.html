@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{if .Judul}}{{.Judul}} - {{namaSekolah}}{{else}}Ujian - {{namaSekolah}}{{end}}</title>
+<link rel="stylesheet" href="{{aset "css/token.css"}}">
 <link rel="stylesheet" href="{{aset "css/app.css"}}">
+<link rel="preload" href="/static/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" type="image/svg+xml" href="{{aset "favicon.svg"}}">
 <script src="{{aset "js/tema-awal.js"}}"></script>
 <script src="{{aset "js/dasar.js"}}" defer></script>
 </head>
@@ -13,9 +16,12 @@
 <div class="kerangka-siswa">
   {{if .Pelaku.Nama}}
   <header class="ujian-atas">
-    <div>
+    <div class="merek">
+      {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="32" height="32" alt="">{{end}}
+      <div>
       <div class="nama">{{namaSekolah}}</div>
       <div class="meta">{{.Pelaku.Nama}}</div>
+      </div>
     </div>
     <div class="dorong">
       <button type="button" class="tombol tombol-ikon tombol-sentuh-ikon" data-ganti-tema aria-label="Pakai tema gelap" aria-pressed="false">
@@ -36,7 +42,7 @@
   </main>
 </div>
 {{end}}
-{{template "toast" .}}
+<div id="wadah-toast" class="wadah-toast" aria-live="polite" aria-atomic="true"></div>
 {{block "skrip" .}}{{end}}
 </body>
 </html>

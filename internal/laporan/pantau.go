@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/galat"
 )
@@ -143,8 +144,23 @@ func (l *Layanan) DaftarPelanggaran(ctx context.Context, p auth.Pelaku, f Filter
 	if err := hanyaAdmin(p); err != nil {
 		return HalamanPelanggaran{}, err
 	}
+	return l.daftarPelanggaran(ctx, p, f)
+}
+
+func (l *Layanan) DaftarPelanggaranGuru(ctx context.Context, p auth.Pelaku, f FilterPelanggaran) (HalamanPelanggaran, error) {
+	if p.Peran != auth.PeranGuru {
+		return HalamanPelanggaran{}, akses.ErrTidakBerwenang
+	}
+	return l.daftarPelanggaran(ctx, p, f)
+}
+
+func (l *Layanan) daftarPelanggaran(ctx context.Context, p auth.Pelaku, f FilterPelanggaran) (HalamanPelanggaran, error) {
 	var syarat []string
 	var args []any
+	if p.Peran == auth.PeranGuru {
+		syarat = append(syarat, "u.mapel_id IN (SELECT mapel_id FROM guru_mapel WHERE pengguna_id = ?)")
+		args = append(args, p.ID)
+	}
 	if f.UjianID != 0 {
 		syarat = append(syarat, "su.ujian_id = ?")
 		args = append(args, f.UjianID)
@@ -227,8 +243,20 @@ func (l *Layanan) OpsiFilterPelanggaran(ctx context.Context, p auth.Pelaku) ([]O
 	if err := hanyaAdmin(p); err != nil {
 		return nil, nil, err
 	}
+	return l.opsiFilterPelanggaran(ctx, p)
+}
+
+func (l *Layanan) OpsiFilterPelanggaranGuru(ctx context.Context, p auth.Pelaku) ([]OpsiUjian, []KelasOpsi, error) {
+	if p.Peran != auth.PeranGuru {
+		return nil, nil, akses.ErrTidakBerwenang
+	}
+	return l.opsiFilterPelanggaran(ctx, p)
+}
+
+func (l *Layanan) opsiFilterPelanggaran(ctx context.Context, p auth.Pelaku) ([]OpsiUjian, []KelasOpsi, error) {
 	var uj []OpsiUjian
-	rs, err := l.conn.QueryContext(ctx, `SELECT id, judul FROM ujian ORDER BY mulai DESC, id DESC LIMIT 200`)
+	batas, args := batasUjian(p, "u")
+	rs, err := l.conn.QueryContext(ctx, `SELECT u.id, u.judul FROM ujian u WHERE 1=1`+batas+` ORDER BY u.mulai DESC, u.id DESC LIMIT 200`, args...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("laporan: opsi ujian: %w", err)
 	}
@@ -284,16 +312,28 @@ func (l *Layanan) HasilLintas(ctx context.Context, p auth.Pelaku, halaman int) (
 	if err := hanyaAdmin(p); err != nil {
 		return HalamanHasil{}, err
 	}
+	return l.hasilLintas(ctx, p, halaman)
+}
+
+func (l *Layanan) HasilLintasGuru(ctx context.Context, p auth.Pelaku, halaman int) (HalamanHasil, error) {
+	if p.Peran != auth.PeranGuru {
+		return HalamanHasil{}, akses.ErrTidakBerwenang
+	}
+	return l.hasilLintas(ctx, p, halaman)
+}
+
+func (l *Layanan) hasilLintas(ctx context.Context, p auth.Pelaku, halaman int) (HalamanHasil, error) {
 	h := HalamanHasil{}
-	if err := l.conn.QueryRowContext(ctx, "SELECT COUNT(*) FROM ujian").Scan(&h.Total); err != nil {
+	batas, args := batasUjian(p, "u")
+	if err := l.conn.QueryRowContext(ctx, "SELECT COUNT(*) FROM ujian u WHERE 1=1"+batas, args...).Scan(&h.Total); err != nil {
 		return h, fmt.Errorf("laporan: hitung ujian: %w", err)
 	}
 	h.JumlahHalaman = max(1, (h.Total+UkuranHalamanPantau-1)/UkuranHalamanPantau)
 	h.Halaman = min(max(halaman, 1), h.JumlahHalaman)
 	rs, err := l.conn.QueryContext(ctx, `SELECT u.id, u.judul, m.nama, u.mulai,
 		CASE WHEN NOW() < u.mulai THEN 'terjadwal' WHEN NOW() <= u.selesai THEN 'berlangsung' ELSE 'selesai' END
-		FROM ujian u JOIN mapel m ON m.id = u.mapel_id ORDER BY u.mulai DESC, u.id DESC LIMIT ? OFFSET ?`,
-		UkuranHalamanPantau, (h.Halaman-1)*UkuranHalamanPantau)
+		FROM ujian u JOIN mapel m ON m.id = u.mapel_id WHERE 1=1`+batas+` ORDER BY u.mulai DESC, u.id DESC LIMIT ? OFFSET ?`,
+		append(args, UkuranHalamanPantau, (h.Halaman-1)*UkuranHalamanPantau)...)
 	if err != nil {
 		return h, fmt.Errorf("laporan: daftar hasil: %w", err)
 	}

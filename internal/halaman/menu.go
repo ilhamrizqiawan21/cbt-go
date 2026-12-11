@@ -18,12 +18,17 @@ var menuPerPeran = map[auth.Peran][]ItemMenu{
 		{Grup: "Data master", Label: "Mapel", Href: "/admin/mapel", Ikon: "i-book-open"},
 		{Grup: "Data master", Label: "Kartu login", Href: "/admin/siswa/kartu", Ikon: "i-id-card"},
 		{Grup: "Ujian", Label: "Daftar ujian", Href: "/admin/ujian", Ikon: "i-clipboard-list"},
+		{Grup: "Ujian", Label: "Laporan", Href: "/admin/laporan", Ikon: "i-file-text"},
 		{Grup: "Ujian", Label: "Hasil & rekap", Href: "/admin/hasil", Ikon: "i-chart-column"},
 		{Grup: "Sistem", Label: "Pengaturan", Href: "/admin/pengaturan", Ikon: "i-settings"},
 	},
 	auth.PeranGuru: {
 		{Label: "Beranda", Href: "/guru", Ikon: "i-house"},
 		{Grup: "Ujian", Label: "Daftar ujian", Href: "/guru/ujian", Ikon: "i-clipboard-list"},
+		{Grup: "Ujian", Label: "Laporan", Href: "/guru/laporan", Ikon: "i-file-text"},
+		{Grup: "Ujian", Label: "Hasil & rekap", Href: "/guru/hasil", Ikon: "i-chart-column"},
+		{Grup: "Pemantauan", Label: "Pelanggaran", Href: "/guru/pelanggaran", Ikon: "i-shield-alert"},
+		{Grup: "Akun", Label: "Profil", Href: "/guru/profil", Ikon: "i-id-card"},
 	},
 }
 

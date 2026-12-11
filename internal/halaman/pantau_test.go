@@ -87,7 +87,7 @@ func TestPantau_RenderEscapeDanIsi(t *testing.T) {
 		t.Errorf("pelanggaran: escape/label salah")
 	}
 	r = jalankanEssay(h, reqToken("GET", "/admin/hasil", "", "tok-admin")).Body.String()
-	if !strings.Contains(r, "/admin/ujian/5/rekap") || !strings.Contains(r, ">77<") {
+	if !strings.Contains(r, "/admin/ujian/5/rekap") || !strings.Contains(r, ">77,00<") {
 		t.Errorf("hasil: tautan rekap atau rata-rata hilang")
 	}
 }

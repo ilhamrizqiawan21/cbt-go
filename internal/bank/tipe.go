@@ -17,7 +17,14 @@ const (
 	TipePG          Tipe = "pg"
 	TipeMenjodohkan Tipe = "menjodohkan"
 	TipeEssayKertas Tipe = "essay_kertas"
+	// Tipe tambahan G-103/G-107: benar_salah (opsi null, kunci "benar"|"salah") dan essay_ketik
+	// (opsi dan kunci null; siswa mengetik jawaban, guru menilai lewat papan nilai essay).
+	TipeBenarSalah Tipe = "benar_salah"
+	TipeEssayKetik Tipe = "essay_ketik"
 )
+
+// EssayDinilaiGuru: tipe yang tidak punya kunci dan skornya diisi guru (nilai_essay).
+func (t Tipe) EssayDinilaiGuru() bool { return t == TipeEssayKertas || t == TipeEssayKetik }
 
 // Batas bentuk soal. Diubah hanya lewat tiket baru.
 const (
@@ -25,10 +32,20 @@ const (
 	MaksTeksJodoh     = 500  // rune per teks item menjodohkan
 	MaksTeksOpsiPG    = 2000 // rune per teks opsi PG
 	MaksPanjangIDItem = 8    // id item menjodohkan: ^[a-z0-9]{1,8}$
+	MaksJawabanEssay  = 5000 // rune jawaban essay_ketik
 )
 
-// IDOpsiPG adalah id opsi PG yang sah, wajib tepat empat dan berurutan.
+// IDOpsiPG adalah id empat opsi PG baku (A-D). PG boleh juga berlima: id yang sah ada di IDOpsiPGMaks.
 var IDOpsiPG = [4]string{"A", "B", "C", "D"}
+
+// IDOpsiPGMaks: id opsi PG berurutan dari A; PG memakai empat atau lima yang pertama (G-103, opsi E).
+var IDOpsiPGMaks = [5]string{"A", "B", "C", "D", "E"}
+
+// Nilai kunci dan jawaban benar_salah.
+const (
+	KunciBenar = "benar"
+	KunciSalah = "salah"
+)
 
 var (
 	ErrTipeTidakDikenal = errors.New("bank: tipe soal tidak dikenal")
@@ -39,8 +56,9 @@ var (
 
 // OpsiPG adalah satu elemen array opsi PG: {"id":"A","teks":"..."}.
 type OpsiPG struct {
-	ID   string `json:"id"`
-	Teks string `json:"teks"`
+	ID     string `json:"id"`
+	Teks   string `json:"teks"`
+	Gambar string `json:"gambar,omitempty"` // nama berkas hasil internal/gambar; boleh tanpa teks bila ada gambar
 }
 
 // ItemJodoh adalah satu item kiri atau kanan menjodohkan.

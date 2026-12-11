@@ -200,3 +200,32 @@ func TestEssay_PapanHanyaSesiSelesaiDenganSkorKosongBeda(t *testing.T) {
 		t.Fatalf("bobot soal salah: %+v", p.Soal)
 	}
 }
+
+func TestEssay_EssayKetikTampilDiPapanDanDinilaiGuru(t *testing.T) {
+	t.Parallel()
+	f := nilaiBaru(t)
+	guru := f.pengampu(t)
+	s := f.sesi(t, "selesai")
+	bs := f.soal(t, "benar_salah", "2.00", `"benar"`)
+	ek := f.soal(t, "essay_ketik", "4.00", nil)
+	f.jawab(t, s, bs, `"benar"`)
+	f.jawab(t, s, ek, `"Fotosintesis mengubah cahaya menjadi energi kimia."`)
+	if err := nilaiHitung(t, f.c, s); err != nil {
+		t.Fatal(err)
+	}
+	if k, n := essayKoreksi(t, f, s); k != "menunggu_essay" || n != 33 {
+		t.Fatalf("awal: koreksi=%s nilai=%d", k, n)
+	}
+	l := essayLayanan(f)
+	p, err := l.Papan(context.Background(), guru, f.ujian)
+	if err != nil || len(p.Soal) != 1 || p.Soal[0].ID != ek || p.Soal[0].Tipe != "essay_ketik" || len(p.Baris) != 1 ||
+		p.Baris[0].Jawaban[ek] != "Fotosintesis mengubah cahaya menjadi energi kimia." {
+		t.Fatalf("papan %+v err %v", p, err)
+	}
+	if err := l.Simpan(context.Background(), guru, f.ujian, []penilaian.MasukanSkor{{SesiID: s, SoalID: ek, SkorSeratus: skorSeratus(400)}}); err != nil {
+		t.Fatal(err)
+	}
+	if k, n := essayKoreksi(t, f, s); k != "final" || n != 100 {
+		t.Fatalf("akhir: koreksi=%s nilai=%d", k, n)
+	}
+}

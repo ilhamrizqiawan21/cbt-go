@@ -55,8 +55,8 @@ func cekDialogMembawa(t *testing.T, body, kunci, id string) {
 	if !strings.Contains(body, `name="kueri"`) {
 		t.Errorf("halaman tidak memuat field tersembunyi kueri")
 	}
-	if !strings.Contains(body, kunci+"="+id+"&amp;") && !strings.Contains(body, "&amp;"+kunci+"="+id) {
-		t.Errorf("tautan %s=%s tidak membawa kueri daftar", kunci, id)
+	if !strings.Contains(body, `data-aksi="/admin/`) || !strings.Contains(body, "/"+id) {
+		t.Errorf("pemicu %s=%s tidak ditemukan", kunci, id)
 	}
 }
 
@@ -67,8 +67,8 @@ func TestGuru_DialogMembawaKueri(t *testing.T) {
 	t.Run("tautan baris membawa kueri", func(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/guru?"+kueriGuru, ""))
-		if !strings.Contains(rec.Body.String(), "ubah=") || !strings.Contains(rec.Body.String(), "cari=a") {
-			t.Fatalf("tautan ubah tanpa kueri")
+		if !strings.Contains(rec.Body.String(), `data-buka-dialog="dlg-guru-form"`) || !strings.Contains(rec.Body.String(), "cari=a") {
+			t.Fatalf("pemicu ubah tanpa data baris")
 		}
 		cekDialogMembawa(t, rec.Body.String(), "hapus", "1")
 	})

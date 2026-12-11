@@ -27,6 +27,7 @@ var (
 	ErrUjianTidakAda = fmt.Errorf("ujian: ujian tidak ada: %w", galat.ErrTidakDitemukan)       // 404
 	ErrInputUjian    = fmt.Errorf("ujian: input tidak sah: %w", galat.ErrTidakValid)           // 400
 	ErrUjianBerjalan = fmt.Errorf("ujian: ujian punya sesi berjalan: %w", galat.ErrKonflik)    // 409
+	ErrJenisUjian    = fmt.Errorf("ujian: jenis ujian tidak dikenal: %w", galat.ErrTidakValid) // 400
 	ErrUjianDipakai  = fmt.Errorf("ujian: ujian sudah punya sesi siswa: %w", galat.ErrKonflik) // 409
 )
 
@@ -34,6 +35,8 @@ var (
 type Ujian struct {
 	ID               uint64
 	Judul            string
+	Jenis            string  // kode UH/PTS/PAS/PAT/KUIS/TO/LAIN
+	TahunAjaranID    *uint64 // nil: ujian lama tanpa tahun ajaran
 	MapelID          uint64
 	GuruID           uint64 // pembuat; hak kelola tetap dari guru_mapel (G-039)
 	DurasiMenit      int
@@ -48,6 +51,8 @@ type Ujian struct {
 // Masukan adalah isian Buat/Ubah. Token tidak di sini: diatur lewat AturToken.
 type Masukan struct {
 	Judul            string // TrimSpace, 1..MaksRuneJudul rune
+	Jenis            string // "" -> "UH"; selain itu salah satu kode jenis (UJ-06)
+	TahunAjaranID    uint64 // Buat: 0 -> tahun ajaran aktif (NULL bila belum ada); Ubah: 0 -> tidak diubah
 	MapelID          uint64
 	DurasiMenit      int // MinDurasiMenit..MaksDurasiMenit
 	Mulai            time.Time
@@ -56,3 +61,11 @@ type Masukan struct {
 	AcakSoal         bool
 	AcakOpsi         bool
 }
+
+// Filter menyaring Daftar (UJ-06). Nilai nol = tanpa saring.
+type Filter struct {
+	TahunAjaranID uint64
+	Jenis         string
+}
+
+var jenisSah = map[string]bool{"UH": true, "PTS": true, "PAS": true, "PAT": true, "KUIS": true, "TO": true, "LAIN": true}

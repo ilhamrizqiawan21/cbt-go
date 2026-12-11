@@ -525,10 +525,7 @@ func renderHalamanGuru(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, status
 		Judul:  "Guru",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, "/admin/guru"),
-		Remah: []Remah{
-			{Label: "Data master", Grup: true},
-			{Label: "Guru"},
-		},
+		Remah:  remahStaf("/admin", Remah{Label: "Guru"}),
 	}
 	if data.Tabel.Galat != "" && status == http.StatusOK {
 		status = http.StatusBadRequest

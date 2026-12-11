@@ -2,7 +2,7 @@
 <aside id="sidebar-utama" class="sidebar" aria-label="Navigasi utama">
   <div class="sidebar-kepala">
     <div class="merek">
-      <span class="merek-kotak" aria-hidden="true">CBT</span>
+      {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="32" height="32" alt="">{{end}}
       <span class="sidebar-teks">{{namaSekolah}}</span>
     </div>
     <button type="button" class="tombol tombol-ikon tombol-tutup-menu" data-menu="sidebar-utama" aria-label="Tutup menu">

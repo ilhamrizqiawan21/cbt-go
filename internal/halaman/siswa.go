@@ -19,10 +19,6 @@ var pesanSiswaMap = map[string]string{
 	"siswa-massal":  "Aksi massal diterapkan",
 }
 
-var galatImporMap = map[string]string{
-	"impor-kedaluwarsa": "Pratinjau sudah kedaluwarsa atau sudah dipakai. Unggah file lagi.",
-}
-
 type barisSiswa struct {
 	Nomor    int
 	URLUbah  string
@@ -56,8 +52,6 @@ type dataSiswa struct {
 	AdaFilter       bool
 	GalatCari       string
 	PesanSukses     string
-	BukaImpor       bool
-	GalatImpor      string
 	URLTambah       string
 	URLHapusFilter  string
 	DialogFormBuka  bool
@@ -273,10 +267,7 @@ func renderHalamanSiswa(w http.ResponseWriter, r *http.Request, d Deps, status i
 		Judul:  "Siswa",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, "/admin/siswa"),
-		Remah: []Remah{
-			{Label: "Data master", Grup: true},
-			{Label: "Siswa"},
-		},
+		Remah:  remahStaf("/admin", Remah{Label: "Siswa"}),
 	}
 	data.DaftarKelas = daftarKelas
 	data.TanpaKelas = len(daftarKelas) == 0
@@ -314,8 +305,6 @@ func tanganiSiswaDaftar(d Deps) http.HandlerFunc {
 		data := dataSiswa{
 			Filter:      filter,
 			PesanSukses: pesanSiswaMap[q.Get("pesan")],
-			GalatImpor:  galatImporMap[q.Get("pesan")],
-			BukaImpor:   q.Get("impor") == "1" || galatImporMap[q.Get("pesan")] != "",
 			FormAction:  "/admin/siswa",
 		}
 		if !cariSah {

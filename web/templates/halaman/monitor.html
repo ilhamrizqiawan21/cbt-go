@@ -9,6 +9,7 @@
       </p>
     </div>
     <div class="kepala-monitor-kanan">
+      {{if .BisaUmumkan}}<a class="tombol" href="{{.AwalPeran}}/ujian/{{.Monitor.UjianID}}/susulan">Susulan dan reset</a>{{end}}
       <button type="button" id="tombol-tambah-semua" class="tombol" disabled>Tambah waktu semua</button>
       <div class="kotak-tutup-ujian">
         <span id="label-tutup-ujian" class="meta">Ujian ditutup dalam</span>
@@ -16,6 +17,29 @@
       </div>
     </div>
   </div>
+
+  {{template "tab-ujian" .}}
+  {{if .SudahUmumkan}}<template data-toast="sukses">Pengumuman dikirim.</template>{{end}}
+  {{if .BisaUmumkan}}
+  <form class="kartu form-halaman" method="post" action="{{.AwalPeran}}/ujian/{{.Monitor.UjianID}}/pengumuman">
+    <div class="field">
+      <label class="label wajib" for="pesan-pengumuman">Pengumuman pengawas</label>
+      <textarea class="textarea" id="pesan-pengumuman" name="pesan" maxlength="300" rows="2" required></textarea>
+    </div>
+    {{if eq .Pelaku.Peran "admin"}}
+    <div class="field">
+      <label class="label" for="cakupan-pengumuman">Penerima</label>
+      <select class="select" id="cakupan-pengumuman" name="cakupan">
+        <option value="ujian">Peserta ujian ini</option>
+        <option value="semua">Peserta semua ujian</option>
+      </select>
+    </div>
+    {{end}}
+    <div class="bilah-alat">
+      <button class="tombol tombol-utama" type="submit" data-kirim>Kirim pengumuman</button>
+    </div>
+  </form>
+  {{end}}
 
   <div class="monitor-kontrol">
     <div class="baris-filter" role="group" aria-label="Filter peserta">
@@ -121,7 +145,6 @@
   </div>
 </dialog>
 
-<div id="wilayah-toast-monitor" class="wilayah-toast" aria-live="polite" aria-atomic="true"></div>
 <div id="data-monitor" hidden>{{.Snapshot}}</div>
-<script src="{{aset "js/monitor.js"}}" defer></script>
 {{end}}
+{{define "skrip"}}<script src="{{aset "js/monitor.js"}}" defer></script>{{end}}

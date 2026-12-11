@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 )
@@ -67,7 +68,11 @@ func teksSah(s string, maks int) bool {
 	n := utf8.RuneCountInString(strings.TrimSpace(s))
 	return n >= 1 && n <= maks
 }
-func idPG(s string) bool { return s == "A" || s == "B" || s == "C" || s == "D" }
+func idPG(s string) bool { return s == "A" || s == "B" || s == "C" || s == "D" || s == "E" }
+
+// namaGambar: nama berkas acak 128 bit hex + ekstensi yang dihasilkan internal/gambar.
+var namaGambar = regexp.MustCompile(`^[0-9a-f]{32}\.(jpg|png)$`)
+
 func idJodoh(s string) bool {
 	if len(s) < 1 || len(s) > MaksPanjangIDItem {
 		return false
@@ -135,20 +140,26 @@ func Validasi(tipe Tipe, opsi, kunci json.RawMessage) error {
 		if err := decode(opsi, &o); err != nil {
 			return fmt.Errorf("%w: %w", ErrOpsiTidakSah, err)
 		}
-		if len(o) != 4 {
-			return fmt.Errorf("%w: PG harus memiliki empat opsi", ErrOpsiTidakSah)
+		if len(o) != 4 && len(o) != 5 {
+			return fmt.Errorf("%w: PG harus memiliki empat atau lima opsi", ErrOpsiTidakSah)
 		}
 		for i, v := range o {
-			if v.ID != string(rune('A'+i)) || !teksSah(v.Teks, MaksTeksOpsiPG) {
-				return fmt.Errorf("%w: id harus berurutan A sampai D dan teks harus sesuai batas", ErrOpsiTidakSah)
+			if v.ID != IDOpsiPGMaks[i] {
+				return fmt.Errorf("%w: id harus berurutan dari A tanpa celah", ErrOpsiTidakSah)
+			}
+			if v.Gambar != "" && !namaGambar.MatchString(v.Gambar) {
+				return fmt.Errorf("%w: nama gambar opsi tidak sah", ErrOpsiTidakSah)
+			}
+			if !teksSah(v.Teks, MaksTeksOpsiPG) && !(v.Gambar != "" && strings.TrimSpace(v.Teks) == "") {
+				return fmt.Errorf("%w: teks opsi wajib 1..%d karakter (boleh kosong bila ada gambar)", ErrOpsiTidakSah, MaksTeksOpsiPG)
 			}
 		}
 		var key string
 		if err := decode(kunci, &key); err != nil {
 			return fmt.Errorf("%w: %w", ErrKunciTidakSah, err)
 		}
-		if !idPG(key) {
-			return fmt.Errorf("%w: kunci PG harus A sampai D", ErrKunciTidakSah)
+		if !idPG(key) || key > IDOpsiPGMaks[len(o)-1] {
+			return fmt.Errorf("%w: kunci PG harus salah satu id opsi", ErrKunciTidakSah)
 		}
 	case TipeMenjodohkan:
 		o, err := opsiJodoh(opsi)
@@ -165,6 +176,24 @@ func Validasi(tipe Tipe, opsi, kunci json.RawMessage) error {
 		if !nullJSON(kunci) {
 			return fmt.Errorf("%w: kunci essay kertas harus null", ErrKunciTidakSah)
 		}
+	case TipeBenarSalah:
+		if !nullJSON(opsi) {
+			return fmt.Errorf("%w: opsi benar/salah harus null", ErrOpsiTidakSah)
+		}
+		var key string
+		if err := decode(kunci, &key); err != nil {
+			return fmt.Errorf("%w: %w", ErrKunciTidakSah, err)
+		}
+		if key != KunciBenar && key != KunciSalah {
+			return fmt.Errorf("%w: kunci benar/salah harus %q atau %q", ErrKunciTidakSah, KunciBenar, KunciSalah)
+		}
+	case TipeEssayKetik:
+		if !nullJSON(opsi) {
+			return fmt.Errorf("%w: opsi essay ketik harus null", ErrOpsiTidakSah)
+		}
+		if !nullJSON(kunci) {
+			return fmt.Errorf("%w: kunci essay ketik harus null", ErrKunciTidakSah)
+		}
 	default:
 		return fmt.Errorf("%w: tipe soal tidak didukung", ErrTipeTidakDikenal)
 	}
@@ -173,7 +202,7 @@ func Validasi(tipe Tipe, opsi, kunci json.RawMessage) error {
 
 // ValidasiJawaban menerima null untuk mengosongkan jawaban dan pemetaan sebagian.
 func ValidasiJawaban(tipe Tipe, opsi, isi json.RawMessage) error {
-	if tipe != TipePG && tipe != TipeMenjodohkan && tipe != TipeEssayKertas {
+	if tipe != TipePG && tipe != TipeMenjodohkan && tipe != TipeEssayKertas && tipe != TipeBenarSalah && tipe != TipeEssayKetik {
 		return fmt.Errorf("%w: tipe soal tidak didukung", ErrJawabanTidakSah)
 	}
 	if nullJSON(isi) {
@@ -186,7 +215,34 @@ func ValidasiJawaban(tipe Tipe, opsi, isi json.RawMessage) error {
 			return fmt.Errorf("%w: %w", ErrJawabanTidakSah, err)
 		}
 		if !idPG(id) {
-			return fmt.Errorf("%w: jawaban PG harus A sampai D", ErrJawabanTidakSah)
+			return fmt.Errorf("%w: jawaban PG harus A sampai E", ErrJawabanTidakSah)
+		}
+		jumlah := 4 // tanpa opsi di tangan (null), terima A-D seperti sebelum opsi E
+		if !nullJSON(opsi) {
+			var o []OpsiPG
+			if err := decode(opsi, &o); err != nil || len(o) < 4 || len(o) > 5 {
+				return fmt.Errorf("%w: opsi soal tidak terbaca", ErrJawabanTidakSah)
+			}
+			jumlah = len(o)
+		}
+		if id > IDOpsiPGMaks[jumlah-1] {
+			return fmt.Errorf("%w: jawaban PG bukan id opsi soal ini", ErrJawabanTidakSah)
+		}
+	case TipeBenarSalah:
+		var v string
+		if err := decode(isi, &v); err != nil {
+			return fmt.Errorf("%w: %w", ErrJawabanTidakSah, err)
+		}
+		if v != KunciBenar && v != KunciSalah {
+			return fmt.Errorf("%w: jawaban benar/salah harus %q atau %q", ErrJawabanTidakSah, KunciBenar, KunciSalah)
+		}
+	case TipeEssayKetik:
+		var v string
+		if err := decode(isi, &v); err != nil {
+			return fmt.Errorf("%w: %w", ErrJawabanTidakSah, err)
+		}
+		if n := utf8.RuneCountInString(v); n > MaksJawabanEssay {
+			return fmt.Errorf("%w: jawaban essay maksimal %d karakter", ErrJawabanTidakSah, MaksJawabanEssay)
 		}
 	case TipeMenjodohkan:
 		o, err := opsiJodoh(opsi)

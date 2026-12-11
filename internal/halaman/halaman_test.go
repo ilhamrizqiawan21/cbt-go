@@ -88,24 +88,29 @@ func TestMenuUntuk(t *testing.T) {
 		jumlah    int
 		hrefAktif string
 	}{
-		{"admin beranda pas", auth.PeranAdmin, "/admin", 12, "/admin"},
-		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 12, "/admin/kelas"},
-		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 12, "/admin/kelas"},
-		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 12, "/admin"},
-		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 12, "/admin/siswa"},
-		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 12, "/admin/siswa"},
-		{"admin impor siswa lebih spesifik", auth.PeranAdmin, "/admin/siswa/impor", 12, "/admin/siswa"},
-		{"admin guru pas", auth.PeranAdmin, "/admin/guru", 12, "/admin/guru"},
-		{"admin guru subrute", auth.PeranAdmin, "/admin/guru/5", 12, "/admin/guru"},
-		{"admin mapel pas", auth.PeranAdmin, "/admin/mapel", 12, "/admin/mapel"},
-		{"admin mapel subrute", auth.PeranAdmin, "/admin/mapel/5", 12, "/admin/mapel"},
-		{"admin pengaturan pas", auth.PeranAdmin, "/admin/pengaturan", 12, "/admin/pengaturan"},
-		{"admin ujian pas", auth.PeranAdmin, "/admin/ujian", 12, "/admin/ujian"},
-		{"admin ujian monitor subrute", auth.PeranAdmin, "/admin/ujian/4/monitor", 12, "/admin/ujian"},
-		{"guru ujian subrute", auth.PeranGuru, "/guru/ujian/4/monitor", 2, "/guru/ujian"},
-		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 12, ""},
-		{"guru beranda pas", auth.PeranGuru, "/guru", 2, "/guru"},
-		{"guru prefiks bukan segmen", auth.PeranGuru, "/gurux", 2, ""},
+		{"admin beranda pas", auth.PeranAdmin, "/admin", 13, "/admin"},
+		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 13, "/admin/kelas"},
+		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 13, "/admin/kelas"},
+		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 13, "/admin"},
+		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 13, "/admin/siswa"},
+		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 13, "/admin/siswa"},
+		{"admin impor siswa lebih spesifik", auth.PeranAdmin, "/admin/siswa/impor", 13, "/admin/siswa"},
+		{"admin guru pas", auth.PeranAdmin, "/admin/guru", 13, "/admin/guru"},
+		{"admin guru subrute", auth.PeranAdmin, "/admin/guru/5", 13, "/admin/guru"},
+		{"admin mapel pas", auth.PeranAdmin, "/admin/mapel", 13, "/admin/mapel"},
+		{"admin mapel subrute", auth.PeranAdmin, "/admin/mapel/5", 13, "/admin/mapel"},
+		{"admin pengaturan pas", auth.PeranAdmin, "/admin/pengaturan", 13, "/admin/pengaturan"},
+		{"admin ujian pas", auth.PeranAdmin, "/admin/ujian", 13, "/admin/ujian"},
+		{"admin ujian monitor subrute", auth.PeranAdmin, "/admin/ujian/4/monitor", 13, "/admin/ujian"},
+		{"guru ujian subrute", auth.PeranGuru, "/guru/ujian/4/monitor", 6, "/guru/ujian"},
+		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 13, ""},
+		{"guru beranda pas", auth.PeranGuru, "/guru", 6, "/guru"},
+		{"guru prefiks bukan segmen", auth.PeranGuru, "/gurux", 6, ""},
+		{"admin laporan", auth.PeranAdmin, "/admin/laporan", 13, "/admin/laporan"},
+		{"guru hasil", auth.PeranGuru, "/guru/hasil", 6, "/guru/hasil"},
+		{"guru pelanggaran", auth.PeranGuru, "/guru/pelanggaran", 6, "/guru/pelanggaran"},
+		{"guru laporan", auth.PeranGuru, "/guru/laporan", 6, "/guru/laporan"},
+		{"guru profil", auth.PeranGuru, "/guru/profil", 6, "/guru/profil"},
 		{"siswa kosong", auth.PeranSiswa, "/ujian", 0, ""},
 		{"kosong", auth.Peran(""), "/", 0, ""},
 	}
@@ -169,11 +174,16 @@ func TestLogin_Get(t *testing.T) {
 	}
 	h := siapkanRouter(t, halaman.Deps{Penyimpan: penyimpan})
 
-	t.Run("root redirect ke /login", func(t *testing.T) {
+	t.Run("root menampilkan portal", func(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
-		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/login" {
-			t.Fatalf("GET / = %d loc=%q", rec.Code, rec.Header().Get("Location"))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("GET / = %d, harap 200", rec.Code)
+		}
+		for _, href := range []string{`href="/siswa/login"`, `href="/login"`} {
+			if !strings.Contains(rec.Body.String(), href) {
+				t.Fatalf("jalur masuk tidak ada: %s", href)
+			}
 		}
 	})
 
@@ -667,7 +677,7 @@ func TestRoot_Peran(t *testing.T) {
 		token  string
 		tujuan string
 	}{
-		{"tanpa pelaku", "", "/login"},
+
 		{"admin", "tok-admin", "/admin"},
 		{"guru", "tok-guru", "/guru"},
 		{"siswa", "tok-siswa", "/siswa"},

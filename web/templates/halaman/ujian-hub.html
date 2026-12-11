@@ -1,20 +1,23 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
 <div class="kepala-halaman">
-  <h1 class="judul-halaman">{{.Ujian.Judul}}</h1>
-  <p class="meta">{{.NamaMapel}} <span class="badge {{.KelasSt}}">{{.Status}}</span></p>
+  <div>
+    <h1 class="judul-halaman">{{.Ujian.Judul}}</h1>
+    <p class="meta">{{.NamaMapel}} <span class="badge {{.KelasSt}}">{{.Status}}</span></p>
+  </div>
+  <div class="aksi-kepala">
+    <button class="tombol" type="button" data-muat-dialog="{{.URLUbah}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
+      <span>Ubah</span>
+    </button>
+    <button class="tombol tombol-bahaya" type="button" data-buka-dialog="dlg-ujian-hapus" data-aksi="{{.Awal}}/ujian/{{.Ujian.ID}}/hapus" data-judul="Hapus ujian {{.Ujian.Judul}}?">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
+      <span>Hapus</span>
+    </button>
+  </div>
 </div>
 
-<nav aria-label="Bagian ujian">
-  <ul class="tab-hub">
-    {{range .Tab}}
-    <li><a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#{{.Ikon}}"></use></svg>
-      <span>{{.Label}}</span>
-    </a></li>
-    {{end}}
-  </ul>
-</nav>
+{{template "tab-ujian" .}}
 
 <div class="kartu">
   <dl class="ringkas-ujian">
@@ -29,15 +32,8 @@
   </dl>
 </div>
 
-<div class="bilah-alat">
-  <a class="tombol" href="{{.URLUbah}}">
-    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
-    <span>Ubah</span>
-  </a>
-  <a class="tombol hapus" href="{{.URLHapus}}">
-    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
-    <span>Hapus</span>
-  </a>
-  <a class="tombol tombol-hantu" href="{{.Awal}}/ujian">Kembali ke daftar ujian</a>
-</div>
+<dialog class="dialog dialog-konfirmasi" id="dlg-ujian-hapus" aria-labelledby="duh-judul">
+  <div class="isi"><h2 class="judul-kartu" id="duh-judul" data-judul-dialog>Hapus ujian?</h2><p>Penugasan kelas ikut terhapus. Ujian yang sudah punya sesi siswa tidak bisa dihapus.</p></div>
+  <div class="kaki"><button class="tombol" type="button" data-tutup-dialog>Batal</button><form method="post" action="{{.Awal}}/ujian/{{.Ujian.ID}}/hapus"><button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus ujian</button></form></div>
+</dialog>
 {{end}}

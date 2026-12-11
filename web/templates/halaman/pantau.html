@@ -1,11 +1,14 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
 <div class="kepala-halaman">
-  <h1 class="judul-halaman">Ujian berlangsung</h1>
-  <p class="meta">Progres peserta semua ujian yang sedang berjalan. Diperbarui otomatis tiap 10 detik.</p>
+  <div>
+    <h1 class="judul-halaman">Ujian berlangsung</h1>
+    <p class="meta">Progres peserta semua ujian yang sedang berjalan. Diperbarui otomatis tiap 10 detik.</p>
+  </div>
 </div>
 
 <div data-pantau>
+<div class="blok-daftar">
 {{if not .Baris}}
 <div class="kartu kosong">
   <div class="lencana-ikon kat-nilai" aria-hidden="true">
@@ -15,39 +18,39 @@
   <p class="meta">Ujian yang jendela waktunya terbuka atau masih punya peserta mengerjakan akan muncul di sini.</p>
 </div>
 {{else}}
-<dl class="ringkas-master">
+<dl class="kartu strip-ringkas" aria-label="Ringkasan ujian berlangsung">
   <div><dt>Mengerjakan</dt><dd>{{.Mengerjakan}}</dd></div>
-  <div><dt>Terkunci</dt><dd>{{.Terkunci}}</dd></div>
-  <div><dt>Offline</dt><dd>{{.Offline}}</dd></div>
+  <div><dt>Terkunci</dt><dd class="{{if gt .Terkunci 0}}status-bahaya{{end}}">{{.Terkunci}}</dd></div>
+  <div><dt>Offline</dt><dd class="{{if gt .Offline 0}}status-peringatan{{end}}">{{.Offline}}</dd></div>
   <div><dt>Pelanggaran</dt><dd>{{.Pelanggaran}}</dd></div>
 </dl>
-<div class="tabel-bungkus">
+<div class="tabel-bungkus tabel-responsif">
   <table class="tabel">
     <thead>
       <tr>
-        <th scope="col" class="kiri">Ujian</th>
-        <th scope="col" class="kanan">Peserta</th>
-        <th scope="col" class="kanan">Mengerjakan</th>
-        <th scope="col" class="kanan">Selesai</th>
-        <th scope="col" class="kanan">Terkunci</th>
-        <th scope="col" class="kanan">Offline</th>
-        <th scope="col" class="kanan">Pelanggaran</th>
-        <th scope="col" class="kiri">Progres soal</th>
-        <th scope="col" class="kiri"><span class="sr-only">Aksi</span></th>
+        <th scope="col">Ujian</th>
+        <th scope="col">Peserta</th>
+        <th scope="col">Mengerjakan</th>
+        <th scope="col">Selesai</th>
+        <th scope="col">Terkunci</th>
+        <th scope="col">Offline</th>
+        <th scope="col">Pelanggaran</th>
+        <th scope="col">Progres soal</th>
+        <th scope="col">Aksi</th>
       </tr>
     </thead>
     <tbody>
       {{range .Baris}}
       <tr>
-        <th scope="row" class="kiri">{{.Judul}}<br><span class="meta">{{.Mapel}} · {{.Jadwal}}</span></th>
+        <th scope="row" class="kiri" data-utama data-label="Ujian">{{.Judul}}<br><span class="meta">{{.Mapel}} · {{.Jadwal}}</span></th>
         <td class="kanan" data-label="Peserta">{{.Peserta}}</td>
         <td class="kanan" data-label="Mengerjakan">{{.Mengerjakan}}</td>
         <td class="kanan" data-label="Selesai">{{.SelesaiN}}</td>
         <td class="kanan" data-label="Terkunci">{{if .Terkunci}}<span class="badge st-terkunci">{{.Terkunci}}</span>{{else}}0{{end}}</td>
         <td class="kanan" data-label="Offline">{{if .Offline}}<span class="badge st-menunggu">{{.Offline}}</span>{{else}}0{{end}}</td>
         <td class="kanan" data-label="Pelanggaran">{{.Pelanggaran}}</td>
-        <td class="kiri" data-label="Progres soal"><progress class="progres" max="100" value="{{.Progres}}" aria-label="Progres {{.Judul}}"></progress> <span class="angka">{{.Progres}}%</span></td>
-        <td class="kiri"><a class="tombol tombol-kecil" href="/admin/ujian/{{.UjianID}}/monitor">Pantau</a></td>
+        <td data-label="Progres soal"><span class="sel-progres"><progress class="progres-soal" max="100" value="{{.Progres}}" aria-label="Progres {{.Judul}}"></progress> <span class="angka">{{.Progres}}%</span></span></td>
+        <td class="kolom-aksi" data-label="Aksi"><a class="tombol tombol-kecil" href="/admin/ujian/{{.UjianID}}/monitor">Pantau</a></td>
       </tr>
       {{end}}
     </tbody>
@@ -55,5 +58,6 @@
 </div>
 {{end}}
 </div>
-<script src="{{aset "js/pantau.js"}}" defer></script>
+</div>
 {{end}}
+{{define "skrip"}}<script src="{{aset "js/pantau.js"}}" defer></script>{{end}}

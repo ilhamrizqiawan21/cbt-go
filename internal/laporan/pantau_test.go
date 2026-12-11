@@ -115,3 +115,32 @@ func TestPantau_HasilLintasSamaDenganStatusUjian(t *testing.T) {
 		t.Errorf("baris: %+v", r)
 	}
 }
+
+func TestPantauGuruHanyaMapelAmpuan(t *testing.T) {
+	t.Parallel()
+	c := testdb.Baru(t)
+	f := fixtureBaru(t, c)
+	ctx := context.Background()
+	l := layanan(c)
+	p := auth.Pelaku{ID: f.guru, Peran: auth.PeranGuru}
+
+	mapelLain := exec(t, c, "INSERT INTO mapel(kode,nama) VALUES ('BIO','Biologi')")
+	ujianLain := exec(t, c, "INSERT INTO ujian(judul,mapel_id,guru_id,durasi_menit,mulai,selesai) VALUES ('Ujian lain',?,?,60,NOW(),NOW()+INTERVAL 1 HOUR)", mapelLain, f.guru)
+	siswa := f.siswa(t, "Siswa uji", f.kelasA)
+	sesiSendiri := f.sesi(t, siswa, "sedang_ujian")
+	sesiLain := exec(t, c, "INSERT INTO sesi_ujian(ujian_id,siswa_id,status,seed_acak) VALUES (?,?,'sedang_ujian',1)", ujianLain, siswa)
+	exec(t, c, "INSERT INTO pelanggaran(sesi_id,jenis) VALUES (?,'blur'),(?,'pindah_tab')", sesiSendiri, sesiLain)
+
+	hasil, err := l.HasilLintasGuru(ctx, p, 1)
+	if err != nil || hasil.Total != 1 || len(hasil.Baris) != 1 || hasil.Baris[0].UjianID != f.ujian {
+		t.Fatalf("hasil guru: %+v, %v", hasil, err)
+	}
+	pelanggaran, err := l.DaftarPelanggaranGuru(ctx, p, laporan.FilterPelanggaran{})
+	if err != nil || pelanggaran.Total != 1 || len(pelanggaran.Baris) != 1 || pelanggaran.Baris[0].UjianID != f.ujian {
+		t.Fatalf("pelanggaran guru: %+v, %v", pelanggaran, err)
+	}
+	opsi, _, err := l.OpsiFilterPelanggaranGuru(ctx, p)
+	if err != nil || len(opsi) != 1 || opsi[0].ID != f.ujian {
+		t.Fatalf("opsi guru: %+v, %v", opsi, err)
+	}
+}

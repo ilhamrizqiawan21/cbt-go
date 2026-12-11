@@ -1,0 +1,53 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<section class="laporan-cetak">
+  <div class="kepala-halaman laporan-kontrol">
+    <h1 class="judul-halaman">{{.Judul}}</h1>
+    {{if .Kolom}}<button class="tombol" type="button" data-cetak-kartu>Cetak laporan</button>{{end}}
+  </div>
+  {{template "tab-ujian" .}}
+  {{if not .Ujian.ID}}
+  <div class="bilah-alat laporan-kontrol">
+    <a class="tombol" href="{{.Awal}}/laporan?jenis=leger">Leger nilai</a>
+    <a class="tombol" href="{{.Awal}}/laporan?jenis=rentang">Rekap ujian per tanggal</a>
+  </div>
+  {{end}}
+  {{if eq .Bentuk "leger"}}
+  <form class="bilah-alat laporan-kontrol" method="get">
+    <input type="hidden" name="jenis" value="leger">
+    <div class="field"><label class="label" for="leger-kelas">Kelas</label>
+    <select class="select" id="leger-kelas" name="kelas" required>
+      <option value="">Pilih kelas</option>
+      {{range .Kelas}}<option value="{{.ID}}"{{if eq .ID $.KelasID}} selected{{end}}>{{.Nama}}</option>{{end}}
+    </select></div>
+    <button class="tombol" type="submit" data-kirim>Tampilkan</button>
+  </form>
+  {{end}}
+  {{if eq .Bentuk "rentang"}}
+  <form class="bilah-alat laporan-kontrol" method="get">
+    <input type="hidden" name="jenis" value="rentang">
+    <div class="field"><label class="label" for="rentang-dari">Dari tanggal</label><input class="input" type="date" id="rentang-dari" name="dari" value="{{.Dari}}" required></div>
+    <div class="field"><label class="label" for="rentang-sampai">Sampai tanggal</label><input class="input" type="date" id="rentang-sampai" name="sampai" value="{{.Sampai}}" required></div>
+    <button class="tombol" type="submit" data-kirim>Tampilkan</button>
+  </form>
+  {{end}}
+  {{if .Galat}}<p class="peringatan-galat" role="alert">{{.Galat}}</p>{{end}}
+  {{if .Kolom}}
+  <div class="kop-cetak merek">
+    {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="48" height="48" alt="">{{end}}
+    <div><strong>{{namaSekolah}}</strong>{{if .Kop}}<div class="kop-cetak-teks">{{.Kop}}</div>{{end}}<div>{{.Judul}}</div></div>
+  </div>
+  {{if .Subjudul}}<h2 class="judul-kartu">{{.Subjudul}}</h2>{{end}}
+  {{range .Ringkasan}}<p>{{.}}</p>{{end}}
+  {{if .Baris}}
+  <div class="tabel-bungkus tabel-responsif">
+    <table class="tabel">
+      <thead><tr>{{range .Kolom}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
+      <tbody>{{range .Baris}}<tr>{{range $i, $sel := .}}<td class="kiri" data-label="{{index $.Kolom $i}}"{{if eq $i 0}} data-utama{{end}}>{{$sel}}</td>{{end}}</tr>{{end}}</tbody>
+    </table>
+  </div>
+  {{else}}<p class="meta">Tidak ada data untuk laporan ini.</p>{{end}}
+  {{end}}
+</section>
+<script src="{{aset "js/kartu.js"}}" defer></script>
+{{end}}

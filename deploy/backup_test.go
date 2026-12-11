@@ -26,7 +26,6 @@ func TestBackupRestoreCycle(t *testing.T) {
 	mustExec(t, conn, `INSERT INTO backup_fixture (id, value) VALUES (1, 'satu'), (2, 'dua')`)
 
 	admin, adminDSN := openAdmin(t)
-	defer admin.Close()
 	backupUser, backupPassword := createBackupUser(t, admin, source)
 	t.Cleanup(func() { dropUser(t, admin, backupUser) })
 
@@ -44,7 +43,7 @@ func TestBackupRestoreCycle(t *testing.T) {
 	started := time.Now()
 	runScript(t, "cbt-backup.sh", env)
 	backupDuration := time.Since(started)
-	backupPath := onlyBackup(t, backupDir)
+	backupPath := onlyBackup(t, backupDir, source)
 	if info, err := os.Stat(backupPath); err != nil || info.Size() == 0 {
 		t.Fatalf("backup tidak valid: %v", err)
 	}
@@ -105,8 +104,8 @@ func TestBackupRotatesOnlyMatchingOldFiles(t *testing.T) {
 	_, adminDSN := openAdmin(t)
 	cnf := writeCnf(t, mustDBUser(t, adminDSN), mustDBPassword(t, adminDSN), adminDSN)
 	dir := t.TempDir()
-	old := filepath.Join(dir, "cbt_sekolah_go-20200101-000000.sql.gz")
-	keep := filepath.Join(dir, "cbt_sekolah_go-20990101-000000.sql.gz")
+	old := filepath.Join(dir, source+"-20200101-000000.sql.gz")
+	keep := filepath.Join(dir, source+"-20990101-000000.sql.gz")
 	outside := filepath.Join(dir, "keep.sql.gz")
 	for _, path := range []string{old, keep, outside} {
 		if err := os.WriteFile(path, []byte("placeholder"), 0o600); err != nil {
@@ -147,8 +146,8 @@ func TestBackupCopiesAtomicallyAndReportsMissingMedia(t *testing.T) {
 		"CBT_BACKUP_SALINAN":     copyDir,
 		"CBT_BACKUP_WAJIB_MOUNT": "0",
 	})
-	mainPath := onlyBackup(t, dir)
-	copyPath := onlyBackup(t, copyDir)
+	mainPath := onlyBackup(t, dir, source)
+	copyPath := onlyBackup(t, copyDir, source)
 	mainBytes, err := os.ReadFile(mainPath)
 	if err != nil {
 		t.Fatal(err)
@@ -172,7 +171,7 @@ func TestBackupCopiesAtomicallyAndReportsMissingMedia(t *testing.T) {
 	}); exitCode(err) != 2 {
 		t.Fatalf("media hilang exit=%d err=%v keluaran=%s", exitCode(err), err, output)
 	}
-	_ = onlyBackup(t, mainDir)
+	_ = onlyBackup(t, mainDir, source)
 }
 
 func TestRestoreRejectsNonEmptyDatabase(t *testing.T) {
@@ -186,7 +185,7 @@ func TestRestoreRejectsNonEmptyDatabase(t *testing.T) {
 		"CBT_BACKUP_CNF": cnf,
 		"CBT_BACKUP_DIR": backupDir,
 	})
-	backupPath := onlyBackup(t, backupDir)
+	backupPath := onlyBackup(t, backupDir, source)
 	target := randomName(t, "cbt_test_tidak_kosong_")
 	mustExec(t, admin, "CREATE DATABASE `"+target+"` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
 	t.Cleanup(func() { mustExec(t, admin, "DROP DATABASE IF EXISTS `"+target+"`") })
@@ -337,7 +336,7 @@ func compareTables(t *testing.T, db *sql.DB, source, target string) {
 	}
 }
 
-func onlyBackup(t *testing.T, dir string) string {
+func onlyBackup(t *testing.T, dir, source string) string {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -345,7 +344,7 @@ func onlyBackup(t *testing.T, dir string) string {
 	}
 	paths := []string{}
 	for _, entry := range entries {
-		if strings.HasPrefix(entry.Name(), "cbt_sekolah_go-") && strings.HasSuffix(entry.Name(), ".sql.gz") {
+		if strings.HasPrefix(entry.Name(), source+"-") && strings.HasSuffix(entry.Name(), ".sql.gz") {
 			paths = append(paths, filepath.Join(dir, entry.Name()))
 		}
 	}

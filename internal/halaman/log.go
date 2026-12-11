@@ -35,21 +35,22 @@ type opsiKelompok struct {
 
 type dataLog struct {
 	Layout
-	DaftarPelaku  []laporan.OpsiPelaku
-	Kelompok      []opsiKelompok
-	Filter        laporan.FilterLog
-	AdaFilter     bool
-	Galat         string
-	Baris         []selLog
-	Total         int
-	MulaiNomor    int
-	AkhirNomor    int
-	JumlahHalaman int
-	AdaSebelumnya bool
-	AdaBerikutnya bool
-	URLSebelumnya string
-	URLBerikutnya string
-	DaftarHalaman []tautanHalaman
+	DaftarPelaku   []laporan.OpsiPelaku
+	Kelompok       []opsiKelompok
+	Filter         laporan.FilterLog
+	AdaFilter      bool
+	FilterLanjutan int
+	Galat          string
+	Baris          []selLog
+	Total          int
+	MulaiNomor     int
+	AkhirNomor     int
+	JumlahHalaman  int
+	AdaSebelumnya  bool
+	AdaBerikutnya  bool
+	URLSebelumnya  string
+	URLBerikutnya  string
+	DaftarHalaman  []tautanHalaman
 }
 
 func urlLog(f laporan.FilterLog, hal int) string {
@@ -205,6 +206,12 @@ func tanganiLog(d Deps) http.HandlerFunc {
 			data.Kelompok = append(data.Kelompok, opsiKelompok{Nilai: k, Label: k})
 		}
 		data.AdaFilter = data.Filter != (laporan.FilterLog{}) && (f.PenggunaID != 0 || f.Kelompok != "" || f.Dari != "" || f.Sampai != "")
+		if f.Dari != "" {
+			data.FilterLanjutan++
+		}
+		if f.Sampai != "" {
+			data.FilterLanjutan++
+		}
 		data.Total = hasil.Total
 		data.JumlahHalaman = hasil.JumlahHalaman
 		for _, b := range hasil.Baris {
@@ -233,7 +240,7 @@ func tanganiLog(d Deps) http.HandlerFunc {
 			Judul:  "Log aktivitas",
 			Pelaku: pelaku,
 			Menu:   MenuUntuk(pelaku.Peran, "/admin/log"),
-			Remah:  []Remah{{Label: "Pemantauan", Grup: true}, {Label: "Log aktivitas"}},
+			Remah:  remahStaf("/admin", Remah{Label: "Log aktivitas"}),
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		if err := d.Renderer.Render(w, status, "log", &data); err != nil && d.Log != nil {

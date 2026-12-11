@@ -1,6 +1,7 @@
 package halaman
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -20,6 +21,7 @@ var pesanMapelMap = map[string]string{
 	"mapel-diubah":      "Mapel diperbarui",
 	"mapel-dihapus":     "Mapel dihapus",
 	"mapel-guru-diatur": "Guru pengampu disimpan",
+	"mapel-kkm-diatur":  "KKM disimpan",
 }
 
 type barisMapel struct {
@@ -569,15 +571,37 @@ func renderHalamanMapel(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, statu
 		Judul:  "Mapel",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, "/admin/mapel"),
-		Remah: []Remah{
-			{Label: "Data master", Grup: true},
-			{Label: "Mapel"},
-		},
+		Remah:  remahStaf("/admin", Remah{Label: "Mapel"}),
 	}
 	if data.Tabel.Galat != "" && status == http.StatusOK {
 		status = http.StatusBadRequest
 	}
 	if err := d.Renderer.Render(w, status, "mapel", data); err != nil && d.Log != nil {
 		d.Log.Error("render mapel", "err", err)
+	}
+}
+
+type pengaturKKM interface {
+	AturKKM(context.Context, uint64, uint64, int) error
+}
+
+func tanganiKKM(d Deps, pengatur pengaturKKM) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		p, ada := auth.PelakuDari(r.Context())
+		id, sah := parseIDKelas(r.PathValue("id"))
+		if !ada || !sah {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		kkm, err := strconv.Atoi(r.FormValue("kkm"))
+		if err != nil || kkm < 0 || kkm > 100 {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+		if err := pengatur.AturKKM(r.Context(), p.ID, id, kkm); err != nil {
+			jawabGalatEssay(w, d, err, "simpan KKM")
+			return
+		}
+		http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-kkm-diatur"), http.StatusSeeOther)
 	}
 }

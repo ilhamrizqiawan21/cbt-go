@@ -86,11 +86,12 @@ type PembacaDasbor interface {
 // Deps dirakit di cmd/server/main.go (composition root, G-056). httpx TIDAK
 // mengimpor halaman maupun auth: auth sudah mengimpor httpx (siklus).
 type Deps struct {
-	Sandi     PengelolaSandi
-	Log       *slog.Logger
-	Renderer  *tampilan.Renderer
-	Penyimpan auth.Penyimpan
-	Pembatas  *auth.PembatasMasuk
+	DirektoriBackup string
+	Sandi           PengelolaSandi
+	Log             *slog.Logger
+	Renderer        *tampilan.Renderer
+	Penyimpan       auth.Penyimpan
+	Pembatas        *auth.PembatasMasuk
 	// Aktivitas menerima log logout (AU-14); nil = tidak dicatat. cmd/server mengisi *sql.DB.
 	Aktivitas  audit.Eksekutor
 	CookieAman bool // config.CookieSecure
@@ -280,7 +281,18 @@ type ItemMenu struct {
 type Remah struct {
 	Label string
 	Href  string
-	Grup  bool
+}
+
+// remahStaf membentuk breadcrumb staf dengan Beranda sebagai akar tunggal.
+// Langkah terakhir sengaja tidak diberi Href agar menjadi halaman aktif.
+func remahStaf(awal string, langkah ...Remah) []Remah {
+	if len(langkah) == 0 {
+		return []Remah{{Label: "Beranda"}}
+	}
+	out := make([]Remah, 0, len(langkah)+1)
+	out = append(out, Remah{Label: "Beranda", Href: awal})
+	out = append(out, langkah...)
+	return out
 }
 
 // Layout adalah data wajib setiap halaman staf (template layout_admin). Halaman
@@ -306,9 +318,8 @@ type Layout struct {
 //	func MenuUntuk(peran auth.Peran, path string) []ItemMenu
 //
 // Rute (semua POST dilindungi http.CrossOriginProtection yang sudah ada di router):
-//   - GET  /{$}     -> 303 menurut pelaku (G-064): tanpa pelaku -> /login; admin -> /admin;
-//     guru -> /guru; siswa -> /siswa; peran tak dikenal -> /login. Tanpa render, tanpa
-//     query DB tambahan (pelaku sudah dibaca auth.Sesi). Halaman statis index.html tidak dipakai.
+//   - GET  /{$}     -> portal masuk untuk pengunjung tanpa sesi (G-103). Admin, guru, dan
+//     siswa yang sudah masuk tetap diarahkan ke beranda peran masing-masing (G-064).
 //   - GET  /login   -> form (mockup P1). Sudah login sebagai staf -> 303 ke beranda perannya.
 //     Siswa yang login -> tetap tampilkan form (login siswa di AU-12).
 //   - POST /login   -> Deps.Masuk. Sukses: auth.TulisCookie lalu 303 ke /admin atau /guru.

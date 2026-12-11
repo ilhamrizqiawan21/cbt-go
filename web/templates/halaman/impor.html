@@ -5,12 +5,27 @@
 </div>
 
 {{if eq .Keadaan "unggah"}}
-  <div class="peringatan-galat" role="alert">
+  {{if .GalatUnggah}}<div class="peringatan-galat" role="alert">
     <p><strong>{{.GalatUnggah}}</strong></p>
     {{if .GalatRincian}}<p class="meta">{{.GalatRincian}}</p>{{end}}
-  </div>
+  </div>{{end}}
+  <section class="kartu">
+    <h2 class="judul-kartu">Unggah data siswa</h2>
+    <p class="meta">Unduh template, isi data siswa, lalu unggah dan periksa pratinjau sebelum menyimpan. Kolom: <strong>nis</strong>, <strong>nama</strong>, <strong>kelas</strong>, dan <strong>pin</strong> opsional. Maksimal 2000 siswa, 5 MB.</p>
+    <div class="bilah-alat">
+      <a class="tombol" href="/admin/siswa/impor/template.csv">Unduh template CSV</a>
+      <a class="tombol" href="/admin/siswa/impor/template.xlsx">Unduh template Excel</a>
+    </div>
+    <form method="post" action="/admin/siswa/impor" enctype="multipart/form-data" class="form-halaman">
+      <div class="field">
+        <label class="label wajib" for="f-berkas-impor">File siswa (.csv atau .xlsx)</label>
+        <input class="input" id="f-berkas-impor" type="file" name="berkas" accept=".csv,.xlsx" required>
+      </div>
+      <div class="kaki-form"><button class="tombol tombol-utama" type="submit" data-kirim>Unggah dan pratinjau</button></div>
+    </form>
+  </section>
   <div class="bilah-alat">
-    <a class="tombol tombol-utama" href="/admin/siswa?impor=1">Kembali ke impor siswa</a>
+    <a class="tombol tombol-hantu" href="/admin/siswa">Ke daftar siswa</a>
   </div>
 
 {{else if eq .Keadaan "pratinjau"}}
@@ -26,21 +41,21 @@
   <div class="peringatan-galat" role="alert">
     Perbaiki file lalu unggah lagi. Tidak ada yang disimpan.
   </div>
-  <div class="tabel-bungkus">
+  <div class="tabel-bungkus tabel-responsif">
     <table class="tabel">
       <thead>
         <tr>
           <th scope="col">Baris</th>
           <th scope="col">Kolom</th>
-          <th scope="col" class="kiri">Pesan</th>
+          <th scope="col">Pesan</th>
         </tr>
       </thead>
       <tbody>
         {{range .GalatBaris}}
         <tr>
-          <td class="angka">{{.Baris}}</td>
-          <td>{{.Kolom}}</td>
-          <td class="kiri">{{.Pesan}}</td>
+          <td class="angka" data-label="Baris">{{.Baris}}</td>
+          <td data-label="Kolom">{{.Kolom}}</td>
+          <td class="kiri" data-label="Pesan">{{.Pesan}}</td>
         </tr>
         {{end}}
       </tbody>
@@ -63,16 +78,16 @@
       <input type="hidden" name="token" value="{{.Token}}">
       <button class="tombol tombol-utama" type="submit" data-kirim>Simpan {{.JumlahValid}} siswa</button>
     </form>
-    <a class="tombol" href="/admin/siswa?impor=1">Unggah ulang</a>
+    <a class="tombol" href="/admin/siswa/impor">Unggah ulang</a>
   </div>
   <p class="meta">Menyimpan banyak siswa bisa memakan waktu hingga 1 menit. Jangan tutup halaman ini.</p>
-  <div class="tabel-bungkus">
+  <div class="tabel-bungkus tabel-responsif">
     <table class="tabel">
       <thead>
         <tr>
           <th scope="col">No</th>
           <th scope="col">NIS</th>
-          <th scope="col" class="kiri">Nama</th>
+          <th scope="col">Nama</th>
           <th scope="col">Kelas</th>
           <th scope="col">PIN</th>
         </tr>
@@ -80,11 +95,11 @@
       <tbody>
         {{range .BarisPratinjau}}
         <tr>
-          <td class="angka">{{.Nomor}}</td>
-          <td>{{.NIS}}</td>
-          <td class="kiri">{{.Nama}}</td>
-          <td>{{.NamaKelas}}</td>
-          <td>{{.PINTeks}}</td>
+          <td class="angka no" data-label="No">{{.Nomor}}</td>
+          <td class="tanpa-patah" data-label="NIS">{{.NIS}}</td>
+          <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
+          <td data-label="Kelas">{{.NamaKelas}}</td>
+          <td class="tanpa-patah" data-label="PIN">{{.PINTeks}}</td>
         </tr>
         {{end}}
       </tbody>
@@ -104,13 +119,13 @@
       <a class="tombol" href="/admin/siswa">Ke daftar siswa</a>
     </div>
   </div>
-  <div class="tabel-bungkus">
+  <div class="tabel-bungkus tabel-responsif">
     <table class="tabel">
       <thead>
         <tr>
           <th scope="col">No</th>
           <th scope="col">NIS</th>
-          <th scope="col" class="kiri">Nama</th>
+          <th scope="col">Nama</th>
           <th scope="col">Kelas</th>
           <th scope="col">PIN</th>
         </tr>
@@ -118,11 +133,11 @@
       <tbody>
         {{range .Hasil}}
         <tr>
-          <td class="angka">{{.Nomor}}</td>
-          <td class="tanpa-patah">{{.NIS}}</td>
-          <td class="kiri">{{.Nama}}</td>
-          <td>{{.NamaKelas}}</td>
-          <td class="angka tanpa-patah">{{.PIN}}</td>
+          <td class="angka no" data-label="No">{{.Nomor}}</td>
+          <td class="tanpa-patah" data-label="NIS">{{.NIS}}</td>
+          <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
+          <td data-label="Kelas">{{.NamaKelas}}</td>
+          <td class="angka tanpa-patah" data-label="PIN">{{.PIN}}</td>
         </tr>
         {{end}}
       </tbody>
@@ -131,6 +146,6 @@
   <div class="area-kartu">
     {{template "lembar-kartu" .Lembar}}
   </div>
-  <script src="{{aset "js/kartu.js"}}" defer></script>
 {{end}}
 {{end}}
+{{define "skrip"}}{{if .Lembar}}<script src="{{aset "js/kartu.js"}}" defer></script>{{end}}{{end}}

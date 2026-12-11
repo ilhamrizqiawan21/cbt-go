@@ -1,0 +1,54 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<h1 class="judul-halaman">Tahun ajaran</h1>
+{{if .Pesan}}<template data-toast="sukses">{{.Pesan}}</template>{{end}}
+{{if .Daftar}}
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel">
+    <thead><tr><th scope="col">Tahun ajaran</th><th scope="col">Semester</th><th scope="col">Ujian</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+    {{range .Daftar}}
+      <tr><th scope="row" data-utama data-label="Tahun ajaran">{{.Nama}}</th><td data-label="Semester">{{.Semester}}</td><td data-label="Ujian">{{.JumlahUjian}}</td>
+      <td data-label="Status">{{if .Aktif}}Aktif{{else}}<form method="post">
+        <input type="hidden" name="aksi" value="aktifkan"><input type="hidden" name="tahun_id" value="{{.ID}}">
+        <button class="tombol" type="submit" data-kirim aria-label="Aktifkan {{.Nama}} semester {{.Semester}}">Aktifkan</button>
+      </form>{{end}}</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}<p class="meta">Belum ada tahun ajaran.</p>{{end}}
+
+<form class="kartu form-halaman" method="post">
+  <h2 class="judul-kartu">Tambah tahun ajaran</h2>
+  <input type="hidden" name="aksi" value="buat">
+  <div class="field"><label class="label wajib" for="ta-nama">Tahun ajaran</label>
+    <input class="input" id="ta-nama" name="nama" pattern="[0-9]{4}/[0-9]{4}" maxlength="9" required aria-describedby="ta-format">
+    <p class="meta" id="ta-format">Isi tahun awal dan akhir dengan format 2026/2027.</p>
+  </div>
+  <div class="field"><label class="label wajib" for="ta-semester">Semester</label>
+    <select class="select" id="ta-semester" name="semester"><option value="ganjil">Ganjil</option><option value="genap">Genap</option></select>
+  </div>
+  <label class="label"><input type="checkbox" name="aktif" value="1"> Jadikan semester aktif</label>
+  <div class="bilah-alat"><button class="tombol tombol-utama" type="submit" data-kirim>Simpan tahun ajaran</button></div>
+</form>
+
+<form class="kartu form-halaman" method="post">
+  <h2 class="judul-kartu">Pemetaan rombel</h2>
+  <input type="hidden" name="aksi" value="petakan">
+  {{if .Kelas}}
+  <p class="meta">Siswa aktif akan dipindahkan dari kelas asal ke kelas tujuan yang dipilih.</p>
+  {{range .Kelas}}
+  <div class="field">
+    <label class="label" for="rombel-{{.ID}}">Kelas asal {{.Nama}}</label>
+    {{$asal := .ID}}
+    <select class="select" id="rombel-{{.ID}}" name="tujuan_{{.ID}}">
+      <option value="">Pertahankan kelas</option>
+      {{range $.Kelas}}{{if ne .ID $asal}}<option value="{{.ID}}">{{.Nama}}</option>{{end}}{{end}}
+    </select>
+  </div>
+  {{end}}
+  <div class="bilah-alat"><button class="tombol tombol-utama" type="submit" data-kirim>Simpan pemetaan</button></div>
+  {{else}}<p class="meta">Belum ada kelas yang dapat dipetakan.</p>{{end}}
+</form>
+{{end}}

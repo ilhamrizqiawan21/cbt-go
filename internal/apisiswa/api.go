@@ -1,6 +1,7 @@
 package apisiswa
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -28,6 +29,30 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	pasang("POST /api/sesi/{id}/selesai", a.handler(a.selesai))
 	pasang("POST /api/sesi/{id}/detak", a.handler(a.detak))
 	pasang("POST /api/sesi/{id}/pelanggaran", a.handler(a.pelanggaran))
+	if baca, ok := d.Sesi.(interface {
+		PengumumanBaru(context.Context, sesi.Perangkat, uint64, uint64) ([]sesi.Pengumuman, error)
+	}); ok {
+		pasang("GET /api/sesi/{id}/pengumuman", a.handler(func(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, id uint64) {
+			var sejak uint64
+			if raw := r.URL.Query().Get("sejak"); raw != "" {
+				var err error
+				sejak, err = strconv.ParseUint(raw, 10, 64)
+				if err != nil {
+					a.galat(w, r, sesi.ErrInputTidakSah)
+					return
+				}
+			}
+			daftar, err := baca.PengumumanBaru(r.Context(), p, id, sejak)
+			if err != nil {
+				a.galat(w, r, err)
+				return
+			}
+			if daftar == nil {
+				daftar = []sesi.Pengumuman{}
+			}
+			httpx.TulisJSON(w, http.StatusOK, daftar)
+		}))
+	}
 }
 
 func (a api) handler(next func(http.ResponseWriter, *http.Request, sesi.Perangkat, uint64)) http.HandlerFunc {

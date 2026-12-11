@@ -461,3 +461,44 @@ func TestKodeMapelSah(t *testing.T) {
 		}
 	}
 }
+
+func TestMapel_KKM(t *testing.T) {
+	conn := testdb.Baru(t)
+	adminID := seedPengguna(t, conn, "admin_kkm", "admin", true)
+	l := master.BaruLayanan(conn)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	m, err := l.Buat(ctx, adminID, "KKM-1", "Matematika")
+	if err != nil || m.KKM != master.BawaanKKM {
+		t.Fatalf("Buat: %+v, %v; harap KKM %d", m, err, master.BawaanKKM)
+	}
+	for _, salah := range []int{-1, 101} {
+		if err := l.AturKKM(ctx, adminID, m.ID, salah); !errors.Is(err, master.ErrKKMTidakSah) {
+			t.Fatalf("kkm %d: %v", salah, err)
+		}
+	}
+	if err := l.AturKKM(ctx, adminID, 999999, 70); !errors.Is(err, master.ErrMapelTidakAda) {
+		t.Fatalf("mapel tak ada: %v", err)
+	}
+	if err := l.AturKKM(ctx, adminID, m.ID, 70); err != nil {
+		t.Fatalf("AturKKM: %v", err)
+	}
+	if a, err := l.Ambil(ctx, m.ID); err != nil || a.KKM != 70 {
+		t.Fatalf("Ambil = %+v, %v", a, err)
+	}
+	u, err := l.Ubah(ctx, adminID, m.ID, "KKM-1", "Matematika Wajib")
+	if err != nil || u.KKM != 70 {
+		t.Fatalf("Ubah mengembalikan KKM %d (%v); harap 70", u.KKM, err)
+	}
+	if d, err := l.Daftar(ctx); err != nil || len(d) == 0 || d[0].KKM != 70 {
+		t.Fatalf("Daftar = %+v, %v", d, err)
+	}
+	var n int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM log_aktivitas WHERE aksi = 'mapel.atur_kkm'`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("audit = %d, %v", n, err)
+	}
+	if !master.Tuntas(70, 70) || master.Tuntas(69.9, 70) {
+		t.Fatal("Tuntas salah")
+	}
+}

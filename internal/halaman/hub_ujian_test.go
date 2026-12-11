@@ -44,7 +44,7 @@ func TestHubUjian_TabTautanDanEscape(t *testing.T) {
 			`href="` + c.awal + `/ujian/7/rekap"`,
 			`href="` + c.awal + `/ujian?kelas=7"`,
 			`href="` + c.awal + `/ujian?token=7"`,
-			`href="` + c.awal + `/ujian?ubah=7"`,
+			`data-muat-dialog="` + c.awal + `/ujian?ubah=7"`,
 			`#i-lock-open`, "ABC234", "7A", "7B", "Matematika",
 			`href="` + c.awal + `/ujian"`, // remah Daftar ujian
 		} {

@@ -109,6 +109,47 @@ func TestKartu_Konfirmasi(t *testing.T) {
 	}
 }
 
+func TestKartu_PilihKelas(t *testing.T) {
+	pc := &pencetakPalsu{}
+	sek := halaman.BaruSumberSekolah(master.Pengaturan{NamaSekolah: "SMP Uji Nusantara"})
+	r, err := tampilan.Baru(web.Templates(), false, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.AturSumberNamaSekolah(sek.Nama)
+	kp := &kelasPalsu{daftar: []master.Kelas{{ID: 5, Nama: "VII-A", Tingkat: 7, JumlahSiswa: 32}}}
+	h := siapkanRouter(t, halaman.Deps{
+		Renderer: r,
+		Penyimpan: &penyimpanPalsu{sesiByToken: map[string]auth.Pelaku{
+			"tok-admin": {ID: 77, Nama: "Admin Uji", Peran: auth.PeranAdmin},
+		}},
+		Kelas: kp, Siswa: &siswaPalsu{}, Kartu: pc, Sekolah: sek,
+		Pengaturan: &pengaturanPalsu{},
+	})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa/kartu", ""))
+	b := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(b, `name="kelas"`) || !strings.Contains(b, "Kelas") || !strings.Contains(b, "VII-A (32 siswa)") {
+		t.Fatalf("pilih kelas: status=%d body=%s", rec.Code, b)
+	}
+
+	kp.daftar = nil
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa/kartu", ""))
+	b = rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(b, "Belum ada kelas") || !strings.Contains(b, "/admin/kelas") {
+		t.Fatalf("kelas kosong: status=%d body=%s", rec.Code, b)
+	}
+
+	for _, kelas := range []string{"abc", "999"} {
+		rec = httptest.NewRecorder()
+		h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa/kartu?kelas="+kelas, ""))
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("kelas %s: status=%d, harap 404", kelas, rec.Code)
+		}
+	}
+}
+
 func TestKartu_PostLembar(t *testing.T) {
 	for _, c := range []struct{ siswa, lembar int }{{1, 1}, {8, 1}, {9, 2}, {16, 2}, {17, 3}} {
 		pc := &pencetakPalsu{hasil: siswaKartu(c.siswa)}

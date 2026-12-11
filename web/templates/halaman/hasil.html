@@ -1,10 +1,14 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
 <div class="kepala-halaman">
-  <h1 class="judul-halaman">Hasil dan rekap</h1>
-  <p class="meta">Ringkasan hasil semua ujian, terbaru dulu. Buka rekap untuk nilai per siswa dan ekspor.</p>
+  <div>
+    <h1 class="judul-halaman">Hasil dan rekap</h1>
+    <p class="meta">Ringkasan hasil semua ujian, terbaru dulu. Buka rekap untuk nilai per siswa dan ekspor.</p>
+    <p class="meta"><span class="angka">{{.Total}}</span> ujian</p>
+  </div>
 </div>
 
+<div class="blok-daftar">
 {{if not .Baris}}
 <div class="kartu kosong">
   <div class="lencana-ikon kat-nilai" aria-hidden="true">
@@ -14,29 +18,29 @@
   <p class="meta">Hasil muncul di sini setelah ujian dibuat dan dikerjakan.</p>
 </div>
 {{else}}
-<div class="tabel-bungkus">
+<div class="tabel-bungkus tabel-responsif">
   <table class="tabel">
     <thead>
       <tr>
-        <th scope="col" class="kiri">Ujian</th>
-        <th scope="col" class="kiri">Status</th>
-        <th scope="col" class="kanan">Peserta</th>
-        <th scope="col" class="kanan">Selesai</th>
-        <th scope="col" class="kanan">Essay</th>
-        <th scope="col" class="kanan">Rata-rata</th>
-        <th scope="col" class="kiri"><span class="sr-only">Aksi</span></th>
+        <th scope="col">Ujian</th>
+        <th scope="col">Status</th>
+        <th scope="col">Peserta</th>
+        <th scope="col">Selesai</th>
+        <th scope="col">Essay</th>
+        <th scope="col">Rata-rata</th>
+        <th scope="col">Aksi</th>
       </tr>
     </thead>
     <tbody>
       {{range .Baris}}
       <tr>
-        <th scope="row" class="kiri">{{.Judul}}<br><span class="meta">{{.Mapel}} · {{.Jadwal}}</span></th>
+        <th scope="row" class="kiri" data-utama data-label="Ujian">{{.Judul}}<br><span class="meta">{{.Mapel}} · {{.Jadwal}}</span></th>
         <td class="kiri" data-label="Status"><span class="badge {{.StatusKelas}}">{{.StatusLabel}}</span></td>
         <td class="kanan" data-label="Peserta">{{.Ringkas.Peserta}}</td>
         <td class="kanan" data-label="Selesai">{{.Ringkas.Selesai}}</td>
         <td class="kanan" data-label="Essay">{{.Ringkas.MenungguEssay}}</td>
-        <td class="kanan" data-label="Rata-rata">{{.RataNilai}}</td>
-        <td class="kiri"><a class="tombol tombol-kecil" href="/admin/ujian/{{.UjianID}}/rekap">Buka rekap</a></td>
+        <td class="kanan" data-label="Rata-rata">{{desimal .RataNilai}}</td>
+        <td class="kolom-aksi" data-label="Aksi"><a class="tombol tombol-kecil" href="{{$.Awal}}/ujian/{{.UjianID}}/rekap">Buka rekap</a></td>
       </tr>
       {{end}}
     </tbody>
@@ -53,9 +57,8 @@
       {{else}}<span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></span>{{end}}
     </nav>
   </div>
-  {{else}}
-  <p class="meta paginasi">{{.Total}} ujian</p>
   {{end}}
 </div>
 {{end}}
+</div>
 {{end}}
