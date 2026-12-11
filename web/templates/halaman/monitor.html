@@ -4,45 +4,73 @@
   <div class="kepala-monitor">
     <div class="kepala-monitor-kiri">
       <h1 class="judul-halaman">{{.Monitor.Judul}}</h1>
-      <p class="meta">
-        {{if .DaftarKelas}}Kelas {{.DaftarKelas}} · {{end}}batas {{.Monitor.BatasPelanggaran}} pelanggaran · {{.Monitor.JumlahSoal}} soal{{if .Monitor.TokenUjian}} · token ujian: <strong class="angka">{{.Monitor.TokenUjian}}</strong>{{end}}
-      </p>
+      <p class="meta">{{if .DaftarKelas}}Kelas {{.DaftarKelas}} · {{end}}{{.Monitor.JumlahSoal}} soal</p>
+      <p class="meta">Siswa terkunci otomatis setelah <strong class="angka">{{.Monitor.BatasPelanggaran}}</strong> pelanggaran dan harus dibuka pengawas.</p>
     </div>
     <div class="kepala-monitor-kanan">
-      {{if .BisaUmumkan}}<a class="tombol" href="{{.AwalPeran}}/ujian/{{.Monitor.UjianID}}/susulan">Susulan dan reset</a>{{end}}
-      <button type="button" id="tombol-tambah-semua" class="tombol" disabled>Tambah waktu semua</button>
-      <div class="kotak-tutup-ujian">
-        <span id="label-tutup-ujian" class="meta">Ujian ditutup dalam</span>
-        <strong id="hitung-mundur-ujian" class="angka nilai-tutup-ujian">--:--:--</strong>
-      </div>
+      {{if .BisaUmumkan}}
+      <a class="tombol" href="{{.AwalPeran}}/ujian/{{.Monitor.UjianID}}/susulan">Susulan dan reset</a>
+      <button type="button" class="tombol" data-buka-dialog="dlg-pengumuman">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-send"></use></svg><span>Kirim pengumuman</span>
+      </button>
+      {{end}}
+      <button type="button" id="tombol-tambah-semua" class="tombol" disabled>
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-timer"></use></svg><span>Tambah waktu siswa aktif <span class="angka" id="jumlah-aktif">(0)</span></span>
+      </button>
     </div>
   </div>
 
   {{template "tab-ujian" .}}
   {{if .SudahUmumkan}}<template data-toast="sukses">Pengumuman dikirim.</template>{{end}}
-  {{if .BisaUmumkan}}
-  <form class="kartu form-halaman" method="post" action="{{.AwalPeran}}/ujian/{{.Monitor.UjianID}}/pengumuman">
-    <div class="field">
-      <label class="label wajib" for="pesan-pengumuman">Pengumuman pengawas</label>
-      <textarea class="textarea" id="pesan-pengumuman" name="pesan" maxlength="300" rows="2" required></textarea>
-    </div>
-    {{if eq .Pelaku.Peran "admin"}}
-    <div class="field">
-      <label class="label" for="cakupan-pengumuman">Penerima</label>
-      <select class="select" id="cakupan-pengumuman" name="cakupan">
-        <option value="ujian">Peserta ujian ini</option>
-        <option value="semua">Peserta semua ujian</option>
-      </select>
-    </div>
-    {{end}}
-    <div class="bilah-alat">
-      <button class="tombol tombol-utama" type="submit" data-kirim>Kirim pengumuman</button>
-    </div>
-  </form>
-  {{end}}
 
-  <div class="monitor-kontrol">
-    <div class="baris-filter" role="group" aria-label="Filter peserta">
+  <dl class="kartu strip-ringkas strip-monitor" aria-label="Ringkasan ujian">
+    <div>
+      <dt>Token ujian</dt>
+      {{if .Monitor.TokenUjian}}<dd class="token-monitor">{{.Monitor.TokenUjian}}</dd>
+      <dd class="meta">Bacakan atau tulis di papan untuk siswa</dd>
+      {{else}}<dd>Tanpa token</dd>
+      <dd class="meta">Siswa langsung masuk tanpa kode</dd>{{end}}
+    </div>
+    <div>
+      <dt id="label-tutup-ujian">Ujian ditutup dalam</dt>
+      <dd id="hitung-mundur-ujian">--:--:--</dd>
+      <dd class="meta">Jadwal berakhir pukul <span class="angka">{{jam .Monitor.Selesai}}</span> WIB</dd>
+    </div>
+    <div>
+      <dt>Sudah selesai</dt>
+      <dd><span id="jumlah-selesai">0</span><span class="meta-angka"> / <span id="jumlah-peserta">0</span></span></dd>
+      <dd><progress id="progres-selesai" class="progres-soal progres-penuh" max="1" value="0" aria-label="Peserta yang sudah selesai"></progress></dd>
+    </div>
+    <div>
+      <dt>Perlu tindakan</dt>
+      <dd id="jumlah-tindakan">0</dd>
+      <dd class="meta">Terkunci, atau offline lebih dari 2 menit</dd>
+    </div>
+  </dl>
+
+  <div id="pita-galat-monitor" class="peringatan-galat" role="alert" hidden></div>
+  <div id="umum-monitor" class="sr-only" aria-live="polite"></div>
+
+  <section class="blok-daftar" aria-labelledby="judul-peserta">
+    <div class="monitor-kontrol">
+      <h2 id="judul-peserta" class="judul-kartu">Peserta</h2>
+      <p class="meta">Diperbarui pukul <span id="waktu-perbarui" class="angka">--.--.--</span> WIB, otomatis tiap <span class="angka">{{.JedaMonitor}}</span> detik</p>
+    </div>
+    <div class="bilah-filter">
+      <div class="input-grup input-grup-cari">
+        <svg class="ikon ikon-cari" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
+        <label class="sr-only" for="cari-monitor">Cari nama atau NIS</label>
+        <input class="input input-cari" id="cari-monitor" type="search" placeholder="Cari nama atau NIS" autocomplete="off">
+      </div>
+      {{if gt (len .KelasList) 1}}
+      <label class="sr-only" for="kelas-monitor">Kelas</label>
+      <select class="select select-auto" id="kelas-monitor">
+        <option value="">Semua kelas</option>
+        {{range .KelasList}}<option value="{{.}}">{{.}}</option>{{end}}
+      </select>
+      {{end}}
+    </div>
+    <div class="baris-filter" role="group" aria-label="Saring menurut status">
       <button type="button" class="tombol-filter" data-filter="semua" aria-pressed="true">Semua <span class="angka" data-hitung>0</span></button>
       <button type="button" class="tombol-filter" data-filter="tindakan" aria-pressed="false">Perlu tindakan <span class="angka" data-hitung>0</span></button>
       <button type="button" class="tombol-filter" data-filter="terkunci" aria-pressed="false">Terkunci <span class="angka" data-hitung>0</span></button>
@@ -51,46 +79,94 @@
       <button type="button" class="tombol-filter" data-filter="selesai" aria-pressed="false">Selesai <span class="angka" data-hitung>0</span></button>
       <button type="button" class="tombol-filter" data-filter="belum" aria-pressed="false">Belum masuk <span class="angka" data-hitung>0</span></button>
     </div>
-    <p class="meta">Diperbarui pukul <span id="waktu-perbarui" class="angka">--.--.--</span></p>
-  </div>
+    <details class="arti-status">
+      <summary class="tautan-kecil">Arti status</summary>
+      <dl class="daftar-arti">
+        <div><dt><span class="badge st-berlangsung">Mengerjakan</span></dt><dd>Terhubung dan sedang mengerjakan soal.</dd></div>
+        <div><dt><span class="badge st-menunggu">Offline</span></dt><dd>Koneksi terputus. Waktu tetap berjalan. Masuk "Perlu tindakan" bila lebih dari 2 menit atau belum pernah terhubung; periksa perangkat atau jaringan siswa.</dd></div>
+        <div><dt><span class="badge st-terkunci">Terkunci</span></dt><dd>Mencapai {{.Monitor.BatasPelanggaran}} pelanggaran. Siswa tidak bisa melanjutkan sampai pengawas menekan "Buka kunci".</dd></div>
+        <div><dt><span class="badge st-selesai">Selesai</span></dt><dd>Jawaban sudah dikumpulkan dan dinilai, baik oleh siswa, karena waktu habis, maupun dipaksa pengawas.</dd></div>
+        <div><dt><span class="badge st-netral">Belum masuk</span></dt><dd>Terdaftar sebagai peserta tetapi belum memulai ujian.</dd></div>
+      </dl>
+    </details>
 
-  <div id="pita-galat-monitor" class="peringatan-galat" role="alert" hidden></div>
-  <div id="umum-monitor" class="sr-only" aria-live="polite"></div>
-
-  <div id="kerangka-monitor" class="grid-monitor" aria-busy="true" aria-label="Memuat peserta">
-    <div class="kartu kartu-monitor"><div class="skeleton skeleton-judul"></div><div class="skeleton skeleton-baris"></div></div>
-    <div class="kartu kartu-monitor"><div class="skeleton skeleton-judul"></div><div class="skeleton skeleton-baris"></div></div>
-    <div class="kartu kartu-monitor"><div class="skeleton skeleton-judul"></div><div class="skeleton skeleton-baris"></div></div>
-    <div class="kartu kartu-monitor"><div class="skeleton skeleton-judul"></div><div class="skeleton skeleton-baris"></div></div>
-  </div>
-
-  <div id="kosong-monitor" class="kartu kosong" hidden>
-    <div class="lencana-ikon kat-ujian" aria-hidden="true">
-      <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
+    <div id="kerangka-monitor" class="grid-monitor" aria-busy="true" aria-label="Memuat peserta">
+      <div class="kartu kartu-monitor"><div class="skeleton skeleton-judul"></div><div class="skeleton skeleton-baris"></div></div>
+      <div class="kartu kartu-monitor"><div class="skeleton skeleton-judul"></div><div class="skeleton skeleton-baris"></div></div>
+      <div class="kartu kartu-monitor"><div class="skeleton skeleton-judul"></div><div class="skeleton skeleton-baris"></div></div>
+      <div class="kartu kartu-monitor"><div class="skeleton skeleton-judul"></div><div class="skeleton skeleton-baris"></div></div>
     </div>
-    <p class="meta">Belum ada peserta untuk ujian ini.</p>
-  </div>
 
-  <ul id="daftar-monitor" class="grid-monitor"></ul>
+    <div id="kosong-monitor" class="kartu kosong" hidden>
+      <div class="lencana-ikon kat-ujian" aria-hidden="true">
+        <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
+      </div>
+      <p><strong>Belum ada peserta untuk ujian ini</strong></p>
+      <p class="meta">Peserta muncul setelah kelas ditetapkan untuk ujian ini.</p>
+      <a class="tombol tombol-kecil" href="{{.AwalPeran}}/ujian?kelas={{.Monitor.UjianID}}">Atur kelas peserta</a>
+    </div>
+
+    <div id="kosong-saring" class="kartu kosong" hidden>
+      <p><strong>Tidak ada siswa yang cocok</strong></p>
+      <p class="meta">Ubah kata pencarian, kelas, atau status yang dipilih.</p>
+      <button type="button" id="reset-saring" class="tombol tombol-kecil">Tampilkan semua peserta</button>
+    </div>
+
+    <ul id="daftar-monitor" class="grid-monitor"></ul>
+  </section>
 </div>
+
+{{if .BisaUmumkan}}
+<dialog id="dlg-pengumuman" class="dialog" aria-labelledby="pengumuman-judul">
+  <h2 id="pengumuman-judul" class="judul-kartu">Kirim pengumuman</h2>
+  <form method="post" action="{{.AwalPeran}}/ujian/{{.Monitor.UjianID}}/pengumuman">
+    <div class="isi">
+      <div class="field">
+        <label class="label wajib" for="pesan-pengumuman">Isi pengumuman</label>
+        <textarea class="textarea" id="pesan-pengumuman" name="pesan" maxlength="300" rows="3" required aria-describedby="pesan-pengumuman-bantu"></textarea>
+        <p class="meta" id="pesan-pengumuman-bantu">Muncul di layar siswa yang sedang mengerjakan. Maksimal 300 karakter.</p>
+      </div>
+      {{if eq .Pelaku.Peran "admin"}}
+      <div class="field">
+        <label class="label" for="cakupan-pengumuman">Penerima</label>
+        <select class="select" id="cakupan-pengumuman" name="cakupan" data-bawaan="ujian">
+          <option value="ujian">Peserta ujian ini</option>
+          <option value="semua">Peserta semua ujian yang berlangsung</option>
+        </select>
+      </div>
+      {{end}}
+    </div>
+    <div class="kaki">
+      <button type="button" class="tombol tombol-hantu" data-tutup-dialog="1">Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Kirim pengumuman</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
 
 <dialog id="dlg-kelola" class="dialog" aria-labelledby="kelola-judul">
   <div class="isi">
     <div class="bagian-dialog">
       <h2 id="kelola-judul" class="judul-kartu"></h2>
       <p id="kelola-meta" class="meta"></p>
-      <p id="kelola-ringkasan" class="meta angka"></p>
+      <dl id="kelola-ringkasan" class="daftar-kelola">
+        <div><dt>Status</dt><dd id="kelola-status"></dd></div>
+        <div><dt>Terjawab</dt><dd id="kelola-terjawab" class="angka"></dd></div>
+        <div><dt>Pelanggaran</dt><dd id="kelola-pelanggaran" class="angka"></dd></div>
+        <div><dt>Sisa waktu</dt><dd id="kelola-sisa" class="angka"></dd></div>
+      </dl>
     </div>
 
     <div id="kelola-galat" class="peringatan-galat" role="alert" hidden></div>
-    <p id="kelola-status-selesai" class="meta" hidden>Siswa ini sudah selesai.</p>
+    <p id="kelola-status-selesai" class="meta" hidden>Siswa ini sudah selesai. Tidak ada tindakan yang bisa dilakukan.</p>
 
     <div id="kelola-bagian-buka" class="bagian-dialog" hidden>
+      <h3 class="label">Buka kunci</h3>
       <div class="field">
         <label class="label" for="input-alasan-buka">Alasan (opsional)</label>
-        <textarea id="input-alasan-buka" class="input" rows="2" maxlength="255"></textarea>
+        <textarea id="input-alasan-buka" class="textarea" rows="2" maxlength="255" placeholder="Contoh: tidak sengaja keluar dari layar penuh"></textarea>
       </div>
-      <p class="meta">Hitungan pelanggaran mulai dari nol lagi.</p>
+      <p class="meta">Siswa bisa melanjutkan ujian dengan jawaban yang sudah tersimpan. Hitungan pelanggaran mulai dari nol lagi.</p>
       <div>
         <button type="button" id="btn-buka-kunci" class="tombol tombol-utama">Buka kunci</button>
       </div>
@@ -98,17 +174,20 @@
 
     <div class="bagian-dialog">
       <div class="field">
-        <label class="label" for="input-menit-satu">Menit</label>
-        <input id="input-menit-satu" class="input" type="number" min="1" max="120" step="1" value="10" inputmode="numeric">
+        <label class="label" for="input-menit-satu">Tambah waktu (menit)</label>
+        <input id="input-menit-satu" class="input input-menit" type="number" min="1" max="120" step="1" value="10" inputmode="numeric" aria-describedby="bantu-menit-satu">
+        <p class="meta" id="bantu-menit-satu">1 sampai 120 menit. Bila waktunya sudah habis, menit dihitung dari sekarang.</p>
       </div>
-      <p class="meta">Bila waktunya sudah habis, menit dihitung dari sekarang.</p>
       <div>
         <button type="button" id="btn-tambah-satu" class="tombol">Tambah waktu</button>
       </div>
     </div>
 
     <div class="bagian-dialog">
-      <button type="button" id="btn-buka-paksa" class="tombol tombol-bahaya">Paksa selesai</button>
+      <p class="meta">Paksa selesai menilai jawaban yang sudah tersimpan dan menutup ujian siswa ini. Gunakan bila siswa tidak bisa atau tidak boleh melanjutkan.</p>
+      <div>
+        <button type="button" id="btn-buka-paksa" class="tombol tombol-bahaya">Paksa selesai</button>
+      </div>
     </div>
   </div>
   <div class="kaki">
@@ -133,10 +212,10 @@
     <h2 id="semua-judul" class="judul-kartu">Tambah waktu semua siswa aktif</h2>
     <p id="semua-info" class="meta"></p>
     <div class="field">
-      <label class="label" for="input-menit-semua">Menit</label>
-      <input id="input-menit-semua" class="input" type="number" min="1" max="120" step="1" value="10" inputmode="numeric">
+      <label class="label" for="input-menit-semua">Tambah waktu (menit)</label>
+      <input id="input-menit-semua" class="input input-menit" type="number" min="1" max="120" step="1" value="10" inputmode="numeric" aria-describedby="bantu-menit-semua">
+      <p class="meta" id="bantu-menit-semua">1 sampai 120 menit. Bila waktunya sudah habis, menit dihitung dari sekarang. Siswa yang sudah selesai atau belum masuk tidak terpengaruh.</p>
     </div>
-    <p class="meta">Bila waktunya sudah habis, menit dihitung dari sekarang.</p>
     <div id="semua-galat" class="peringatan-galat" role="alert" hidden></div>
   </div>
   <div class="kaki">

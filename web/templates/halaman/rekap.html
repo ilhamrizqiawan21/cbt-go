@@ -32,6 +32,7 @@
   <div class="dorong">
     {{if .Baris}}
     <div class="grup-aksi" role="group" aria-label="Unduh rekap">
+      <span class="label-grup">Unduh</span>
       <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/rekap/ekspor.xlsx{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Unduh XLSX</a>
       <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/rekap/ekspor.csv{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Unduh CSV</a>
     </div>
@@ -39,13 +40,12 @@
     {{if .BisaCetak}}
     <div class="grup-aksi" role="group" aria-label="Laporan cetak">
       <span class="label-grup">Cetak</span>
-      <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/hasil{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Cetak hasil</a>
+      <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/hasil{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Hasil</a>
       <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/hadir{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Daftar hadir</a>
-      <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/pelanggaran">Rekap pelanggaran</a>
+      <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/pelanggaran">Pelanggaran</a>
       <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/berita-acara{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Berita acara</a>
     </div>
     {{end}}
-    <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/nilai-essay">Nilai essay</a>
   </div>
 </div>
 
@@ -58,7 +58,14 @@
   <p class="meta">Atur kelas peserta ujian ini agar siswanya muncul di rekap.</p>
 </div>
 {{else}}
-<p class="meta angka">{{.Ringkas.Peserta}} peserta · {{.Ringkas.Selesai}} selesai · {{.Ringkas.MenungguEssay}} menunggu essay · {{.Ringkas.BelumIkut}} belum ikut</p>
+<div class="ringkas-live ringkas-rekap">
+  <dl class="angka-live angka">
+    <div><dt>Peserta</dt><dd>{{.Ringkas.Peserta}}</dd></div>
+    <div><dt>Selesai</dt><dd>{{.Ringkas.Selesai}}</dd></div>
+    <div{{if .Ringkas.MenungguEssay}} class="perlu"{{end}}><dt>Menunggu essay</dt><dd>{{.Ringkas.MenungguEssay}}</dd></div>
+    <div><dt>Belum ikut</dt><dd>{{.Ringkas.BelumIkut}}</dd></div>
+  </dl>
+</div>
 <div class="tabel-bungkus tabel-rekap tabel-responsif">
   <table class="tabel">
     <thead>
@@ -81,12 +88,12 @@
         <td class="kanan no" data-label="No">{{.No}}</td>
         <td class="kiri" data-label="NIS">{{.NIS}}</td>
         <th scope="row" class="kiri" data-utama data-label="Nama">{{if and $.BisaCetak .SesiID (eq .Status "selesai")}}<a href="{{$.Awal}}/ujian/{{$.Rekap.UjianID}}/cetak/jawaban?sesi={{.SesiID}}">{{.Nama}}</a>{{else}}{{.Nama}}{{end}}</th>
-        <td class="kiri" data-label="Kelas">{{.Kelas}}</td>
+        <td class="kiri tahan" data-label="Kelas">{{.Kelas}}</td>
         <td class="kanan" data-label="Skor PG">{{desimal .SkorPG}}</td>
         <td class="kanan" data-label="Skor essay">{{desimal .SkorEssay}}</td>
         <td class="kanan" data-label="Nilai akhir">{{if not .NilaiAkhir}}–{{else if eq .StatusKoreksi "final"}}<strong>{{desimal .NilaiAkhir}}</strong>{{else}}{{desimal .NilaiAkhir}}{{end}}</td>
         <td class="kiri" data-label="Status"><span class="badge {{.StatusKelas}}">{{.StatusLabel}}</span></td>
-        <td class="kiri" data-label="Cara selesai">{{or .CaraLabel "–"}}</td>
+        <td class="kiri tahan" data-label="Cara selesai">{{or .CaraLabel "–"}}</td>
         <td class="kanan" data-label="Pelanggaran">{{.Pelanggaran}}</td>
       </tr>
       {{end}}

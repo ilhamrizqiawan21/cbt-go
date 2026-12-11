@@ -3,7 +3,10 @@
 {{$ikon := aset "icons/ikon.svg"}}
 <div data-pantau class="blok-daftar">
 <div class="kepala-halaman">
-  <h1 class="judul-halaman">Monitor ujian</h1>
+  <div>
+    <h1 class="judul-halaman">Monitor ujian</h1>
+    <p class="meta">Semua ujian yang jendela waktunya terbuka atau masih punya siswa mengerjakan. Buka "Pantau" untuk menangani siswa satu per satu.</p>
+  </div>
   <p class="meta status-langsung">
     <span class="titik-online" aria-hidden="true"></span>
     <span>Diperbarui <time datetime="{{.Diperbarui.Format "2006-01-02T15:04:05Z07:00"}}">{{jam .Diperbarui}}</time> WIB, otomatis tiap 10 detik</span>
@@ -20,14 +23,14 @@
   <a class="tombol tombol-kecil" href="/admin/ujian">Lihat jadwal ujian</a>
 </div>
 {{else}}
-<section class="baris-ringkas ringkas-pantau" aria-label="Ringkasan ujian berlangsung">
+<section class="baris-ringkas ringkas-pantau" aria-label="Ringkasan semua ujian berlangsung">
   <div class="kartu kartu-ringkas kat-siswa">
     <div class="kepala">
       <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-users"></use></svg></span>
       <span>Mengerjakan</span>
     </div>
     <div class="nilai">{{.Mengerjakan}}</div>
-    <p class="meta"><span class="angka">{{.Online}}</span> online dari <span class="angka">{{.Peserta}}</span> peserta</p>
+    <p class="meta">terhubung dan sedang mengerjakan</p>
   </div>
   <div class="kartu kartu-ringkas kat-bahaya">
     <div class="kepala">
@@ -35,7 +38,7 @@
       <span>Terkunci</span>
     </div>
     <div class="nilai{{if gt .Terkunci 0}} status-bahaya{{end}}">{{.Terkunci}}</div>
-    <p class="meta">{{if gt .Terkunci 0}}menunggu dibuka pengawas{{else}}tidak ada siswa terkunci{{end}}</p>
+    <p class="meta">{{if gt .Terkunci 0}}menunggu dibuka pengawas di halaman Pantau{{else}}tidak ada siswa terkunci{{end}}</p>
   </div>
   <div class="kartu kartu-ringkas kat-peringatan">
     <div class="kepala">
@@ -43,7 +46,7 @@
       <span>Offline</span>
     </div>
     <div class="nilai{{if gt .Offline 0}} status-peringatan{{end}}">{{.Offline}}</div>
-    <p class="meta">koneksi peserta terputus</p>
+    <p class="meta">{{if gt .Offline 0}}koneksi terputus, waktu tetap berjalan{{else}}semua siswa yang mengerjakan terhubung{{end}}</p>
   </div>
   <a class="kartu kartu-ringkas kartu-tautan kat-pelanggaran" href="/admin/pelanggaran">
     <div class="kepala">
@@ -51,23 +54,25 @@
       <span>Pelanggaran</span>
     </div>
     <div class="nilai">{{.Pelanggaran}}</div>
-    <p class="meta">lihat rincian per siswa</p>
+    <p class="meta">tercatat di ujian yang berlangsung; lihat rincian</p>
   </a>
 </section>
 
+<p class="meta ringkas-peserta">Dari <strong class="angka">{{.Peserta}}</strong> peserta: <strong class="angka">{{.Selesai}}</strong> selesai, <strong class="angka">{{.BelumMulai}}</strong> belum masuk.</p>
+
 <div class="tabel-bungkus tabel-responsif">
   <table class="tabel tabel-pantau">
-    <caption class="sr-only">Progres peserta per ujian berlangsung</caption>
+    <caption class="sr-only">Keadaan peserta per ujian berlangsung</caption>
     <thead>
       <tr>
         <th scope="col">Ujian</th>
         <th scope="col">Peserta</th>
+        <th scope="col">Belum masuk</th>
         <th scope="col">Mengerjakan</th>
+        <th scope="col">Perlu tindakan</th>
         <th scope="col">Selesai</th>
-        <th scope="col">Terkunci</th>
-        <th scope="col">Offline</th>
         <th scope="col">Pelanggaran</th>
-        <th scope="col">Progres soal</th>
+        <th scope="col">Rata-rata terjawab</th>
         <th scope="col"><span class="sr-only">Aksi</span></th>
       </tr>
     </thead>
@@ -75,14 +80,17 @@
       {{range .Baris}}
       <tr>
         <th scope="row" class="kiri" data-utama><span class="judul-ujian">{{.Judul}}</span><span class="meta">{{.Mapel}} · {{.Jadwal}} WIB</span></th>
-        <td data-label="Peserta">{{.Peserta}}</td>
-        <td data-label="Mengerjakan">{{.Mengerjakan}}</td>
-        <td data-label="Selesai">{{.SelesaiN}}</td>
-        <td data-label="Terkunci">{{if .Terkunci}}<span class="badge st-terkunci">{{.Terkunci}} terkunci</span>{{else}}0{{end}}</td>
-        <td data-label="Offline">{{if .Offline}}<span class="badge st-menunggu">{{.Offline}} offline</span>{{else}}0{{end}}</td>
-        <td data-label="Pelanggaran">{{.Pelanggaran}}</td>
-        <td data-label="Progres soal"><span class="sel-progres"><progress class="progres-soal" max="100" value="{{.Progres}}" aria-label="Progres soal {{.Judul}}"></progress> <span class="angka">{{.Progres}}%</span></span></td>
-        <td class="kolom-aksi"><a class="tombol tombol-kecil" href="/admin/ujian/{{.UjianID}}/monitor" aria-label="Pantau {{.Judul}}">
+        <td data-label="Peserta"><span class="angka">{{.Peserta}}</span></td>
+        <td data-label="Belum masuk" class="angka">{{.BelumMulai}}</td>
+        <td data-label="Mengerjakan" class="angka">{{.Mengerjakan}}</td>
+        <td data-label="Perlu tindakan">
+          {{if or .Terkunci .Offline}}<span class="sel-lencana">{{if .Terkunci}}<span class="badge st-terkunci">{{.Terkunci}} terkunci</span>{{end}}{{if .Offline}}<span class="badge st-menunggu">{{.Offline}} offline</span>{{end}}</span>
+          {{else}}<span class="meta">Tidak ada</span>{{end}}
+        </td>
+        <td data-label="Selesai"><span class="angka">{{.SelesaiN}}</span><span class="meta"> / {{.Peserta}}</span></td>
+        <td data-label="Pelanggaran">{{if .Pelanggaran}}<a class="badge st-menunggu tautan-badge" href="/admin/pelanggaran?ujian={{.UjianID}}" aria-label="{{.Pelanggaran}} pelanggaran di {{.Judul}}, lihat rincian">{{.Pelanggaran}}</a>{{else}}<span class="angka">0</span>{{end}}</td>
+        <td data-label="Rata-rata terjawab">{{if or .Mengerjakan .Offline .Terkunci}}<span class="sel-progres"><progress class="progres-soal" max="100" value="{{.Progres}}" aria-label="Rata-rata terjawab {{.Judul}}"></progress> <span class="angka">{{.Progres}}%</span></span>{{else}}<span class="meta">Belum ada yang mengerjakan</span>{{end}}</td>
+        <td class="kolom-aksi"><a class="tombol tombol-kecil{{if .Terkunci}} tombol-utama{{end}}" href="/admin/ujian/{{.UjianID}}/monitor" aria-label="Pantau {{.Judul}}">
           <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-monitor-check"></use></svg><span>Pantau</span></a></td>
       </tr>
       {{end}}

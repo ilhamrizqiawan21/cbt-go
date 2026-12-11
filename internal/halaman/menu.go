@@ -2,9 +2,14 @@ package halaman
 
 import (
 	"strings"
+	"sync/atomic"
 
 	"cbt-go/internal/auth"
 )
+
+// menuBackup true bila unduh backup terpasang (CBT_BACKUP_UNDUH_DIR terisi); tanpa itu
+// rute /admin/backup tidak ada dan menunya disembunyikan (R-24).
+var menuBackup atomic.Bool
 
 var menuPerPeran = map[auth.Peran][]ItemMenu{
 	auth.PeranAdmin: {
@@ -16,10 +21,15 @@ var menuPerPeran = map[auth.Peran][]ItemMenu{
 		{Grup: "Data master", Label: "Siswa", Href: "/admin/siswa", Ikon: "i-users"},
 		{Grup: "Data master", Label: "Guru", Href: "/admin/guru", Ikon: "i-graduation-cap"},
 		{Grup: "Data master", Label: "Mapel", Href: "/admin/mapel", Ikon: "i-book-open"},
+		{Grup: "Data master", Label: "Tahun ajaran", Href: "/admin/tahun-ajaran", Ikon: "i-calendar"},
+		{Grup: "Data master", Label: "Pemetaan rombel", Ikon: "i-layers", Segera: true},
 		{Grup: "Data master", Label: "Kartu login", Href: "/admin/siswa/kartu", Ikon: "i-id-card"},
 		{Grup: "Ujian", Label: "Daftar ujian", Href: "/admin/ujian", Ikon: "i-clipboard-list"},
 		{Grup: "Ujian", Label: "Laporan", Href: "/admin/laporan", Ikon: "i-file-text"},
 		{Grup: "Ujian", Label: "Hasil & rekap", Href: "/admin/hasil", Ikon: "i-chart-column"},
+		{Grup: "Ujian", Label: "Analisis butir soal", Ikon: "i-activity", Segera: true},
+		{Grup: "Sistem", Label: "Backup", Href: "/admin/backup", Ikon: "i-file-down"},
+		{Grup: "Sistem", Label: "Akun admin", Href: "/admin/akun", Ikon: "i-lock"},
 		{Grup: "Sistem", Label: "Pengaturan", Href: "/admin/pengaturan", Ikon: "i-settings"},
 	},
 	auth.PeranGuru: {
@@ -38,6 +48,15 @@ func MenuUntuk(peran auth.Peran, path string) []ItemMenu {
 	if !ok {
 		return nil
 	}
+	if !menuBackup.Load() {
+		saring := make([]ItemMenu, 0, len(sumber))
+		for _, item := range sumber {
+			if item.Href != "/admin/backup" {
+				saring = append(saring, item)
+			}
+		}
+		sumber = saring
+	}
 	return PilihMenuUntuk(sumber, path)
 }
 
@@ -49,6 +68,9 @@ func PilihMenuUntuk(sumber []ItemMenu, path string) []ItemMenu {
 	for i, item := range sumber {
 		hasil[i] = item
 		hasil[i].Aktif = false
+		if item.Segera {
+			continue
+		}
 		if path == item.Href || strings.HasPrefix(path, item.Href+"/") {
 			if len(item.Href) > lenTerpanjang {
 				lenTerpanjang = len(item.Href)

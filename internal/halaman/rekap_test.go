@@ -127,7 +127,7 @@ func TestRekap_RenderKolomDanLabel(t *testing.T) {
 		"NIS", "Skor PG", "Skor essay", "Nilai akhir", ">Status<", "Cara selesai", "Pelanggaran",
 		"12,50", "4,00", "83,00", "Final", "Waktu habis",
 		"Belum ikut", "Terkunci", "Ani &lt;i&gt;",
-		"3 peserta", "1 selesai", "1 belum ikut",
+		"<dt>Peserta</dt><dd>3</dd>", "<dt>Selesai</dt><dd>1</dd>", "<dt>Belum ikut</dt><dd>1</dd>",
 	} {
 		if !strings.Contains(b, mau) {
 			t.Errorf("tidak memuat %q", mau)

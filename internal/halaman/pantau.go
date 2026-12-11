@@ -56,7 +56,8 @@ type dataPantau struct {
 	Layout
 	Baris                          []selPantau
 	Mengerjakan, Terkunci, Offline int
-	Pelanggaran, Peserta, Online   int
+	Pelanggaran, Peserta           int
+	Selesai, BelumMulai            int
 	Diperbarui                     time.Time
 }
 
@@ -79,7 +80,8 @@ func tanganiPantau(d Deps) http.HandlerFunc {
 		data := dataPantau{Diperbarui: d.sekarang()}
 		for _, b := range baris {
 			data.Peserta += b.Peserta
-			data.Online += b.Online
+			data.Selesai += b.SelesaiN
+			data.BelumMulai += b.BelumMulai
 			data.Baris = append(data.Baris, selPantau{BarisPantau: b, Jadwal: b.Mulai.In(zonaLog).Format("15.04") + " - " + b.Selesai.In(zonaLog).Format("15.04")})
 			data.Mengerjakan += b.Mengerjakan
 			data.Terkunci += b.Terkunci

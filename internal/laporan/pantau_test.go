@@ -44,6 +44,8 @@ func TestPantau_HanyaUjianBerlangsungDenganAngkaSesi(t *testing.T) {
 	exec(t, c, "UPDATE sesi_ujian SET terakhir_aktif = NOW() WHERE id=?", a) // online
 	b := f.sesi(t, s2, "keluar_paksa")                                       // terkunci, tak ada detak -> offline
 	f.sesi(t, s3, "selesai")
+	s5 := f.siswa(t, "Eko", f.kelasA)
+	f.sesi(t, s5, "sedang_ujian") // mengerjakan tanpa detak -> offline
 	exec(t, c, "INSERT INTO pelanggaran(sesi_id,jenis) VALUES (?,'pindah_tab'),(?,'blur')", b, b)
 
 	hasil, err := layanan(c).Pemantauan(context.Background(), admin)
@@ -54,8 +56,10 @@ func TestPantau_HanyaUjianBerlangsungDenganAngkaSesi(t *testing.T) {
 		t.Fatalf("harap hanya PTS Ganjil, dapat %+v", hasil)
 	}
 	g := hasil[0]
-	if g.Peserta != 4 || g.Mengerjakan != 1 || g.Terkunci != 1 || g.SelesaiN != 1 || g.BelumMulai != 1 ||
-		g.Online != 1 || g.Offline != 1 || g.Pelanggaran != 2 {
+	// Definisi sama dengan monitor per ujian: Mengerjakan = sedang ujian dan terhubung,
+	// Offline = sedang ujian tanpa detak, Terkunci terpisah walau tanpa detak.
+	if g.Peserta != 5 || g.Mengerjakan != 1 || g.Offline != 1 || g.Terkunci != 1 || g.SelesaiN != 1 || g.BelumMulai != 1 ||
+		g.Pelanggaran != 2 {
 		t.Errorf("angka salah: %+v", g)
 	}
 }

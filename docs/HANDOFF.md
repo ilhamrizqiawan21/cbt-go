@@ -12793,3 +12793,43 @@ DoD A.2:
 - Tidak ada commit. G-051 dan G-085 berlaku.
 
 Verifikasi akhir setelah penyesuaian pratinjau: `make fmt vet`, `node --check` untuk dua berkas JS dan `git diff --check` lulus. Tes race terarah dengan MySQL kembali lulus (`gambar` 3.272s, `bank` 14.291s, `halaman` 3.708s). Tes regresi `TestSalin_Sukses` dan `TestSalin_GambarDihapusSesudahRujukanTerakhir` menghasilkan `ok cbt-go/internal/bank 23.729s`.
+
+## HO-296 | 2026-12-11 | Claude | Monitor ujian Fase 1: layar detail pengawas lebih jelas (permintaan owner)
+
+Lingkup: hanya layar `/admin|guru/ujian/{id}/monitor`, tanpa ubah API. Berkas: `web/templates/halaman/monitor.html`, `web/static/js/monitor.js`, `web/static/css/app.css` (blok PW-01 + aturan `.progres-soal`), `internal/halaman/monitor.go` (field `KelasList`).
+
+Perubahan:
+- Kepala: aturan kunci ditulis sebagai kalimat ("Siswa terkunci otomatis setelah N pelanggaran..."); tombol "Kirim pengumuman" membuka dialog `dlg-pengumuman` (form POST sama, `data-bawaan="ujian"` untuk select cakupan); "Tambah waktu siswa aktif (N)".
+- Strip ringkasan (`strip-ringkas strip-monitor`): token ujian besar / "Tanpa token", hitung mundur + jam tutup WIB, sudah selesai X/Y + progres, perlu tindakan + definisinya.
+- Daftar: judul "Peserta", teks "otomatis tiap N detik", cari nama/NIS, filter kelas (bila >1 kelas), `details` "Arti status", keadaan kosong-saring dengan tombol reset, keadaan tanpa peserta menautkan ke `/ujian?kelas=ID`.
+- Kartu: baris status (badge + keterangan: menunggu dibuka / terakhir aktif HH.MM WIB (n menit lalu) / belum pernah terhubung / cara selesai / belum memulai), "Terjawab a/b", "Pelanggaran p/batas" selalu tampil (warna peringatan bila >0), "Sisa" juga untuk siswa offline, format J:MM:SS bila >= 1 jam; perangkat tidak lagi tampil "-".
+- Dialog Kelola: ringkasan jadi `dl` (status, terjawab, pelanggaran, sisa waktu yang berdetik), label "Tambah waktu (menit)" + bantuan, penjelasan sebelum "Paksa selesai".
+- Bug ikut diperbaiki: selektor gabungan `::-webkit-progress-value, ::-moz-progress-bar` dibuang Chrome sehingga isi progres berwarna bawaan; dipisah jadi dua aturan (berdampak juga ke tabel `/admin/pemantauan`).
+
+Verifikasi:
+- `gofmt -l internal/halaman` kosong; `go vet ./internal/halaman/` ok; `go test -count=1 ./internal/halaman/` ok 9.6s (DSN tes dari .env); `node --check web/static/js/monitor.js` ok.
+- `go test ./internal/tampilan/` GAGAL: `TestAnggaranAset_HalamanSiswa` total JS 51419 >= 51200. Pra-ada, bukan dari HO ini: tes menghitung JS halaman siswa (`ujian.js` berubah oleh BS-04 di working tree), `monitor.js` tidak dihitung.
+- Browser (fixture `--demo` di 127.0.0.1:18088, playwright-cli): ujian 1 dan 2, 1280 terang/gelap, 360 terang, dialog Kelola 360 gelap, pencarian tanpa hasil, dialog pengumuman lalu kirim (303, toast "Pengumuman dikirim."). `scrollWidth` 360 = 360, console 0 galat. Screenshot di scratchpad sesi (sementara).
+- antislop-ui checklist: lolos (token saja, tanpa dekorasi, data nyata, keadaan kosong/galat punya aksi).
+- `make check` penuh dan `make test-race`: BELUM DIJALANKAN.
+- Tidak ada commit.
+
+Berikutnya: layar ringkasan `/admin/pemantauan` (`pantau.html`): kartu "Mengerjakan" mencampur online vs mengerjakan ("1, 0 online dari 7"), tambah Selesai/Belum masuk, ganti nama "Progres soal" jadi rata-rata terjawab. Fase 2 (butuh backend): jam selesai per siswa, riwayat pengumuman, tautan pelanggaran per ujian, kolom jam tutup.
+
+## HO-297 | 2026-12-11 | Claude | Monitor ujian: layar ringkasan /admin/pemantauan diselaraskan dengan monitor per ujian (permintaan owner)
+
+Berkas: `internal/laporan/pantau.go` (+ tes), `internal/halaman/pantau.go`, `web/templates/halaman/pantau.html`, `web/static/css/app.css`.
+
+Keputusan: definisi angka ringkasan disamakan dengan layar detail (HO-296) supaya angka di dua layar tidak bertentangan. `BarisPantau.Mengerjakan` = sedang_ujian DAN terhubung (sebelumnya semua sedang_ujian); `Offline` = sedang_ujian tanpa detak (sebelumnya ikut menghitung terkunci tanpa detak); `Terkunci` tetap. Query menambah `kerja_online` (placeholder `DetikOnline` kedua); `BelumMulai` dan `Progres` memakai jumlah sedang_ujian asli. Urutan "ujian butuh tindakan di atas" memakai offline baru. Dasbor beranda (`dasbor.go`) tidak disentuh.
+
+UI: kalimat pengantar halaman; kartu Mengerjakan/Terkunci/Offline/Pelanggaran dengan keterangan yang tidak campur ukuran (hapus "X online dari Y"); baris "Dari P peserta: S selesai, B belum masuk"; tabel jadi Ujian | Peserta (+ belum masuk) | Mengerjakan | Perlu tindakan (badge terkunci/offline atau "Tidak ada") | Selesai s/p | Pelanggaran (tautan ke `/admin/pelanggaran?ujian=ID` bila > 0) | Rata-rata terjawab (abbr + catatan kaki; "Belum ada yang mengerjakan" bila tidak ada sesi aktif) | Pantau (tombol utama bila ada terkunci).
+Bug CSS bersama diperbaiki: di <= 600px `.tabel-bungkus.tabel-responsif` membuat overflow visible tetapi `max-height` (100dvh-232px) tetap, sehingga kartu tabel panjang meluber menimpa konten di bawahnya. Ditambah `max-height: none` di mode kartu; desktop tetap 668px (dicek di /admin/siswa).
+
+Verifikasi:
+- Tes merah lebih dulu: `TestPantau_HanyaUjianBerlangsungDenganAngkaSesi` (tambah siswa sedang_ujian tanpa detak) gagal `Mengerjakan:2 Offline:2`, lalu lulus setelah query diubah.
+- `gofmt -l` kosong, `go vet` ok, `CBT_WAJIB_DB=1 go test ./internal/halaman/ ./internal/laporan/` ok (10.2s, 15.7s).
+- `CBT_WAJIB_DB=1 make check` exit 2: 22 paket ok, satu-satunya gagal `TestAnggaranAset_HalamanSiswa` (JS halaman siswa 51419 >= 51200, pra-ada dari perubahan `ujian.js` BS-04, lihat HO-296).
+- Browser fixture `--demo`: 1280 terang/gelap, 360 terang/gelap; angka cocok dengan layar detail kedua ujian; tautan pelanggaran membuka daftar 3 baris ujian 2; `scrollWidth` 360; console 0 galat; tidak ada tumpang-tindih setelah perbaikan.
+- `make test-race`: BELUM DIJALANKAN. Tidak ada commit.
+
+Berikutnya (Fase 2, butuh backend): jam selesai per siswa di kartu monitor, riwayat pengumuman terkirim, sisa waktu/jam tutup per baris ringkasan sudah ada sebagai jadwal; pertimbangkan pelanggaran ringkasan hanya sejak buka kunci agar sama dengan kartu siswa.

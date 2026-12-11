@@ -12,6 +12,7 @@ import (
 
 // Pasang mendaftarkan semua rute halaman publik dan staf ke mux.
 func Pasang(mux *http.ServeMux, d Deps) {
+	menuBackup.Store(d.DirektoriBackup != "")
 	mux.HandleFunc("GET /{$}", tanganiRoot(d))
 	mux.HandleFunc("GET /login", tanganiLoginGet(d))
 	mux.HandleFunc("POST /login", tanganiLoginPost(d))

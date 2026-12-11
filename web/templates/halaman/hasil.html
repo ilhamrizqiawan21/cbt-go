@@ -3,8 +3,7 @@
 <div class="kepala-halaman">
   <div>
     <h1 class="judul-halaman">Hasil &amp; rekap</h1>
-    <p class="meta">Ringkasan hasil semua ujian, terbaru dulu. Buka rekap untuk nilai per siswa dan ekspor.</p>
-    <p class="meta"><span class="angka">{{.Total}}</span> ujian</p>
+    <p class="meta">Ringkasan hasil <span class="angka">{{.Total}}</span> ujian, terbaru dulu. Buka rekap untuk nilai per siswa, unduhan, dan cetak.</p>
   </div>
 </div>
 
@@ -26,7 +25,7 @@
         <th scope="col">Status</th>
         <th scope="col">Peserta</th>
         <th scope="col">Selesai</th>
-        <th scope="col">Essay</th>
+        <th scope="col">Menunggu essay</th>
         <th scope="col">Rata-rata</th>
         <th scope="col">Aksi</th>
       </tr>
@@ -38,7 +37,7 @@
         <td class="kiri" data-label="Status"><span class="badge {{.StatusKelas}}">{{.StatusLabel}}</span></td>
         <td class="kanan" data-label="Peserta">{{.Ringkas.Peserta}}</td>
         <td class="kanan" data-label="Selesai">{{.Ringkas.Selesai}}</td>
-        <td class="kanan" data-label="Essay">{{.Ringkas.MenungguEssay}}</td>
+        <td class="kanan" data-label="Menunggu essay">{{.Ringkas.MenungguEssay}}</td>
         <td class="kanan" data-label="Rata-rata">{{desimal .RataNilai}}</td>
         <td class="kolom-aksi" data-label="Aksi"><a class="tombol tombol-kecil" href="{{$.Awal}}/ujian/{{.UjianID}}/rekap">Buka rekap</a></td>
       </tr>

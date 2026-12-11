@@ -276,6 +276,9 @@ type ItemMenu struct {
 	Href  string
 	Ikon  string
 	Aktif bool
+	// Segera menandai halaman yang belum dibangun: tampil redup berlencana "Segera",
+	// bukan tautan, dan tidak pernah aktif.
+	Segera bool
 }
 
 // Remah satu langkah breadcrumb. Href kosong = halaman saat ini (aria-current="page").

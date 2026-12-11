@@ -21,6 +21,7 @@ type dataMonitor struct {
 	Monitor      sesi.Monitor
 	Snapshot     string
 	DaftarKelas  string
+	KelasList    []string
 	JedaMonitor  int
 	AwalPeran    string
 	BisaUmumkan  bool
@@ -109,6 +110,7 @@ func tanganiMonitor(d Deps, awalPeran string) http.HandlerFunc {
 			Monitor:      mon,
 			Snapshot:     string(snapBytes),
 			DaftarKelas:  strings.Join(kelasList, ", "),
+			KelasList:    kelasList,
 			JedaMonitor:  int(sesi.JedaMonitorKlien.Seconds()),
 			AwalPeran:    awalPeran,
 			BisaUmumkan:  bisaUmumkan,

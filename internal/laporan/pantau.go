@@ -24,14 +24,14 @@ type BarisPantau struct {
 	Selesai     time.Time
 	Peserta     int
 	BelumMulai  int
-	Mengerjakan int
-	Terkunci    int
+	Mengerjakan int // sedang_ujian dan terhubung (detak dalam DetikOnline), sama dengan monitor per ujian
+	Terkunci    int // keluar_paksa, terhubung atau tidak
 	SelesaiN    int
-	Online      int
-	Offline     int // mengerjakan/terkunci tetapi detak lewat batas
+	Online      int // sedang_ujian/keluar_paksa yang terhubung
+	Offline     int // sedang_ujian tetapi detak lewat batas
 	Pelanggaran int
 	JumlahSoal  int
-	Progres     int // persen soal terjawab oleh peserta yang masih mengerjakan (0..100)
+	Progres     int // persen soal terjawab oleh peserta yang sesinya masih aktif (0..100)
 }
 
 // Pemantauan membaca semua ujian yang sedang dalam jendela waktu atau masih punya sesi
@@ -45,13 +45,14 @@ func (l *Layanan) Pemantauan(ctx context.Context, p auth.Pelaku) ([]BarisPantau,
 SELECT u.id, u.judul, m.nama, u.mulai, u.selesai,
 	(SELECT COUNT(*) FROM siswa sw WHERE (sw.aktif AND sw.kelas_id IN (SELECT kelas_id FROM ujian_kelas WHERE ujian_id = u.id))
 		OR sw.id IN (SELECT siswa_id FROM sesi_ujian WHERE ujian_id = u.id)) AS peserta,
-	COALESCE(s.mengerjakan, 0), COALESCE(s.terkunci, 0), COALESCE(s.selesai, 0), COALESCE(s.online, 0),
+	COALESCE(s.mengerjakan, 0), COALESCE(s.kerja_online, 0), COALESCE(s.terkunci, 0), COALESCE(s.selesai, 0), COALESCE(s.online, 0),
 	COALESCE(pl.jml, 0), COALESCE(so.jml, 0), COALESCE(jw.jml, 0)
 FROM ujian u
 JOIN mapel m ON m.id = u.mapel_id
 LEFT JOIN (
 	SELECT ujian_id,
 		SUM(status = 'sedang_ujian') AS mengerjakan,
+		SUM(status = 'sedang_ujian' AND terakhir_aktif > NOW() - INTERVAL ? SECOND) AS kerja_online,
 		SUM(status = 'keluar_paksa') AS terkunci,
 		SUM(status = 'selesai') AS selesai,
 		SUM(status IN ('sedang_ujian','keluar_paksa') AND terakhir_aktif > NOW() - INTERVAL ? SECOND) AS online
@@ -68,8 +69,8 @@ LEFT JOIN (
 ) jw ON jw.ujian_id = u.id
 WHERE (NOW() BETWEEN u.mulai AND u.selesai) OR COALESCE(s.mengerjakan, 0) + COALESCE(s.terkunci, 0) > 0
 ORDER BY COALESCE(s.terkunci, 0) > 0 DESC,
-	(COALESCE(s.mengerjakan, 0) + COALESCE(s.terkunci, 0) - COALESCE(s.online, 0)) > 0 DESC,
-	u.mulai DESC, u.id DESC`, DetikOnline)
+	(COALESCE(s.mengerjakan, 0) - COALESCE(s.kerja_online, 0)) > 0 DESC,
+	u.mulai DESC, u.id DESC`, DetikOnline, DetikOnline)
 	if err != nil {
 		return nil, fmt.Errorf("laporan: pemantauan: %w", err)
 	}
@@ -77,14 +78,14 @@ ORDER BY COALESCE(s.terkunci, 0) > 0 DESC,
 	hasil := []BarisPantau{}
 	for rs.Next() {
 		var b BarisPantau
-		var dijawab int
+		var dijawab, sedangUjian int
 		if err := rs.Scan(&b.UjianID, &b.Judul, &b.Mapel, &b.Mulai, &b.Selesai, &b.Peserta,
-			&b.Mengerjakan, &b.Terkunci, &b.SelesaiN, &b.Online, &b.Pelanggaran, &b.JumlahSoal, &dijawab); err != nil {
+			&sedangUjian, &b.Mengerjakan, &b.Terkunci, &b.SelesaiN, &b.Online, &b.Pelanggaran, &b.JumlahSoal, &dijawab); err != nil {
 			return nil, fmt.Errorf("laporan: baca pemantauan: %w", err)
 		}
-		b.BelumMulai = max(0, b.Peserta-b.Mengerjakan-b.Terkunci-b.SelesaiN)
-		b.Offline = max(0, b.Mengerjakan+b.Terkunci-b.Online)
-		if aktif := b.Mengerjakan + b.Terkunci; aktif > 0 && b.JumlahSoal > 0 {
+		b.BelumMulai = max(0, b.Peserta-sedangUjian-b.Terkunci-b.SelesaiN)
+		b.Offline = max(0, sedangUjian-b.Mengerjakan)
+		if aktif := sedangUjian + b.Terkunci; aktif > 0 && b.JumlahSoal > 0 {
 			b.Progres = min(100, int(math.Round(float64(dijawab)*100/float64(aktif*b.JumlahSoal))))
 		}
 		hasil = append(hasil, b)

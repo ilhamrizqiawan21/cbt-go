@@ -16,10 +16,13 @@
     {{$grup := ""}}
     {{range .Menu}}
     {{if ne .Grup $grup}}{{$grup = .Grup}}<div class="grup-label"><span class="sidebar-teks">{{.Grup}}</span></div>{{end}}
-    <a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}} title="{{.Label}}">
+    {{if .Segera}}<span class="menu-segera" aria-disabled="true" title="{{.Label}} (segera hadir)">
+      <svg class="ikon ikon-20" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#{{.Ikon}}"></use></svg>
+      <span class="sidebar-teks">{{.Label}}</span><span class="lencana-segera sidebar-teks">Segera</span>
+    </span>{{else}}<a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}} title="{{.Label}}">
       <svg class="ikon ikon-20" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#{{.Ikon}}"></use></svg>
       <span class="sidebar-teks">{{.Label}}</span>
-    </a>
+    </a>{{end}}
     {{end}}
   </nav>
   {{if .Pelaku.Nama}}
