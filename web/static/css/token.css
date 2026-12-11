@@ -140,7 +140,29 @@
   --shadow-elevated: 0 12px 32px oklch(0 0 0 / 0.5);
 }
 
-:root[data-warna-dasar="teal"] {
+/* Palet pilihan warna dasar. .palet dipakai contoh warna di Pengaturan. */
+.palet[data-warna-dasar="indigo"] {
+  --primary: oklch(0.5 0.2 275);
+  --primary-foreground: oklch(0.99 0.005 275);
+  --sidebar: oklch(0.25 0.08 275);
+  --sidebar-foreground: oklch(0.96 0.01 275);
+  --sidebar-muted: oklch(0.76 0.04 275);
+  --sidebar-active: oklch(0.38 0.14 275);
+  --sidebar-active-foreground: oklch(0.99 0.005 275);
+}
+
+:root[data-tema="gelap"] .palet[data-warna-dasar="indigo"] {
+  --primary: oklch(0.72 0.15 275);
+  --primary-foreground: oklch(0.2 0.05 275);
+  --sidebar: oklch(0.15 0.035 275);
+  --sidebar-foreground: oklch(0.94 0.01 275);
+  --sidebar-muted: oklch(0.7 0.03 275);
+  --sidebar-active: oklch(0.32 0.1 275);
+  --sidebar-active-foreground: oklch(0.97 0.01 275);
+}
+
+:root[data-warna-dasar="teal"],
+.palet[data-warna-dasar="teal"] {
   --primary: oklch(0.52 0.11 195);
   --primary-foreground: oklch(0.99 0.005 195);
   --sidebar: oklch(0.27 0.045 215);
@@ -150,7 +172,8 @@
   --sidebar-active-foreground: oklch(0.99 0.005 195);
 }
 
-:root[data-warna-dasar="teal"][data-tema="gelap"] {
+:root[data-warna-dasar="teal"][data-tema="gelap"],
+:root[data-tema="gelap"] .palet[data-warna-dasar="teal"] {
   --primary: oklch(0.74 0.12 190);
   --primary-foreground: oklch(0.2 0.03 195);
   --sidebar: oklch(0.15 0.025 225);
@@ -160,7 +183,8 @@
   --sidebar-active-foreground: oklch(0.97 0.01 190);
 }
 
-:root[data-warna-dasar="beri"] {
+:root[data-warna-dasar="beri"],
+.palet[data-warna-dasar="beri"] {
   --primary: oklch(0.52 0.19 355);
   --primary-foreground: oklch(0.99 0.005 355);
   --sidebar: oklch(0.26 0.06 330);
@@ -170,7 +194,8 @@
   --sidebar-active-foreground: oklch(0.99 0.005 355);
 }
 
-:root[data-warna-dasar="beri"][data-tema="gelap"] {
+:root[data-warna-dasar="beri"][data-tema="gelap"],
+:root[data-tema="gelap"] .palet[data-warna-dasar="beri"] {
   --primary: oklch(0.74 0.15 355);
   --primary-foreground: oklch(0.2 0.05 355);
   --sidebar: oklch(0.15 0.03 330);
@@ -178,4 +203,70 @@
   --sidebar-muted: oklch(0.7 0.03 340);
   --sidebar-active: oklch(0.32 0.1 355);
   --sidebar-active-foreground: oklch(0.97 0.01 355);
+}
+
+:root[data-warna-dasar="biru"],
+.palet[data-warna-dasar="biru"] {
+  --primary: oklch(0.52 0.16 250);
+  --primary-foreground: oklch(0.99 0.005 250);
+  --sidebar: oklch(0.26 0.07 255);
+  --sidebar-foreground: oklch(0.96 0.01 255);
+  --sidebar-muted: oklch(0.76 0.035 255);
+  --sidebar-active: oklch(0.37 0.12 250);
+  --sidebar-active-foreground: oklch(0.99 0.005 250);
+}
+
+:root[data-warna-dasar="biru"][data-tema="gelap"],
+:root[data-tema="gelap"] .palet[data-warna-dasar="biru"] {
+  --primary: oklch(0.74 0.14 250);
+  --primary-foreground: oklch(0.2 0.04 250);
+  --sidebar: oklch(0.15 0.035 255);
+  --sidebar-foreground: oklch(0.94 0.01 255);
+  --sidebar-muted: oklch(0.7 0.025 255);
+  --sidebar-active: oklch(0.31 0.09 250);
+  --sidebar-active-foreground: oklch(0.97 0.01 250);
+}
+
+:root[data-warna-dasar="hijau"],
+.palet[data-warna-dasar="hijau"] {
+  --primary: oklch(0.5 0.12 150);
+  --primary-foreground: oklch(0.99 0.005 150);
+  --sidebar: oklch(0.26 0.05 160);
+  --sidebar-foreground: oklch(0.96 0.01 160);
+  --sidebar-muted: oklch(0.76 0.035 160);
+  --sidebar-active: oklch(0.37 0.08 150);
+  --sidebar-active-foreground: oklch(0.99 0.005 150);
+}
+
+:root[data-warna-dasar="hijau"][data-tema="gelap"],
+:root[data-tema="gelap"] .palet[data-warna-dasar="hijau"] {
+  --primary: oklch(0.74 0.13 150);
+  --primary-foreground: oklch(0.2 0.04 150);
+  --sidebar: oklch(0.15 0.025 160);
+  --sidebar-foreground: oklch(0.94 0.01 160);
+  --sidebar-muted: oklch(0.7 0.025 160);
+  --sidebar-active: oklch(0.31 0.06 150);
+  --sidebar-active-foreground: oklch(0.97 0.01 150);
+}
+
+:root[data-warna-dasar="jingga"],
+.palet[data-warna-dasar="jingga"] {
+  --primary: oklch(0.5 0.15 50);
+  --primary-foreground: oklch(0.99 0.005 50);
+  --sidebar: oklch(0.26 0.05 45);
+  --sidebar-foreground: oklch(0.96 0.01 45);
+  --sidebar-muted: oklch(0.76 0.035 45);
+  --sidebar-active: oklch(0.37 0.1 50);
+  --sidebar-active-foreground: oklch(0.99 0.005 50);
+}
+
+:root[data-warna-dasar="jingga"][data-tema="gelap"],
+:root[data-tema="gelap"] .palet[data-warna-dasar="jingga"] {
+  --primary: oklch(0.74 0.14 50);
+  --primary-foreground: oklch(0.2 0.04 50);
+  --sidebar: oklch(0.15 0.025 45);
+  --sidebar-foreground: oklch(0.94 0.01 45);
+  --sidebar-muted: oklch(0.7 0.025 45);
+  --sidebar-active: oklch(0.31 0.07 50);
+  --sidebar-active-foreground: oklch(0.97 0.01 50);
 }

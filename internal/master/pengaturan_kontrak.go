@@ -21,6 +21,10 @@ const (
 	MaksRuneKopLaporan  = 500
 )
 
+// DaftarWarnaDasar adalah nilai warna_dasar yang sah. Tiap nilai punya blok token
+// di web/static/css/token.css; tambah di kedua tempat sekaligus.
+var DaftarWarnaDasar = []string{WarnaDasarBawaan, "biru", "teal", "hijau", "jingga", "beri"}
+
 // ErrInputPengaturan: nama kosong/terlalu panjang atau kop terlalu panjang. 400.
 var ErrInputPengaturan = fmt.Errorf("master: input pengaturan tidak sah: %w", galat.ErrTidakValid)
 

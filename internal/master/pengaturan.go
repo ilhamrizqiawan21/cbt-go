@@ -45,8 +45,14 @@ func (l *Layanan) AmbilPengaturan(ctx context.Context) (Pengaturan, error) {
 	return p, nil
 }
 
+// WarnaDasarSah menerima hanya warna yang ada di DaftarWarnaDasar.
 func WarnaDasarSah(warna string) bool {
-	return warna == WarnaDasarBawaan || warna == "teal" || warna == "beri"
+	for _, w := range DaftarWarnaDasar {
+		if w == warna {
+			return true
+		}
+	}
+	return false
 }
 
 // NormalisasiPengaturan merapikan dan memvalidasi masukan pengaturan. Dipakai domain dan

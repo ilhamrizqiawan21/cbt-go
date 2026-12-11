@@ -12732,3 +12732,18 @@ Status: [r] menunggu review terpisah Claude. Panduan hari H dan Exambro/SEB suda
 Bukti: Python memeriksa dua tujuan anchor Deployment dan satu tautan panduan Exambro (3 OK); `git diff --check` lulus.
 DoD: perubahan dokumentasi dan pelacakan saja. Tes aplikasi, tes gagal dahulu, race, serta DoD kode/UI tidak berlaku. Verifikasi perangkat fisik tercakup pada AC-07 dan belum dilakukan. Tidak ada commit.
 Antrean: OP-06 tetap teratas sampai review lulus. OP-01/OP-05 bisa berjalan paralel oleh owner; QA-01 menunggu giliran dan perincian Claude.
+
+### HO-292 | 2026-12-11 | Codex | DEMO-8080: Data sintetis lintas menu
+
+Status: PARTIAL. Data demo tersimpan melalui HTTP pada aplikasi port 8080. Menu Pengaturan di proses aktif mengembalikan HTTP 500.
+Mutasi: impor 324 siswa sintetis dalam enam batch masing-masing 54 siswa, tersebar di sembilan kelas demo (tujuh kelas baru). Tiga siswa kelas IX diluluskan dan tiga siswa dinonaktifkan. Tambah enam guru dan enam mapel beserta pengampu, tiga pasangan tahun ajaran dan semester, enam ujian, 13 soal, 24 sesi, jawaban, 10 hasil koreksi essay, pelanggaran, satu jadwal susulan dan pengumuman khusus Simulasi Literasi. Identitas sekolah demo sudah terpasang.
+Bukti HTTP: pencarian SIM-2612 menampilkan “Menampilkan 1-50 dari 324 siswa”. Monitor ujian #7 mencatat belum_mulai 85, selesai 16, sedang_ujian 6, keluar_paksa 2 pada saat verifikasi. Dua belas menu admin dan enam menu guru mengembalikan HTTP 200. Verifikasi isi mencakup bank soal, koreksi essay, hasil, rekap CSV, leger, kartu login per kelas, tahun ajaran, susulan, log dan pelanggaran. Beranda siswa menampilkan ujian aktif dan mendatang. Sesi siswa menerima pengumuman pengawas.
+Bukti kode: `GOCACHE=/tmp/cbt-pengaturan/go-cache go test ./internal/halaman -run '^TestPengaturan_' -count=1` menghasilkan `ok cbt-go/internal/halaman 0.460s`. Dugaan untuk HTTP 500 adalah template dev menggunakan PilihanWarna dari perubahan yang sudah ada di working tree, sementara proses lama memuat tipe data terdahulu. PID pemilik port tidak terlihat dari sesi ini, sehingga penyebab pada proses aktif dan hasil setelah reload belum terverifikasi.
+DoD: mutasi data dan pemeriksaan HTTP dilakukan pada port yang diminta. Kode aplikasi, skema dan antrean tidak diubah. Tes penuh, race dan Design Gate tidak dijalankan karena tidak ada perubahan kode atau UI. Review Claude menunggu. Tidak ada commit.
+
+### HO-293 | 2026-12-11 | Claude | UI-12: enam warna dasar + palet contoh di Pengaturan
+
+Status: [r] menunggu review terpisah. Keputusan teknis (Diputuskan Claude, delegasi owner): daftar warna sah satu sumber di `master.DaftarWarnaDasar`; contoh palet memakai kelas `.palet[data-warna-dasar]` yang berbagi blok token dengan `:root` di `token.css`, jadi tidak ada nilai warna baru di luar token.
+Perubahan: warna baru biru, hijau, jingga (total indigo, biru, teal, hijau, jingga, beri); dropdown diganti radio berkartu dengan contoh menu samping, tombol utama, dan latar lembut; `WarnaDasarSah` memakai daftar; tes `TestWarnaDasarSahEnamPilihan`. Menjawab dugaan HO-292: HTTP 500 Pengaturan di port 8080 berasal dari proses lama yang belum dimuat ulang terhadap `PilihanWarna`; perlu build ulang dan restart.
+Bukti: `CBT_WAJIB_DB=1 go test ./internal/master ./internal/halaman ./internal/tampilan` hijau; gofmt bersih. Playwright fixture: 1280 terang dan 360 gelap dilihat (tanpa scroll horizontal); simpan Jingga bata mengubah sidebar/tombol, lalu dikembalikan ke indigo.
+Belum: 1280 gelap, 360 terang, 768 dilihat; antislop; kontras AA teks putih di biru/hijau/jingga dihitung; konsol belum dipastikan bersih; `make check` penuh.

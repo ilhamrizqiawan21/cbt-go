@@ -47,15 +47,23 @@
     <p class="meta" id="b-kop-laporan">Opsional. Baris teks di atas laporan nilai, misalnya nama yayasan dan alamat.</p>
     {{if .GalatKop}}<p class="galat" id="g-kop-laporan">{{.GalatKop}}</p>{{end}}
   </div>
-  <div class="field"{{if .GalatWarna}} data-galat{{end}}>
-    <label class="label" for="ps-warna">Warna dasar</label>
-    <select class="select" id="ps-warna" name="warna_dasar"{{if .GalatWarna}} aria-invalid="true" aria-describedby="g-warna"{{if not (or .GalatNama .GalatKop)}} autofocus{{end}}{{end}}>
-      <option value="indigo"{{if eq .Warna "indigo"}} selected{{end}}>Indigo (bawaan)</option>
-      <option value="teal"{{if eq .Warna "teal"}} selected{{end}}>Hijau kebiruan</option>
-      <option value="beri"{{if eq .Warna "beri"}} selected{{end}}>Merah beri</option>
-    </select>
+  <fieldset class="field pilih-warna"{{if .GalatWarna}} data-galat{{end}}>
+    <legend class="label">Warna dasar</legend>
+    <p class="meta" id="b-warna">Dipakai pada menu samping, tombol utama, dan tautan di seluruh aplikasi. Kotak contoh menunjukkan menu samping, tombol utama, dan latar lembut.</p>
+    <div class="palet-daftar" role="radiogroup" aria-describedby="b-warna{{if .GalatWarna}} g-warna{{end}}">
+      {{range $i, $w := .PilihanWarna}}
+      <label class="palet-opsi">
+        <input class="palet-radio" type="radio" name="warna_dasar" value="{{$w.Nilai}}"{{if eq $.Warna $w.Nilai}} checked{{end}}{{if and $.GalatWarna (eq $i 0)}} autofocus{{end}}>
+        <span class="palet" data-warna-dasar="{{$w.Nilai}}" aria-hidden="true">
+          <span class="palet-menu"></span>
+          <span class="palet-isi"><span class="palet-tombol"></span><span class="palet-lembut"></span></span>
+        </span>
+        <span class="palet-nama">{{$w.Label}}{{if eq $w.Nilai "indigo"}} <span class="meta">(bawaan)</span>{{end}}</span>
+      </label>
+      {{end}}
+    </div>
     {{if .GalatWarna}}<p class="galat" id="g-warna">{{.GalatWarna}}</p>{{end}}
-  </div>
+  </fieldset>
   <div class="bilah-alat">
     <div class="dorong">
       <button class="tombol tombol-utama" type="submit" data-kirim>Simpan pengaturan</button>

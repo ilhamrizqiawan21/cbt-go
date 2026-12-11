@@ -821,6 +821,30 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 }
 .pengaturan-kartu .bilah-alat .dorong { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
 .pengaturan-kartu input[type="file"]::file-selector-button { cursor: pointer; font: inherit; }
+/* Pilihan warna dasar: kartu radio dengan contoh palet (token dari .palet di token.css) */
+.pilih-warna legend { padding: 0; }
+.palet-daftar { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--s-3); }
+.palet-opsi {
+  position: relative; display: grid; gap: var(--s-2); padding: var(--s-2);
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card);
+  cursor: pointer; min-height: var(--touch);
+}
+.palet-opsi:hover { border-color: var(--muted-foreground); }
+.palet-opsi:has(.palet-radio:checked) { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.palet-opsi:has(.palet-radio:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.palet-radio { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.palet {
+  display: grid; grid-template-columns: 28% 1fr; height: 64px; overflow: hidden;
+  border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--background);
+}
+.palet { --primary-soft: color-mix(in oklab, var(--primary) 12%, var(--card)); }
+:root[data-tema="gelap"] .palet { --primary-soft: color-mix(in oklab, var(--primary) 22%, var(--card)); }
+.palet-menu { background: var(--sidebar); }
+.palet-isi { display: grid; align-content: center; gap: var(--s-2); padding: var(--s-2); }
+.palet-tombol { height: 14px; width: 60%; background: var(--primary); border-radius: var(--radius-control); }
+.palet-lembut { height: 14px; width: 85%; background: var(--primary-soft); border-radius: var(--radius-control); }
+.palet-nama { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--foreground); }
+.palet-opsi:has(.palet-radio:checked) .palet-nama { font-weight: 600; }
 @media (max-width: 1000px) {
   .pengaturan-grid { grid-template-columns: minmax(0, 1fr); }
 }

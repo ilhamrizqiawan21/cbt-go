@@ -150,3 +150,19 @@ func TestPengaturan_BatasRune(t *testing.T) {
 		t.Fatalf("input tak sah menulis log (%d -> %d)", logAwal, n)
 	}
 }
+
+func TestWarnaDasarSahEnamPilihan(t *testing.T) {
+	for _, w := range []string{"indigo", "biru", "teal", "hijau", "jingga", "beri"} {
+		if !master.WarnaDasarSah(w) {
+			t.Errorf("warna %q seharusnya sah", w)
+		}
+	}
+	for _, w := range []string{"", "merah", "Indigo", "ungu"} {
+		if master.WarnaDasarSah(w) {
+			t.Errorf("warna %q seharusnya ditolak", w)
+		}
+	}
+	if len(master.DaftarWarnaDasar) != 6 {
+		t.Errorf("harap 6 warna, dapat %d", len(master.DaftarWarnaDasar))
+	}
+}

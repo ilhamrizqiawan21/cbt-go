@@ -12,28 +12,45 @@ const (
 	pesanKopLaporan  = "Kop laporan maksimal 500 karakter."
 )
 
+type pilihanWarna struct {
+	Nilai string
+	Label string
+}
+
+// pilihanWarnaDasar berurutan sama dengan master.DaftarWarnaDasar.
+var pilihanWarnaDasar = []pilihanWarna{
+	{"indigo", "Indigo"},
+	{"biru", "Biru laut"},
+	{"teal", "Hijau kebiruan"},
+	{"hijau", "Hijau daun"},
+	{"jingga", "Jingga bata"},
+	{"beri", "Merah beri"},
+}
+
 type dataPengaturan struct {
 	Layout
-	Warna       string
-	GalatWarna  string
-	TahunAktif  *master.TahunAjaran
-	GalatTahun  bool
-	PesanSukses string
-	Nama        string
-	Kop         string
-	GalatNama   string
-	GalatKop    string
-	GalatUmum   string
-	GalatLogo   string
-	BisaTahun   bool
-	BisaAkun    bool
-	BisaBackup  bool
+	PilihanWarna []pilihanWarna
+	Warna        string
+	GalatWarna   string
+	TahunAktif   *master.TahunAjaran
+	GalatTahun   bool
+	PesanSukses  string
+	Nama         string
+	Kop          string
+	GalatNama    string
+	GalatKop     string
+	GalatUmum    string
+	GalatLogo    string
+	BisaTahun    bool
+	BisaAkun     bool
+	BisaBackup   bool
 }
 
 func renderPengaturan(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pelaku, status int, data *dataPengaturan) {
 	tahun, adaTahun := d.Pengaturan.(pengelolaTahunAjaran)
 	_, data.BisaAkun = d.Pengaturan.(pengelolaAdmin)
 	data.BisaTahun = adaTahun && d.Kelas != nil
+	data.PilihanWarna = pilihanWarnaDasar
 	if data.Warna == "" {
 		data.Warna = d.Sekolah.Ambil().WarnaDasar
 	}
