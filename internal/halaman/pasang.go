@@ -151,6 +151,8 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	if tahun, ok := d.Pengaturan.(pengelolaTahunAjaran); ok && d.Kelas != nil {
 		mux.Handle("GET /admin/tahun-ajaran", hanyaAdmin(tanganiTahunAjaran(d, tahun)))
 		mux.Handle("POST /admin/tahun-ajaran", hanyaAdmin(tanganiTahunAjaran(d, tahun)))
+		mux.Handle("GET /admin/pemetaan-rombel", hanyaAdmin(tanganiPemetaanRombel(d, tahun)))
+		mux.Handle("POST /admin/pemetaan-rombel", hanyaAdmin(tanganiPemetaanRombel(d, tahun)))
 	}
 
 	if logo, ok := d.Pengaturan.(pengelolaLogo); ok {

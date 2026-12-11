@@ -1008,3 +1008,49 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .ringkas-rekap .angka-live { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .tabel-rekap td.tahan { white-space: nowrap; }
 @media (max-width: 600px) { .ringkas-rekap .angka-live { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ringkas-rekap .angka-live > div:first-child { grid-column: auto; } }
+/* Pemetaan rombel: kolom per tingkat, baris asal -> tujuan, kaki ringkasan lengket */
+.rombel { display: grid; gap: var(--s-4); }
+.rombel-kepala { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s-3) var(--s-6); }
+.rombel-intro { display: grid; gap: var(--s-1); max-width: 62ch; }
+.rombel-intro .meta { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 400; }
+.rombel-form { display: grid; gap: var(--s-4); }
+.rombel-grid { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
+.rombel-tingkat { margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-card); min-width: 0; }
+.rombel-legend { float: left; width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-3); padding: var(--s-3) var(--s-4); background: var(--table-header); color: var(--table-header-foreground); border-bottom: 1px solid var(--border); border-radius: var(--radius-card) var(--radius-card) 0 0; font-weight: 600; }
+.rombel-daftar { clear: both; list-style: none; margin: 0; padding: 0; }
+.rombel-baris { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr); align-items: center; gap: var(--s-2) var(--s-3); padding: var(--s-3) var(--s-4); border-left: 3px solid transparent; transition: background-color var(--dur-fast) var(--ease); }
+.rombel-baris + .rombel-baris { border-top: 1px solid var(--border); }
+.rombel-baris { --status: var(--primary); --status-text: var(--primary); }
+.rombel-baris[data-berubah="lulus"] { --status: var(--success); --status-text: var(--success-text); }
+.rombel-baris[data-berubah] { background: color-mix(in oklab, var(--status) 10%, var(--card)); border-left-color: var(--status); }
+.rombel-baris[data-berubah] .select { border-color: color-mix(in oklab, var(--status) 55%, var(--border)); }
+.rombel-asal { display: grid; gap: 2px; min-width: 0; }
+.rombel-nama { font-weight: 600; overflow-wrap: anywhere; }
+.rombel-panah { color: var(--muted-foreground); }
+.rombel-baris[data-berubah] .rombel-panah { color: var(--status-text); }
+[data-rombel-ringkasan] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; }
+.rombel-status { display: inline-flex; align-items: center; gap: var(--s-2); padding: 2px var(--s-3); border-radius: 999px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; color: var(--status-text); background: color-mix(in oklab, var(--status) 12%, var(--card)); }
+.rombel-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--status); }
+.rombel-status[data-status="pindah"] { --status: var(--primary); --status-text: var(--primary); }
+.rombel-status[data-status="lulus"] { --status: var(--success); --status-text: var(--success-text); }
+.rombel-baris .select { min-height: var(--touch); }
+.rombel-kaki { position: sticky; bottom: 0; z-index: var(--z-sticky); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-4); margin: 0 calc(-1 * var(--s-4)) calc(-1 * var(--s-4)); padding: var(--s-3) var(--s-4); background: var(--card); border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-card) var(--radius-card); }
+.rombel-ringkasan { display: grid; gap: var(--s-1); min-width: 0; flex: 1 1 320px; }
+.rombel-catatan { margin: 0; padding-left: var(--s-5); color: var(--warning-text); font-size: var(--text-sm); line-height: var(--lh-sm); }
+.rombel-kaki .tombol { min-height: var(--touch); }
+.rombel-rincian { margin: 0; padding-left: var(--s-5); display: grid; gap: var(--s-1); max-height: 40vh; overflow-y: auto; }
+@media (max-width: 420px) {
+  .rombel-baris { grid-template-columns: minmax(0, 1fr); }
+  .rombel-panah { display: none; }
+  .rombel-kaki .tombol { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .rombel-baris { transition: none; } }
+.rombel-rincian li[data-status="lulus"]::marker { color: var(--success); }
+.rombel-rincian li[data-status="pindah"]::marker { color: var(--primary); }
+/* Tahun ajaran: tahun pelajaran dan semester aktif dibedakan warnanya */
+.ta-semester { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--s-3); border-radius: 999px; font-size: var(--text-sm); font-weight: 600; text-transform: capitalize; color: var(--muted-foreground); background: var(--muted); }
+.ta-semester[data-aktif] { color: var(--success-text); background: color-mix(in oklab, var(--success) 18%, var(--card)); }
+.tabel tbody tr.ta-baris-aktif { background: color-mix(in oklab, var(--success) 8%, var(--card)); box-shadow: inset 3px 0 0 var(--success); }
+.tabel tbody tr.ta-baris-aktif:hover { background: color-mix(in oklab, var(--success) 12%, var(--card)); }
+.tabel tbody tr.ta-baris-aktif th[scope="row"] { color: var(--success-text); }
+td .ta-semester:not([data-aktif]) { padding: 0; background: none; }

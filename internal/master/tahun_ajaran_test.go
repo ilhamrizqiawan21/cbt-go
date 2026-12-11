@@ -114,6 +114,8 @@ func TestPetakanRombel_RantaiTanpaTimpa(t *testing.T) {
 		{{AsalID: k7.ID, TujuanID: k8.ID}, {AsalID: k7.ID, TujuanID: k9.ID}},
 		{{AsalID: k7.ID, TujuanID: 99999}},
 		{{AsalID: 0, TujuanID: k8.ID}},
+		{{AsalID: k9.ID, TujuanID: k8.ID, Lulus: true}},
+		{{AsalID: k9.ID}},
 	} {
 		if _, err := l.PetakanRombel(ctx, adminID, salah); !errors.Is(err, master.ErrPetaRombelInput) {
 			t.Fatalf("%v: ingin ErrPetaRombelInput, dapat %v", salah, err)
@@ -143,8 +145,8 @@ func TestPetakanRombel_RantaiTanpaTimpa(t *testing.T) {
 	}
 
 	n, err := l.PetakanRombel(ctx, adminID, rantai)
-	if err != nil || n != 2 {
-		t.Fatalf("petakan rantai: n=%d err=%v", n, err)
+	if err != nil || n.Pindah != 2 || n.Lulus != 0 {
+		t.Fatalf("petakan rantai: n=%+v err=%v", n, err)
 	}
 	if kelasDari(s7) != k8.ID || kelasDari(s8) != k9.ID || kelasDari(s9) != k9.ID {
 		t.Fatalf("rantai salah: s7=%d s8=%d s9=%d", kelasDari(s7), kelasDari(s8), kelasDari(s9))
@@ -155,5 +157,49 @@ func TestPetakanRombel_RantaiTanpaTimpa(t *testing.T) {
 	var a int
 	if err := conn.QueryRow(`SELECT COUNT(*) FROM log_aktivitas WHERE aksi = 'siswa.peta_rombel'`).Scan(&a); err != nil || a != 1 {
 		t.Fatalf("audit siswa.peta_rombel: %d %v", a, err)
+	}
+}
+
+func TestPetakanRombel_LulusSebelumPindah(t *testing.T) {
+	conn := testdb.Baru(t)
+	adminID := seedPengguna(t, conn, "admin_ta3", "admin", true)
+	l := master.BaruLayanan(conn)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+
+	k8, _ := l.BuatKelas(ctx, adminID, "8A", 8)
+	k9, _ := l.BuatKelas(ctx, adminID, "9A", 9)
+	s8 := seedSiswaKelas(t, conn, "L8001", k8.ID)
+	s9 := seedSiswaKelas(t, conn, "L9001", k9.ID)
+	s9b := seedSiswaKelas(t, conn, "L9002", k9.ID)
+	if _, err := conn.Exec(`INSERT INTO sesi_login (token_hash, siswa_id, kedaluwarsa) VALUES (REPEAT('a', 64), ?, NOW() + INTERVAL 1 HOUR)`, s9); err != nil {
+		t.Fatalf("seed sesi login: %v", err)
+	}
+
+	if _, err := l.PetakanRombel(ctx, adminID, []master.PetaRombel{{AsalID: k8.ID, Lulus: true}}); !errors.Is(err, master.ErrSiswaLulusTingkat) {
+		t.Fatalf("lulus kelas 8 harus ditolak: %v", err)
+	}
+
+	h, err := l.PetakanRombel(ctx, adminID, []master.PetaRombel{{AsalID: k9.ID, Lulus: true}, {AsalID: k8.ID, TujuanID: k9.ID}})
+	if err != nil || h.Pindah != 1 || h.Lulus != 2 {
+		t.Fatalf("lulus + pindah: %+v %v", h, err)
+	}
+	cek := func(id uint64) (kelas uint64, aktif, lulus bool) {
+		if err := conn.QueryRow(`SELECT kelas_id, aktif, lulus_pada IS NOT NULL FROM siswa WHERE id = ?`, id).Scan(&kelas, &aktif, &lulus); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	for _, id := range []uint64{s9, s9b} {
+		if k, aktif, lulus := cek(id); k != k9.ID || aktif || !lulus {
+			t.Fatalf("siswa 9A harus lulus di kelasnya: kelas=%d aktif=%v lulus=%v", k, aktif, lulus)
+		}
+	}
+	if k, aktif, lulus := cek(s8); k != k9.ID || !aktif || lulus {
+		t.Fatalf("siswa 8A harus pindah ke 9A tanpa ikut lulus: kelas=%d aktif=%v lulus=%v", k, aktif, lulus)
+	}
+	var sesi int
+	if err := conn.QueryRow(`SELECT COUNT(*) FROM sesi_login WHERE siswa_id = ?`, s9).Scan(&sesi); err != nil || sesi != 0 {
+		t.Fatalf("sesi login lulusan harus dihapus: %d %v", sesi, err)
 	}
 }

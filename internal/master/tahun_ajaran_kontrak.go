@@ -37,7 +37,8 @@ var DaftarJenisUjian = []JenisUjian{
 // Kontrak (tahun_ajaran.go):
 //
 //	type TahunAjaran struct { ID uint64; Nama, Semester string; Aktif bool; JumlahUjian int }
-//	type PetaRombel struct { AsalID, TujuanID uint64 }
+//	type PetaRombel struct { AsalID, TujuanID uint64; Lulus bool }
+//	type HasilPetaRombel struct { Pindah, Lulus int }
 //
 //	// Nama "2026/2027" (tahun kedua = pertama + 1; spasi sekitar "/" dibuang), semester ganjil|genap.
 //	// jadikanAktif: aktifkan dalam transaksi yang sama. Audit tahun_ajaran.buat (+ .aktif).
@@ -54,6 +55,8 @@ var DaftarJenisUjian = []JenisUjian{
 //	// Semua pasangan dibaca dari keadaan awal (satu UPDATE CASE), jadi rantai 7A->8A, 8A->9A
 //	// tidak saling menimpa. Pasangan asal==tujuan dibuang; asal ganda, kelas tak dikenal,
 //	// atau daftar kosong -> ErrPetaRombelInput; siswa asal yang sedang_ujian/keluar_paksa ->
-//	// ErrPetaRombelSedangUjian. Mengembalikan jumlah siswa yang pindah. Audit siswa.peta_rombel
-//	// (tanpa NIS/nama).
-//	PetakanRombel(ctx, pelakuID uint64, peta []PetaRombel) (int, error)
+//	// ErrPetaRombelSedangUjian. Lulus (G-111, TujuanID 0, hanya kelas TingkatMaks, selain itu
+//	// ErrSiswaLulusTingkat): siswa aktif kelas itu diluluskan (aktif=FALSE, lulus_pada=NOW(),
+//	// sesi login dihapus) SEBELUM pindahan diterapkan, jadi 9A lulus + 8A->9A tidak tercampur.
+//	// Mengembalikan jumlah pindah dan lulus. Audit siswa.peta_rombel (tanpa NIS/nama).
+//	PetakanRombel(ctx, pelakuID uint64, peta []PetaRombel) (HasilPetaRombel, error)

@@ -26,8 +26,15 @@ type TahunAjaran struct {
 	JumlahUjian int // hanya diisi DaftarTahunAjaran
 }
 
-// PetaRombel memetakan satu kelas asal ke kelas tujuan.
-type PetaRombel struct{ AsalID, TujuanID uint64 }
+// PetaRombel memetakan satu kelas asal ke kelas tujuan, atau meluluskan
+// siswa aktifnya bila Lulus (TujuanID harus 0; hanya kelas TingkatMaks).
+type PetaRombel struct {
+	AsalID, TujuanID uint64
+	Lulus            bool
+}
+
+// HasilPetaRombel menghitung siswa yang pindah kelas dan yang diluluskan.
+type HasilPetaRombel struct{ Pindah, Lulus int }
 
 func normalisasiTahunAjaran(nama, semester string) (string, string, error) {
 	m := polaTahunAjaran.FindStringSubmatch(strings.TrimSpace(nama))
@@ -198,50 +205,65 @@ func (l *Layanan) TahunAjaranAktif(ctx context.Context) (*TahunAjaran, error) {
 	return &t, nil
 }
 
-// PetakanRombel memindahkan siswa aktif per kelas asal ke kelas tujuan; lihat kontrak.
-func (l *Layanan) PetakanRombel(ctx context.Context, pelakuID uint64, peta []PetaRombel) (int, error) {
-	var rencana []PetaRombel
+// PetakanRombel memindahkan atau meluluskan siswa aktif per kelas asal; lihat kontrak.
+func (l *Layanan) PetakanRombel(ctx context.Context, pelakuID uint64, peta []PetaRombel) (HasilPetaRombel, error) {
+	var pindahan []PetaRombel
+	var lulusan []any
 	asalAda := map[uint64]bool{}
 	for _, p := range peta {
-		if p.AsalID == 0 || p.TujuanID == 0 {
-			return 0, fmt.Errorf("%w: kelas asal dan tujuan wajib", ErrPetaRombelInput)
+		if p.AsalID == 0 || (p.Lulus && p.TujuanID != 0) || (!p.Lulus && p.TujuanID == 0) {
+			return HasilPetaRombel{}, fmt.Errorf("%w: kelas asal dan tujuan wajib", ErrPetaRombelInput)
 		}
 		if asalAda[p.AsalID] {
-			return 0, fmt.Errorf("%w: kelas asal terpilih dua kali", ErrPetaRombelInput)
+			return HasilPetaRombel{}, fmt.Errorf("%w: kelas asal terpilih dua kali", ErrPetaRombelInput)
 		}
 		asalAda[p.AsalID] = true
-		if p.AsalID != p.TujuanID {
-			rencana = append(rencana, p)
+		switch {
+		case p.Lulus:
+			lulusan = append(lulusan, p.AsalID)
+		case p.AsalID != p.TujuanID:
+			pindahan = append(pindahan, p)
 		}
 	}
-	if len(rencana) == 0 {
-		return 0, fmt.Errorf("%w: belum ada kelas yang dipindahkan", ErrPetaRombelInput)
+	if len(pindahan) == 0 && len(lulusan) == 0 {
+		return HasilPetaRombel{}, fmt.Errorf("%w: belum ada kelas yang dipindahkan", ErrPetaRombelInput)
 	}
 
-	var pindah int
+	var hasil HasilPetaRombel
 	err := db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		ids := map[uint64]bool{}
-		for _, p := range rencana {
+		asal := append([]any(nil), lulusan...)
+		for _, p := range pindahan {
 			ids[p.AsalID], ids[p.TujuanID] = true, true
+			asal = append(asal, p.AsalID)
+		}
+		for _, id := range lulusan {
+			ids[id.(uint64)] = true
 		}
 		var semua []any
 		for id := range ids {
 			semua = append(semua, id)
 		}
-		ph := strings.TrimSuffix(strings.Repeat("?,", len(semua)), ",")
 		var ada int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM kelas WHERE id IN (`+ph+`)`, semua...).Scan(&ada); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM kelas WHERE id IN (`+placeholders(len(semua))+`) FOR SHARE`, semua...).Scan(&ada); err != nil {
 			return fmt.Errorf("master: cek kelas peta: %w", err)
 		}
 		if ada != len(semua) {
 			return fmt.Errorf("%w: ada kelas yang tidak dikenal", ErrPetaRombelInput)
 		}
-
-		var asal []any
-		for _, p := range rencana {
-			asal = append(asal, p.AsalID)
+		phL := placeholders(len(lulusan))
+		if len(lulusan) > 0 {
+			var bukanPuncak int
+			if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM kelas WHERE tingkat <> ? AND id IN (`+phL+`)`,
+				append([]any{TingkatMaks}, lulusan...)...).Scan(&bukanPuncak); err != nil {
+				return fmt.Errorf("master: cek tingkat kelas lulus: %w", err)
+			}
+			if bukanPuncak > 0 {
+				return ErrSiswaLulusTingkat
+			}
 		}
-		phA := strings.TrimSuffix(strings.Repeat("?,", len(asal)), ",")
+
+		phA := placeholders(len(asal))
 		var sedang int
 		if err := tx.QueryRowContext(ctx,
 			`SELECT COUNT(*) FROM sesi_ujian su JOIN siswa s ON s.id = su.siswa_id
@@ -252,32 +274,53 @@ func (l *Layanan) PetakanRombel(ctx context.Context, pelakuID uint64, peta []Pet
 			return ErrPetaRombelSedangUjian
 		}
 
-		caseSQL := "CASE kelas_id"
-		var args []any
-		for _, p := range rencana {
-			caseSQL += " WHEN ? THEN ?"
-			args = append(args, p.AsalID, p.TujuanID)
+		// Luluskan dulu: kelas puncak dikosongkan sebelum menerima pindahan (8A->9A).
+		if len(lulusan) > 0 {
+			if _, err := tx.ExecContext(ctx,
+				`DELETE FROM sesi_login WHERE siswa_id IN (
+				   SELECT id FROM siswa WHERE aktif AND lulus_pada IS NULL AND kelas_id IN (`+phL+`))`, lulusan...); err != nil {
+				return fmt.Errorf("master: hapus sesi login lulusan: %w", err)
+			}
+			res, err := tx.ExecContext(ctx,
+				`UPDATE siswa SET aktif = FALSE, lulus_pada = NOW() WHERE aktif AND lulus_pada IS NULL AND kelas_id IN (`+phL+`)`, lulusan...)
+			if err != nil {
+				return fmt.Errorf("master: luluskan rombel: %w", err)
+			}
+			n, err := res.RowsAffected()
+			if err != nil {
+				return fmt.Errorf("master: hitung lulusan: %w", err)
+			}
+			hasil.Lulus = int(n)
 		}
-		caseSQL += " END"
-		args = append(args, asal...)
-		res, err := tx.ExecContext(ctx, `UPDATE siswa SET kelas_id = `+caseSQL+` WHERE aktif AND kelas_id IN (`+phA+`)`, args...)
-		if err != nil {
-			return fmt.Errorf("master: petakan rombel: %w", err)
-		}
-		n, err := res.RowsAffected()
-		if err != nil {
-			return fmt.Errorf("master: hitung rombel: %w", err)
-		}
-		pindah = int(n)
 
-		pasangan := make([]string, 0, len(rencana))
-		for _, p := range rencana {
-			pasangan = append(pasangan, fmt.Sprintf("%d>%d", p.AsalID, p.TujuanID))
+		pasangan := make([]string, 0, len(pindahan))
+		if len(pindahan) > 0 {
+			caseSQL := "CASE kelas_id"
+			var args, asalPindah []any
+			for _, p := range pindahan {
+				caseSQL += " WHEN ? THEN ?"
+				args = append(args, p.AsalID, p.TujuanID)
+				asalPindah = append(asalPindah, p.AsalID)
+				pasangan = append(pasangan, fmt.Sprintf("%d>%d", p.AsalID, p.TujuanID))
+			}
+			caseSQL += " END"
+			args = append(args, asalPindah...)
+			res, err := tx.ExecContext(ctx, `UPDATE siswa SET kelas_id = `+caseSQL+` WHERE aktif AND kelas_id IN (`+placeholders(len(asalPindah))+`)`, args...)
+			if err != nil {
+				return fmt.Errorf("master: petakan rombel: %w", err)
+			}
+			n, err := res.RowsAffected()
+			if err != nil {
+				return fmt.Errorf("master: hitung rombel: %w", err)
+			}
+			hasil.Pindah = int(n)
 		}
-		return catatTA(ctx, tx, pelakuID, audit.AksiSiswaPetaRombel, 0, map[string]any{"jumlah": pindah, "pasangan": pasangan})
+		return catatTA(ctx, tx, pelakuID, audit.AksiSiswaPetaRombel, 0, map[string]any{
+			"jumlah": hasil.Pindah, "pasangan": pasangan, "lulus": hasil.Lulus, "kelas_lulus": lulusan,
+		})
 	})
 	if err != nil {
-		return 0, err
+		return HasilPetaRombel{}, err
 	}
-	return pindah, nil
+	return hasil, nil
 }

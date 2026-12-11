@@ -18,8 +18,8 @@ func TestMenu_SegeraBukanTautanDanTakPernahAktif(t *testing.T) {
 			t.Fatalf("item segera %q harus tanpa Href dan tidak aktif", m.Label)
 		}
 	}
-	if segera != 2 {
-		t.Fatalf("item segera = %d, harap 2", segera)
+	if segera != 1 {
+		t.Fatalf("item segera = %d, harap 1", segera)
 	}
 	for _, m := range halaman.MenuUntuk(auth.PeranGuru, "/guru") {
 		if m.Segera {
@@ -39,7 +39,7 @@ func TestMenu_AdminHalamanSistemAda(t *testing.T) {
 			t.Fatal("Backup harus tersembunyi bila unduh backup belum terpasang")
 		}
 	}
-	for _, h := range []string{"/admin/tahun-ajaran", "/admin/akun"} {
+	for _, h := range []string{"/admin/tahun-ajaran", "/admin/pemetaan-rombel", "/admin/akun"} {
 		if !ada[h] {
 			t.Fatalf("menu admin tidak memuat %s", h)
 		}
