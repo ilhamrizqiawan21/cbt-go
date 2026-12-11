@@ -14,6 +14,7 @@ import (
 	"cbt-go/internal/audit"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
+	"cbt-go/internal/gambar"
 	"cbt-go/internal/laporan"
 	"cbt-go/internal/master"
 	"cbt-go/internal/penilaian"
@@ -117,7 +118,8 @@ type Deps struct {
 	// UJ-01b + UJ-02b (G-080): halaman ujian admin dan guru. *ujian.Layanan.
 	KelolaUjian PengelolaUjian
 	// BS-02b: daftar dan CRUD soal pada satu ujian. *bank.LayananSoal.
-	Soal PengelolaSoal
+	Soal       PengelolaSoal
+	GambarSoal *gambar.Penyimpan
 	// NL-04b: papan dan simpan nilai essay kertas. *penilaian.LayananEssay.
 	Essay PengelolaEssay
 	// LP-01: rekap nilai per ujian/kelas. *laporan.Layanan.

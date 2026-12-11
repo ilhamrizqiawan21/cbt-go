@@ -42,7 +42,7 @@ Sesi cookie untuk semua peran. Tepat satu dari `pengguna_id` / `siswa_id` terisi
 |---|---|
 | `tipe` | `pg`, `menjodohkan`, `essay_kertas` |
 | `arah_teks` | `rtl` untuk teks Arab. Klien memakai font Arab lokal |
-| `gambar` | path relatif di direktori unggahan, bukan URL luar |
+| `gambar` | nama berkas relatif di `UPLOAD_DIR` (32 digit heksadesimal dengan ekstensi `.jpg` atau `.png`), NULL bila tidak ada. Soal salinan dapat merujuk berkas yang sama |
 | `bobot` | poin maksimum soal, bawaan 2 |
 
 Bentuk JSON (divalidasi di `internal/bank`, BS-01):

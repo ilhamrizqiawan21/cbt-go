@@ -12754,3 +12754,42 @@ Status: [r] menunggu review terpisah. Keputusan teknis (Diputuskan Claude): PDF 
 Perubahan: kop surat (logo, nama, alamat, garis ganda) di `laporan-cetak.html` dan `rekap.html`; judul/ringkasan/tanda tangan/tanggal cetak (`tanggalCetak`); tabel cetak A4 dengan header berulang; XLSX berkop (`xlsx_tabel.go`); perubahan kartu login dan ujian dari sesi sebelumnya ikut komit ini.
 Bukti: `CBT_WAJIB_DB=1 make check` lulus; gofmt bersih; PDF A4 Leger nilai dirender via Playwright dan dilihat.
 Belum: jenis cetak lain (hasil, hadir, berita acara, pelanggaran, rincian jawaban), tabel multi-halaman, halaman Rekap, logo asli (fixture 404), nama kepala sekolah otomatis (butuh field Pengaturan), tema gelap, 768px, kontras AA, antislop, tampilan XLSX di Excel/LibreOffice asli.
+
+### HO-295 | 2026-12-11 | Codex | BS-04: Gambar soal JPEG dan PNG
+
+Status: [~] implementasi tersedia. Gerbang penuh dan review Claude belum selesai.
+File: `internal/gambar`, `internal/bank/{soal,salin}*.go`, `internal/halaman/{soal,kontrak,pasang}*.go`, `internal/config/config.go`, `cmd/server/main.go`, `.env.example`, form `soal.html`, `app.css`, `soal.js`, `ujian.js`, `docs/{API,SCHEMA,TODO,HANDOFF}.md`.
+
+- Admin/guru dapat menambah, melihat pratinjau, mengganti, dan menghapus gambar pada pilihan ganda, menjodohkan, dan essay kertas. Layar ujian siswa menampilkan gambar dari origin yang sama. Rute `/media/soal/{nama}` memerlukan login.
+- Simpan membatasi unggahan 2 MiB, membaca format dari isi, membatasi dimensi sebelum decode, membuat nama dari 128 bit acak, serta mengodekan ulang gambar tanpa metadata dengan sisi terpanjang maksimal 1200 px. Baca berkas memakai nama tervalidasi dan root direktori unggahan.
+- Salin memakai nama berkas yang sama. Mutasi soal memeriksa rujukan di transaksi, lalu menghapus berkas setelah commit bila rujukan terakhir hilang. Mutex pada layanan menyelaraskan operasi salin, ubah, dan hapus di proses server yang sama. Penyimpanan dan basis data diharapkan dilayani satu proses penulis sesuai pemasangan sekolah.
+- Pertahankan gambar bila soal diubah tanpa berkas baru atau permintaan hapus. Kegagalan commit yang tidak pasti meninggalkan berkas untuk pemeriksaan rujukan. Produksi dengan unit systemd yang memakai `ProtectSystem=strict` perlu direktori `UPLOAD_DIR` yang dapat ditulis oleh layanan. Catatan konfigurasi ditambahkan di profil produksi `.env.example`. Unit aktif dan port 8080 tidak diubah.
+
+Verifikasi:
+- Merah sebelum implementasi: `go test ./internal/gambar` gagal kompilasi dengan `undefined: Baru` dan `undefined: ErrInput`.
+- Tes terarah dengan `CBT_WAJIB_DB=1 go test ./internal/gambar ./internal/bank ./internal/halaman -run '(TestSimpan$|TestTolakGambar$|TestSalin_Gambar|TestSoalHalaman_Gambar)' -count=1`: `ok` (0.112s, 5.285s, 0.154s). Dengan `-race`: `ok` (2.456s, 13.166s, 2.769s).
+- HTTP fixture: unggah PG dan menjodohkan masing-masing 303. Guru dengan mapel berbeda mendapat 403; media anonim 401. Validasi uji mencakup PHP bernama PNG, GIF, SVG, 3 MiB, header dimensi raksasa, metadata, resize dan traversal.
+- Playwright Core: “Browser PASS: PNG/JPEG, galat berkas, pratinjau, ganti/hapus via keyboard, media 401/404, loading siswa, ukuran 1200 px, serta 12 screenshot 360/390/1280 terang/gelap tanpa overflow atau galat JavaScript.” Wrapper fixture berakhir 143 saat penutupan. Screenshot: `/tmp/cbt-bs04/.playwright-cli/{editor,siswa}-{360,390,1280}-{terang,gelap}.png` dan `galat-unggah.png`.
+- `CBT_WAJIB_DB=1 make check`: format dan vet selesai, `TestAudit_NilaiNull` mengalami `context deadline exceeded`, proses berakhir 143. Ulang tes audit sendiri dengan DSN: `ok cbt-go/internal/audit 5.817s`. Dua pemeriksaan penuh tanpa DSN juga terhenti 143. `CBT_WAJIB_DB=1 make test-race` terhenti 143 setelah enam paket melaporkan `ok`. Log eksekusi di `/tmp/cbt-bs04/`.
+
+Design Gate:
+- Standar dibaca: `docs/DESIGN.md`, README standar admin, aturan 01/04/06/07, serta `projects/cbt-sekolah/overrides.md`. Design Read CBT, ENERGY 1 / RHYTHM 1 / MOTION 1. Fokus tetap pada pertanyaan. Penanda kotak, aksen indigo dan amber, serta jarak antarkelompok dari layar bank soal dan siswa yang sudah ada.
+- Komponen dan token: dialog bank soal, field native, `input`, `cek`, `meta`, `galat`, kartu pratinjau dan `gambar-soal`. Tambahan CSS membatasi lebar input dan menyediakan slot pratinjau 4:3 untuk menampung gambar tanpa distorsi.
+- R-02/R-17/R-18/R-23/R-24/R-28/R-36/R-38 PASS pada penambahan, berdasarkan inspeksi markup, tanpa navigasi, statistik, aset produksi, atau klaim baru. R-03/R-26/R-27/R-32/R-34/R-35 PASS pada alur perubahan menurut bukti browser di atas.
+- R-25 PASS pada label, bantuan, galat dan fokus. Pengukuran token terang 16.99/6.03/7.22/6.43 dan gelap 15.03/7.29/5.61/6.81. Galat pratinjau dipindahkan dari latar primary-soft ke bidang gambar setelah pengukuran awal gelap 4.27.
+- R-33/R-37 PASS: perubahan berada di sumber proyek, arah visual mengikuti DESIGN. R-39 belum diverifikasi penuh untuk seluruh variasi pointer, target sentuh, dan zoom 200%. R-40 PASS untuk slot pratinjau tetap, belum terverifikasi untuk pergeseran tinggi gambar siswa saat unduhan pertama.
+- Purpose-Gate dan Liveliness: kontrol mengikuti pola form yang ada dan status memakai warna semantik. Teknik dekoratif yang diperiksa tidak ditambahkan. C-1/C-2/C-3/C-5 dan R-05/R-11/R-15/R-16/R-20/R-21/R-29/R-30/R-31 mengikuti pola yang sama. C-4 terbukti pada ukuran dan tema yang diuji, dengan batas R-39 di atas. Delivery Gate penuh: belum lulus.
+
+DoD A.2:
+- [x] Tes lebih dulu dengan bukti gagal.
+- [ ] `make check` hijau.
+- [ ] `make test-race` hijau. Tes race terarah lulus.
+- [x] Query baru memakai placeholder dan galat operasi DB diberi konteks.
+- [x] Perubahan status, event realtime, dan waktu keputusan bisnis tidak disentuh.
+- [x] Otorisasi domain dan audit soal tetap dipakai. Uji HTTP guru beda mapel menghasilkan 403.
+- [x] Lingkup perubahan sesuai daftar BS-04, tanpa migrasi atau dependensi baru.
+- [x] HANDOFF dengan bukti dan batas verifikasi.
+- [ ] DoD UI penuh. Alur, tema, viewport, screenshot, kontras, copy, dan kebijakan aset lokal diperiksa. R-39/R-40 masih punya batas verifikasi.
+- Tidak ada commit. G-051 dan G-085 berlaku.
+
+Verifikasi akhir setelah penyesuaian pratinjau: `make fmt vet`, `node --check` untuk dua berkas JS dan `git diff --check` lulus. Tes race terarah dengan MySQL kembali lulus (`gambar` 3.272s, `bank` 14.291s, `halaman` 3.708s). Tes regresi `TestSalin_Sukses` dan `TestSalin_GambarDihapusSesudahRujukanTerakhir` menghasilkan `ok cbt-go/internal/bank 23.729s`.

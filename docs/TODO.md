@@ -517,7 +517,7 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | [x] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
 | [x] BS-02 | CRUD soal PG [UI] [DB] | Cl | BS-01, UJ-01 | P0 | BS-02a [x] ([tiket](tiket/BS-02a.md), HO-077, review HO-080); BS-02b [x] (HO-208, review HO-209) |
 | [x] BS-03 | Soal menjodohkan [UI] | Cl | BS-02 | P0 | HO-212, review HO-213 |
-| [ ] BS-04 | Gambar soal: upload aman | Cl | BS-02 | P1 | Rincian di bawah (`#### BS-04`); status `perlu rinci`; hapus berkas hanya bila tidak dirujuk soal lain (G-051); membuka MS-09b logo |
+| [~] BS-04 | Gambar soal: upload aman [UI] [DB] | Codex | BS-02 | P1 | Dikerjakan 2026-12-11 atas permintaan owner. JPEG dan PNG (G-085), berkas bersama (G-051) |
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | Cl | BS-02 | P1 | Rincian di bawah (`#### BS-05`); status `perlu rinci`; tunduk pada BS-07; pola impor siswa MS-03b |
 | [~] BS-06 | Salin soal antarujian | Cl | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI belum (P1, status `perlu rinci`, rincian di `#### BS-06`) |
 | [x] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | Cl | BS-02, NL-02, GV-01 | P0 | HO-218, review HO-219 (G-082) |
@@ -565,17 +565,17 @@ Rincian sesi ini: memperluas halaman bank soal BS-02b tanpa mengubah kontrak/dom
 - [x] Di luar scope: perubahan `internal/bank`, migrasi, gambar, impor/salin soal, essay kertas, perubahan domain penilaian/jawaban, dependensi baru, dan perubahan navigasi di luar halaman bank soal.
 
 #### BS-04 Gambar
-Status antrean: `perlu rinci` -> rinci siap kecuali satu pertanyaan owner (webp). Kolom `soal.gambar` sudah ada (path relatif, SCHEMA); `MasukanSoal` belum memuatnya.
-- [ ] Paket baru `internal/gambar`: `Simpan(ctx, io.Reader) (path string, err)` dan `Buka(path)`. Baca maks 2 MiB + 1 byte (lebih -> `ErrInputSoal`/400); jenis dari isi file lewat `http.DetectContentType`, bukan nama atau header klien; jpeg dan png memakai stdlib (`image/jpeg`, `image/png`).
-- [ ] Decode lalu encode ulang (membuang EXIF/metadata dan payload tersisip); sisi terpanjang dibatasi lebar maks 1200 px dengan perbandingan tetap; batas dimensi decode (mis. 8000 x 8000) dicek lewat `image.DecodeConfig` SEBELUM decode penuh agar bom dekompresi ditolak.
-- [ ] Nama file acak 128 bit hex + ekstensi sesuai jenis terdeteksi; direktori unggahan dari config baru `UPLOAD_DIR` (bawaan `./data/unggahan`, di luar `web/`, izin 0750), path soal disimpan relatif; tolak path dengan `..` atau absolut saat `Buka`.
-- [ ] Rute baca `GET /media/soal/{nama}`: hanya pelaku masuk (staf, atau siswa dengan sesi sah), `Content-Type` tetap sesuai ekstensi, `X-Content-Type-Options: nosniff`, `Cache-Control: private, max-age=3600`; tidak pernah menyajikan berkas lain di luar direktori.
-- [ ] Domain: `bank.MasukanSoal` menambah `Gambar string` (path atau kosong); `LayananSoal.Hapus`/`Ubah` menghapus berkas hanya bila tidak ada soal lain yang merujuk path itu (G-051; hitung dalam transaksi, hapus berkas setelah commit); `Salin` memakai path yang sama tanpa menggandakan berkas.
-- [ ] Form soal: input berkas opsional (PG, menjodohkan, essay kertas), pratinjau gambar, tombol hapus gambar, teks alternatif tidak diperlukan v1; renderer siswa menampilkan gambar dengan `alt=""` dekoratif bila tanpa keterangan dan tidak melebihi lebar kolom di 360 px.
+Kolom `soal.gambar` sudah ada. G-085 menetapkan JPEG dan PNG untuk v1.
+- [x] Paket baru `internal/gambar`: `Simpan(ctx, io.Reader) (path string, err)` dan `Buka(path)`. Baca maks 2 MiB + 1 byte (lebih -> `ErrInputSoal`/400); jenis dari isi file lewat `http.DetectContentType`, bukan nama atau header klien; jpeg dan png memakai stdlib (`image/jpeg`, `image/png`).
+- [x] Decode lalu encode ulang (membuang EXIF/metadata dan payload tersisip); sisi terpanjang dibatasi lebar maks 1200 px dengan perbandingan tetap; batas dimensi decode (mis. 8000 x 8000) dicek lewat `image.DecodeConfig` SEBELUM decode penuh agar bom dekompresi ditolak.
+- [x] Nama file acak 128 bit hex + ekstensi sesuai jenis terdeteksi; direktori unggahan dari config baru `UPLOAD_DIR` (bawaan `./data/unggahan`, di luar `web/`, izin 0750), path soal disimpan relatif; tolak path dengan `..` atau absolut saat `Buka`.
+- [x] Rute baca `GET /media/soal/{nama}`: hanya pelaku masuk (staf, atau siswa dengan sesi sah), `Content-Type` tetap sesuai ekstensi, `X-Content-Type-Options: nosniff`, `Cache-Control: private, max-age=3600`; tidak pernah menyajikan berkas lain di luar direktori.
+- [x] Domain: `bank.MasukanSoal` menambah `Gambar string` (path atau kosong); `LayananSoal.Hapus`/`Ubah` menghapus berkas hanya bila tidak ada soal lain yang merujuk path itu (G-051; hitung dalam transaksi, hapus berkas setelah commit); `Salin` memakai path yang sama tanpa menggandakan berkas.
+- [x] Form soal: input berkas opsional (PG, menjodohkan, essay kertas), pratinjau gambar, tombol hapus gambar, teks alternatif tidak diperlukan v1; renderer siswa menampilkan gambar dengan `alt=""` dekoratif bila tanpa keterangan dan tidak melebihi lebar kolom di 360 px.
 - Tes wajib: `.php` bernama `.png` ditolak; 3 MB ditolak; GIF/SVG ditolak; png valid lolos dan hasil encode ulang tidak memuat metadata uji; dimensi raksasa ditolak tanpa lonjakan memori; lebar 3000 px menjadi 1200 px; path traversal di `Buka` ditolak; hapus soal tidak menghapus berkas yang masih dirujuk soal lain; anonim 401/403 pada rute media; IDOR guru lain pada unggah; tes browser 360/1280 px terang/gelap.
 - File boleh diubah: `internal/gambar/` (baru), `internal/bank/{soal,soal_test,salin,salin_test}.go`, `internal/config/`, `internal/halaman/{soal,soal_test,pasang,kontrak}.go`, `internal/apisiswa/` (hanya menyertakan path gambar pada soal), `web/templates/halaman/soal.html` dan template sesi siswa, `web/static/{css/app.css,js/soal.js,js/ujian.js}`, `cmd/server/main.go`, `.env.example`, `docs/{TODO,HANDOFF,API,SCHEMA}.md`.
 - Di luar scope: gambar pada opsi (BS-08), logo sekolah (MS-09b, memakai paket ini setelah BS-04 selesai), editor gambar/crop, CDN, dependensi baru tanpa persetujuan.
-- Pertanyaan owner: webp membutuhkan `golang.org/x/image` (dependensi baru). Usulan Claude: v1 jpeg + png saja, webp dibuka bila owner menyetujui dependensi.
+- WebP ditunda sesuai G-085.
 
 #### BS-05 Impor soal
 Status antrean: `perlu rinci` -> rinci siap kecuali satu pertanyaan owner (DOCX). Pola mengikuti impor siswa MS-03b (`internal/master/impor*.go`, `internal/halaman/impor.go`); `excelize` sudah ada di `go.mod`.

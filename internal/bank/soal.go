@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"cbt-go/internal/akses"
@@ -15,6 +17,7 @@ import (
 	"cbt-go/internal/auth"
 	"cbt-go/internal/db"
 	"cbt-go/internal/galat"
+	"cbt-go/internal/gambar"
 )
 
 var (
@@ -37,6 +40,8 @@ type MasukanSoal struct {
 	Tipe         Tipe
 	Pertanyaan   string          // TrimSpace, 1..MaksRunePertanyaan rune; disimpan polos
 	ArahTeks     string          // "ltr" | "rtl"; "" -> "ltr"
+	Gambar       string          // Nama berkas baru dari penyimpan gambar.
+	HapusGambar  bool            // Ubah tanpa nama baru mempertahankan gambar kecuali diminta hapus.
 	Opsi         json.RawMessage // diperiksa bank.Validasi
 	Kunci        json.RawMessage
 	BobotSeratus int // 0 -> BawaanBobotSeratus; selain itu 1..MaksBobotSeratus
@@ -50,11 +55,13 @@ type LayananSoal struct {
 	conn        *sql.DB
 	akses       *akses.Pemeriksa
 	hitungUlang PenghitungUlang
+	gambar      *gambar.Penyimpan
+	muGambar    *sync.Mutex
 }
 
 // BaruLayananSoal membuat LayananSoal dengan koneksi pool conn dan pemeriksa akses a.
 func BaruLayananSoal(conn *sql.DB, a *akses.Pemeriksa) *LayananSoal {
-	return &LayananSoal{conn: conn, akses: a}
+	return &LayananSoal{conn: conn, akses: a, muGambar: &sync.Mutex{}}
 }
 
 // DenganPenghitungUlang memasang penghitung nilai untuk salinan layanan yang baru.
@@ -62,6 +69,35 @@ func (l *LayananSoal) DenganPenghitungUlang(h PenghitungUlang) *LayananSoal {
 	out := *l
 	out.hitungUlang = h
 	return &out
+}
+
+// DenganGambar memasang penyimpan berkas soal pada salinan layanan.
+func (l *LayananSoal) DenganGambar(p *gambar.Penyimpan) *LayananSoal {
+	out := *l
+	out.gambar = p
+	return &out
+}
+
+func (l *LayananSoal) gambarTanpaRujukan(ctx context.Context, tx *sql.Tx, nama string) (string, error) {
+	if l.gambar == nil || !gambar.NamaSah(nama) {
+		return "", nil
+	}
+	var dirujuk bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM soal WHERE gambar = ?)`, nama).Scan(&dirujuk); err != nil {
+		return "", fmt.Errorf("bank: cek rujukan gambar: %w", err)
+	}
+	if dirujuk {
+		return "", nil
+	}
+	return nama, nil
+}
+
+func (l *LayananSoal) hapusGambarSesudahCommit(ctx context.Context, nama string) {
+	if nama != "" {
+		if err := l.gambar.Hapus(nama); err != nil {
+			slog.ErrorContext(ctx, "hapus gambar setelah commit", "gambar", nama, "err", err)
+		}
+	}
 }
 
 type masukanTervalidasi struct {
@@ -84,6 +120,9 @@ func compactJSON(raw json.RawMessage) (sql.NullString, json.RawMessage, error) {
 }
 
 func validasiMasukanSoal(m MasukanSoal) (masukanTervalidasi, error) {
+	if m.Gambar != "" && (!gambar.NamaSah(m.Gambar) || m.HapusGambar) {
+		return masukanTervalidasi{}, fmt.Errorf("%w: gambar tidak sah", ErrInputSoal)
+	}
 	pertanyaan := strings.TrimSpace(m.Pertanyaan)
 	if n := utf8.RuneCountInString(pertanyaan); n < 1 || n > MaksRunePertanyaan {
 		return masukanTervalidasi{}, fmt.Errorf("%w: pertanyaan harus 1..%d karakter", ErrInputSoal, MaksRunePertanyaan)
@@ -206,6 +245,8 @@ func (l *LayananSoal) Buat(ctx context.Context, p auth.Pelaku, ujianID uint64, m
 		return Soal{}, err
 	}
 
+	l.muGambar.Lock()
+	defer l.muGambar.Unlock()
 	var dibuat Soal
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		if err := kunciUjianDanCekBerjalan(ctx, tx, ujianID); err != nil {
@@ -225,9 +266,9 @@ func (l *LayananSoal) Buat(ctx context.Context, p auth.Pelaku, ujianID uint64, m
 
 		urutan := maksUrutan + 1
 		res, err := tx.ExecContext(ctx,
-			`INSERT INTO soal (ujian_id, urutan, tipe, pertanyaan, arah_teks, opsi, kunci, bobot)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-			ujianID, urutan, string(m.Tipe), v.pertanyaan, v.arahTeks, v.opsiDB, v.kunciDB, formatBobot(v.bobot),
+			`INSERT INTO soal (ujian_id, urutan, tipe, pertanyaan, arah_teks, gambar, opsi, kunci, bobot)
+			 VALUES (?, ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?)`,
+			ujianID, urutan, string(m.Tipe), v.pertanyaan, v.arahTeks, m.Gambar, v.opsiDB, v.kunciDB, formatBobot(v.bobot),
 		)
 		if err != nil {
 			return fmt.Errorf("bank: simpan soal: %w", err)
@@ -244,6 +285,7 @@ func (l *LayananSoal) Buat(ctx context.Context, p auth.Pelaku, ujianID uint64, m
 			Tipe:         m.Tipe,
 			Pertanyaan:   v.pertanyaan,
 			ArahTeks:     v.arahTeks,
+			Gambar:       m.Gambar,
 			Opsi:         v.opsiBytes,
 			Kunci:        v.kunciBytes,
 			BobotSeratus: v.bobot,
@@ -277,6 +319,9 @@ func (l *LayananSoal) Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m 
 		return Soal{}, err
 	}
 
+	l.muGambar.Lock()
+	defer l.muGambar.Unlock()
+	var berkasDihapus string
 	var hasil Soal
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		if err := kunciUjianDanCekBerjalan(ctx, tx, ujianID); err != nil {
@@ -284,11 +329,11 @@ func (l *LayananSoal) Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m 
 		}
 
 		var urutan int
-		var gambar string
+		var gambarLama string
 		err := tx.QueryRowContext(ctx,
 			`SELECT urutan, COALESCE(gambar, '') FROM soal WHERE id = ? AND ujian_id = ? FOR UPDATE`,
 			soalID, ujianID,
-		).Scan(&urutan, &gambar)
+		).Scan(&urutan, &gambarLama)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrSoalTidakAda
 		}
@@ -296,9 +341,14 @@ func (l *LayananSoal) Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m 
 			return fmt.Errorf("bank: kunci soal untuk ubah: %w", err)
 		}
 
+		gambarBaru := gambarLama
+		if m.Gambar != "" || m.HapusGambar {
+			gambarBaru = m.Gambar
+		}
+
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE soal SET tipe = ?, pertanyaan = ?, arah_teks = ?, opsi = ?, kunci = ?, bobot = ? WHERE id = ?`,
-			string(m.Tipe), v.pertanyaan, v.arahTeks, v.opsiDB, v.kunciDB, formatBobot(v.bobot), soalID,
+			`UPDATE soal SET tipe = ?, pertanyaan = ?, arah_teks = ?, gambar = NULLIF(?, ''), opsi = ?, kunci = ?, bobot = ? WHERE id = ?`,
+			string(m.Tipe), v.pertanyaan, v.arahTeks, gambarBaru, v.opsiDB, v.kunciDB, formatBobot(v.bobot), soalID,
 		); err != nil {
 			return fmt.Errorf("bank: ubah soal: %w", err)
 		}
@@ -310,7 +360,7 @@ func (l *LayananSoal) Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m 
 			Tipe:         m.Tipe,
 			Pertanyaan:   v.pertanyaan,
 			ArahTeks:     v.arahTeks,
-			Gambar:       gambar,
+			Gambar:       gambarBaru,
 			Opsi:         v.opsiBytes,
 			Kunci:        v.kunciBytes,
 			BobotSeratus: v.bobot,
@@ -320,11 +370,18 @@ func (l *LayananSoal) Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m 
 		}); err != nil {
 			return err
 		}
+		if gambarLama != gambarBaru {
+			berkasDihapus, err = l.gambarTanpaRujukan(ctx, tx, gambarLama)
+			if err != nil {
+				return err
+			}
+		}
 		return l.hitungUlangJikaPerlu(ctx, tx, ujianID)
 	})
 	if err != nil {
 		return Soal{}, err
 	}
+	l.hapusGambarSesudahCommit(ctx, berkasDihapus)
 	return hasil, nil
 }
 
@@ -338,17 +395,20 @@ func (l *LayananSoal) Hapus(ctx context.Context, p auth.Pelaku, soalID uint64) e
 		return err
 	}
 
-	return db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+	l.muGambar.Lock()
+	defer l.muGambar.Unlock()
+	var berkasDihapus string
+	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		if err := kunciUjianDanCekBerjalan(ctx, tx, ujianID); err != nil {
 			return err
 		}
 
 		var urutan int
-		var tipe string
+		var tipe, nama string
 		err := tx.QueryRowContext(ctx,
-			`SELECT urutan, tipe FROM soal WHERE id = ? AND ujian_id = ? FOR UPDATE`,
+			`SELECT urutan, tipe, COALESCE(gambar, '') FROM soal WHERE id = ? AND ujian_id = ? FOR UPDATE`,
 			soalID, ujianID,
-		).Scan(&urutan, &tipe)
+		).Scan(&urutan, &tipe, &nama)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrSoalTidakAda
 		}
@@ -372,8 +432,17 @@ func (l *LayananSoal) Hapus(ctx context.Context, p auth.Pelaku, soalID uint64) e
 		}); err != nil {
 			return err
 		}
+		berkasDihapus, err = l.gambarTanpaRujukan(ctx, tx, nama)
+		if err != nil {
+			return err
+		}
 		return l.hitungUlangJikaPerlu(ctx, tx, ujianID)
 	})
+	if err != nil {
+		return err
+	}
+	l.hapusGambarSesudahCommit(ctx, berkasDihapus)
+	return nil
 }
 
 // AturUrutan menetapkan urutan baru untuk seluruh soal pada ujian; urutanID harus permutasi tepat.

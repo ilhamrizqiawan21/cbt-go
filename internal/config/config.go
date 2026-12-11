@@ -11,6 +11,7 @@ import (
 
 type Config struct {
 	Addr         string
+	UploadDir    string
 	DatabaseDSN  string
 	CookieSecure bool // G-032: false untuk ujian lewat LAN HTTP
 	AutoMigrate  bool
@@ -21,6 +22,7 @@ type Config struct {
 func Load() (Config, error) {
 	c := Config{
 		Addr:        env("ADDR", ":8080"),
+		UploadDir:   env("UPLOAD_DIR", "./data/unggahan"),
 		DatabaseDSN: os.Getenv("DATABASE_DSN"),
 	}
 	var err error

@@ -553,11 +553,17 @@
       while (elGambar.firstChild) {
         elGambar.removeChild(elGambar.firstChild);
       }
-      if (soal.gambar) {
+      if (/^[0-9a-f]{32}\.(jpg|png)$/.test(soal.gambar || "")) {
         var img = document.createElement("img");
         img.className = "gambar-soal";
-        img.alt = "Gambar soal " + soal.urutan;
-        img.src = soal.gambar.charAt(0) === "/" ? soal.gambar : "/" + soal.gambar;
+        img.alt = "";
+        img.src = "/media/soal/" + soal.gambar;
+        img.addEventListener("error", function () {
+          var pesan = document.createElement("p");
+          pesan.className = "meta";
+          pesan.textContent = "Gambar soal belum termuat.";
+          img.replaceWith(pesan);
+        });
         elGambar.appendChild(img);
         elGambar.hidden = false;
       } else {

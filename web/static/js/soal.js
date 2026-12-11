@@ -25,6 +25,53 @@
     });
   }
 
+  function initGambar() {
+    var input = form.querySelector("#soal-gambar");
+    if (!input) return;
+    var hapus = form.querySelector("[name=hapus_gambar]");
+    var pratinjau = form.querySelector("[data-pratinjau-gambar]");
+    var galat = form.querySelector("[data-galat-pratinjau-gambar]");
+    var pembaca;
+
+    function tampilkan(sumber) {
+      pratinjau.hidden = !sumber;
+      if (sumber) pratinjau.src = sumber;
+      else pratinjau.removeAttribute("src");
+    }
+
+    function perbarui() {
+      if (pembaca && pembaca.readyState === FileReader.LOADING) pembaca.abort();
+      galat.hidden = true;
+      var berkas = input.files[0];
+      if (!berkas) {
+        tampilkan(hapus && hapus.checked ? "" : pratinjau.dataset.gambarTersimpan);
+        return;
+      }
+      tampilkan("");
+      if (!["image/jpeg", "image/png"].includes(berkas.type) || berkas.size > 2 * 1024 * 1024) {
+        galat.hidden = false;
+        return;
+      }
+      pembaca = new FileReader();
+      pembaca.onload = function () { tampilkan(pembaca.result); };
+      pembaca.onerror = function () { galat.hidden = false; };
+      pembaca.readAsDataURL(berkas);
+    }
+
+    input.addEventListener("change", function () {
+      if (hapus && input.files.length) hapus.checked = false;
+      perbarui();
+    });
+    if (hapus) hapus.addEventListener("change", function () {
+      if (hapus.checked) input.value = "";
+      perbarui();
+    });
+    pratinjau.addEventListener("error", function () {
+      tampilkan("");
+      galat.hidden = false;
+    });
+  }
+
   function buatField(label, name, value, placeholder, atribut) {
     var field = document.createElement("div");
     field.className = "field";
@@ -199,6 +246,7 @@
     refresh();
   }
 
+  initGambar();
   form.addEventListener("input", perbaruiPratinjauDasar);
   form.addEventListener("change", perbaruiPratinjauDasar);
   if (form.querySelector("[data-editor-jodoh]")) initJodoh();

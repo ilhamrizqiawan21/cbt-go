@@ -22,6 +22,7 @@ import (
 	"cbt-go/internal/batas"
 	"cbt-go/internal/config"
 	"cbt-go/internal/db"
+	"cbt-go/internal/gambar"
 	"cbt-go/internal/halaman"
 	"cbt-go/internal/httpx"
 	"cbt-go/internal/laporan"
@@ -97,7 +98,8 @@ func run(log *slog.Logger) error {
 	penyimpan := auth.BaruPenyimpanDB(conn)
 	pembatas := auth.BaruPembatasMasuk(time.Now)
 	ujianLayanan := ujian.BaruLayanan(conn, akses.Baru(conn))
-	layananSoal := bank.BaruLayananSoal(conn, akses.Baru(conn)).DenganPenghitungUlang(func(ctx context.Context, tx *sql.Tx, ujianID uint64) error {
+	gambarSoal := gambar.Baru(cfg.UploadDir)
+	layananSoal := bank.BaruLayananSoal(conn, akses.Baru(conn)).DenganGambar(gambarSoal).DenganPenghitungUlang(func(ctx context.Context, tx *sql.Tx, ujianID uint64) error {
 		_, err := penilaian.HitungUlangUjianTx(ctx, tx, ujianID)
 		return err
 	})
@@ -144,6 +146,7 @@ func run(log *slog.Logger) error {
 		Kartu:        masterLayanan,
 		KelolaUjian:  ujianLayanan,
 		Soal:         layananSoal,
+		GambarSoal:   gambarSoal,
 		Essay:        penilaian.BaruLayananEssay(conn, akses.Baru(conn)),
 		Rekap:        layananLaporan,
 		Dasbor:       layananLaporan,

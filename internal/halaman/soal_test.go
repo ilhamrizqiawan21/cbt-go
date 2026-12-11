@@ -1,9 +1,13 @@
 package halaman_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"image"
+	"image/png"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +17,7 @@ import (
 	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
+	"cbt-go/internal/gambar"
 	"cbt-go/internal/halaman"
 	"cbt-go/internal/ujian"
 )
@@ -434,5 +439,72 @@ func TestSoalHalaman_UbahTolakSoalLuarUjian(t *testing.T) {
 	h.ServeHTTP(rec, reqToken(http.MethodPost, "/admin/ujian/7/soal/99", formEssay(nil), "tok-admin"))
 	if rec.Code != http.StatusNotFound || sp.panggilUbah != 0 {
 		t.Fatalf("ubah soal luar ujian: status=%d panggilUbah=%d, harus 404 tanpa memanggil domain", rec.Code, sp.panggilUbah)
+	}
+}
+
+func TestSoalHalaman_Gambar(t *testing.T) {
+	sp := &soalHalamanPalsu{}
+	dir := t.TempDir()
+	store := gambar.Baru(dir)
+	h := siapkanRouter(t, halaman.Deps{
+		Penyimpan: &penyimpanPalsu{sesiByToken: map[string]auth.Pelaku{
+			"tok-guru":  {ID: 8, Nama: "Guru", Peran: auth.PeranGuru},
+			"tok-siswa": {ID: 9, Nama: "Siswa", Peran: auth.PeranSiswa},
+		}},
+		KelolaUjian: &kelolaUjianPalsu{ambil: map[uint64]ujian.Ujian{7: {ID: 7, Judul: "Ujian"}}},
+		Soal:        sp,
+		GambarSoal:  store,
+	})
+	kirim := func(isi []byte) *httptest.ResponseRecorder {
+		t.Helper()
+		var body bytes.Buffer
+		mw := multipart.NewWriter(&body)
+		for name, value := range map[string]string{"tipe": "essay_kertas", "pertanyaan": "Jelaskan gambar.", "bobot": "2"} {
+			if err := mw.WriteField(name, value); err != nil {
+				t.Fatal(err)
+			}
+		}
+		f, err := mw.CreateFormFile("gambar", "soal.png")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := f.Write(isi); err != nil {
+			t.Fatal(err)
+		}
+		if err := mw.Close(); err != nil {
+			t.Fatal(err)
+		}
+		r := reqToken(http.MethodPost, "/guru/ujian/7/soal", body.String(), "tok-guru")
+		r.Header.Set("Content-Type", mw.FormDataContentType())
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	if w := kirim([]byte("<?php echo 1; ?>")); w.Code != http.StatusBadRequest || sp.panggilBuat != 0 {
+		t.Fatalf("gambar palsu: status %d, mutasi %d", w.Code, sp.panggilBuat)
+	}
+	var pngBytes bytes.Buffer
+	if err := png.Encode(&pngBytes, image.NewRGBA(image.Rect(0, 0, 3, 3))); err != nil {
+		t.Fatal(err)
+	}
+	sp.errDaftar = akses.ErrTidakBerwenang
+	if w := kirim(pngBytes.Bytes()); w.Code != http.StatusForbidden || sp.panggilBuat != 0 {
+		t.Fatalf("ujian guru lain: status %d, mutasi %d", w.Code, sp.panggilBuat)
+	}
+	sp.errDaftar = nil
+	if w := kirim(pngBytes.Bytes()); w.Code != http.StatusSeeOther || !gambar.NamaSah(sp.masukan.Gambar) {
+		t.Fatalf("unggah PNG: status %d, nama %q", w.Code, sp.masukan.Gambar)
+	}
+	url := "/media/soal/" + sp.masukan.Gambar
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, url, nil))
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("media anonim: %d", w.Code)
+	}
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, reqToken(http.MethodGet, url, "", "tok-siswa"))
+	if w.Code != http.StatusOK || w.Header().Get("Content-Type") != "image/png" ||
+		w.Header().Get("Cache-Control") != "private, max-age=3600" || w.Header().Get("X-Content-Type-Options") != "nosniff" {
+		t.Fatalf("media siswa: status %d, header %v", w.Code, w.Header())
 	}
 }

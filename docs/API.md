@@ -80,6 +80,8 @@ Pada status `keluar_paksa`, respons tetap 200 dengan Info dan `soal:null` untuk 
 | 409 | `sudah_selesai` | Sesi sudah selesai |
 | 500 | `internal` | Galat internal |
 
+Soal bergambar menyertakan field opsional `gambar` berisi nama berkas. Klien memuatnya melalui `GET /media/soal/{nama}`. Rute memakai sesi login staf atau siswa, mengembalikan 401 bila anonim dan 404 bila nama atau berkas tidak ditemukan. Respons sukses memakai `Content-Type` sesuai ekstensi, `X-Content-Type-Options: nosniff`, dan `Cache-Control: private, max-age=3600`.
+
 ## Selesai dan kumpulkan
 
 `POST /api/sesi/{id}/selesai`

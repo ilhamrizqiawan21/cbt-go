@@ -602,6 +602,8 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .kartu-soal .teks-essay-kertas { font-size: calc(var(--text-base) * var(--skala-teks-soal, 1)); line-height: 1.6; }
 .kartu-soal .jodoh-baris .input { font-size: calc(var(--text-sm) * var(--skala-teks-soal, 1)); }
 .pertanyaan-soal { white-space: pre-wrap; overflow-wrap: anywhere; }
+.input-gambar-soal { width: 100%; min-width: 0; cursor: pointer; }
+[data-pratinjau-gambar] { width: min(100%, 20rem); aspect-ratio: 4 / 3; object-fit: contain; }
 .gambar-soal { max-width: 100%; height: auto; border-radius: var(--radius-card); border: 1px solid var(--border); }
 .tombol-ragu[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-foreground); }
 .pita-offline { display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--accent); border-radius: var(--radius-card); background: color-mix(in oklab, var(--accent) 14%, var(--card)); color: var(--foreground); font-size: var(--text-sm); }

@@ -6,6 +6,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"image"
+	"image/png"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +17,7 @@ import (
 	"cbt-go/internal/audit"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
+	"cbt-go/internal/gambar"
 	"cbt-go/internal/master"
 	"cbt-go/internal/testdb"
 	"cbt-go/internal/ujian"
@@ -539,4 +543,58 @@ func samaJSON(t *testing.T, a, b json.RawMessage) bool {
 		t.Fatalf("compact b: %v", err)
 	}
 	return bytes.Equal(ba.Bytes(), bb.Bytes())
+}
+
+func TestSalin_GambarDihapusSesudahRujukanTerakhir(t *testing.T) {
+	conn, layanan, _, guruID, _, asalID := setupBank(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	guru := auth.Pelaku{ID: guruID, Peran: auth.PeranGuru}
+	tujuan := buatUjianMapelSama(t, conn, guruID, asalID, "Tujuan gambar")
+	media := gambar.Baru(t.TempDir())
+	layanan = layanan.DenganGambar(media)
+
+	var pngBytes bytes.Buffer
+	if err := png.Encode(&pngBytes, image.NewRGBA(image.Rect(0, 0, 20, 20))); err != nil {
+		t.Fatal(err)
+	}
+	nama, err := media.Simpan(ctx, &pngBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	masukan := bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Jelaskan gambar.", Gambar: nama}
+	asli, err := layanan.Buat(ctx, guru, asalID, masukan)
+	if err != nil || asli.Gambar != nama {
+		t.Fatalf("buat soal dengan gambar: %v, gambar %q", err, asli.Gambar)
+	}
+	salinan, err := layanan.Salin(ctx, guru, asalID, tujuan, []uint64{asli.ID})
+	if err != nil || len(salinan) != 1 || salinan[0].Gambar != nama {
+		t.Fatalf("salin soal dengan gambar: %v, salinan %+v", err, salinan)
+	}
+	masukan.Gambar = ""
+	ubah, err := layanan.Ubah(ctx, guru, asli.ID, masukan)
+	if err != nil || ubah.Gambar != nama {
+		t.Fatalf("ubah teks harus mempertahankan gambar: %v, gambar %q", err, ubah.Gambar)
+	}
+	masukan.HapusGambar = true
+	ubah, err = layanan.Ubah(ctx, guru, asli.ID, masukan)
+	if err != nil || ubah.Gambar != "" {
+		t.Fatalf("hapus gambar soal asal: %v, gambar %q", err, ubah.Gambar)
+	}
+	f, err := media.Buka(nama)
+	if err != nil {
+		t.Fatalf("gambar masih dirujuk salinan: %v", err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := layanan.Hapus(ctx, guru, salinan[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if f, err := media.Buka(nama); !errors.Is(err, os.ErrNotExist) {
+		if f != nil {
+			f.Close()
+		}
+		t.Fatalf("berkas tanpa rujukan harus dihapus: %v", err)
+	}
 }

@@ -16,6 +16,9 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /login", tanganiLoginGet(d))
 	mux.HandleFunc("POST /login", tanganiLoginPost(d))
 	mux.HandleFunc("POST /logout", tanganiLogoutPost(d))
+	if d.GambarSoal != nil {
+		mux.HandleFunc("GET /media/soal/{nama}", tanganiGambarSoal(d))
+	}
 
 	terlarang := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		d.Renderer.Galat(w, http.StatusForbidden)

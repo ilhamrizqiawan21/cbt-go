@@ -6,14 +6,17 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
 	"cbt-go/internal/galat"
+	"cbt-go/internal/gambar"
 	"cbt-go/internal/ujian"
 )
 
@@ -62,6 +65,10 @@ type dataSoal struct {
 	FormPertanyaan  string
 	FormArah        string
 	FormBobot       string
+	FormGambar      string
+	BisaGambar      bool
+	HapusGambar     bool
+	GalatGambar     string
 	FormOpsi        [4]string
 	FormKunci       string
 	GalatUmum       string
@@ -83,6 +90,7 @@ type dataSoal struct {
 }
 
 func renderSoal(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataSoal) {
+	data.BisaGambar = d.GambarSoal != nil
 	data.HurufOpsi = [4]string{"A", "B", "C", "D"}
 	if data.FormTipe == "" {
 		data.FormTipe = bank.TipePG
@@ -122,13 +130,13 @@ func jawabGalatSoal(w http.ResponseWriter, d Deps, err error, konteks string) (i
 	return 0, false
 }
 
-func tipeSoalDiDaftar(daftar []barisSoal, id uint64) (bank.Tipe, bool) {
+func soalDiDaftar(daftar []barisSoal, id uint64) (bank.Soal, bool) {
 	for _, s := range daftar {
 		if s.ID == id {
-			return s.Tipe, true
+			return s.Soal, true
 		}
 	}
-	return "", false
+	return bank.Soal{}, false
 }
 
 func susunBarisSoal(soal []bank.Soal) ([]barisSoal, error) {
@@ -222,6 +230,9 @@ func isiFormSoal(data *dataSoal, s bank.Soal) bool {
 	}
 	data.FormTipe = s.Tipe
 	data.FormPertanyaan = s.Pertanyaan
+	if gambar.NamaSah(s.Gambar) {
+		data.FormGambar = s.Gambar
+	}
 	data.FormArah = s.ArahTeks
 	data.FormBobot = formatBobotForm(s.BobotSeratus)
 	if s.Tipe == bank.TipeEssayKertas {
@@ -609,15 +620,61 @@ func tanganiSoalUbah(d Deps, awal string) http.HandlerFunc {
 	return tanganiSoalSimpan(d, awal, false)
 }
 
+func tanganiGambarSoal(d Deps) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := auth.PelakuDari(r.Context()); !ok {
+			http.Error(w, "Masuk untuk melihat gambar", http.StatusUnauthorized)
+			return
+		}
+		nama := r.PathValue("nama")
+		f, err := d.GambarSoal.Buka(nama)
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) || errors.Is(err, gambar.ErrInput) {
+				http.NotFound(w, r)
+				return
+			}
+			if d.Log != nil {
+				d.Log.Error("buka gambar soal", "err", err)
+			}
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		defer f.Close()
+		jenis := "image/png"
+		if strings.HasSuffix(nama, ".jpg") {
+			jenis = "image/jpeg"
+		}
+		w.Header().Set("Content-Type", jenis)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "private, max-age=3600")
+		w.Header().Add("Vary", "Cookie")
+		http.ServeContent(w, r, nama, time.Time{}, f)
+	}
+}
+
+func simpanGambarSoal(r *http.Request, d Deps, m *bank.MasukanSoal) error {
+	m.HapusGambar = r.PostForm.Get("hapus_gambar") == "1"
+	if r.MultipartForm == nil || len(r.MultipartForm.File["gambar"]) == 0 {
+		return nil
+	}
+	if d.GambarSoal == nil || len(r.MultipartForm.File["gambar"]) != 1 {
+		return gambar.ErrInput
+	}
+	f, _, err := r.FormFile("gambar")
+	if err != nil {
+		return fmt.Errorf("buka unggahan soal: %w", err)
+	}
+	defer f.Close()
+	m.Gambar, err = d.GambarSoal.Simpan(r.Context(), f)
+	m.HapusGambar = false
+	return err
+}
+
 func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		pelaku, ok := auth.PelakuDari(r.Context())
 		if !ok {
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
-			return
-		}
-		if err := r.ParseForm(); err != nil {
-			d.Renderer.Galat(w, http.StatusBadRequest)
 			return
 		}
 		id, ok := parseIDKelas(r.PathValue("id"))
@@ -629,6 +686,21 @@ func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 		if !muatDataSoalDenganWriter(w, r, d, pelaku, awal, &data) {
 			return
 		}
+		r.Body = http.MaxBytesReader(w, r.Body, gambar.MaksByte+(1<<20))
+		var errForm error
+		if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+			errForm = r.ParseMultipartForm(gambar.MaksByte)
+			if r.MultipartForm != nil {
+				defer r.MultipartForm.RemoveAll()
+			}
+		} else {
+			errForm = r.ParseForm()
+		}
+		if errForm != nil {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+
 		data.FormAction = fmt.Sprintf("%s/ujian/%d/soal", awal, id)
 		if tambah {
 			tipe, validTipe := tipeFormSoal(r.PostForm.Get("tipe"))
@@ -639,13 +711,17 @@ func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 			data.FormTipe = tipe
 		} else {
 			soalID, valid := parseIDKelas(r.PathValue("soalID"))
-			tipe, ada := tipeSoalDiDaftar(data.Daftar, soalID)
+			soal, ada := soalDiDaftar(data.Daftar, soalID)
+			tipe := soal.Tipe
 			if !valid || !ada || (tipe != bank.TipePG && tipe != bank.TipeMenjodohkan && tipe != bank.TipeEssayKertas) {
 				// Domain Ubah mengganti tipe tanpa syarat; hanya tipe editor yang didukung boleh diubah.
 				d.Renderer.Galat(w, http.StatusNotFound)
 				return
 			}
 			data.FormTipe = tipe
+			if gambar.NamaSah(soal.Gambar) {
+				data.FormGambar = soal.Gambar
+			}
 			data.FormAction = fmt.Sprintf("%s/ujian/%d/soal/%d", awal, id, soalID)
 		}
 		data.DialogFormBuka = true
@@ -658,10 +734,21 @@ func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 		} else {
 			m, valid = bacaFormPG(r, &data)
 		}
+		data.HapusGambar = r.PostForm.Get("hapus_gambar") == "1"
 		if !valid {
 			renderSoal(w, d, pelaku, awal, http.StatusBadRequest, &data)
 			return
 		}
+		if err := simpanGambarSoal(r, d, &m); err != nil {
+			if errors.Is(err, gambar.ErrInput) {
+				data.GalatGambar = "Gunakan gambar JPEG atau PNG yang valid, maksimal 2 MiB."
+				renderSoal(w, d, pelaku, awal, http.StatusBadRequest, &data)
+			} else {
+				jawabGalatSoal(w, d, err, "simpan gambar soal")
+			}
+			return
+		}
+
 		var err error
 		if tambah {
 			_, err = d.Soal.Buat(r.Context(), pelaku, id, m)
@@ -677,6 +764,21 @@ func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 			http.Redirect(w, r, fmt.Sprintf("%s/ujian/%d/soal?pesan=%s", awal, id, pesan), http.StatusSeeOther)
 			return
 		}
+		if m.Gambar != "" {
+			switch {
+			case errors.Is(err, bank.ErrInputSoal), errors.Is(err, bank.ErrSoalTerkunci),
+				errors.Is(err, bank.ErrSoalTidakAda), errors.Is(err, akses.ErrTidakBerwenang):
+				if gagal := d.GambarSoal.Hapus(m.Gambar); gagal != nil && d.Log != nil {
+					d.Log.Error("bersihkan unggahan soal yang ditolak", "err", gagal)
+				}
+			default:
+				// Kegagalan commit bisa ambigu. Pertahankan berkas agar rujukan yang sudah tersimpan tetap dapat dibuka.
+				if d.Log != nil {
+					d.Log.Error("unggahan soal memerlukan pemeriksaan rujukan", "gambar", m.Gambar, "err", err)
+				}
+			}
+		}
+
 		status, lanjut := jawabGalatSoal(w, d, err, "simpan bank soal")
 		if !lanjut {
 			return
