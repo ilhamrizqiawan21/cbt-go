@@ -1,19 +1,33 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
-<section class="laporan-cetak">
+<section class="laporan-cetak"{{if .CetakOtomatis}} data-cetak-otomatis{{end}}>
   <div class="kepala-halaman laporan-kontrol">
-    <h1 class="judul-halaman">{{.Judul}}</h1>
-    {{if .Kolom}}<button class="tombol" type="button" data-cetak-kartu>Cetak laporan</button>{{end}}
+    <div>
+      <h1 class="judul-halaman">{{.Judul}}</h1>
+      {{if eq .Bentuk "pelanggaran"}}<p class="meta">Untuk menyimpan PDF, pilih tujuan "Simpan sebagai PDF" pada dialog cetak.</p>{{else if and (not .Ujian.ID) (not .Bentuk)}}<p class="meta">Pilih jenis laporan nilai yang akan dicetak atau diunduh.</p>{{end}}
+    </div>
+    {{if .Kolom}}
+    <div class="bilah-alat">
+      {{if .URLExcel}}<a class="tombol excel" href="{{.URLExcel}}" aria-label="Unduh Excel" title="Unduh Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>{{end}}
+      <button class="tombol" type="button" data-cetak-kartu>Cetak laporan</button>
+    </div>
+    {{end}}
   </div>
   {{template "tab-ujian" .}}
-  {{if not .Ujian.ID}}
-  <div class="bilah-alat laporan-kontrol">
-    <a class="tombol" href="{{.Awal}}/laporan?jenis=leger">Leger nilai</a>
-    <a class="tombol" href="{{.Awal}}/laporan?jenis=rentang">Rekap ujian per tanggal</a>
-  </div>
+  {{if and (not .Ujian.ID) (ne .Bentuk "pelanggaran")}}
+  <nav class="pilihan-laporan laporan-kontrol" aria-label="Jenis laporan">
+    <a class="kartu kartu-tautan pilih-laporan kat-nilai" href="{{.Awal}}/laporan?jenis=leger"{{if eq .Bentuk "leger"}} aria-current="page"{{end}}>
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-chart-column"></use></svg></span>
+      <span class="isi-ujian"><span class="judul-ujian">Leger nilai</span><span class="meta">Nilai semua ujian per siswa dalam satu kelas, siap cetak.</span></span>
+    </a>
+    <a class="kartu kartu-tautan pilih-laporan kat-ujian" href="{{.Awal}}/laporan?jenis=rentang"{{if eq .Bentuk "rentang"}} aria-current="page"{{end}}>
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg></span>
+      <span class="isi-ujian"><span class="judul-ujian">Rekap ujian per tanggal</span><span class="meta">Peserta, kehadiran, dan rata-rata nilai ujian dalam rentang tanggal.</span></span>
+    </a>
+  </nav>
   {{end}}
   {{if eq .Bentuk "leger"}}
-  <form class="bilah-alat laporan-kontrol" method="get">
+  <form class="kartu bilah-alat form-laporan laporan-kontrol" method="get">
     <input type="hidden" name="jenis" value="leger">
     <div class="field"><label class="label" for="leger-kelas">Kelas</label>
     <select class="select" id="leger-kelas" name="kelas" required>
@@ -24,7 +38,7 @@
   </form>
   {{end}}
   {{if eq .Bentuk "rentang"}}
-  <form class="bilah-alat laporan-kontrol" method="get">
+  <form class="kartu bilah-alat form-laporan laporan-kontrol" method="get">
     <input type="hidden" name="jenis" value="rentang">
     <div class="field"><label class="label" for="rentang-dari">Dari tanggal</label><input class="input" type="date" id="rentang-dari" name="dari" value="{{.Dari}}" required></div>
     <div class="field"><label class="label" for="rentang-sampai">Sampai tanggal</label><input class="input" type="date" id="rentang-sampai" name="sampai" value="{{.Sampai}}" required></div>
@@ -41,7 +55,7 @@
   {{range .Ringkasan}}<p>{{.}}</p>{{end}}
   {{if .Baris}}
   <div class="tabel-bungkus tabel-responsif">
-    <table class="tabel">
+    <table class="tabel{{if eq .Bentuk "pelanggaran"}} tabel-cetak-pelanggaran{{end}}">
       <thead><tr>{{range .Kolom}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
       <tbody>{{range .Baris}}<tr>{{range $i, $sel := .}}<td class="kiri" data-label="{{index $.Kolom $i}}"{{if eq $i 0}} data-utama{{end}}>{{$sel}}</td>{{end}}</tr>{{end}}</tbody>
     </table>

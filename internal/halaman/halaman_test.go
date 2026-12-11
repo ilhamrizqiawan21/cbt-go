@@ -573,12 +573,17 @@ func TestBeranda_Lengkap(t *testing.T) {
 		body := ambil(t, "/admin", "tok-admin")
 		ringkas := potongBagian(t, body, `aria-label="Ringkasan"`)
 		// berlangsung 1, hari ini 2 (jalan + nanti siang); 7 hari ke depan 2 (nanti siang + besok).
-		for _, harap := range []string{`data-angka="berlangsung">1<`, `data-angka="hari-ini">2<`, `data-angka="siswa">345<`, `data-angka="kelas">3<`} {
+		for _, harap := range []string{`data-angka="berlangsung">1<`, `data-angka="hari-ini">2<`, `href="/admin/pemantauan"`, `href="/admin/pelanggaran"`} {
 			if !strings.Contains(ringkas, harap) {
 				t.Fatalf("ringkasan tidak memuat %s: %s", harap, ringkas)
 			}
 		}
-		bagMaster := potongBagian(t, body, `id="judul-grafik-kelas"`)
+		bagMaster := potongBagian(t, body, `aria-label="Data master"`)
+		for _, harap := range []string{`data-angka="siswa">345<`, `data-angka="kelas">3<`, `href="/admin/guru"`, `href="/admin/mapel"`} {
+			if !strings.Contains(bagMaster, harap) {
+				t.Fatalf("ubin data master tidak memuat %s: %s", harap, bagMaster)
+			}
+		}
 		if !strings.Contains(body, `data-angka="pekan-grafik">2<`) {
 			t.Fatalf("jumlah ujian 7 hari ke depan pada grafik tidak 2")
 		}
@@ -620,8 +625,11 @@ func TestBeranda_Lengkap(t *testing.T) {
 		if strings.Contains(body, `aria-label="Data master"`) || strings.Contains(body, `id="judul-grafik-kelas"`) || strings.Contains(body, `data-angka="siswa"`) {
 			t.Fatalf("guru tidak boleh melihat data master atau grafik kelas")
 		}
-		if !strings.Contains(potongBagian(t, body, `aria-label="Ringkasan"`), `data-angka="pekan">2<`) {
-			t.Fatalf("ringkasan guru tidak memuat 7 hari ke depan = 2")
+		if !strings.Contains(body, `data-angka="pekan-grafik">2<`) {
+			t.Fatalf("beranda guru tidak memuat 7 hari ke depan = 2")
+		}
+		if strings.Contains(body, `/admin/pemantauan`) || strings.Contains(body, `/admin/pelanggaran`) || strings.Contains(body, `/admin/log`) {
+			t.Fatalf("beranda guru memuat tautan pemantauan admin")
 		}
 		if !strings.Contains(body, `/guru/ujian/3/rekap`) || !strings.Contains(body, `/guru/ujian/2/soal`) {
 			t.Fatalf("tautan guru tidak memakai awalan /guru")

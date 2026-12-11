@@ -1,6 +1,12 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
-<h1 class="judul-halaman">Unduh backup</h1>
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Unduh backup</h1>
+  {{if .BisaBuat}}
+  <form method="post" action="/admin/backup"><button class="tombol tombol-utama" type="submit" data-kirim>Buat backup</button></form>
+  {{end}}
+</div>
+{{if .Diminta}}<template data-toast="sukses">Backup diminta. Muat ulang halaman untuk melihat arsip baru.</template>{{end}}
 {{if .Daftar}}
 <div class="tabel-bungkus tabel-responsif">
   <table class="tabel">

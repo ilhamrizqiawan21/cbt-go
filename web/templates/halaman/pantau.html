@@ -1,31 +1,63 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
+{{$ikon := aset "icons/ikon.svg"}}
+<div data-pantau class="blok-daftar">
 <div class="kepala-halaman">
-  <div>
-    <h1 class="judul-halaman">Ujian berlangsung</h1>
-    <p class="meta">Progres peserta semua ujian yang sedang berjalan. Diperbarui otomatis tiap 10 detik.</p>
-  </div>
+  <h1 class="judul-halaman">Monitor ujian</h1>
+  <p class="meta status-langsung">
+    <span class="titik-online" aria-hidden="true"></span>
+    <span>Diperbarui <time datetime="{{.Diperbarui.Format "2006-01-02T15:04:05Z07:00"}}">{{jam .Diperbarui}}</time> WIB, otomatis tiap 10 detik</span>
+  </p>
 </div>
 
-<div data-pantau>
-<div class="blok-daftar">
 {{if not .Baris}}
 <div class="kartu kosong">
-  <div class="lencana-ikon kat-nilai" aria-hidden="true">
-    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-monitor-check"></use></svg>
+  <div class="lencana-ikon kat-ujian" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{$ikon}}#i-monitor-check"></use></svg>
   </div>
   <p><strong>Tidak ada ujian yang sedang berlangsung</strong></p>
   <p class="meta">Ujian yang jendela waktunya terbuka atau masih punya peserta mengerjakan akan muncul di sini.</p>
+  <a class="tombol tombol-kecil" href="/admin/ujian">Lihat jadwal ujian</a>
 </div>
 {{else}}
-<dl class="kartu strip-ringkas" aria-label="Ringkasan ujian berlangsung">
-  <div><dt>Mengerjakan</dt><dd>{{.Mengerjakan}}</dd></div>
-  <div><dt>Terkunci</dt><dd class="{{if gt .Terkunci 0}}status-bahaya{{end}}">{{.Terkunci}}</dd></div>
-  <div><dt>Offline</dt><dd class="{{if gt .Offline 0}}status-peringatan{{end}}">{{.Offline}}</dd></div>
-  <div><dt>Pelanggaran</dt><dd>{{.Pelanggaran}}</dd></div>
-</dl>
+<section class="baris-ringkas ringkas-pantau" aria-label="Ringkasan ujian berlangsung">
+  <div class="kartu kartu-ringkas kat-siswa">
+    <div class="kepala">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-users"></use></svg></span>
+      <span>Mengerjakan</span>
+    </div>
+    <div class="nilai">{{.Mengerjakan}}</div>
+    <p class="meta"><span class="angka">{{.Online}}</span> online dari <span class="angka">{{.Peserta}}</span> peserta</p>
+  </div>
+  <div class="kartu kartu-ringkas kat-bahaya">
+    <div class="kepala">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-lock"></use></svg></span>
+      <span>Terkunci</span>
+    </div>
+    <div class="nilai{{if gt .Terkunci 0}} status-bahaya{{end}}">{{.Terkunci}}</div>
+    <p class="meta">{{if gt .Terkunci 0}}menunggu dibuka pengawas{{else}}tidak ada siswa terkunci{{end}}</p>
+  </div>
+  <div class="kartu kartu-ringkas kat-peringatan">
+    <div class="kepala">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-wifi-off"></use></svg></span>
+      <span>Offline</span>
+    </div>
+    <div class="nilai{{if gt .Offline 0}} status-peringatan{{end}}">{{.Offline}}</div>
+    <p class="meta">koneksi peserta terputus</p>
+  </div>
+  <a class="kartu kartu-ringkas kartu-tautan kat-pelanggaran" href="/admin/pelanggaran">
+    <div class="kepala">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-shield-alert"></use></svg></span>
+      <span>Pelanggaran</span>
+    </div>
+    <div class="nilai">{{.Pelanggaran}}</div>
+    <p class="meta">lihat rincian per siswa</p>
+  </a>
+</section>
+
 <div class="tabel-bungkus tabel-responsif">
-  <table class="tabel">
+  <table class="tabel tabel-pantau">
+    <caption class="sr-only">Progres peserta per ujian berlangsung</caption>
     <thead>
       <tr>
         <th scope="col">Ujian</th>
@@ -36,28 +68,28 @@
         <th scope="col">Offline</th>
         <th scope="col">Pelanggaran</th>
         <th scope="col">Progres soal</th>
-        <th scope="col">Aksi</th>
+        <th scope="col"><span class="sr-only">Aksi</span></th>
       </tr>
     </thead>
     <tbody>
       {{range .Baris}}
       <tr>
-        <th scope="row" class="kiri" data-utama data-label="Ujian">{{.Judul}}<br><span class="meta">{{.Mapel}} · {{.Jadwal}}</span></th>
-        <td class="kanan" data-label="Peserta">{{.Peserta}}</td>
-        <td class="kanan" data-label="Mengerjakan">{{.Mengerjakan}}</td>
-        <td class="kanan" data-label="Selesai">{{.SelesaiN}}</td>
-        <td class="kanan" data-label="Terkunci">{{if .Terkunci}}<span class="badge st-terkunci">{{.Terkunci}}</span>{{else}}0{{end}}</td>
-        <td class="kanan" data-label="Offline">{{if .Offline}}<span class="badge st-menunggu">{{.Offline}}</span>{{else}}0{{end}}</td>
-        <td class="kanan" data-label="Pelanggaran">{{.Pelanggaran}}</td>
-        <td data-label="Progres soal"><span class="sel-progres"><progress class="progres-soal" max="100" value="{{.Progres}}" aria-label="Progres {{.Judul}}"></progress> <span class="angka">{{.Progres}}%</span></span></td>
-        <td class="kolom-aksi" data-label="Aksi"><a class="tombol tombol-kecil" href="/admin/ujian/{{.UjianID}}/monitor">Pantau</a></td>
+        <th scope="row" class="kiri" data-utama><span class="judul-ujian">{{.Judul}}</span><span class="meta">{{.Mapel}} · {{.Jadwal}} WIB</span></th>
+        <td data-label="Peserta">{{.Peserta}}</td>
+        <td data-label="Mengerjakan">{{.Mengerjakan}}</td>
+        <td data-label="Selesai">{{.SelesaiN}}</td>
+        <td data-label="Terkunci">{{if .Terkunci}}<span class="badge st-terkunci">{{.Terkunci}} terkunci</span>{{else}}0{{end}}</td>
+        <td data-label="Offline">{{if .Offline}}<span class="badge st-menunggu">{{.Offline}} offline</span>{{else}}0{{end}}</td>
+        <td data-label="Pelanggaran">{{.Pelanggaran}}</td>
+        <td data-label="Progres soal"><span class="sel-progres"><progress class="progres-soal" max="100" value="{{.Progres}}" aria-label="Progres soal {{.Judul}}"></progress> <span class="angka">{{.Progres}}%</span></span></td>
+        <td class="kolom-aksi"><a class="tombol tombol-kecil" href="/admin/ujian/{{.UjianID}}/monitor" aria-label="Pantau {{.Judul}}">
+          <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-monitor-check"></use></svg><span>Pantau</span></a></td>
       </tr>
       {{end}}
     </tbody>
   </table>
 </div>
 {{end}}
-</div>
 </div>
 {{end}}
 {{define "skrip"}}<script src="{{aset "js/pantau.js"}}" defer></script>{{end}}

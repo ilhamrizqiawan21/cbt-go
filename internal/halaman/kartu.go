@@ -47,10 +47,10 @@ func susunLembar(sekolah, host string, siswa []master.SiswaTerimpor) [][]kartuTa
 
 func renderKartu(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, status int, data *dataKartu) {
 	data.Layout = Layout{
-		Judul:  "Cetak kartu login",
+		Judul:  "Kartu login",
 		Pelaku: pelaku,
-		Menu:   MenuUntuk(pelaku.Peran, "/admin/siswa"),
-		Remah:  remahStaf("/admin", Remah{Label: "Siswa", Href: "/admin/siswa"}, Remah{Label: "Kartu login"}),
+		Menu:   MenuUntuk(pelaku.Peran, "/admin/siswa/kartu"),
+		Remah:  remahStaf("/admin", Remah{Label: "Kartu login"}),
 	}
 	if err := d.Renderer.Render(w, status, "kartu", data); err != nil && d.Log != nil {
 		d.Log.Error("render kartu login", "err", err)

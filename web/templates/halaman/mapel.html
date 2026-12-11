@@ -138,6 +138,7 @@
       <p class="meta">Guru nonaktif berikut akan dilepas saat disimpan: {{.NonaktifTeks}}</p>
       {{end}}
       {{if .DaftarGuruAktif}}
+      {{if .KelasPengampu}}<input type="hidden" name="atur_rombel" value="1"><p class="meta">Centang guru pengampu. Tanpa pilihan rombel, guru mengampu semua rombel untuk mapel ini.</p>{{end}}
       <fieldset class="field">
         <legend class="label">Guru pengampu</legend>
         <div class="daftar-cek">
@@ -146,6 +147,15 @@
             <input type="checkbox" name="guru_id" value="{{.ID}}"{{if .Tercentang}} checked{{end}}>
             <span>{{.Nama}} ({{.Username}})</span>
           </label>
+          {{if $.KelasPengampu}}
+          {{$guru := .}}
+          <details class="field">
+            <summary>Rombel {{.Nama}}{{if .Rombel}} ({{len .Rombel}} dipilih){{end}}</summary>
+            {{range $.KelasPengampu}}
+            <label class="cek"><input type="checkbox" name="rombel_{{$guru.ID}}" value="{{.ID}}"{{if index $guru.Rombel .ID}} checked{{end}}> {{.Nama}}</label>
+            {{end}}
+          </details>
+          {{end}}
           {{end}}
         </div>
       </fieldset>

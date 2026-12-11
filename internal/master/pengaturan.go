@@ -13,12 +13,12 @@ import (
 
 const objekPengaturan = "pengaturan"
 
-// AmbilPengaturan membaca nama sekolah dan kop laporan dengan satu query.
+// AmbilPengaturan membaca identitas dan warna dasar sekolah dengan satu query.
 // Kunci yang belum ada memakai nilai bawaan; tidak ada yang ditulis.
 func (l *Layanan) AmbilPengaturan(ctx context.Context) (Pengaturan, error) {
-	p := Pengaturan{NamaSekolah: NamaSekolahBawaan}
+	p := Pengaturan{NamaSekolah: NamaSekolahBawaan, WarnaDasar: WarnaDasarBawaan}
 	rows, err := l.conn.QueryContext(ctx,
-		`SELECT kunci, nilai FROM pengaturan WHERE kunci IN (?, ?)`, KunciNamaSekolah, KunciKopLaporan)
+		`SELECT kunci, nilai FROM pengaturan WHERE kunci IN (?, ?, ?)`, KunciNamaSekolah, KunciKopLaporan, KunciWarnaDasar)
 	if err != nil {
 		return Pengaturan{}, fmt.Errorf("master: ambil pengaturan: %w", err)
 	}
@@ -33,12 +33,20 @@ func (l *Layanan) AmbilPengaturan(ctx context.Context) (Pengaturan, error) {
 			p.NamaSekolah = nilai
 		case KunciKopLaporan:
 			p.KopLaporan = nilai
+		case KunciWarnaDasar:
+			if WarnaDasarSah(nilai) {
+				p.WarnaDasar = nilai
+			}
 		}
 	}
 	if err := rows.Err(); err != nil {
 		return Pengaturan{}, fmt.Errorf("master: ambil pengaturan: %w", err)
 	}
 	return p, nil
+}
+
+func WarnaDasarSah(warna string) bool {
+	return warna == WarnaDasarBawaan || warna == "teal" || warna == "beri"
 }
 
 // NormalisasiPengaturan merapikan dan memvalidasi masukan pengaturan. Dipakai domain dan
@@ -52,10 +60,16 @@ func NormalisasiPengaturan(p Pengaturan) (Pengaturan, error) {
 	if utf8.RuneCountInString(kop) > MaksRuneKopLaporan {
 		return Pengaturan{}, fmt.Errorf("%w: kop laporan maksimal %d karakter", ErrInputPengaturan, MaksRuneKopLaporan)
 	}
-	return Pengaturan{NamaSekolah: nama, KopLaporan: kop}, nil
+	if p.WarnaDasar == "" {
+		p.WarnaDasar = WarnaDasarBawaan
+	}
+	if !WarnaDasarSah(p.WarnaDasar) {
+		return Pengaturan{}, fmt.Errorf("%w: warna dasar tidak dikenal", ErrInputPengaturan)
+	}
+	return Pengaturan{NamaSekolah: nama, KopLaporan: kop, WarnaDasar: p.WarnaDasar}, nil
 }
 
-// UbahPengaturan menyimpan kedua kunci dan audit dalam satu transaksi.
+// UbahPengaturan menyimpan pengaturan dan audit dalam satu transaksi.
 func (l *Layanan) UbahPengaturan(ctx context.Context, pelakuID uint64, p Pengaturan) (Pengaturan, error) {
 	p, err := NormalisasiPengaturan(p)
 	if err != nil {
@@ -63,9 +77,9 @@ func (l *Layanan) UbahPengaturan(ctx context.Context, pelakuID uint64, p Pengatu
 	}
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx,
-			`INSERT INTO pengaturan (kunci, nilai) VALUES (?, ?), (?, ?)
+			`INSERT INTO pengaturan (kunci, nilai) VALUES (?, ?), (?, ?), (?, ?)
 			 ON DUPLICATE KEY UPDATE nilai = VALUES(nilai)`,
-			KunciNamaSekolah, p.NamaSekolah, KunciKopLaporan, p.KopLaporan)
+			KunciNamaSekolah, p.NamaSekolah, KunciKopLaporan, p.KopLaporan, KunciWarnaDasar, p.WarnaDasar)
 		if err != nil {
 			return fmt.Errorf("master: simpan pengaturan: %w", err)
 		}
@@ -75,6 +89,7 @@ func (l *Layanan) UbahPengaturan(ctx context.Context, pelakuID uint64, p Pengatu
 			Objek:      objekPengaturan,
 			Detail: map[string]any{
 				"nama_sekolah": p.NamaSekolah,
+				"warna_dasar":  p.WarnaDasar,
 				"panjang_kop":  utf8.RuneCountInString(p.KopLaporan),
 			},
 		}); err != nil {

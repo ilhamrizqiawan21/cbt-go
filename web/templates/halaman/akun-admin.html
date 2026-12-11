@@ -20,6 +20,7 @@
         <th scope="row" data-utama data-label="Nama">{{.Nama}}</th><td data-label="Nama pengguna">{{.Username}}</td>
         <td data-label="Status">{{if .Aktif}}Aktif{{else}}Nonaktif{{end}}</td>
         <td data-label="Aksi"><div class="aksi-baris">
+          <button class="tombol tombol-ikon" type="button" data-buka-dialog="dlg-admin-ubah-{{.ID}}" aria-label="Ubah akun {{.Nama}}" title="Ubah akun"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg></button>
           {{if ne .ID $.Pelaku.ID}}
           <button class="tombol" type="button" data-buka-dialog="dlg-admin-status-{{.ID}}" aria-label="{{if .Aktif}}Nonaktifkan{{else}}Aktifkan{{end}} akun {{.Nama}}">{{if .Aktif}}Nonaktifkan{{else}}Aktifkan{{end}}</button>
           <button class="tombol" type="button" data-buka-dialog="dlg-admin-reset-{{.ID}}" aria-label="Reset sandi akun {{.Nama}}">Reset sandi</button>
@@ -38,7 +39,21 @@
   <div class="field"><label class="label wajib" for="admin-user">Nama pengguna</label><input class="input" id="admin-user" name="username" required maxlength="64" autocomplete="off"></div>
   <div class="bilah-alat"><button class="tombol tombol-utama" type="submit" data-kirim>Buat akun</button></div>
 </form>
-{{range .Daftar}}{{if ne .ID $.Pelaku.ID}}
+{{range .Daftar}}
+<dialog class="dialog" id="dlg-admin-ubah-{{.ID}}" aria-labelledby="admin-ubah-judul-{{.ID}}">
+  <h2 id="admin-ubah-judul-{{.ID}}" class="judul-kartu">Ubah akun admin</h2>
+  <form method="post">
+    <input type="hidden" name="aksi" value="ubah" data-bawaan="ubah">
+    <input type="hidden" name="admin_id" value="{{.ID}}" data-bawaan="{{.ID}}">
+    <div class="field"><label class="label wajib" for="admin-ubah-nama-{{.ID}}">Nama</label><input class="input" id="admin-ubah-nama-{{.ID}}" name="nama" value="{{.Nama}}" data-bawaan="{{.Nama}}" maxlength="150" required></div>
+    <div class="field"><label class="label wajib" for="admin-ubah-user-{{.ID}}">Nama pengguna</label><input class="input" id="admin-ubah-user-{{.ID}}" name="username" value="{{.Username}}" data-bawaan="{{.Username}}" maxlength="64" required></div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan perubahan</button>
+    </div>
+  </form>
+</dialog>
+{{if ne .ID $.Pelaku.ID}}
 <dialog class="dialog" id="dlg-admin-status-{{.ID}}" aria-labelledby="admin-status-judul-{{.ID}}">
   <h2 id="admin-status-judul-{{.ID}}" class="judul-kartu">{{if .Aktif}}Nonaktifkan{{else}}Aktifkan{{end}} akun {{.Nama}}?</h2>
   <form method="post">

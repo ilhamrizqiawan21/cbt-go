@@ -2,11 +2,15 @@ package halaman
 
 import (
 	"bytes"
+	"context"
+	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"cbt-go/internal/auth"
+	"cbt-go/internal/galat"
 	"cbt-go/internal/laporan"
 	"cbt-go/internal/master"
 )
@@ -42,7 +46,10 @@ func tanganiEksporSiswa(d Deps) http.HandlerFunc {
 			}
 			for _, s := range hasil.Siswa {
 				status := "Nonaktif"
-				if s.Aktif {
+				switch {
+				case s.Lulus:
+					status = "Lulus"
+				case s.Aktif:
 					status = "Aktif"
 				}
 				baris = append(baris, []string{s.NIS, s.Nama, s.NamaKelas, status})
@@ -56,6 +63,39 @@ func tanganiEksporSiswa(d Deps) http.HandlerFunc {
 	}
 }
 
+// filterPelanggaranDari membaca filter dari query; halaman selalu dimulai dari 1.
+func filterPelanggaranDari(r *http.Request) laporan.FilterPelanggaran {
+	q := r.URL.Query()
+	f := laporan.FilterPelanggaran{
+		Jenis: strings.TrimSpace(q.Get("jenis")), Dari: strings.TrimSpace(q.Get("dari")),
+		Sampai: strings.TrimSpace(q.Get("sampai")), Halaman: 1,
+	}
+	f.UjianID, _ = strconv.ParseUint(q.Get("ujian"), 10, 64)
+	f.KelasID, _ = strconv.ParseUint(q.Get("kelas"), 10, 64)
+	return f
+}
+
+// semuaPelanggaran membaca seluruh halaman hasil terfilter (ekspor XLSX dan cetak PDF).
+// Guru hanya membaca ujian miliknya lewat pembacaLaporanGuru.
+func semuaPelanggaran(ctx context.Context, d Deps, p auth.Pelaku, f laporan.FilterPelanggaran) ([]laporan.BarisPelanggaran, []laporan.JumlahJenis, error) {
+	baca := d.Pantau.DaftarPelanggaran
+	if guru, ok := d.Pantau.(pembacaLaporanGuru); ok && p.Peran == auth.PeranGuru {
+		baca = guru.DaftarPelanggaranGuru
+	}
+	var semua []laporan.BarisPelanggaran
+	for {
+		hasil, err := baca(ctx, p, f)
+		if err != nil {
+			return nil, nil, err
+		}
+		semua = append(semua, hasil.Baris...)
+		if f.Halaman >= hasil.JumlahHalaman {
+			return semua, hasil.Ringkasan, nil
+		}
+		f.Halaman++
+	}
+}
+
 func tanganiEksporPelanggaran(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		p, ok := auth.PelakuDari(r.Context())
@@ -63,34 +103,77 @@ func tanganiEksporPelanggaran(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
 		}
-		q := r.URL.Query()
-		f := laporan.FilterPelanggaran{
-			Jenis: strings.TrimSpace(q.Get("jenis")), Dari: strings.TrimSpace(q.Get("dari")),
-			Sampai: strings.TrimSpace(q.Get("sampai")), Halaman: 1,
+		semua, _, err := semuaPelanggaran(r.Context(), d, p, filterPelanggaranDari(r))
+		if err != nil {
+			jawabGalatEssay(w, d, err, "muat ekspor pelanggaran")
+			return
 		}
-		f.UjianID, _ = strconv.ParseUint(q.Get("ujian"), 10, 64)
-		f.KelasID, _ = strconv.ParseUint(q.Get("kelas"), 10, 64)
 		baris := [][]string{{"Waktu (WIB)", "NIS", "Nama", "Kelas", "Ujian", "Pelanggaran", "Perangkat"}}
-		for {
-			baca := d.Pantau.DaftarPelanggaran
-			if guru, ok := d.Pantau.(pembacaLaporanGuru); ok && p.Peran == auth.PeranGuru {
-				baca = guru.DaftarPelanggaranGuru
-			}
-			hasil, err := baca(r.Context(), p, f)
-			if err != nil {
-				jawabGalatEssay(w, d, err, "muat ekspor pelanggaran")
-				return
-			}
-			for _, b := range hasil.Baris {
-				baris = append(baris, []string{waktuLog(b.Waktu), b.NIS, b.Siswa, b.Kelas, b.Ujian, labelJenis(b.Jenis), b.Perangkat})
-			}
-			if f.Halaman >= hasil.JumlahHalaman {
-				break
-			}
-			f.Halaman++
+		for _, b := range semua {
+			baris = append(baris, []string{waktuLog(b.Waktu), b.NIS, b.Siswa, b.Kelas, b.Ujian, labelJenis(b.Jenis), labelPerangkat(b.Perangkat)})
 		}
 		kirimEksporData(w, d, "log-kecurangan", baris)
 	}
+}
+
+// tanganiCetakPelanggaran menyajikan log kecurangan terfilter sebagai laporan cetak
+// berkop; peramban menyimpannya sebagai PDF (pola yang sama dengan menu Laporan).
+func tanganiCetakPelanggaran(d Deps, awal string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		p, ok := auth.PelakuDari(r.Context())
+		if !ok || d.Pantau == nil {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		f := filterPelanggaranDari(r)
+		data := dataLaporanCetak{Bentuk: "pelanggaran", CetakOtomatis: true, Dari: f.Dari, Sampai: f.Sampai}
+		data.Awal = awal
+		if d.Sekolah != nil {
+			data.Kop = d.Sekolah.Ambil().KopLaporan
+		}
+		status := http.StatusOK
+		semua, ringkas, err := semuaPelanggaran(r.Context(), d, p, f)
+		switch {
+		case errors.Is(err, galat.ErrTidakValid):
+			status, data.Galat, data.CetakOtomatis = http.StatusBadRequest, "Filter tidak valid. Periksa rentang tanggal.", false
+		case err != nil:
+			jawabGalatEssay(w, d, err, "muat cetak pelanggaran")
+			return
+		}
+		if err == nil {
+			data.Subjudul = subjudulPelanggaran(f)
+			bagian := []string{fmt.Sprintf("%d pelanggaran", len(semua))}
+			for _, j := range ringkas {
+				bagian = append(bagian, fmt.Sprintf("%s %d", labelJenis(j.Jenis), j.Jumlah))
+			}
+			data.Ringkasan = []string{strings.Join(bagian, " · ")}
+			data.Kolom = []string{"Nama", "NIS", "Kelas", "Ujian", "Pelanggaran", "Waktu (WIB)", "Perangkat"}
+			data.Baris = make([][]string, 0, len(semua))
+			for _, b := range semua {
+				data.Baris = append(data.Baris, []string{b.Siswa, b.NIS, b.Kelas, b.Ujian, labelJenis(b.Jenis), waktuLog(b.Waktu), labelPerangkat(b.Perangkat)})
+			}
+		}
+		data.Layout = Layout{Judul: "Rekap pelanggaran", Pelaku: p, Menu: MenuUntuk(p.Peran, awal+"/pelanggaran"),
+			Remah: remahStaf(awal, Remah{Label: "Pelanggaran", Href: urlPelanggaran(f, 1, awal)}, Remah{Label: "Cetak"})}
+		w.Header().Set("Cache-Control", "no-store")
+		if err := d.Renderer.Render(w, status, "laporan-cetak", data); err != nil && d.Log != nil {
+			d.Log.Error("render cetak pelanggaran", "err", err)
+		}
+	}
+}
+
+// subjudulPelanggaran menjelaskan rentang tanggal filter; filter ujian/kelas/jenis
+// tercermin langsung di kolom tabel.
+func subjudulPelanggaran(f laporan.FilterPelanggaran) string {
+	switch {
+	case f.Dari != "" && f.Sampai != "":
+		return "Periode " + f.Dari + " sampai " + f.Sampai
+	case f.Dari != "":
+		return "Sejak " + f.Dari
+	case f.Sampai != "":
+		return "Sampai " + f.Sampai
+	}
+	return "Semua periode"
 }
 
 func tanganiEksporNilaiEssay(d Deps) http.HandlerFunc {

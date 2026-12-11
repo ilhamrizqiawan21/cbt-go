@@ -16,6 +16,7 @@ import (
 var pesanSiswaMap = map[string]string{
 	"siswa-diubah":  "Data siswa diperbarui",
 	"siswa-dihapus": "Siswa dihapus",
+	"siswa-lulus":   "Siswa kelas 9 diluluskan",
 	"siswa-massal":  "Aksi massal diterapkan",
 }
 
@@ -542,6 +543,10 @@ func tanganiSiswaUbah(d Deps) http.HandlerFunc {
 			http.Redirect(w, r, urlSiswa(filter, "pesan", "siswa-diubah"), http.StatusSeeOther)
 			return
 		}
+		if errors.Is(err, master.ErrSiswaSudahLulus) {
+			jawabGalatEssay(w, d, err, "ubah siswa lulus")
+			return
+		}
 		if errors.Is(err, master.ErrSiswaTidakAda) {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
@@ -675,6 +680,10 @@ func tanganiSiswaHapus(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
 		}
+		if errors.Is(err, master.ErrSiswaSudahLulus) {
+			jawabGalatEssay(w, d, err, "hapus siswa lulus")
+			return
+		}
 		if errors.Is(err, master.ErrSiswaPunyaSesi) {
 			var nama string
 			if s, errAmbil := d.Siswa.AmbilSiswa(r.Context(), id); errAmbil == nil {
@@ -747,13 +756,23 @@ func tanganiSiswaMassal(d Deps) http.HandlerFunc {
 				}, true)
 				return
 			}
-			http.Redirect(w, r, urlSiswa(filter, "pesan", "siswa-massal"), http.StatusSeeOther)
+			pesan := "siswa-massal"
+			if aksi == master.AksiSiswaLuluskan {
+				pesan = "siswa-lulus"
+			}
+			http.Redirect(w, r, urlSiswa(filter, "pesan", pesan), http.StatusSeeOther)
 			return
 		}
 
 		status := http.StatusInternalServerError
 		pesan := "Aksi massal gagal. Coba lagi."
 		switch {
+		case errors.Is(err, master.ErrSiswaSudahLulus):
+			status = http.StatusConflict
+			pesan = "Siswa yang sudah lulus tidak dapat diaktifkan atau dipindahkan."
+		case errors.Is(err, master.ErrSiswaLulusTingkat):
+			status = http.StatusBadRequest
+			pesan = "Hanya siswa kelas 9 yang dapat diluluskan."
 		case errors.Is(err, master.ErrAksiMassalInput), errors.Is(err, master.ErrAksiMassalBatas):
 			status = http.StatusBadRequest
 			pesan = "Periksa pilihan dan aksi siswa."

@@ -29,3 +29,15 @@ func TestMenu_IkonUnikDanAdaDiSprite(t *testing.T) {
 		}
 	}
 }
+
+func TestMenu_KartuLoginAktifBukanSiswa(t *testing.T) {
+	var aktif []string
+	for _, it := range halaman.MenuUntuk(auth.PeranAdmin, "/admin/siswa/kartu") {
+		if it.Aktif {
+			aktif = append(aktif, it.Label)
+		}
+	}
+	if len(aktif) != 1 || aktif[0] != "Kartu login" {
+		t.Fatalf("menu aktif = %v, ingin [Kartu login]", aktif)
+	}
+}

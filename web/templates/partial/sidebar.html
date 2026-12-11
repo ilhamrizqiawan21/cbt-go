@@ -2,7 +2,10 @@
 <aside id="sidebar-utama" class="sidebar" aria-label="Navigasi utama">
   <div class="sidebar-kepala">
     <div class="merek">
-      {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="32" height="32" alt="">{{end}}
+      <span class="merek-kotak sidebar-logo" aria-hidden="true">
+        {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="32" height="32" alt="">
+        {{else}}<svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-school"></use></svg>{{end}}
+      </span>
       <span class="sidebar-teks">{{namaSekolah}}</span>
     </div>
     <button type="button" class="tombol tombol-ikon tombol-tutup-menu" data-menu="sidebar-utama" aria-label="Tutup menu">

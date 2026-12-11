@@ -34,9 +34,10 @@ const (
 	AksiPengumumanKirim  Aksi = "pengumuman.kirim"   // objek ujian (kosong = semua), detail {pengumuman_id, panjang}; isi pesan tidak dicatat
 	AksiSesiPaksaSelesai Aksi = "sesi.paksa_selesai" // SE-10: objek sesi, detail {ujian_id, status_asal}
 	AksiSiswaResetPIN    Aksi = "siswa.reset_pin"
-	AksiGuruBuat         Aksi = "guru.buat"         // MS-06: objek pengguna, detail {username, nama}; tanpa sandi/hash
-	AksiGuruUbah         Aksi = "guru.ubah"         // MS-06: detail {username, nama, aktif}
-	AksiGuruResetSandi   Aksi = "guru.reset_sandi"  // MS-06: detail {username}
+	AksiGuruBuat         Aksi = "guru.buat"        // MS-06: objek pengguna, detail {username, nama}; tanpa sandi/hash
+	AksiGuruUbah         Aksi = "guru.ubah"        // MS-06: detail {username, nama, aktif}
+	AksiGuruResetSandi   Aksi = "guru.reset_sandi" // MS-06: detail {username}
+	AksiAdminUbah        Aksi = "admin.ubah"
 	AksiAdminBuat        Aksi = "admin.buat"        // AU-15: objek pengguna, detail {username, nama}; tanpa sandi/hash
 	AksiAdminAturAktif   Aksi = "admin.atur_aktif"  // AU-15: detail {username, aktif}
 	AksiAdminResetSandi  Aksi = "admin.reset_sandi" // AU-15: detail {username}

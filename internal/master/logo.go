@@ -87,3 +87,28 @@ func (l *Layanan) UbahLogo(ctx context.Context, pelakuID uint64, data []byte) er
 		return nil
 	})
 }
+
+func (l *Layanan) ResetLogo(ctx context.Context, pelakuID uint64) error {
+	return db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		hasil, err := tx.ExecContext(ctx, "DELETE FROM pengaturan WHERE kunci = ?", kunciLogoSekolah)
+		if err != nil {
+			return fmt.Errorf("master: hapus logo: %w", err)
+		}
+		jumlah, err := hasil.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("master: baca hasil reset logo: %w", err)
+		}
+		if jumlah == 0 {
+			return nil
+		}
+		if err := audit.Catat(ctx, tx, audit.Entri{
+			PenggunaID: int64(pelakuID),
+			Aksi:       audit.AksiPengaturanUbah,
+			Objek:      objekPengaturan,
+			Detail:     map[string]any{"logo_direset": true},
+		}); err != nil {
+			return fmt.Errorf("master: audit reset logo: %w", err)
+		}
+		return nil
+	})
+}

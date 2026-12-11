@@ -9,7 +9,7 @@ import (
 var menuPerPeran = map[auth.Peran][]ItemMenu{
 	auth.PeranAdmin: {
 		{Label: "Beranda", Href: "/admin", Ikon: "i-house"},
-		{Grup: "Pemantauan", Label: "Ujian berlangsung", Href: "/admin/pemantauan", Ikon: "i-monitor-check"},
+		{Grup: "Pemantauan", Label: "Monitor ujian", Href: "/admin/pemantauan", Ikon: "i-monitor-check"},
 		{Grup: "Pemantauan", Label: "Pelanggaran", Href: "/admin/pelanggaran", Ikon: "i-shield-alert"},
 		{Grup: "Pemantauan", Label: "Log aktivitas", Href: "/admin/log", Ikon: "i-history"},
 		{Grup: "Data master", Label: "Kelas", Href: "/admin/kelas", Ikon: "i-school"},

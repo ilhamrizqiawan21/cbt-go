@@ -12609,3 +12609,126 @@ Dipercaya dari laporan Codex, belum saya ulang: `make test-race` EXIT 0 dan audi
 Temuan MINOR (tidak menghalangi): layar backup menampilkan ukuran dalam byte dan empty state tanpa aksi; cache asetStatis diisi sekali saat start (aset dev butuh restart); dua tautan inline beranda <44 px.
 Belum diverifikasi: layar backup dengan data nyata di browser; perangkat SEB/Exambro fisik, systemd, restore produksi (OP-05/QA, tugas owner).
 
+
+### HO-284 | 2026-12-11 | Codex | Data latihan port 8080
+
+Status: BLOCKED. /healthz port 8080 merespons 200. Skrip scripts/fixture-sesi.go menyediakan --seed-current, tetapi membutuhkan DATABASE_DSN yang tidak tersedia pada lingkungan proses; AGENTS.md melarang membaca .env selain TEST_DATABASE_DSN. Skrip menambahkan data secara langsung dan tidak menjamin seluruh menu terisi. Tidak ada data yang ditulis. Perlu akses admin ke aplikasi atau DATABASE_DSN disediakan melalui lingkungan proses, serta verifikasi sasaran sebelum seeding.
+
+### HO-285 | 2026-12-11 | Codex | Data latihan port 8080
+
+Status: PARTIAL. Akun fixture-admin yang diberikan owner berhasil masuk di 8080 dan 8795; kedua dashboard menunjukkan data/jadwal berbeda. Pada 8080 diperiksa halaman pemantauan, pelanggaran, log, kelas, siswa, guru, mapel, kartu, ujian, hasil, pengaturan. Tersedia 3 kelas, 9 siswa, 2 guru, 3 mapel, pelanggaran dan hasil; seluruh ujian sebelumnya telah berakhir. Melalui UI dibuat ujian "Latihan Matematika Berlangsung" (11 Des 10.00–17.00 WIB, 90 menit); tampak pada daftar berstatus Berlangsung, tetapi belum diberi kelas atau soal. Belum semua submenu, formulir dan state terisi/diverifikasi; jangan anggap cakupan semua menu selesai. Playwright CLI gagal EROFS pada direktori cache home; pemeriksaan dilakukan Playwright Core dengan Chrome melalui skrip sementara /tmp/cbt-menu.cjs dan /tmp/cbt-create.cjs. Tidak ada commit.
+
+### HO-286 | 2026-12-11 | Claude | Penyempurnaan UI menu admin (arahan langsung owner, tanpa butir TODO)
+
+Arahan owner: sempurnakan UI tiap menu admin, mulai dari beranda sebagai pusat pemantauan; responsif HP/tablet, tanpa kartu menggantung, tanpa href mentah; patokan standar-ui-project + antislop.
+
+Perubahan:
+- Beranda (`partial/beranda.html`, `beranda.go`): kartu ringkas jadi metrik pemantauan (ujian berlangsung, siswa online, pelanggaran + terkunci, essay menunggu); ringkasan peserta lintas ujian berlangsung (agregat baru dataBeranda: PesertaLive, SelesaiLive, TerkunciLive, BelumLive, PelanggaranLive, EssayMenunggu, BagianLive); kepala panel ber-tint + ikon kategori (rules/11); data master jadi ubin tautan; kolom flex agar dasar kartu rata; segar otomatis 30 detik (`js/beranda.js`, jeda saat tab tersembunyi/fokus di dalam).
+- Ujian berlangsung (`pantau.html`, `pantau.go`): kartu ringkas berikon, waktu pembaruan, empty state dengan aksi; `pantau.js` tidak menyegarkan saat fokus keyboard di dalam wadah.
+- Pelanggaran, Log, Laporan (pilihan jenis jadi kartu + form dalam kartu), Pengaturan (aksi kepala dikelompokkan, berikon): perataan sel sesuai rules/03, IP kosong tampil "–".
+- CSS bersama: tautan sel tabel tidak bergaris bawah mentah; tabel responsif (mode kartu) rata kiri, label kolom utama dan "Aksi" disembunyikan, sel bisa membungkus; filter HP selebar layar; target sentuh 44 px diperluas ke <=1024 px dan pointer coarse.
+- Tes: dua tes beranda lama disesuaikan dengan tata letak baru; assertion agregat beranda dan larangan tautan admin di beranda guru ditambah.
+
+Bukti: `CBT_WAJIB_DB=1 GOFLAGS=-p=4 make check` EXIT 0. Render fixture --demo 360/768/1280 terang/gelap: beranda, pemantauan, pelanggaran, siswa, log, laporan (leger/rentang), pengaturan tanpa scroll-X, console bersih, tanpa target <44 px di 360/768. Kelas, guru, mapel, kartu, ujian, hasil dicek 360/1280 terang (tanpa perubahan khusus selain CSS bersama). Gate antislop-ui: lulus.
+Belum diverifikasi: sub-halaman (soal, monitor per ujian, rekap, nilai essay, impor, tahun ajaran, akun, backup, susulan) setelah perubahan CSS bersama; `make test-race`. Belum di-commit (menunggu review terpisah).
+
+### HO-287 | 2026-12-11 | Codex | Audit paritas CBT-Sekolah di luar Bank Soal
+Status: audit statis selesai atas permintaan owner.
+Cakupan: HEAD origin Node 64a96796f1e592e8bc20cebe199511076193b41d (sesuai checkout lokal) dibanding cbt-go 73e3829 beserta working tree. Penilaian mencakup perilaku dan aksi yang tersedia bagi pengguna; alur Bank Soal dikecualikan.
+Temuan: penugasan guru per kombinasi mapel dan kelas, pembuatan backup manual dari panel, reset logo, serta perubahan identitas dan penghapusan akun admin belum setara. Kenaikan kelas otomatis digantikan pemetaan rombel sesuai G-103. Laporan cetak Go menggunakan dialog cetak browser; hasil per ujian tersedia sebagai XLSX/CSV. Perlu memeriksa paritas format unduhan langsung per jenis laporan.
+Bukti: git ls-remote origin HEAD cocok dengan checkout Node; rute, handler, dan template diperiksa; git diff --check lulus. Tes aplikasi dan perangkat tidak dijalankan karena tidak ada perubahan aplikasi.
+Mutasi: hanya entri HANDOFF. Status antrean dan keputusan tidak diubah.
+
+### HO-288 | 2026-12-11 | Claude | Halaman pelanggaran: tata letak + ekspor PDF dan XLSX (lanjutan HO-286)
+
+Perubahan:
+- `pelanggaran.html`: tombol ekspor pindah ke kepala halaman sebagai tombol ikon PDF/Excel (standar UI rules/03; G-110), form filter ber-id `f-pelanggaran`; tabel `tabel-pelanggaran` (Waktu/Kelas/Jenis/Perangkat tidak patah; di ponsel Ujian satu baris penuh di dasar kartu).
+- Rute baru `GET /admin/pelanggaran/cetak` dan `/guru/pelanggaran/cetak` (`tanganiCetakPelanggaran`, `ekspor_data.go`): laporan berkop "Rekap pelanggaran", subjudul periode, ringkasan per jenis, semua baris terfilter; filter salah 400 tanpa cetak otomatis. `semuaPelanggaran`/`filterPelanggaranDari` dipakai bersama ekspor XLSX (Perangkat XLSX kini berlabel).
+- `laporan-cetak.html`: `data-cetak-otomatis`, pilihan Leger/Rentang disembunyikan untuk bentuk pelanggaran. `kartu.js`: cetak otomatis; kelas `body.cetak-kartu` hanya dipasang bila ada `.area-kartu`. Bug lama diperbaiki: tombol "Cetak laporan" di menu Laporan sebelumnya mencetak halaman kosong karena aturan cetak kartu menyembunyikan `.laporan-cetak`.
+- Ikon `i-file-down` (Lucide) ditambah ke `ikon.svg`.
+- Tes: `TestPantau_CetakPelanggaranPDF` (tombol ekspor, akses guru/anonim, escape, isi, filter salah 400).
+
+Bukti: `go test ./internal/halaman/` ok; `CBT_WAJIB_DB=1 GOFLAGS=-p=4 make check` EXIT 0. Fixture --demo: daftar pelanggaran 360/768/1280 terang/gelap tanpa scroll-X, console bersih, tanpa target <44 px di 360/768; klik PDF membuka tab cetak dan dialog cetak, pratinjau media print menampilkan kop + tabel; klik Excel mengunduh `log-kecurangan.xlsx`.
+Belum diverifikasi: tampilan PDF di Firefox; rute guru di browser (hanya tes handler admin); `make test-race`. Belum di-commit (menunggu review terpisah bersama HO-286).
+
+### HO-289 | 2026-12-11 | Codex | G-111: Penyempurnaan fitur CBT dan kelulusan kelas 9
+Status: [r] implementasi siap review, pembuktian penuh dan aktivasi backup produksi masih terbuka.
+Mutasi: migrasi 00008 menambah cakupan guru per mapel–rombel. Penugasan lama mencakup semua rombel. Daftar, akses ujian, perubahan mapel/kelas, serta laporan menerapkan cakupan. Migrasi 00009 menyimpan status kelulusan. Aksi massal kelas 9 menutup login dan mempertahankan histori; siswa lulus tidak dapat diaktifkan, dipindahkan, atau dihapus lewat aksi biasa. Pemetaan rombel massal tetap. Checkbox aksi massal sekarang tersedia di kartu siswa ponsel.
+Mutasi lain: edit identitas admin, reset logo dengan konfirmasi, XLSX sesuai pilihan laporan, dan tombol permintaan backup dengan unit systemd .path; PDF tetap via cetak browser G-110. Tidak ada dependensi baru.
+Bukti gagal: percobaan make check menemukan regresi copy di TestMapel_PostGuru, diperbaiki dan tes terarah lulus. Satu percobaan make test-race gagal pada linker Go; cache baru memungkinkan tes race terarah lulus.
+Bukti sesudah edit: go test terarah dengan CBT_WAJIB_DB=1 lulus pada master, halaman, ujian, cmd/server; go test -race terarah dengan CBT_WAJIB_DB=1 lulus pada master, halaman, ujian. git diff --check dan node --check web/static/js/siswa.js lulus. systemd-analyze verify lulus dengan jalur ExecStart disesuaikan ke skrip repo dalam salinan sementara. TestBackup_PermintaanManual membuktikan guru ditolak dan dua permintaan admin bertemu di satu penanda.
+Design Gate: mengacu docs/DESIGN.md, theme dan overrides cbt-sekolah, admin-panel-standards README serta rules 03–06; memakai dialog, toast, tombol, badge, ikon, dan token lama. Playwright Core pada fixture sintetis 1280 terang dan 390 gelap mengecek halaman admin, laporan, pengaturan, mapel, siswa tanpa overflow; alur edit admin, unduh XLSX, simpan rombel, unggah/reset logo, dan kelulusan di ponsel berhasil. Screenshot di /tmp/cbt-paritas/.playwright-cli/. Delivery Gate parsial: R-27/R-35 belum lengkap karena state backup sistem nyata, semua kombinasi tema/viewport, dan pengukuran kontras ulang belum diliput.
+DoD A.2: tes regresi integrasi ada, tidak semuanya ditulis lebih dulu. Placeholder SQL, audit perubahan DB, waktu kelulusan dari DB, otorisasi domain, dan tanpa dependensi baru sudah diperiksa. Gerbang make check/make test-race penuh belum terbukti hijau setelah perubahan terakhir. Tidak ada perubahan antrean atau commit dari pekerjaan ini.
+Belum diverifikasi: pemasangan migrasi dan unit systemd di server sekolah, backup dari klik sampai arsip tersedia pada server terpasang, seluruh suite setelah edit terakhir. Keputusan: G-111.
+
+#### HO-289: Catatan serah terima untuk Claude
+
+- Ekspor siswa ikut menampilkan status Lulus. Tes handler terarah untuk ekspor, permintaan backup, dan formulir guru mapel lulus setelah perubahan terakhir (`ok cbt-go/internal/halaman 0.789s`). `git diff --check` lulus.
+- Prioritas review: konsistensi cakupan rombel pada daftar dan mutasi ujian serta laporan, kelulusan atomik saat pilihan mengandung siswa di luar kelas 9, dan pemisahan izin antara proses web dengan layanan backup.
+- Gerbang berikutnya: jalankan `CBT_WAJIB_DB=1 GOFLAGS=-p=4 make check` dan `make test-race` dengan DSN uji sesuai AGENTS.md. Uji backup dari klik hingga arsip dapat diunduh di lingkungan systemd. Log race penuh terakhir yang tersedia hanya memuat hasil sebagian paket, sehingga keseluruhan suite masih belum terverifikasi.
+
+### HO-290 | 2026-12-11 | Codex | Pengaturan sekolah dan menu Monitor ujian
+
+Status: [r] menunggu review Claude. Permintaan langsung owner di luar antrean.
+
+- Sidebar memberi ruang tetap untuk logo dan menampilkan ikon sekolah dari sprite lokal sampai logo diunggah.
+- Pengaturan menampilkan tahun ajaran aktif, tautan pengelolaan semester, form identitas dan warna dasar, serta panel unggah dan reset logo. Form ditata satu kolom pada ponsel.
+- Warna dasar disimpan dalam tabel `pengaturan` dan diterapkan oleh layout admin, publik, serta siswa. Pilihan mengambil warna primer dan sidebar dari preset Indigo Pulse, Teal Fresh, dan Berry Studio. Status, grafik, serta aksen tindakan tetap memakai token standar. Pemakaian warna dasar memperluas branding yang diminta owner dan dicatat di sini untuk review.
+- Menu sidebar Monitor ujian membuka `/admin/pemantauan` dan aktif saat admin membuka `/admin/ujian/{id}/monitor`. Breadcrumb detail kembali ke daftar monitor.
+- File yang disentuh: `cmd/server/main.go`, `internal/master/pengaturan{,_kontrak,_test}.go`, `internal/halaman/{pengaturan,logo,log,menu,monitor,pantau}.go`, `internal/tampilan/renderer.go`, `web/static/css/{app,token}.css`, `web/templates/halaman/{pengaturan,pantau}.html`, `web/templates/layout/{admin,dasar,siswa}.html`, `web/templates/partial/sidebar.html`.
+
+#### Verifikasi
+
+- `go test ./internal/{master,halaman,tampilan} -run 'Pengaturan|Logo|Monitor|Pantau|Menu|Render' -count=1` dengan DSN uji menghasilkan `ok cbt-go/internal/master 8.595s`, `ok cbt-go/internal/halaman 2.663s`, `ok cbt-go/internal/tampilan 0.008s`.
+- `git diff --check` lulus.
+- Playwright pada fixture sintetis lulus untuk penyimpanan identitas dan warna, pemuatan ulang, validasi nama dan logo, status tombol sibuk, unggah logo ke sidebar, batal dan reset logo, pembuatan semester aktif, tautan akun admin, dan menu Monitor ujian ke `/admin/ujian/2/monitor`. Fixture memberi 404 untuk ID 6 karena hanya memuat ujian dengan ID lain. Instance port 8080 belum diperbarui dari sesi ini.
+
+#### Design Gate
+
+- Standar dibaca: `docs/DESIGN.md`, Admin Panel Standards README dan aturan 01, 02, 04–08, override dan tema CBT Sekolah, preset Teal Fresh dan Berry Studio.
+- Komponen dipakai ulang: kartu, tombol, input, select, dialog, toast, breadcrumb, sidebar, ikon school dan monitor-check. Grid baru merapatkan form identitas dan logo pada desktop lalu menumpuk keduanya pada ponsel. Kotak logo menyisakan ruang saat logo belum ada.
+- Screenshot terang dan gelap, 360, 390, 1280 px: `/tmp/cbt-pengaturan/.playwright-cli/pengaturan-{360,390,1280}-{terang,gelap}.png`. Monitor pada 1280 px: `/tmp/cbt-pengaturan/.playwright-cli/monitor-desktop.png`.
+- Deviasi dari standar proyek: pilihan warna dasar memperluas pengaturan branding lama sesuai permintaan owner. Kontrol berkas native mengikuti bahasa browser.
+
+#### Delivery Gate antislop
+
+- R-02 PASS. Copy baru berbahasa Indonesia dan tanpa em dash.
+- R-03 PASS. `scrollWidth === innerWidth` pada 360, 390, 1280 px di dua tema.
+- R-17/R-18/R-23/R-28/R-36/R-38 PASS. Template tidak menambah statistik, testimoni, FAQ, klaim, atau logo buatan. Logo diunggah dengan fixture sintetis saat tes.
+- R-24/R-26 PASS. Tautan memakai route yang terdaftar. Form penyimpanan, unggah, reset, dan perpindahan ke tahun ajaran serta monitor bekerja di fixture.
+- R-25 PASS untuk pasangan teks yang diukur. Minimum 4,72:1 pada kombinasi teks dan latar utama, termasuk hover tombol utama, dari tiga preset di dua tema.
+- R-27 PASS. Status tanpa tahun/logo, galat form, dan tombol pengiriman sibuk ada. Data tahun dirender oleh server dan kegagalan pembacaan punya pesan tersendiri.
+- R-32/R-39 PASS untuk kontrol yang diubah. Tab memberi fokus terlihat, Escape menutup dialog/menu, kontrol native berlabel, dan layout mengakomodasi reduced motion.
+- R-33/R-40 PASS. Implementasi langsung pada source, tanpa CSS/JS inline atau media tanpa dimensi.
+- R-34 PASS. Pemeriksaan tata letak kedua tema dan tangkapan layar setelah transisi selesai.
+- R-35 PASS untuk alur yang diubah di fixture. Pengunduhan backup lama tidak muncul pada fixture ini.
+- R-37 PASS. Arah desain mengikuti DESIGN.md, ENERGY 1 / RHYTHM 1 / MOTION 1.
+- R-01/R-04/R-06/R-07/R-08/R-09/R-10/R-12/R-13/R-14/R-19/R-22 PASS. Ikon sekolah menandai slot logo. Dua panel mengikuti pemisahan form unggah dan identitas. Motif sidebar lama, batas kartu, dan gerak state tetap dipakai.
+- C-1–C-5 dan R-05/R-11/R-15/R-16/R-20/R-21/R-29/R-30/R-31 PASS dalam scope. Identitas menjadi fokus. Spasi mengikuti kelompok tugas, aksen amber menandai menu aktif, dan tombol menyebut aksi yang dilakukan.
+
+#### DoD A.2 untuk permintaan di luar antrean
+
+- [ ] Tes gagal dahulu. Tes DB regresi disesuaikan dan skenario Playwright dijalankan setelah implementasi.
+- [x] Query memakai placeholder dan membungkus galat. Penyimpanan pengaturan dan audit tetap satu transaksi. Tidak ada transisi status ujian baru, event realtime baru, atau waktu bisnis baru.
+- [x] Mutasi memakai akses admin yang sudah ada dan menulis audit. Monitor tetap memakai pembatasan akses domain yang ada.
+- [x] Perubahan sesuai permintaan, tanpa dependensi baru atau migrasi.
+- [x] Arah desain, state kosong/sibuk/galat, Playwright 360/390/1280, fokus keyboard, kontras teks, bahasa UI, CSP, serta laporan Delivery Gate dicatat di atas.
+- [x] Entri HANDOFF dan batas verifikasi dicatat. Tidak ada perubahan status antrean atau commit. Review Claude menunggu.
+- [ ] `CBT_WAJIB_DB=1 make check`: pemeriksaan format dan `go vet ./...` selesai. Suite `go test -count=1 ./...` terhenti dengan kode 143 setelah paket `cmd/server`, `deploy`, `internal/akses`, `internal/apisiswa`, `internal/apistaf`, dan `internal/audit` melaporkan `ok`. Hasil suite penuh belum terverifikasi.
+- `make test-race` tidak dijalankan. Perubahan monitor hanya pada navigasi dan breadcrumb, tanpa perubahan sesi, realtime, goroutine, atau kueri penguncian.
+
+#### HO-290: Verifikasi lanjutan setelah sesi terputus
+
+- Playwright Core pada fixture sintetis port 18189 lulus (exit 0). Identitas, warna, galat validasi, fokus, tombol sibuk, unggah dan reset logo, serta semester aktif diuji ulang. Pada lebar 390 px, menu sidebar membuka daftar Monitor ujian. Tautan fixture menuju `/admin/ujian/2/monitor` dan menu Monitor ujian aktif pada detail.
+- Detail monitor tanpa overflow pada 1280 dan 390 px, tema terang dan gelap, dengan nol galat JavaScript. Screenshot tambahan di `/tmp/cbt-pengaturan/.playwright-cli/monitor-{1280,390}-{terang,gelap}.png`. Fixture dihentikan setelah tes.
+- Instance port 8080 mengembalikan HTTP 200 pada `/healthz` dan HTTP 500 pada `/login`. Rute ujian ID 6 mengalihkan pengunjung anonim ke login. Verifikasi autentikasi untuk ID 6 belum selesai. Proses port 8080 tidak diganti.
+- Sesi lanjutan tidak mengubah kode aplikasi. Catatan Design Gate dan status menunggu review tetap tercatat di atas.
+- `CBT_WAJIB_DB=1 GOFLAGS=-p=4 make check` dengan DSN uji selesai exit 0. Pemeriksaan format, `go vet ./...`, dan `go test -count=1 ./...` lulus (22 paket `ok`, 3 tanpa tes). Paket halaman 24.922s, master 303.593s, sesi 199.116s, ujian 55.584s. Log lengkap: `/tmp/cbt-pengaturan/resume-check.log`.
+- Gerbang `make check` pada DoD di atas kini lulus. `git diff --check` lulus. Tidak ada commit.
+
+### HO-291 | 2026-12-11 | Codex | OP-06: Sinkronisasi status panduan hari H
+
+Status: [r] menunggu review terpisah Claude. Panduan hari H dan Exambro/SEB sudah tersedia sejak HO-280; tabel bagian E masih menampilkan belum mulai. Ceklis H-1, urutan mulai, monitor, insiden dan cadangan cetak diperiksa terhadap rincian OP-06. Status dan bukti pada TODO diselaraskan.
+Bukti: Python memeriksa dua tujuan anchor Deployment dan satu tautan panduan Exambro (3 OK); `git diff --check` lulus.
+DoD: perubahan dokumentasi dan pelacakan saja. Tes aplikasi, tes gagal dahulu, race, serta DoD kode/UI tidak berlaku. Verifikasi perangkat fisik tercakup pada AC-07 dan belum dilakukan. Tidak ada commit.
+Antrean: OP-06 tetap teratas sampai review lulus. OP-01/OP-05 bisa berjalan paralel oleh owner; QA-01 menunggu giliran dan perincian Claude.

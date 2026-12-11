@@ -60,12 +60,12 @@
     <tbody>
       {{range .Baris}}
       <tr>
-        <td class="kiri" data-label="Waktu">{{.Waktu}}</td>
+        <td data-label="Waktu">{{.Waktu}}</td>
         <td class="kiri" data-utama data-label="Pelaku">{{.Pelaku}}</td>
         <th scope="row" class="kiri" data-label="Aksi" title="{{.KodeAksi}}">{{.Aksi}}</th>
-        <td class="kiri" data-label="Objek">{{.Objek}}</td>
+        <td data-label="Objek">{{.Objek}}</td>
         <td class="kiri" data-label="Keterangan">{{if .Ringkasan}}{{.Ringkasan}}{{else}}–{{end}}</td>
-        <td class="kiri" data-label="IP">{{.IP}}</td>
+        <td data-label="IP">{{if .IP}}{{.IP}}{{else}}–{{end}}</td>
       </tr>
       {{end}}
     </tbody>

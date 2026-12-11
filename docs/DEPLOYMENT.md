@@ -295,6 +295,24 @@ Environment=CBT_BACKUP_UNDUH_DIR=/var/backups/cbt-go
 
 Jalankan `sudo systemctl daemon-reload`, `sudo systemctl restart cbt-go.service`, lalu `sudo systemctl start cbt-backup.service`. Unduh arsip baru melalui **Pengaturan → Unduh backup**. Arsip lama dengan mode 0600 memerlukan perubahan izin oleh operator bila perlu disediakan lewat UI.
 
+Untuk tombol **Buat backup**, pasang unit `cbt-backup.path` dan versi terbaru `cbt-backup.service`. Buat direktori dengan akses tulis untuk dua akun layanan saja.
+
+```bash
+sudo install -d -o cbt-backup -g cbt-go -m 0770 /var/lib/cbt-backup-permintaan
+sudo systemctl enable --now cbt-backup.path
+```
+
+Tambahkan ke drop-in `cbt-go.service` yang mengatur unduhan backup.
+
+```ini
+[Service]
+Environment=CBT_BACKUP_MANUAL=1
+ReadWritePaths=/var/lib/cbt-backup-permintaan
+```
+
+Muat ulang konfigurasi systemd dan mulai ulang `cbt-go.service`. Tombol mengantrekan permintaan, lalu unit backup yang sama dengan timer membuat arsip. Periksa arsip baru lewat panel dan gunakan `journalctl -u cbt-backup.service` bila arsip gagal dibuat.
+
+
 ## Pulihkan dan latihan restore
 
 Latih pemulihan secara berkala menggunakan arsip terbaru dan database kosong. Ganti nama arsip pada perintah berikut dengan nama berkas yang diperiksa.

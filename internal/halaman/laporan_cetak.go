@@ -32,6 +32,9 @@ type dataLaporanCetak struct {
 	Kolom                                      []string
 	Baris                                      [][]string
 	Ringkasan                                  []string
+	// CetakOtomatis membuka dialog cetak (simpan PDF) begitu halaman dimuat.
+	CetakOtomatis bool
+	URLExcel      string
 }
 
 func nilaiCetak(n *int) string {
@@ -93,6 +96,28 @@ func tanganiLaporanCetak(d Deps, awal string, l pembacaLaporanCetak) http.Handle
 		data.Layout = Layout{Judul: judul, Pelaku: p, Menu: MenuUntuk(p.Peran, r.URL.Path),
 			Remah: remahStaf(awal, Remah{Label: judul})}
 		w.Header().Set("Cache-Control", "no-store")
+		if q.Get("format") == "xlsx" {
+			if status != http.StatusOK || len(data.Baris) == 0 {
+				d.Renderer.Galat(w, http.StatusBadRequest)
+				return
+			}
+			baris := make([][]string, 0, len(data.Baris)+len(data.Ringkasan)+4)
+			baris = append(baris, []string{d.Sekolah.Nama()}, []string{judul})
+			if data.Subjudul != "" {
+				baris = append(baris, []string{data.Subjudul})
+			}
+			for _, ringkasan := range data.Ringkasan {
+				baris = append(baris, []string{ringkasan})
+			}
+			baris = append(baris, data.Kolom)
+			baris = append(baris, data.Baris...)
+			kirimEksporData(w, d, "laporan-ujian", baris)
+			return
+		}
+		if len(data.Baris) > 0 {
+			q.Set("format", "xlsx")
+			data.URLExcel = "?" + q.Encode()
+		}
 		if err := d.Renderer.Render(w, status, "laporan-cetak", data); err != nil && d.Log != nil {
 			d.Log.Error("render laporan cetak", "err", err)
 		}

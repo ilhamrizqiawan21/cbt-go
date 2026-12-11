@@ -88,11 +88,7 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 15 | Laporan | LP-02 ekspor XLSX/CSV | Cl | perlu rinci | |
-| 16 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Prasyarat NL-04 sudah selesai (HO-233) |
-| 17 | Pemasangan | OP-07 rilis + systemd + `.env.example` final | Cl | perlu rinci | Butuh OP-02 |
-| 18 | Pemasangan | OP-03 backup + uji restore | Cl | perlu rinci | Butuh OP-02 |
-| 19 | Pemasangan | OP-06 panduan hari H | Cl | belum | |
+| 19 | Pemasangan | OP-06 panduan hari H | Cl | rinci siap | Menunggu review Claude (HO-280, HO-291) |
 | 20 | Pemasangan | OP-01 memtest, OP-05 jaringan per area | U | belum | Owner; boleh paralel kapan saja |
 | 21 | Uji | QA-01 alat uji beban | Cl | perlu rinci | |
 | 22 | Uji | QA-05 review keamanan menyeluruh | Cl | belum | |
@@ -103,7 +99,7 @@ Aturan antrean:
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: G-103 paritas CBT-Sekolah + UI-11b..h (HO-266 s.d. HO-283, review HO-284), LP-01 rekap nilai (HO-240, review HO-241), AC-06 layar penuh laptop (HO-238, review HO-239), AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: OP-03 + OP-04 (HO-277, G-109, review HO-284), LP-04 (HO-253), OP-07 (HO-251), OP-02 (HO-247), LP-02 (HO-243), G-103 paritas CBT-Sekolah + UI-11b..h (HO-266 s.d. HO-283, review HO-284), LP-01 rekap nilai (HO-240, review HO-241), AC-06 layar penuh laptop (HO-238, review HO-239), AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -1090,9 +1086,9 @@ Konteks: FR-08, NFR-03, UI-03/UI-04/UI-07, `docs/DESIGN.md` §Tipografi dan §Ve
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [x] LP-01 | Rekap nilai per ujian/kelas [UI] | Cl | NL-02, UI-02 | P0 | G-089, HO-240, review HO-241 |
-| [ ] LP-02 | Ekspor XLSX/CSV | Cl | LP-01 | P0 | – |
+| [x] LP-02 | Ekspor XLSX/CSV | Cl | LP-01 | P0 | HO-242, review HO-243 (HO-243 oleh sesi yang sama) |
 | [ ] LP-03 | Laporan PDF/cetak + rincian jawaban siswa [UI] | Cl | LP-01, MS-09 | P1 | – |
-| [ ] LP-04 | Tampilan log aktivitas + filter [UI] | Cl | PL-11, UI-02 | P1 | – |
+| [x] LP-04 | Tampilan log aktivitas + filter [UI] | Cl | PL-11, UI-02 | P1 | HO-253 (review LULUS) |
 
 #### LP-01 Rekap
 Dirinci Claude (G-089). Riwayat: HO-240, review HO-241. Domain di paket baru `internal/laporan` agar LP-02 (ekspor) dan LP-03 (cetak) memakai sumber yang sama; halaman di `internal/halaman`.
@@ -1152,12 +1148,12 @@ atau susun ulang satu baris pun dari isi yang sudah ada. Langkah:
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [ ] OP-01 | memtest86+ mesin dev dan server (E0.1) | U | – | P0 | – |
-| [ ] OP-02 | `docs/DEPLOYMENT.md` LAN (G-032) | Cl | GV-01 | P0 | – |
-| [ ] OP-03 | Backup tiap 10 menit + uji restore (E2.5) | Cl | OP-02 | P0 | – |
-| [ ] OP-04 | Backup/restore lewat UI admin (B7) [UI] | Cl | OP-03 | P1 | – |
+| [x] OP-02 | `docs/DEPLOYMENT.md` LAN (G-032) | Cl | GV-01 | P0 | HO-246, review HO-247 LULUS |
+| [x] OP-03 | Backup tiap 10 menit + uji restore (E2.5) | Cl | OP-02 | P0 | HO-277, review HO-284 LULUS |
+| [x] OP-04 | Backup/restore lewat UI admin (B7) [UI] | Cl | OP-03 | P1 | G-109 (unduh arsip terjadwal), review HO-284 LULUS |
 | [ ] OP-05 | Server, IP tetap, cek jaringan per area (E2.1-E2.3) | U | OP-02 | P0 | – |
-| [ ] OP-06 | `docs/PANDUAN_HARI_H.md` + panduan Exambro/SEB | Cl | UI-03, PW-02 | P0 | – |
-| [ ] OP-07 | Unit systemd, `.env.example` final, skrip rilis binary | Cl | OP-02 | P0 | – |
+| [r] OP-06 | `docs/PANDUAN_HARI_H.md` + panduan Exambro/SEB | Cl | UI-03, PW-02 | P0 | HO-280, HO-291 |
+| [x] OP-07 | Unit systemd, `.env.example` final, skrip rilis binary | Cl | OP-02 | P0 | HO-248/250, review HO-251 LULUS |
 
 #### OP-02 Deployment
 - [ ] Spesifikasi server minimum, instalasi MySQL 8.4 + TZ, pembuatan user DB hak minimum, firewall (hanya port aplikasi di LAN), `COOKIE_SECURE=false` dan alasannya
@@ -1171,7 +1167,7 @@ atau susun ulang satu baris pun dari isi yang sudah ada. Langkah:
 - [ ] Dari tiap area router: `/healthz` dan login akun uji dari HP; client isolation mati ke server; DHCP > 450; WS tidak putus lewat router berantai. Catat per area
 
 #### OP-06 Panduan hari H
-- [ ] Ceklis H-1 (backup, token, cetak kartu), H (urutan nyala server, monitor), gangguan (listrik, WiFi, server mati) dan cadangan (soal cetak)
+- [x] Ceklis H-1 (backup, token, cetak kartu), H (urutan nyala server, monitor), gangguan (listrik, WiFi, server mati) dan cadangan (soal cetak) (HO-280, HO-291)
 
 #### OP-07 Rilis
 - [ ] `make release` membuat binary statis + checksum; unit systemd `Restart=always`, `TZ=Asia/Jakarta`, user non-root

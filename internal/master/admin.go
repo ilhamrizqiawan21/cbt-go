@@ -200,3 +200,37 @@ func (l *Layanan) ResetSandiAdmin(ctx context.Context, pelakuID, id uint64) (str
 	}
 	return sandi, nil
 }
+
+func (l *Layanan) UbahAdmin(ctx context.Context, pelakuID, id uint64, m MasukanAdmin) error {
+	username := strings.ToLower(strings.TrimSpace(m.Username))
+	nama := strings.TrimSpace(m.Nama)
+	if !polaUsername.MatchString(username) || utf8.RuneCountInString(nama) < 1 || utf8.RuneCountInString(nama) > MaksRuneNamaGuru || m.Sandi != "" {
+		return ErrInputAdmin
+	}
+	return db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		var lamaUsername, lamaNama string
+		err := tx.QueryRowContext(ctx, "SELECT username, nama FROM pengguna WHERE id = ? AND peran = 'admin' FOR UPDATE", id).Scan(&lamaUsername, &lamaNama)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrAdminTidakAda
+		}
+		if err != nil {
+			return fmt.Errorf("master: kunci admin untuk diubah: %w", err)
+		}
+		if lamaUsername == username && lamaNama == nama {
+			return nil
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE pengguna SET username = ?, nama = ? WHERE id = ?", username, nama, id); err != nil {
+			if nomorMySQL(err) == kodeDuplikat {
+				return ErrUsernameDipakai
+			}
+			return fmt.Errorf("master: ubah admin: %w", err)
+		}
+		if err := audit.Catat(ctx, tx, audit.Entri{
+			PenggunaID: int64(pelakuID), Aksi: audit.AksiAdminUbah, Objek: objekPengguna, ObjekID: int64(id),
+			Detail: map[string]any{"username": username, "nama": nama},
+		}); err != nil {
+			return fmt.Errorf("master: audit perubahan admin: %w", err)
+		}
+		return nil
+	})
+}

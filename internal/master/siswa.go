@@ -55,6 +55,7 @@ type Siswa struct {
 	KelasID   uint64
 	NamaKelas string // diisi DaftarSiswa/AmbilSiswa lewat JOIN
 	Aktif     bool
+	Lulus     bool
 }
 
 // MasukanSiswa adalah isian BuatSiswa dan UbahSiswa.
@@ -104,8 +105,8 @@ func bangkitkanPIN() (string, error) {
 func kunciSiswa(ctx context.Context, tx *sql.Tx, id uint64) (Siswa, error) {
 	var s Siswa
 	err := tx.QueryRowContext(ctx,
-		`SELECT id, nis, nama, kelas_id, aktif FROM siswa WHERE id = ? FOR UPDATE`, id,
-	).Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.Aktif)
+		`SELECT id, nis, nama, kelas_id, aktif, lulus_pada IS NOT NULL FROM siswa WHERE id = ? FOR UPDATE`, id,
+	).Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.Aktif, &s.Lulus)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Siswa{}, ErrSiswaTidakAda
 	}
@@ -209,12 +210,16 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 
 	var hasil Siswa
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
-		if _, err := kunciSiswa(ctx, tx, id); err != nil {
+		lama, err := kunciSiswa(ctx, tx, id)
+		if err != nil {
 			return err
+		}
+		if lama.Lulus && (aktif || m.KelasID != lama.KelasID) {
+			return ErrSiswaSudahLulus
 		}
 
 		var namaKelas string
-		err := tx.QueryRowContext(ctx, `SELECT nama FROM kelas WHERE id = ? FOR SHARE`, m.KelasID).Scan(&namaKelas)
+		err = tx.QueryRowContext(ctx, `SELECT nama FROM kelas WHERE id = ? FOR SHARE`, m.KelasID).Scan(&namaKelas)
 		if errors.Is(err, sql.ErrNoRows) {
 			return fmt.Errorf("%w: kelas tidak ditemukan", ErrInputSiswa)
 		}
@@ -243,6 +248,7 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 			KelasID:   m.KelasID,
 			NamaKelas: namaKelas,
 			Aktif:     aktif,
+			Lulus:     lama.Lulus,
 		}
 		return catatSiswa(ctx, tx, pelakuID, audit.AksiSiswaUbah, id, map[string]any{
 			"nis":      nis,
@@ -295,6 +301,9 @@ func (l *Layanan) HapusSiswa(ctx context.Context, pelakuID, id uint64) error {
 			return err
 		}
 
+		if s.Lulus {
+			return ErrSiswaSudahLulus
+		}
 		var punyaSesi bool
 		if err := tx.QueryRowContext(ctx,
 			`SELECT EXISTS(SELECT 1 FROM sesi_ujian WHERE siswa_id = ?)`, id,
@@ -323,12 +332,12 @@ func (l *Layanan) HapusSiswa(ctx context.Context, pelakuID, id uint64) error {
 func (l *Layanan) AmbilSiswa(ctx context.Context, id uint64) (Siswa, error) {
 	var s Siswa
 	err := l.conn.QueryRowContext(ctx,
-		`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif
+		`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif, s.lulus_pada IS NOT NULL
 		 FROM siswa s
 		 JOIN kelas k ON k.id = s.kelas_id
 		 WHERE s.id = ?`,
 		id,
-	).Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif)
+	).Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif, &s.Lulus)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Siswa{}, ErrSiswaTidakAda
 	}
@@ -379,7 +388,7 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 	offset := (halaman - 1) * UkuranHalaman
 	argsSelect := append(append([]any(nil), args...), UkuranHalaman, offset)
 	rows, err := l.conn.QueryContext(ctx,
-		`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif
+		`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif, s.lulus_pada IS NOT NULL
 		 FROM siswa s
 		 JOIN kelas k ON k.id = s.kelas_id`+whereSQL+`
 		 ORDER BY k.tingkat, k.nama, s.nama
@@ -394,7 +403,7 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 	var daftar []Siswa
 	for rows.Next() {
 		var s Siswa
-		if err := rows.Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif); err != nil {
+		if err := rows.Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif, &s.Lulus); err != nil {
 			return HalamanSiswa{}, fmt.Errorf("master: baca siswa: %w", err)
 		}
 		daftar = append(daftar, s)

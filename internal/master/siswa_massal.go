@@ -19,11 +19,14 @@ const (
 	AksiSiswaNonaktifkan = "nonaktifkan"
 	AksiSiswaPindahKelas = "pindah_kelas"
 	AksiSiswaResetPIN    = "reset_pin"
+	AksiSiswaLuluskan    = "luluskan"
 )
 
 var (
 	ErrAksiMassalInput        = fmt.Errorf("master: input aksi massal tidak sah: %w", galat.ErrTidakValid)
 	ErrAksiMassalBatas        = fmt.Errorf("master: jumlah siswa aksi massal melebihi batas: %w", galat.ErrTidakValid)
+	ErrSiswaSudahLulus        = fmt.Errorf("master: siswa sudah lulus: %w", galat.ErrKonflik)
+	ErrSiswaLulusTingkat      = fmt.Errorf("master: hanya siswa kelas 9 yang dapat diluluskan: %w", galat.ErrTidakValid)
 	ErrSiswaMassalSedangUjian = fmt.Errorf("master: siswa sedang ujian: %w", galat.ErrKonflik)
 )
 
@@ -55,7 +58,7 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 	if err != nil {
 		return HasilAksiMassal{}, err
 	}
-	if aksi != AksiSiswaAktifkan && aksi != AksiSiswaNonaktifkan && aksi != AksiSiswaPindahKelas && aksi != AksiSiswaResetPIN {
+	if aksi != AksiSiswaAktifkan && aksi != AksiSiswaNonaktifkan && aksi != AksiSiswaPindahKelas && aksi != AksiSiswaResetPIN && aksi != AksiSiswaLuluskan {
 		return HasilAksiMassal{}, fmt.Errorf("%w: aksi %q", ErrAksiMassalInput, aksi)
 	}
 	if aksi == AksiSiswaPindahKelas && kelasID == 0 {
@@ -103,7 +106,7 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 			args[i] = id
 		}
 		rows, err := tx.QueryContext(ctx,
-			`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif
+			`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif, k.tingkat, s.lulus_pada IS NOT NULL
 			 FROM siswa s JOIN kelas k ON k.id = s.kelas_id
 			 WHERE s.id IN (`+ph+`) ORDER BY s.id FOR UPDATE`, args...)
 		if err != nil {
@@ -112,9 +115,18 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 		terpilih := make([]Siswa, 0, len(ids))
 		for rows.Next() {
 			var s Siswa
-			if err := rows.Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif); err != nil {
+			var tingkat int
+			if err := rows.Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif, &tingkat, &s.Lulus); err != nil {
 				_ = rows.Close()
 				return fmt.Errorf("master: baca siswa massal: %w", err)
+			}
+			if aksi == AksiSiswaLuluskan && tingkat != TingkatMaks {
+				_ = rows.Close()
+				return ErrSiswaLulusTingkat
+			}
+			if s.Lulus && (aksi == AksiSiswaAktifkan || aksi == AksiSiswaPindahKelas) {
+				_ = rows.Close()
+				return ErrSiswaSudahLulus
 			}
 			terpilih = append(terpilih, s)
 		}
@@ -127,7 +139,8 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 			return ErrSiswaTidakAda
 		}
 
-		if aksi == AksiSiswaNonaktifkan {
+		cabutAkses := aksi == AksiSiswaNonaktifkan || aksi == AksiSiswaLuluskan
+		if cabutAkses {
 			var nama string
 			err := tx.QueryRowContext(ctx,
 				`SELECT s.nama
@@ -143,6 +156,10 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 		}
 
 		switch aksi {
+		case AksiSiswaLuluskan:
+			if _, err := tx.ExecContext(ctx, `UPDATE siswa SET aktif = FALSE, lulus_pada = NOW() WHERE lulus_pada IS NULL AND id IN (`+ph+`)`, args...); err != nil {
+				return fmt.Errorf("master: luluskan siswa massal: %w", err)
+			}
 		case AksiSiswaAktifkan, AksiSiswaNonaktifkan:
 			aktif := aksi == AksiSiswaAktifkan
 			if _, err := tx.ExecContext(ctx, `UPDATE siswa SET aktif = ? WHERE id IN (`+ph+`)`, append([]any{aktif}, args...)...); err != nil {
@@ -167,7 +184,7 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 			}
 		}
 
-		if aksi == AksiSiswaNonaktifkan || aksi == AksiSiswaResetPIN {
+		if cabutAkses || aksi == AksiSiswaResetPIN {
 			if _, err := tx.ExecContext(ctx, `DELETE FROM sesi_login WHERE siswa_id IN (`+ph+`)`, args...); err != nil {
 				return fmt.Errorf("master: hapus sesi login siswa massal: %w", err)
 			}

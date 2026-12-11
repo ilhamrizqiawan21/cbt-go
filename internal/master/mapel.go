@@ -257,6 +257,17 @@ func (l *Layanan) Ambil(ctx context.Context, id uint64) (Mapel, error) {
 // AturGuru mengganti seluruh guru pengampu mapel dengan guruIDs dalam satu transaksi.
 // Semua ID wajib guru aktif; bila tidak -> ErrBukanGuru tanpa perubahan.
 func (l *Layanan) AturGuru(ctx context.Context, pelakuID, mapelID uint64, guruIDs []uint64) error {
+	return l.aturGuruRombel(ctx, pelakuID, mapelID, guruIDs, nil)
+}
+
+func (l *Layanan) AturGuruRombel(ctx context.Context, pelakuID, mapelID uint64, guruIDs []uint64, rombel map[uint64][]uint64) error {
+	if rombel == nil {
+		rombel = map[uint64][]uint64{}
+	}
+	return l.aturGuruRombel(ctx, pelakuID, mapelID, guruIDs, rombel)
+}
+
+func (l *Layanan) aturGuruRombel(ctx context.Context, pelakuID, mapelID uint64, guruIDs []uint64, rombel map[uint64][]uint64) error {
 	ids := slices.Clone(guruIDs)
 	slices.Sort(ids)
 	ids = slices.Compact(ids)
@@ -282,6 +293,14 @@ func (l *Layanan) AturGuru(ctx context.Context, pelakuID, mapelID uint64, guruID
 				return ErrBukanGuru
 			}
 		}
+		cakupan := rombel
+		if cakupan == nil {
+			var err error
+			cakupan, err = bacaRombelGuru(ctx, tx, mapelID)
+			if err != nil {
+				return err
+			}
+		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM guru_mapel WHERE mapel_id = ?`, mapelID); err != nil {
 			return fmt.Errorf("master: kosongkan guru mapel: %w", err)
 		}
@@ -295,7 +314,28 @@ func (l *Layanan) AturGuru(ctx context.Context, pelakuID, mapelID uint64, guruID
 				return fmt.Errorf("master: simpan guru mapel: %w", err)
 			}
 		}
-		return catat(ctx, tx, pelakuID, audit.AksiMapelAturGuru, mapelID, map[string]any{"guru_ids": ids})
+		tersimpan := make(map[uint64][]uint64)
+		for _, id := range ids {
+			kelas := slices.Clone(cakupan[id])
+			slices.Sort(kelas)
+			kelas = slices.Compact(kelas)
+			if len(kelas) == 0 {
+				continue
+			}
+			ph := strings.TrimSuffix(strings.Repeat("(?,?,?),", len(kelas)), ",")
+			args := make([]any, 0, 3*len(kelas))
+			for _, kelasID := range kelas {
+				args = append(args, id, mapelID, kelasID)
+			}
+			if _, err := tx.ExecContext(ctx, `INSERT INTO guru_mapel_kelas (pengguna_id, mapel_id, kelas_id) VALUES `+ph, args...); err != nil {
+				if nomorMySQL(err) == 1452 {
+					return ErrKelasTidakAda
+				}
+				return fmt.Errorf("master: simpan cakupan rombel guru: %w", err)
+			}
+			tersimpan[id] = kelas
+		}
+		return catat(ctx, tx, pelakuID, audit.AksiMapelAturGuru, mapelID, map[string]any{"guru_ids": ids, "rombel": tersimpan})
 	})
 }
 
@@ -360,6 +400,32 @@ func (l *Layanan) PengampuSemua(ctx context.Context) (map[uint64][]Pengampu, err
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("master: iterasi pengampu semua: %w", err)
+	}
+	return hasil, nil
+}
+
+func (l *Layanan) RombelGuruMapel(ctx context.Context, mapelID uint64) (map[uint64][]uint64, error) {
+	return bacaRombelGuru(ctx, l.conn, mapelID)
+}
+
+func bacaRombelGuru(ctx context.Context, q interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}, mapelID uint64) (map[uint64][]uint64, error) {
+	rows, err := q.QueryContext(ctx, `SELECT pengguna_id, kelas_id FROM guru_mapel_kelas WHERE mapel_id = ? ORDER BY pengguna_id, kelas_id`, mapelID)
+	if err != nil {
+		return nil, fmt.Errorf("master: baca cakupan rombel guru: %w", err)
+	}
+	defer rows.Close()
+	hasil := make(map[uint64][]uint64)
+	for rows.Next() {
+		var guruID, kelasID uint64
+		if err := rows.Scan(&guruID, &kelasID); err != nil {
+			return nil, fmt.Errorf("master: pindai cakupan rombel guru: %w", err)
+		}
+		hasil[guruID] = append(hasil[guruID], kelasID)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("master: iterasi cakupan rombel guru: %w", err)
 	}
 	return hasil, nil
 }

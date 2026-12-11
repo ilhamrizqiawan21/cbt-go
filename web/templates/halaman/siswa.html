@@ -72,6 +72,7 @@
       <option value="">Pilih aksi</option>
       <option value="aktifkan">Aktifkan</option>
       <option value="nonaktifkan">Nonaktifkan</option>
+      <option value="luluskan">Luluskan siswa kelas 9</option>
       <option value="pindah_kelas">Pindah kelas</option>
       <option value="reset_pin">Reset PIN</option>
     </select>
@@ -106,15 +107,20 @@
     <tbody>
       {{range .Daftar}}
       <tr>
-        <td class="kolom-pilih" data-label="Pilih">
-          <input type="checkbox" name="siswa_id" value="{{.ID}}" form="form-aksi-massal" data-aksi-massal-pilih aria-label="Pilih {{.Nama}}"{{if index $.MassalTerpilih .ID}} checked{{end}}>
+        <td class="kolom-pilih pilih-siswa">
+          <label class="cek">
+            <input type="checkbox" name="siswa_id" value="{{.ID}}" form="form-aksi-massal" data-aksi-massal-pilih aria-label="Pilih {{.Nama}}"{{if index $.MassalTerpilih .ID}} checked{{end}}>
+            <span class="sr-only">Pilih {{.Nama}}</span>
+          </label>
         </td>
         <td class="no" data-label="No">{{.Nomor}}</td>
         <td class="tanpa-patah" data-label="NIS">{{.NIS}}</td>
         <td class="kiri" data-utama data-label="Nama siswa">{{.Nama}}</td>
         <td class="tanpa-patah" data-label="Kelas">{{.NamaKelas}}</td>
         <td data-label="Status">
-          {{if .Aktif}}
+          {{if .Lulus}}
+          <span class="badge st-selesai">Lulus</span>
+          {{else if .Aktif}}
           <span class="badge st-selesai">Aktif</span>
           {{else}}
           <span class="badge st-netral">Nonaktif</span>

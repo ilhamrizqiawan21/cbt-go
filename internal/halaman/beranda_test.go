@@ -48,7 +48,7 @@ func TestBeranda_Dasbor(t *testing.T) {
 	}
 	dasbor := &dasborPalsu{
 		status: map[uint64]laporan.StatusUjian{
-			1: {Peserta: 40, Mengerjakan: 20, Terkunci: 2, Selesai: 10, BelumMulai: 8, Online: 21, JumlahSoal: 30, JumlahKelas: 2},
+			1: {Peserta: 40, Mengerjakan: 20, Terkunci: 2, Selesai: 10, BelumMulai: 8, Online: 21, Pelanggaran: 7, JumlahSoal: 30, JumlahKelas: 2},
 			2: {Peserta: 0, JumlahSoal: 0, JumlahKelas: 0},
 			3: {Peserta: 32, Selesai: 30, BelumMulai: 2, MenungguEssay: 5, RataNilai: 78, AdaNilai: true, JumlahSoal: 25, JumlahKelas: 1},
 			4: {Peserta: 30, BelumMulai: 30, JumlahSoal: 20, JumlahKelas: 1},
@@ -90,8 +90,15 @@ func TestBeranda_Dasbor(t *testing.T) {
 				t.Fatalf("bagian berlangsung tidak memuat %s:\n%s", harap, b)
 			}
 		}
-		if !strings.Contains(potongBagian(t, body, `aria-label="Ringkasan"`), `data-angka="online">21<`) {
-			t.Fatal("kartu ringkasan tidak menampilkan siswa online")
+		ringkas := potongBagian(t, body, `aria-label="Ringkasan"`)
+		// Pelanggaran dan terkunci hanya dari ujian berlangsung; essay dari semua ujian.
+		for _, harap := range []string{`data-angka="online">21<`, `data-angka="pelanggaran">7<`, `data-angka="terkunci">2<`, `data-angka="essay">5<`} {
+			if !strings.Contains(ringkas, harap) {
+				t.Fatalf("kartu ringkasan tidak memuat %s:\n%s", harap, ringkas)
+			}
+		}
+		if !strings.Contains(b, `aria-label="10 dari 40 peserta selesai di semua ujian berlangsung"`) || !strings.Contains(b, "7 pelanggaran") && !strings.Contains(b, `<b class="angka">7</b> pelanggaran`) {
+			t.Fatalf("ringkasan peserta lintas ujian atau pelanggaran per ujian tidak tampil:\n%s", b)
 		}
 	})
 

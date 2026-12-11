@@ -87,15 +87,21 @@ func tanganiMonitor(d Deps, awalPeran string) http.HandlerFunc {
 		} else if d.Log != nil {
 			d.Log.Error("muat tab monitor ujian", "err", err)
 		}
+		menuAktif := awalPeran + "/ujian"
+		induk := Remah{Label: "Daftar ujian", Href: menuAktif}
+		if awalPeran == "/admin" {
+			menuAktif = "/admin/pemantauan"
+			induk = Remah{Label: "Monitor ujian", Href: menuAktif}
+		}
 		_, bisaUmumkan := d.Monitor.(pengirimPengumuman)
 		if err := d.Renderer.Render(w, http.StatusOK, "monitor", dataMonitor{
 			dataTabUjian: tab,
 			Layout: Layout{
 				Judul:  "Monitor " + mon.Judul,
 				Pelaku: pelaku,
-				Menu:   MenuUntuk(pelaku.Peran, awalPeran),
+				Menu:   MenuUntuk(pelaku.Peran, menuAktif),
 				Remah: remahStaf(awalPeran,
-					Remah{Label: "Daftar ujian", Href: awalPeran + "/ujian"},
+					induk,
 					Remah{Label: mon.Judul, Href: fmt.Sprintf("%s/ujian/%d", awalPeran, ujianID)},
 					Remah{Label: "Pantau"},
 				),

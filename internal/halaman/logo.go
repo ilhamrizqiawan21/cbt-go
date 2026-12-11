@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"sync"
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/master"
@@ -13,6 +14,7 @@ import (
 type pengelolaLogo interface {
 	AmbilLogo(context.Context) ([]byte, error)
 	UbahLogo(context.Context, uint64, []byte) error
+	ResetLogo(context.Context, uint64) error
 }
 
 func tanganiLogo(d Deps, logo pengelolaLogo) http.HandlerFunc {
@@ -38,7 +40,7 @@ func tanganiLogo(d Deps, logo pengelolaLogo) http.HandlerFunc {
 	}
 }
 
-func tanganiLogoSimpan(d Deps, logo pengelolaLogo) http.HandlerFunc {
+func tanganiLogoSimpan(d Deps, logo pengelolaLogo, mu *sync.Mutex) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		pelaku, ok := auth.PelakuDari(r.Context())
 		if !ok {
@@ -47,7 +49,7 @@ func tanganiLogoSimpan(d Deps, logo pengelolaLogo) http.HandlerFunc {
 		}
 		tampilkanGalat := func(status int, pesan string) {
 			p := d.Sekolah.Ambil()
-			renderPengaturan(w, d, pelaku, status, &dataPengaturan{
+			renderPengaturan(w, r, d, pelaku, status, &dataPengaturan{
 				Nama:      p.NamaSekolah,
 				Kop:       p.KopLaporan,
 				GalatLogo: pesan,
@@ -69,6 +71,8 @@ func tanganiLogoSimpan(d Deps, logo pengelolaLogo) http.HandlerFunc {
 			tampilkanGalat(http.StatusBadRequest, "Logo maksimal 2 MiB.")
 			return
 		}
+		mu.Lock()
+		defer mu.Unlock()
 		if err := logo.UbahLogo(r.Context(), pelaku.ID, data); err != nil {
 			if errors.Is(err, master.ErrInputPengaturan) {
 				tampilkanGalat(http.StatusBadRequest, "Gunakan PNG atau JPEG maksimal 512 × 512 piksel dengan ukuran hasil di bawah 48 KiB.")
@@ -80,7 +84,25 @@ func tanganiLogoSimpan(d Deps, logo pengelolaLogo) http.HandlerFunc {
 			tampilkanGalat(http.StatusInternalServerError, "Logo gagal disimpan.")
 			return
 		}
-		d.Renderer.TandaiLogoAda()
+		d.Renderer.AturLogoAda(true)
 		http.Redirect(w, r, "/admin/pengaturan?pesan=logo-disimpan", http.StatusSeeOther)
+	}
+}
+
+func tanganiLogoReset(d Deps, logo pengelolaLogo, mu *sync.Mutex) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
+			d.Renderer.Galat(w, http.StatusForbidden)
+			return
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		if err := logo.ResetLogo(r.Context(), pelaku.ID); err != nil {
+			jawabGalatEssay(w, d, err, "reset logo sekolah")
+			return
+		}
+		d.Renderer.AturLogoAda(false)
+		http.Redirect(w, r, "/admin/pengaturan?pesan=logo-direset", http.StatusSeeOther)
 	}
 }

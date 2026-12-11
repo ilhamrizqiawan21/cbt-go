@@ -104,3 +104,37 @@ func TestBackup_AksesDanKosong(t *testing.T) {
 		t.Errorf("tanpa direktori = %d, mau 404", rec.Code)
 	}
 }
+
+func TestBackup_PermintaanManual(t *testing.T) {
+	dir := t.TempDir()
+	penanda := filepath.Join(dir, "jalankan")
+	h := siapkanRouter(t, halaman.Deps{
+		DirektoriBackup:  dir,
+		PermintaanBackup: penanda,
+		Penyimpan: &penyimpanPalsu{sesiByToken: map[string]auth.Pelaku{
+			"admin": {ID: 77, Peran: auth.PeranAdmin},
+			"guru":  {ID: 88, Peran: auth.PeranGuru},
+		}},
+	})
+	kirim := func(token string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/admin/backup", nil)
+		req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: token})
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	kirim("guru")
+	if _, err := os.Stat(penanda); !os.IsNotExist(err) {
+		t.Fatalf("permintaan guru membuat penanda: %v", err)
+	}
+	for range 2 {
+		res := kirim("admin")
+		if res.Code != http.StatusSeeOther || res.Header().Get("Location") != "/admin/backup?pesan=diminta" {
+			t.Fatalf("permintaan admin: %d, %q", res.Code, res.Header().Get("Location"))
+		}
+	}
+	info, err := os.Stat(penanda)
+	if err != nil || !info.Mode().IsRegular() || info.Size() != 0 {
+		t.Fatalf("penanda backup: %v, %v", info, err)
+	}
+}

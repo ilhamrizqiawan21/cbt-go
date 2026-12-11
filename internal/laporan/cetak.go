@@ -7,6 +7,7 @@ import (
 	"sort"
 	"time"
 
+	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/galat"
 )
@@ -52,7 +53,7 @@ func batasUjian(p auth.Pelaku, alias string) (string, []any) {
 	if p.Peran == auth.PeranAdmin {
 		return "", nil
 	}
-	return " AND " + alias + ".mapel_id IN (SELECT mapel_id FROM guru_mapel WHERE pengguna_id = ?)", []any{p.ID}
+	return " AND " + akses.SyaratUjianGuru(alias), []any{p.ID}
 }
 
 // Leger membaca nilai akhir semua siswa aktif satu kelas untuk ujian-ujian kelas itu.

@@ -121,3 +121,26 @@ func TestAdmin_ResetSandi(t *testing.T) {
 		t.Fatalf("tak ada: %v", err)
 	}
 }
+
+func TestAdmin_UbahIdentitas(t *testing.T) {
+	conn := testdb.Baru(t)
+	ctx := context.Background()
+	pelaku := seedPengguna(t, conn, "admin_pengelola", "admin", true)
+	admin := seedPengguna(t, conn, "admin_awal", "admin", true)
+	guru := seedPengguna(t, conn, "guru_awal", "guru", true)
+	l := master.BaruLayanan(conn)
+	m := master.MasukanAdmin{Username: " Admin.Baru ", Nama: " Nama Baru "}
+	if err := l.UbahAdmin(ctx, pelaku, guru, m); !errors.Is(err, master.ErrAdminTidakAda) {
+		t.Fatalf("ubah guru melalui akun admin: %v", err)
+	}
+	if err := l.UbahAdmin(ctx, pelaku, admin, master.MasukanAdmin{Username: "admin_pengelola", Nama: m.Nama}); !errors.Is(err, master.ErrUsernameDipakai) {
+		t.Fatalf("username duplikat: %v", err)
+	}
+	if err := l.UbahAdmin(ctx, pelaku, admin, m); err != nil {
+		t.Fatal(err)
+	}
+	var username, nama string
+	if err := conn.QueryRow("SELECT username, nama FROM pengguna WHERE id = ?", admin).Scan(&username, &nama); err != nil || username != "admin.baru" || nama != "Nama Baru" {
+		t.Fatalf("identitas tersimpan: %q %q, err=%v", username, nama, err)
+	}
+}

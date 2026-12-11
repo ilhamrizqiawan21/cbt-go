@@ -48,13 +48,37 @@ func (a *Pemeriksa) BolehKelolaMapel(ctx context.Context, p auth.Pelaku, mapelID
 	)
 }
 
+// SyaratRombelUjian berlaku pada JOIN guru_mapel gm. Ujian tanpa peserta
+// tetap dapat disiapkan, dan penugasan lama mencakup seluruh rombel.
+func SyaratRombelUjian(alias string) string {
+	return `NOT EXISTS (
+  SELECT 1 FROM ujian_kelas uk_akses
+  WHERE uk_akses.ujian_id = ` + alias + `.id AND NOT (` + SyaratRombel("uk_akses.kelas_id") + `)
+ )`
+}
+
+func SyaratRombel(kelas string) string {
+	return `(NOT EXISTS (
+  SELECT 1 FROM guru_mapel_kelas gmk
+  WHERE gmk.pengguna_id = gm.pengguna_id AND gmk.mapel_id = gm.mapel_id
+ ) OR EXISTS (
+  SELECT 1 FROM guru_mapel_kelas gmk
+  WHERE gmk.pengguna_id = gm.pengguna_id AND gmk.mapel_id = gm.mapel_id AND gmk.kelas_id = ` + kelas + `
+ ))`
+}
+
+func SyaratUjianGuru(alias string) string {
+	return `EXISTS (SELECT 1 FROM guru_mapel gm WHERE gm.pengguna_id = ?
+  AND gm.mapel_id = ` + alias + `.mapel_id AND ` + SyaratRombelUjian(alias) + `)`
+}
+
 // BolehKelolaUjian mengizinkan admin tanpa query, dan guru hanya bila mengampu mapel ujian tersebut.
 func (a *Pemeriksa) BolehKelolaUjian(ctx context.Context, p auth.Pelaku, ujianID uint64) error {
 	return a.cekAksesGuru(
 		ctx,
 		p,
 		"cek ujian guru",
-		`SELECT 1 FROM ujian u JOIN guru_mapel gm ON gm.mapel_id = u.mapel_id WHERE u.id = ? AND gm.pengguna_id = ? LIMIT 1`,
+		`SELECT 1 FROM ujian u WHERE u.id = ? AND `+SyaratUjianGuru("u"),
 		ujianID,
 		p.ID,
 	)

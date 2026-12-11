@@ -147,3 +147,43 @@ func TestAksiMassalSiswa_SemuaAksiAtomik(t *testing.T) {
 		t.Fatalf("jumlah audit=%d, harap 4 aksi sukses", auditCount)
 	}
 }
+
+func TestAksiMassalSiswa_LuluskanKelasSembilan(t *testing.T) {
+	conn := testdb.Baru(t)
+	ctx := context.Background()
+	admin := seedPengguna(t, conn, "admin_lulus", "admin", true)
+	l := master.BaruLayanan(conn)
+	var siswa []uint64
+	for _, tingkat := range []int{9, 8} {
+		nama := map[int]string{9: "IX", 8: "VIII"}[tingkat]
+		kelas, err := l.BuatKelas(ctx, admin, nama, tingkat)
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, _, err := l.BuatSiswa(ctx, admin, master.MasukanSiswa{NIS: nama, Nama: nama, KelasID: kelas.ID, PIN: "111111"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		siswa = append(siswa, s.ID)
+	}
+	if _, err := conn.Exec("INSERT INTO sesi_login (token_hash, siswa_id, kedaluwarsa) VALUES (?, ?, NOW() + INTERVAL 1 HOUR)", "token-lulus", siswa[0]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.AksiMassalSiswa(ctx, admin, siswa, master.AksiSiswaLuluskan, 0); !errors.Is(err, master.ErrSiswaLulusTingkat) {
+		t.Fatalf("pilihan lintas tingkat: %v", err)
+	}
+	var aktif bool
+	if err := conn.QueryRow("SELECT aktif FROM siswa WHERE id = ?", siswa[0]).Scan(&aktif); err != nil || !aktif {
+		t.Fatalf("siswa berubah setelah pilihan ditolak: aktif=%v err=%v", aktif, err)
+	}
+	if _, err := l.AksiMassalSiswa(ctx, admin, siswa[:1], master.AksiSiswaLuluskan, 0); err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.QueryRow("SELECT aktif FROM siswa WHERE id = ?", siswa[0]).Scan(&aktif); err != nil || aktif {
+		t.Fatalf("siswa masih aktif: aktif=%v err=%v", aktif, err)
+	}
+	var sesi int
+	if err := conn.QueryRow("SELECT COUNT(*) FROM sesi_login WHERE siswa_id = ?", siswa[0]).Scan(&sesi); err != nil || sesi != 0 {
+		t.Fatalf("sesi login belum dicabut: sesi=%d err=%v", sesi, err)
+	}
+}

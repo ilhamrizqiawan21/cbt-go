@@ -124,7 +124,7 @@ func objekLog(objek string, id uint64) string {
 var (
 	polaKunciLog  = regexp.MustCompile(`(?:^|, )([a-z][a-z0-9_]*): `)
 	labelKunciLog = map[string]string{
-		"nis": "NIS", "nama_sekolah": "Nama sekolah", "panjang_kop": "Panjang kop",
+		"nis": "NIS", "nama_sekolah": "Nama sekolah", "panjang_kop": "Panjang kop", "warna_dasar": "Warna dasar",
 		"dikosongkan": "Dikosongkan",
 	}
 )

@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/galat"
@@ -55,7 +56,8 @@ type dataPantau struct {
 	Layout
 	Baris                          []selPantau
 	Mengerjakan, Terkunci, Offline int
-	Pelanggaran                    int
+	Pelanggaran, Peserta, Online   int
+	Diperbarui                     time.Time
 }
 
 func tanganiPantau(d Deps) http.HandlerFunc {
@@ -74,8 +76,10 @@ func tanganiPantau(d Deps) http.HandlerFunc {
 			jawabGalatEssay(w, d, err, "muat pemantauan")
 			return
 		}
-		data := dataPantau{}
+		data := dataPantau{Diperbarui: d.sekarang()}
 		for _, b := range baris {
+			data.Peserta += b.Peserta
+			data.Online += b.Online
 			data.Baris = append(data.Baris, selPantau{BarisPantau: b, Jadwal: b.Mulai.In(zonaLog).Format("15.04") + " - " + b.Selesai.In(zonaLog).Format("15.04")})
 			data.Mengerjakan += b.Mengerjakan
 			data.Terkunci += b.Terkunci
@@ -83,8 +87,8 @@ func tanganiPantau(d Deps) http.HandlerFunc {
 			data.Pelanggaran += b.Pelanggaran
 		}
 		data.Layout = Layout{
-			Judul: "Ujian berlangsung", Pelaku: pelaku, Menu: MenuUntuk(pelaku.Peran, "/admin/pemantauan"),
-			Remah: remahStaf("/admin", Remah{Label: "Ujian berlangsung"}),
+			Judul: "Monitor ujian", Pelaku: pelaku, Menu: MenuUntuk(pelaku.Peran, "/admin/pemantauan"),
+			Remah: remahStaf("/admin", Remah{Label: "Monitor ujian"}),
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		if err := d.Renderer.Render(w, http.StatusOK, "pantau", &data); err != nil && d.Log != nil {
@@ -96,8 +100,22 @@ func tanganiPantau(d Deps) http.HandlerFunc {
 // ---- PW-06 ----
 
 type selPelanggaran struct {
-	Waktu, NIS, Siswa, Kelas, Ujian, Jenis, Perangkat string
-	UjianID                                           uint64
+	Waktu, Tanggal, Jam, NIS, Siswa, Kelas, Ujian, Jenis, Perangkat string
+	KelasJenis                                                      string
+	UjianID                                                         uint64
+}
+
+// kelasBadgeJenis memilih warna badge menurut bobot pelanggaran.
+func kelasBadgeJenis(j string) string {
+	switch j {
+	case "copy_paste":
+		return "st-terkunci"
+	case "keluar_fullscreen", "blur":
+		return "st-menunggu"
+	case "pindah_tab":
+		return "st-berlangsung"
+	}
+	return "st-netral"
 }
 
 type selRingkasJenis struct {
@@ -226,8 +244,10 @@ func tanganiPelanggaran(d Deps, awalan ...string) http.HandlerFunc {
 			data.Ringkasan = append(data.Ringkasan, selRingkasJenis{Label: labelJenis(j.Jenis), Jumlah: j.Jumlah})
 		}
 		for _, b := range hasil.Baris {
+			waktu := waktuLog(b.Waktu)
+			tgl, jam, _ := strings.Cut(waktu, ", ")
 			data.Baris = append(data.Baris, selPelanggaran{
-				Waktu: waktuLog(b.Waktu), NIS: b.NIS, Siswa: b.Siswa, Kelas: b.Kelas,
+				Waktu: waktu, Tanggal: tgl, Jam: jam, KelasJenis: kelasBadgeJenis(b.Jenis), NIS: b.NIS, Siswa: b.Siswa, Kelas: b.Kelas,
 				Ujian: b.Ujian, UjianID: b.UjianID, Jenis: labelJenis(b.Jenis), Perangkat: labelPerangkat(b.Perangkat),
 			})
 		}
@@ -354,7 +374,7 @@ func tanganiHasil(d Deps, awalan ...string) http.HandlerFunc {
 			data.DaftarHalaman = append(data.DaftarHalaman, tautanHalaman{Nomor: i, Href: urlHasil(i, awalPeran), Aktif: i == hasil.Halaman})
 		}
 		data.Layout = Layout{
-			Judul: "Hasil dan rekap", Pelaku: pelaku, Menu: MenuUntuk(pelaku.Peran, awalPeran+"/hasil"),
+			Judul: "Hasil & rekap", Pelaku: pelaku, Menu: MenuUntuk(pelaku.Peran, awalPeran+"/hasil"),
 			Remah: remahStaf(awalPeran, Remah{Label: "Hasil & rekap"}),
 		}
 		w.Header().Set("Cache-Control", "no-store")

@@ -98,13 +98,21 @@ type dataBeranda struct {
 	JumlahUjian int
 
 	// Status peserta (Deps.Dasbor). AdaDasbor=false bila tidak terpasang; GagalDasbor bila galat.
-	AdaDasbor      bool
-	GagalDasbor    bool
-	Online         angkaBeranda
-	Mengerjakan    int
-	Tindakan       []tindakan
-	TindakanLain   int // jumlah tindakan di luar maksTindakan
-	JumlahTindakan int
+	AdaDasbor   bool
+	GagalDasbor bool
+	Online      angkaBeranda
+	Mengerjakan int
+	// Agregat ujian berlangsung untuk panel pemantauan.
+	PesertaLive     int
+	SelesaiLive     int
+	TerkunciLive    int
+	BelumLive       int
+	PelanggaranLive int
+	EssayMenunggu   int // semua ujian yang tersaring peran
+	BagianLive      []bagianBatang
+	Tindakan        []tindakan
+	TindakanLain    int // jumlah tindakan di luar maksTindakan
+	JumlahTindakan  int
 
 	// Hanya admin.
 	TotalSiswa     angkaBeranda
@@ -250,6 +258,11 @@ func isiUjianBeranda(data *dataBeranda, daftar []ujian.Ujian, kini time.Time, na
 				b.Bagian = bagianKemajuan(b.Status)
 				online += b.Status.Online
 				data.Mengerjakan += b.Status.Mengerjakan
+				data.PesertaLive += b.Status.Peserta
+				data.SelesaiLive += b.Status.Selesai
+				data.TerkunciLive += b.Status.Terkunci
+				data.BelumLive += b.Status.BelumMulai
+				data.PelanggaranLive += b.Status.Pelanggaran
 			}
 			data.Berlangsung = append(data.Berlangsung, b)
 		default:
@@ -265,6 +278,12 @@ func isiUjianBeranda(data *dataBeranda, daftar []ujian.Ujian, kini time.Time, na
 	}
 	if status != nil {
 		data.Online = angkaBeranda{Nilai: online, Ada: true}
+		data.BagianLive = bagianKemajuan(laporan.StatusUjian{
+			Peserta: data.PesertaLive, Selesai: data.SelesaiLive, Mengerjakan: data.Mengerjakan, Terkunci: data.TerkunciLive,
+		})
+		for _, s := range status {
+			data.EssayMenunggu += s.MenungguEssay
+		}
 	}
 
 	sort.SliceStable(data.Berlangsung, func(i, j int) bool { return data.Berlangsung[i].Selesai.Before(data.Berlangsung[j].Selesai) })

@@ -16,7 +16,9 @@ var namaArsipBackup = regexp.MustCompile("^[A-Za-z0-9_]+-[0-9]{8}-[0-9]{6}\\.sql
 
 type dataBackup struct {
 	Layout
-	Daftar []arsipBackup
+	Daftar   []arsipBackup
+	BisaBuat bool
+	Diminta  bool
 }
 
 type arsipBackup struct {
@@ -52,7 +54,7 @@ func tanganiBackup(d Deps, dir string) http.HandlerFunc {
 			return
 		}
 		p, _ := auth.PelakuDari(r.Context())
-		data := dataBackup{Layout: Layout{Judul: "Unduh backup", Pelaku: p,
+		data := dataBackup{BisaBuat: d.PermintaanBackup != "", Diminta: d.PermintaanBackup != "" && r.URL.Query().Get("pesan") == "diminta", Layout: Layout{Judul: "Unduh backup", Pelaku: p,
 			Menu: MenuUntuk(p.Peran, "/admin/pengaturan"), Remah: remahStaf("/admin", Remah{Label: "Unduh backup"})}}
 		for _, f := range isi {
 			if !namaArsipBackup.MatchString(f.Name()) || !f.Type().IsRegular() {
@@ -102,4 +104,21 @@ func unduhBackup(w http.ResponseWriter, r *http.Request, d Deps, root *os.Root, 
 	w.Header().Set("Content-Type", "application/gzip")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+nama+`"`)
 	http.ServeContent(w, r, nama, info.ModTime(), f)
+}
+
+func tanganiPermintaanBackup(d Deps) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		f, err := os.OpenFile(d.PermintaanBackup, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if err != nil && !errors.Is(err, fs.ErrExist) {
+			jawabGalatEssay(w, d, err, "antrekan backup")
+			return
+		}
+		if err == nil {
+			if err := f.Close(); err != nil {
+				jawabGalatEssay(w, d, err, "tutup penanda backup")
+				return
+			}
+		}
+		http.Redirect(w, r, "/admin/backup?pesan=diminta", http.StatusSeeOther)
+	}
 }

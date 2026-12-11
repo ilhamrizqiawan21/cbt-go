@@ -1,7 +1,10 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
 <div class="kepala-halaman">
-  <h1 class="judul-halaman">Cetak kartu login{{if .NamaKelas}} kelas {{.NamaKelas}}{{end}}</h1>
+  <div>
+    <h1 class="judul-halaman">Kartu login{{if .NamaKelas}} kelas {{.NamaKelas}}{{end}}</h1>
+    <p class="meta">Cetak kartu berisi NIS dan PIN agar siswa bisa masuk ke ujian.</p>
+  </div>
 </div>
 
 {{if eq .Keadaan "pilih"}}

@@ -86,12 +86,13 @@ type PembacaDasbor interface {
 // Deps dirakit di cmd/server/main.go (composition root, G-056). httpx TIDAK
 // mengimpor halaman maupun auth: auth sudah mengimpor httpx (siklus).
 type Deps struct {
-	DirektoriBackup string
-	Sandi           PengelolaSandi
-	Log             *slog.Logger
-	Renderer        *tampilan.Renderer
-	Penyimpan       auth.Penyimpan
-	Pembatas        *auth.PembatasMasuk
+	DirektoriBackup  string
+	PermintaanBackup string
+	Sandi            PengelolaSandi
+	Log              *slog.Logger
+	Renderer         *tampilan.Renderer
+	Penyimpan        auth.Penyimpan
+	Pembatas         *auth.PembatasMasuk
 	// Aktivitas menerima log logout (AU-14); nil = tidak dicatat. cmd/server mengisi *sql.DB.
 	Aktivitas  audit.Eksekutor
 	CookieAman bool // config.CookieSecure

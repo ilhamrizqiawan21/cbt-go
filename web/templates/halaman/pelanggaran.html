@@ -5,12 +5,16 @@
     <h1 class="judul-halaman">Pelanggaran</h1>
     <p class="meta">Log kecurangan semua ujian. Waktu dalam WIB.</p>
   </div>
+  {{if .Baris}}<div class="aksi-ekspor" role="group" aria-label="Unduh pelanggaran">
+    <button type="submit" class="tombol tombol-ikon pdf" form="f-pelanggaran" formaction="{{.Awal}}/pelanggaran/cetak" formtarget="_blank" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></button>
+    <button type="submit" class="tombol tombol-ikon excel" form="f-pelanggaran" formaction="{{.Awal}}/pelanggaran/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></button>
+  </div>{{end}}
 </div>
 
 <div class="blok-daftar">
 {{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
 
-<form method="get" action="{{.Awal}}/pelanggaran" class="bilah-alat bilah-filter" aria-label="Saring pelanggaran">
+<form method="get" action="{{.Awal}}/pelanggaran" id="f-pelanggaran" class="bilah-alat bilah-filter" aria-label="Saring pelanggaran">
   <div>
     <label class="sr-only" for="f-pl-ujian">Ujian</label>
     <select class="select select-auto" id="f-pl-ujian" name="ujian">
@@ -34,7 +38,6 @@
     </div>
   </details>
   <button class="tombol" type="submit">Terapkan</button>
-  <button type="submit" class="tombol" formaction="{{.Awal}}/pelanggaran/ekspor.xlsx">Unduh XLSX</button>
   {{if .AdaFilter}}<a class="tombol tombol-hantu" href="{{.Awal}}/pelanggaran">Hapus filter</a>{{end}}
 </form>
 
@@ -53,7 +56,7 @@
   {{end}}
 </dl>
 <div class="tabel-bungkus tabel-responsif">
-  <table class="tabel">
+  <table class="tabel tabel-pelanggaran">
     <thead>
       <tr>
         <th scope="col">Waktu</th>
@@ -67,12 +70,12 @@
     <tbody>
       {{range .Baris}}
       <tr>
-        <td class="kiri" data-label="Waktu">{{.Waktu}}</td>
-        <th scope="row" class="kiri" data-utama data-label="Siswa">{{.Siswa}}<br><span class="meta">NIS {{.NIS}}</span></th>
-        <td class="kiri" data-label="Kelas">{{.Kelas}}</td>
+        <td data-label="Waktu"><span class="waktu-tgl">{{.Tanggal}}</span><span class="meta sel-potong">{{.Jam}} WIB</span></td>
+        <th scope="row" class="kiri" data-utama data-label="Siswa">{{.Siswa}}<span class="meta sel-potong">NIS {{.NIS}}</span></th>
+        <td data-label="Kelas">{{.Kelas}}</td>
         <td class="kiri" data-label="Ujian"><a href="{{$.Awal}}/ujian/{{.UjianID}}/rekap">{{.Ujian}}</a></td>
-        <td class="kiri" data-label="Jenis">{{.Jenis}}</td>
-        <td class="kiri" data-label="Perangkat">{{.Perangkat}}</td>
+        <td data-label="Jenis"><span class="badge {{.KelasJenis}}">{{.Jenis}}</span></td>
+        <td data-label="Perangkat">{{.Perangkat}}</td>
       </tr>
       {{end}}
     </tbody>

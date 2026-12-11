@@ -11,6 +11,7 @@ import (
 type pengelolaAdmin interface {
 	DaftarAdmin(context.Context) ([]master.Admin, error)
 	BuatAdmin(context.Context, uint64, master.MasukanAdmin) (master.Admin, string, error)
+	UbahAdmin(context.Context, uint64, uint64, master.MasukanAdmin) error
 	AturAktifAdmin(context.Context, uint64, uint64, bool) error
 	ResetSandiAdmin(context.Context, uint64, uint64) (string, error)
 }
@@ -52,6 +53,8 @@ func tanganiAkunAdmin(d Deps, l pengelolaAdmin) http.HandlerFunc {
 				switch aksi {
 				case "aktif", "nonaktif":
 					err = l.AturAktifAdmin(r.Context(), p.ID, id, aksi == "aktif")
+				case "ubah":
+					err = l.UbahAdmin(r.Context(), p.ID, id, master.MasukanAdmin{Username: r.PostForm.Get("username"), Nama: r.PostForm.Get("nama")})
 				case "reset":
 					data.Sandi, err = l.ResetSandiAdmin(r.Context(), p.ID, id)
 				default:
@@ -68,7 +71,7 @@ func tanganiAkunAdmin(d Deps, l pengelolaAdmin) http.HandlerFunc {
 			}
 		}
 		if r.URL.Query().Get("pesan") == "akun-disimpan" {
-			data.Pesan = "Status akun disimpan."
+			data.Pesan = "Perubahan akun disimpan."
 		}
 		var err error
 		data.Daftar, err = l.DaftarAdmin(r.Context())

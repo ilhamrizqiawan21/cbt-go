@@ -2,6 +2,7 @@ package halaman
 
 import (
 	"net/http"
+	"sync"
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/laporan"
@@ -21,6 +22,12 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	})
 	mux.Handle("GET /admin", auth.WajibPeranHalaman(terlarang, auth.PeranAdmin)(tanganiBeranda(d, "beranda-admin", "/admin")))
 	mux.Handle("GET /guru", auth.WajibPeranHalaman(terlarang, auth.PeranGuru)(tanganiBeranda(d, "beranda-guru", "/guru")))
+	for _, awal := range []string{"/admin", "/guru"} {
+		tujuan := awal
+		mux.HandleFunc("GET "+awal+"/{$}", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, tujuan, http.StatusMovedPermanently)
+		})
+	}
 	hanyaAdmin := auth.WajibPeranHalaman(terlarang, auth.PeranAdmin)
 	hanyaGuru := auth.WajibPeranHalaman(terlarang, auth.PeranGuru)
 	hanyaStaf := auth.WajibPeranHalaman(terlarang, auth.PeranAdmin, auth.PeranGuru)
@@ -40,11 +47,13 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.Handle("GET /admin/pemantauan", hanyaAdmin(tanganiPantau(d)))
 	mux.Handle("GET /admin/pelanggaran", hanyaAdmin(tanganiPelanggaran(d)))
 	mux.Handle("GET /admin/pelanggaran/ekspor.xlsx", hanyaAdmin(tanganiEksporPelanggaran(d)))
+	mux.Handle("GET /admin/pelanggaran/cetak", hanyaAdmin(tanganiCetakPelanggaran(d, "/admin")))
 	mux.Handle("GET /admin/hasil", hanyaAdmin(tanganiHasil(d)))
 	if _, ok := d.Pantau.(pembacaLaporanGuru); ok {
 		mux.Handle("GET /guru/hasil", hanyaGuru(tanganiHasil(d, "/guru")))
 		mux.Handle("GET /guru/pelanggaran", hanyaGuru(tanganiPelanggaran(d, "/guru")))
 		mux.Handle("GET /guru/pelanggaran/ekspor.xlsx", hanyaGuru(tanganiEksporPelanggaran(d)))
+		mux.Handle("GET /guru/pelanggaran/cetak", hanyaGuru(tanganiCetakPelanggaran(d, "/guru")))
 	}
 
 	mux.Handle("GET /admin/ujian/{id}/monitor", hanyaAdmin(tanganiMonitor(d, "/admin")))
@@ -125,6 +134,9 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	if d.DirektoriBackup != "" {
 		mux.Handle("GET /admin/backup", hanyaAdmin(tanganiBackup(d, d.DirektoriBackup)))
 		mux.Handle("GET /admin/backup/{nama}", hanyaAdmin(tanganiBackup(d, d.DirektoriBackup)))
+		if d.PermintaanBackup != "" {
+			mux.Handle("POST /admin/backup", hanyaAdmin(tanganiPermintaanBackup(d)))
+		}
 	}
 
 	if akun, ok := d.Pengaturan.(pengelolaAdmin); ok {
@@ -139,7 +151,9 @@ func Pasang(mux *http.ServeMux, d Deps) {
 
 	if logo, ok := d.Pengaturan.(pengelolaLogo); ok {
 		mux.HandleFunc("GET /logo-sekolah", tanganiLogo(d, logo))
-		mux.Handle("POST /admin/pengaturan/logo", hanyaAdmin(tanganiLogoSimpan(d, logo)))
+		var muLogo sync.Mutex
+		mux.Handle("POST /admin/pengaturan/logo", hanyaAdmin(tanganiLogoSimpan(d, logo, &muLogo)))
+		mux.Handle("POST /admin/pengaturan/logo/reset", hanyaAdmin(tanganiLogoReset(d, logo, &muLogo)))
 	}
 
 	mux.HandleFunc("GET /siswa/login", tanganiSiswaLoginGet(d))

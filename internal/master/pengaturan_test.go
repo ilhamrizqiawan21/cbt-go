@@ -32,7 +32,7 @@ func TestPengaturan_BawaanSaatTabelKosong(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AmbilPengaturan: %v", err)
 	}
-	if p.NamaSekolah != master.NamaSekolahBawaan || p.KopLaporan != "" {
+	if p.NamaSekolah != master.NamaSekolahBawaan || p.KopLaporan != "" || p.WarnaDasar != master.WarnaDasarBawaan {
 		t.Fatalf("bawaan salah: %+v", p)
 	}
 	if n := hitungBaris(t, conn, "pengaturan"); n != 0 {
@@ -47,11 +47,11 @@ func TestPengaturan_UbahLaluAmbilDanAudit(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	hasil, err := l.UbahPengaturan(ctx, adminID, master.Pengaturan{NamaSekolah: "SMP Uji Nusantara", KopLaporan: "Yayasan Uji\nJl. Contoh 1"})
+	hasil, err := l.UbahPengaturan(ctx, adminID, master.Pengaturan{NamaSekolah: "SMP Uji Nusantara", KopLaporan: "Yayasan Uji\nJl. Contoh 1", WarnaDasar: "teal"})
 	if err != nil {
 		t.Fatalf("UbahPengaturan: %v", err)
 	}
-	if hasil.NamaSekolah != "SMP Uji Nusantara" {
+	if hasil.NamaSekolah != "SMP Uji Nusantara" || hasil.WarnaDasar != "teal" {
 		t.Fatalf("hasil: %+v", hasil)
 	}
 	p, err := l.AmbilPengaturan(ctx)
@@ -61,8 +61,8 @@ func TestPengaturan_UbahLaluAmbilDanAudit(t *testing.T) {
 	if _, err := l.UbahPengaturan(ctx, adminID, master.Pengaturan{NamaSekolah: "SMP Dua", KopLaporan: ""}); err != nil {
 		t.Fatalf("ubah kedua: %v", err)
 	}
-	if n := hitungBaris(t, conn, "pengaturan"); n != 2 {
-		t.Fatalf("baris pengaturan = %d, ingin 2", n)
+	if n := hitungBaris(t, conn, "pengaturan"); n != 3 {
+		t.Fatalf("baris pengaturan = %d, ingin 3", n)
 	}
 	p, _ = l.AmbilPengaturan(ctx)
 	if p.NamaSekolah != "SMP Dua" || p.KopLaporan != "" {

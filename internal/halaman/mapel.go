@@ -39,6 +39,12 @@ type opsiGuruMapel struct {
 	Nama       string
 	Username   string
 	Tercentang bool
+	Rombel     map[uint64]bool
+}
+
+type pengelolaRombelGuru interface {
+	RombelGuruMapel(context.Context, uint64) (map[uint64][]uint64, error)
+	AturGuruRombel(context.Context, uint64, uint64, []uint64, map[uint64][]uint64) error
 }
 
 type dataMapel struct {
@@ -62,6 +68,7 @@ type dataMapel struct {
 	GuruMapelID     uint64
 	GuruMapelNama   string
 	DaftarGuruAktif []opsiGuruMapel
+	KelasPengampu   []master.Kelas
 	NonaktifTeks    string
 	GalatGuru       string
 	DialogHapusBuka bool
@@ -334,7 +341,23 @@ func tanganiMapelGuru(d Deps) http.HandlerFunc {
 			guruIDs = append(guruIDs, gid)
 		}
 
-		err := d.Mapel.AturGuru(r.Context(), pelaku.ID, id, guruIDs)
+		var err error
+		if layanan, ok := d.Mapel.(pengelolaRombelGuru); ok && r.PostForm.Get("atur_rombel") == "1" {
+			rombel := make(map[uint64][]uint64)
+			for _, guruID := range guruIDs {
+				for _, raw := range r.PostForm["rombel_"+strconv.FormatUint(guruID, 10)] {
+					kelasID, sah := parseIDKelas(raw)
+					if !sah {
+						d.Renderer.Galat(w, http.StatusBadRequest)
+						return
+					}
+					rombel[guruID] = append(rombel[guruID], kelasID)
+				}
+			}
+			err = layanan.AturGuruRombel(r.Context(), pelaku.ID, id, guruIDs, rombel)
+		} else {
+			err = d.Mapel.AturGuru(r.Context(), pelaku.ID, id, guruIDs)
+		}
 		if err == nil {
 			http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-guru-diatur"), http.StatusSeeOther)
 			return
@@ -343,7 +366,7 @@ func tanganiMapelGuru(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
 		}
-		if !errors.Is(err, master.ErrBukanGuru) {
+		if !errors.Is(err, master.ErrBukanGuru) && !errors.Is(err, master.ErrKelasTidakAda) {
 			if d.Log != nil {
 				d.Log.Error("atur guru mapel", "id", id, "err", err)
 			}
@@ -355,6 +378,10 @@ func tanganiMapelGuru(d Deps) http.HandlerFunc {
 			URLTambah: "/admin/mapel?tambah=1",
 			GalatGuru: "Daftar guru berubah. Periksa lagi lalu simpan.",
 		}
+		if errors.Is(err, master.ErrKelasTidakAda) {
+			data.GalatGuru = "Daftar rombel berubah. Periksa lagi lalu simpan."
+		}
+
 		status, okMuat := muatDialogGuruMapel(r, d, id, &data)
 		if !okMuat {
 			d.Renderer.Galat(w, status)
@@ -460,11 +487,29 @@ func muatDialogGuruMapel(r *http.Request, d Deps, mapelID uint64, data *dataMape
 		terpilih[gid] = true
 	}
 
+	var rombel map[uint64][]uint64
+	if layanan, ok := d.Mapel.(pengelolaRombelGuru); ok && d.Kelas != nil {
+		rombel, err = layanan.RombelGuruMapel(r.Context(), mapelID)
+		if err == nil {
+			data.KelasPengampu, err = d.Kelas.DaftarKelas(r.Context())
+		}
+		if err != nil {
+			if d.Log != nil {
+				d.Log.Error("muat rombel guru mapel", "err", err)
+			}
+			return http.StatusInternalServerError, false
+		}
+	}
 	var aktif []opsiGuruMapel
 	var nonaktif []string
 	for _, g := range semuaGuru {
 		if g.Aktif {
+			kelasDipilih := make(map[uint64]bool, len(rombel[g.ID]))
+			for _, kelasID := range rombel[g.ID] {
+				kelasDipilih[kelasID] = true
+			}
 			aktif = append(aktif, opsiGuruMapel{
+				Rombel:     kelasDipilih,
 				ID:         g.ID,
 				Nama:       g.Nama,
 				Username:   g.Username,

@@ -1,18 +1,37 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
 <div class="kepala-halaman">
-  <h1 class="judul-halaman">Pengaturan</h1>
-  {{if .BisaBackup}}<a class="tombol" href="/admin/backup">Unduh backup</a>{{end}}
-  {{if .BisaAkun}}<a class="tombol" href="/admin/akun">Akun admin</a>{{end}}
-  {{if .BisaTahun}}<a class="tombol" href="/admin/tahun-ajaran">Tahun ajaran</a>{{end}}
+  <div>
+    <h1 class="judul-halaman">Pengaturan</h1>
+    <p class="meta">Identitas sekolah, tahun ajaran aktif, dan tampilan laporan.</p>
+  </div>
+  {{if or .BisaBackup .BisaAkun}}
+  <div class="aksi-kepala">
+    {{if .BisaAkun}}<a class="tombol" href="/admin/akun">Akun admin</a>{{end}}
+    {{if .BisaBackup}}<a class="tombol" href="/admin/backup">Unduh backup</a>{{end}}
+  </div>
+  {{end}}
 </div>
+
+{{if .BisaTahun}}
+<section class="kartu pengaturan-tahun" aria-labelledby="ps-tahun">
+  <div>
+    <h2 class="judul-kartu" id="ps-tahun">Tahun ajaran aktif</h2>
+    {{if .GalatTahun}}<p class="galat" role="alert">Tahun ajaran aktif gagal dimuat.</p>
+    {{else if .TahunAktif}}<p>{{.TahunAktif.Nama}} · Semester {{.TahunAktif.Semester}}</p>
+    {{else}}<p class="meta">Belum ada tahun ajaran aktif.</p>{{end}}
+  </div>
+  <a class="tombol" href="/admin/tahun-ajaran">Kelola tahun ajaran</a>
+</section>
+{{end}}
 
 {{if .PesanSukses}}
 <template data-toast="sukses">{{.PesanSukses}}</template>
 {{end}}
 
-<form class="kartu form-halaman" method="post" action="/admin/pengaturan" novalidate>
-  <h2 class="judul-kartu">Identitas sekolah</h2>
+<div class="pengaturan-grid">
+<form class="kartu pengaturan-kartu" method="post" action="/admin/pengaturan" novalidate>
+  <h2 class="judul-kartu">Identitas dan warna sekolah</h2>
   {{if .GalatUmum}}
   <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
   {{end}}
@@ -28,6 +47,15 @@
     <p class="meta" id="b-kop-laporan">Opsional. Baris teks di atas laporan nilai, misalnya nama yayasan dan alamat.</p>
     {{if .GalatKop}}<p class="galat" id="g-kop-laporan">{{.GalatKop}}</p>{{end}}
   </div>
+  <div class="field"{{if .GalatWarna}} data-galat{{end}}>
+    <label class="label" for="ps-warna">Warna dasar</label>
+    <select class="select" id="ps-warna" name="warna_dasar"{{if .GalatWarna}} aria-invalid="true" aria-describedby="g-warna"{{if not (or .GalatNama .GalatKop)}} autofocus{{end}}{{end}}>
+      <option value="indigo"{{if eq .Warna "indigo"}} selected{{end}}>Indigo (bawaan)</option>
+      <option value="teal"{{if eq .Warna "teal"}} selected{{end}}>Hijau kebiruan</option>
+      <option value="beri"{{if eq .Warna "beri"}} selected{{end}}>Merah beri</option>
+    </select>
+    {{if .GalatWarna}}<p class="galat" id="g-warna">{{.GalatWarna}}</p>{{end}}
+  </div>
   <div class="bilah-alat">
     <div class="dorong">
       <button class="tombol tombol-utama" type="submit" data-kirim>Simpan pengaturan</button>
@@ -35,10 +63,16 @@
   </div>
 </form>
 
-<form class="kartu form-halaman" method="post" action="/admin/pengaturan/logo" enctype="multipart/form-data">
+<form class="kartu pengaturan-kartu" method="post" action="/admin/pengaturan/logo" enctype="multipart/form-data">
   <h2 class="judul-kartu">Logo sekolah</h2>
   {{if .GalatLogo}}<div class="peringatan-galat" id="g-logo" role="alert">{{.GalatLogo}}</div>{{end}}
-  {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="64" height="64" alt="Logo sekolah saat ini">{{end}}
+  <div class="pengaturan-logo">
+    <span class="pengaturan-logo-bingkai">
+      {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="64" height="64" alt="">
+      {{else}}<svg class="ikon ikon-24" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-school"></use></svg>{{end}}
+    </span>
+    <div><strong>{{namaSekolah}}</strong><p class="meta">{{if logoSekolahAda}}Logo saat ini{{else}}Belum ada logo sekolah{{end}}</p></div>
+  </div>
   <div class="field">
     <label class="label wajib" for="ps-logo">Berkas logo</label>
     <input class="input" id="ps-logo" type="file" name="logo" accept="image/png,image/jpeg" aria-describedby="b-logo{{if .GalatLogo}} g-logo{{end}}"{{if .GalatLogo}} aria-invalid="true" autofocus{{end}} required>
@@ -46,8 +80,22 @@
   </div>
   <div class="bilah-alat">
     <div class="dorong">
+      {{if logoSekolahAda}}<button class="tombol" type="button" data-buka-dialog="dlg-logo-reset">Pulihkan logo bawaan</button>{{end}}
       <button class="tombol tombol-utama" type="submit" data-kirim>Simpan logo</button>
     </div>
   </div>
 </form>
+</div>
+{{if logoSekolahAda}}
+<dialog class="dialog dialog-konfirmasi" id="dlg-logo-reset" aria-labelledby="dlg-logo-reset-judul">
+  <h2 class="judul-kartu" id="dlg-logo-reset-judul">Pulihkan logo bawaan?</h2>
+  <p>Logo yang diunggah akan dihapus dari pengaturan sekolah.</p>
+  <form method="post" action="/admin/pengaturan/logo/reset">
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Pulihkan logo</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
 {{end}}

@@ -35,12 +35,26 @@ func muatZonaWIB() *time.Location {
 }
 
 // VersiAset mengembalikan hash revisi git 8 karakter atau timestamp start sebagai fallback.
+// Build dari working tree yang belum di-commit (vcs.modified=true) menambahkan timestamp start
+// agar aset yang berubah tidak tertahan cache immutable milik revisi yang sama.
 func VersiAset() string {
 	if info, ok := debug.ReadBuildInfo(); ok {
+		rev, kotor := "", false
 		for _, s := range info.Settings {
-			if s.Key == "vcs.revision" && len(s.Value) >= 8 {
-				return s.Value[:8]
+			switch s.Key {
+			case "vcs.revision":
+				if len(s.Value) >= 8 {
+					rev = s.Value[:8]
+				}
+			case "vcs.modified":
+				kotor = s.Value == "true"
 			}
+		}
+		if rev != "" {
+			if kotor {
+				return rev + "-" + strconv.FormatInt(time.Now().Unix(), 36)
+			}
+			return rev
 		}
 	}
 	return strconv.FormatInt(time.Now().Unix(), 10)
@@ -48,14 +62,15 @@ func VersiAset() string {
 
 // Renderer mengelola parsing dan eksekusi template html/template.
 type Renderer struct {
-	fsys       fs.FS
-	dev        bool
-	versiAset  string
-	funcMap    template.FuncMap
-	halaman    map[string]*template.Template
-	galat      *template.Template
-	sumberNama atomic.Pointer[func() string]
-	logoAda    atomic.Bool
+	fsys        fs.FS
+	dev         bool
+	versiAset   string
+	funcMap     template.FuncMap
+	halaman     map[string]*template.Template
+	galat       *template.Template
+	sumberNama  atomic.Pointer[func() string]
+	sumberWarna atomic.Pointer[func() string]
+	logoAda     atomic.Bool
 }
 
 // VersiAset mengembalikan versi yang dipakai template saat membentuk URL aset.
@@ -81,7 +96,22 @@ func (r *Renderer) AturSumberNamaSekolah(f func() string) {
 	r.sumberNama.Store(&f)
 }
 
-func (r *Renderer) TandaiLogoAda() { r.logoAda.Store(true) }
+func (r *Renderer) AturSumberWarnaDasar(f func() string) {
+	if f == nil {
+		r.sumberWarna.Store(nil)
+		return
+	}
+	r.sumberWarna.Store(&f)
+}
+
+func (r *Renderer) warnaDasar() string {
+	if f := r.sumberWarna.Load(); f != nil {
+		return (*f)()
+	}
+	return ""
+}
+
+func (r *Renderer) AturLogoAda(ada bool) { r.logoAda.Store(ada) }
 
 func (r *Renderer) namaSekolah() string {
 	if f := r.sumberNama.Load(); f != nil {
@@ -102,6 +132,7 @@ func Baru(fsys fs.FS, dev bool, versiAset string) (*Renderer, error) {
 	}
 	r.funcMap = buatFuncMap(versiAset)
 	r.funcMap["namaSekolah"] = r.namaSekolah
+	r.funcMap["warnaDasar"] = r.warnaDasar
 	r.funcMap["logoSekolahAda"] = r.logoAda.Load
 	halaman, galat, err := r.parseSemua()
 	if err != nil {

@@ -110,25 +110,27 @@ func run(log *slog.Logger) error {
 	}
 	sekolah := halaman.BaruSumberSekolah(pengaturanAwal)
 	rend.AturSumberNamaSekolah(sekolah.Nama)
+	rend.AturSumberWarnaDasar(func() string { return sekolah.Ambil().WarnaDasar })
 	logo, err := masterLayanan.AmbilLogo(ctx)
 	if err != nil {
 		return fmt.Errorf("muat logo sekolah: %w", err)
 	}
 	if len(logo) != 0 {
-		rend.TandaiLogoAda()
+		rend.AturLogoAda(true)
 	}
 	layananLaporan := laporan.Baru(conn, akses.Baru(conn))
 	halamanDeps := halaman.Deps{
 		DirektoriBackup: os.Getenv("CBT_BACKUP_UNDUH_DIR"),
-		Sandi:           auth.BaruLayananSandi(conn),
-		Log:             log,
-		Renderer:        rend,
-		Penyimpan:       penyimpan,
-		Pembatas:        pembatas,
-		Aktivitas:       conn,
-		CookieAman:      cfg.CookieSecure,
-		Ujian:           ujianLayanan,
-		Jam:             time.Now,
+
+		Sandi:      auth.BaruLayananSandi(conn),
+		Log:        log,
+		Renderer:   rend,
+		Penyimpan:  penyimpan,
+		Pembatas:   pembatas,
+		Aktivitas:  conn,
+		CookieAman: cfg.CookieSecure,
+		Ujian:      ujianLayanan,
+		Jam:        time.Now,
 		Masuk: func(ctx context.Context, in auth.MasukStafInput) (auth.SesiTerbit, auth.Peran, error) {
 			return auth.MasukStafTerbatas(ctx, conn, penyimpan, pembatas, in)
 		},
@@ -156,6 +158,9 @@ func run(log *slog.Logger) error {
 		SesiSiswa:  layananSesi,
 		Monitor:    layananSesi,
 		Pemulai:    pemulai,
+	}
+	if os.Getenv("CBT_BACKUP_MANUAL") == "1" {
+		halamanDeps.PermintaanBackup = "/var/lib/cbt-backup-permintaan/jalankan"
 	}
 
 	srv := &http.Server{

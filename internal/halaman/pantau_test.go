@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"cbt-go/internal/auth"
+	"cbt-go/internal/galat"
 	"cbt-go/internal/halaman"
 	"cbt-go/internal/laporan"
 )
@@ -20,8 +21,11 @@ func (p *pantauPalsu) Pemantauan(context.Context, auth.Pelaku) ([]laporan.BarisP
 	return []laporan.BarisPantau{{UjianID: 5, Judul: "PTS <b>MTK</b>", Mapel: "Matematika", Mulai: w, Selesai: w.Add(time.Hour),
 		Peserta: 30, Mengerjakan: 20, Terkunci: 2, SelesaiN: 5, BelumMulai: 3, Online: 18, Offline: 4, Pelanggaran: 7, JumlahSoal: 40, Progres: 55}}, nil
 }
-func (p *pantauPalsu) DaftarPelanggaran(context.Context, auth.Pelaku, laporan.FilterPelanggaran) (laporan.HalamanPelanggaran, error) {
+func (p *pantauPalsu) DaftarPelanggaran(_ context.Context, _ auth.Pelaku, f laporan.FilterPelanggaran) (laporan.HalamanPelanggaran, error) {
 	p.panggil++
+	if f.Dari == "salah" {
+		return laporan.HalamanPelanggaran{}, galat.ErrTidakValid
+	}
 	w := time.Date(2026, 12, 10, 8, 5, 0, 0, time.FixedZone("WIB", 7*3600))
 	return laporan.HalamanPelanggaran{Total: 1, Halaman: 1, JumlahHalaman: 1,
 		Ringkasan: []laporan.JumlahJenis{{Jenis: "pindah_tab", Jumlah: 1}},
@@ -89,5 +93,42 @@ func TestPantau_RenderEscapeDanIsi(t *testing.T) {
 	r = jalankanEssay(h, reqToken("GET", "/admin/hasil", "", "tok-admin")).Body.String()
 	if !strings.Contains(r, "/admin/ujian/5/rekap") || !strings.Contains(r, ">77,00<") {
 		t.Errorf("hasil: tautan rekap atau rata-rata hilang")
+	}
+}
+
+func TestPantau_CetakPelanggaranPDF(t *testing.T) {
+	p := &pantauPalsu{}
+	h := routerPantau(t, p)
+	daftar := jalankanEssay(h, reqToken("GET", "/admin/pelanggaran", "", "tok-admin")).Body.String()
+	for _, s := range []string{`formaction="/admin/pelanggaran/cetak"`, `aria-label="Ekspor PDF"`, `formaction="/admin/pelanggaran/ekspor.xlsx"`, `aria-label="Ekspor Excel"`} {
+		if !strings.Contains(daftar, s) {
+			t.Errorf("daftar pelanggaran tidak memuat %q", s)
+		}
+	}
+	if rec := jalankanEssay(h, reqToken("GET", "/admin/pelanggaran/cetak", "", "tok-guru")); rec.Code != http.StatusForbidden {
+		t.Errorf("cetak guru di rute admin: %d", rec.Code)
+	}
+	if rec := jalankanEssay(h, reqToken("GET", "/admin/pelanggaran/cetak", "", "")); rec.Code != http.StatusSeeOther {
+		t.Errorf("cetak anonim: %d", rec.Code)
+	}
+	rec := jalankanEssay(h, reqToken("GET", "/admin/pelanggaran/cetak?kelas=1&dari=2026-12-01&sampai=2026-12-10", "", "tok-admin"))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("cetak admin: %d", rec.Code)
+	}
+	r := rec.Body.String()
+	if strings.Contains(r, "Ani <i>") || !strings.Contains(r, "Ani &lt;i&gt;") {
+		t.Errorf("nama siswa harus di-escape")
+	}
+	for _, s := range []string{"Rekap pelanggaran", "data-cetak-otomatis", "Periode 2026-12-01 sampai 2026-12-10", "1 pelanggaran · Pindah tab 1", ">HP<", "kartu.js", `href="/admin/pelanggaran?dari=2026-12-01&amp;kelas=1&amp;sampai=2026-12-10"`} {
+		if !strings.Contains(r, s) {
+			t.Errorf("cetak tidak memuat %q", s)
+		}
+	}
+	if strings.Contains(r, "Leger nilai") {
+		t.Errorf("cetak pelanggaran tidak boleh menampilkan pilihan laporan lain")
+	}
+	rec = jalankanEssay(h, reqToken("GET", "/admin/pelanggaran/cetak?dari=salah", "", "tok-admin"))
+	if rec.Code != http.StatusBadRequest || strings.Contains(rec.Body.String(), "data-cetak-otomatis") || !strings.Contains(rec.Body.String(), "Filter tidak valid") {
+		t.Errorf("filter salah: kode %d, harap 400 tanpa cetak otomatis", rec.Code)
 	}
 }

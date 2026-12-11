@@ -307,3 +307,44 @@ func TestDaftarKelasUjian_PetaDanOtorisasiTanpaNPlusSatu(t *testing.T) {
 	}
 
 }
+
+func TestAturKelas_CakupanRombelGuru(t *testing.T) {
+	conn, ul, m, adminID, guruID, _, mapelID, _ := setupLayanan(t)
+	ctx := context.Background()
+	guru := auth.Pelaku{ID: guruID, Peran: auth.PeranGuru}
+	admin := auth.Pelaku{ID: adminID, Peran: auth.PeranAdmin}
+	k1 := seedKelas(t, conn, "8A", 8)
+	k2 := seedKelas(t, conn, "8B", 8)
+
+	u, err := ul.Buat(ctx, guru, ujian.Masukan{
+		Judul: "Ujian rombel", MapelID: mapelID, DurasiMenit: 60,
+		Mulai: waktuWIB(2026, 12, 10, 8, 0), Selesai: waktuWIB(2026, 12, 10, 10, 0),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ul.AturKelas(ctx, guru, u.ID, []uint64{k2}); err != nil {
+		t.Fatalf("guru dengan penugasan lama: %v", err)
+	}
+	if err := m.AturGuruRombel(ctx, adminID, mapelID, []uint64{guruID}, map[uint64][]uint64{guruID: {k1}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.AturGuru(ctx, adminID, mapelID, []uint64{guruID}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ul.KelasUjian(ctx, guru, u.ID); !errors.Is(err, akses.ErrTidakBerwenang) {
+		t.Fatalf("guru masih dapat membaca ujian rombel luar cakupan: %v", err)
+	}
+	if daftar, err := ul.Daftar(ctx, guru); err != nil || len(daftar) != 0 {
+		t.Fatalf("daftar ujian guru memuat rombel luar cakupan: %+v, %v", daftar, err)
+	}
+	if err := ul.AturKelas(ctx, admin, u.ID, []uint64{k1}); err != nil {
+		t.Fatal(err)
+	}
+	if err := ul.AturKelas(ctx, guru, u.ID, []uint64{k1, k2}); !errors.Is(err, akses.ErrTidakBerwenang) {
+		t.Fatalf("guru dapat menambah rombel di luar cakupan: %v", err)
+	}
+	if ids, err := ul.KelasUjian(ctx, guru, u.ID); err != nil || !slices.Equal(ids, []uint64{k1}) {
+		t.Fatalf("kelas ujian yang sah berubah: %v, %v", ids, err)
+	}
+}

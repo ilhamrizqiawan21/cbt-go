@@ -158,7 +158,7 @@ func (l *Layanan) daftarPelanggaran(ctx context.Context, p auth.Pelaku, f Filter
 	var syarat []string
 	var args []any
 	if p.Peran == auth.PeranGuru {
-		syarat = append(syarat, "u.mapel_id IN (SELECT mapel_id FROM guru_mapel WHERE pengguna_id = ?)")
+		syarat = append(syarat, akses.SyaratUjianGuru("u"))
 		args = append(args, p.ID)
 	}
 	if f.UjianID != 0 {
