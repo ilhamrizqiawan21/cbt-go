@@ -121,8 +121,24 @@ func kelasBadgeJenis(j string) string {
 }
 
 type selRingkasJenis struct {
-	Label  string
-	Jumlah int
+	Label, Href, KelasJenis, Ikon, Kat string
+	Jumlah, Persen                     int
+	Aktif                              bool
+}
+
+// ikonKatJenis memilih ikon dan warna kategori kartu ringkasan per jenis.
+func ikonKatJenis(j string) (ikon, kat string) {
+	switch j {
+	case "copy_paste":
+		return "i-clipboard-list", "kat-bahaya"
+	case "keluar_fullscreen":
+		return "i-maximize", "kat-peringatan"
+	case "blur":
+		return "i-eye-off", "kat-peringatan"
+	case "pindah_tab":
+		return "i-layers", "kat-ujian"
+	}
+	return "i-shield-alert", "kat-pelanggaran"
 }
 
 type dataPelanggaran struct {
@@ -137,6 +153,7 @@ type dataPelanggaran struct {
 	Galat          string
 	Baris          []selPelanggaran
 	Ringkasan      []selRingkasJenis
+	URLSemuaJenis  string
 	Total          int
 	MulaiNomor     int
 	AkhirNomor     int
@@ -242,8 +259,21 @@ func tanganiPelanggaran(d Deps, awalan ...string) http.HandlerFunc {
 		}
 		data.Total = hasil.Total
 		data.JumlahHalaman = hasil.JumlahHalaman
+		semuaJenis := fh
+		semuaJenis.Jenis = ""
+		data.URLSemuaJenis = urlPelanggaran(semuaJenis, 1, awalPeran)
 		for _, j := range hasil.Ringkasan {
-			data.Ringkasan = append(data.Ringkasan, selRingkasJenis{Label: labelJenis(j.Jenis), Jumlah: j.Jumlah})
+			saring := fh
+			saring.Jenis = j.Jenis
+			ikon, kat := ikonKatJenis(j.Jenis)
+			persen := 0
+			if hasil.Total > 0 {
+				persen = (j.Jumlah*100 + hasil.Total/2) / hasil.Total
+			}
+			data.Ringkasan = append(data.Ringkasan, selRingkasJenis{
+				Label: labelJenis(j.Jenis), Jumlah: j.Jumlah, Persen: persen, Ikon: ikon, Kat: kat,
+				Href: urlPelanggaran(saring, 1, awalPeran), Aktif: fh.Jenis == j.Jenis,
+			})
 		}
 		for _, b := range hasil.Baris {
 			waktu := waktuLog(b.Waktu)

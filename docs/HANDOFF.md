@@ -12833,3 +12833,11 @@ Verifikasi:
 - `make test-race`: BELUM DIJALANKAN. Tidak ada commit.
 
 Berikutnya (Fase 2, butuh backend): jam selesai per siswa di kartu monitor, riwayat pengumuman terkirim, sisa waktu/jam tutup per baris ringkasan sudah ada sebagai jadwal; pertimbangkan pelanggaran ringkasan hanya sejak buka kunci agar sama dengan kartu siswa.
+
+## HO-298 | 2026-12-11 | Claude | Pelanggaran: refactor tampilan /admin/pelanggaran (permintaan owner)
+
+Berkas: `web/templates/halaman/pelanggaran.html`, `web/static/css/app.css`, `internal/halaman/pantau.go`, `internal/halaman/pantau_test.go`.
+
+Keputusan: halaman diselaraskan dengan Monitor ujian. Revisi atas masukan owner (strip dinilai kurang rapi): ringkasan jenis jadi kartu terpisah gaya Monitor ujian (`kartu-ringkas kartu-tautan` dalam `.ringkas-jenis`, ikon + warna kategori per jenis, angka, "N% dari semua jenis"), tiap kartu tautan filter (`?jenis=`); kartu aktif berbingkai warna kategori dan `aria-current`; kartu pertama "Semua jenis" menghapus filter jenis tapi mempertahankan filter lain. Kolom Kelas digabung ke baris kecil di bawah nama siswa ("VII-A Demo · NIS ..."), sehingga tabel jadi 5 kolom; header Siswa dan Ujian rata kiri searah isi; ditambah `<caption>` sr-only. Tidak ada perubahan backend, ekspor, atau cetak.
+
+Verifikasi: `gofmt -l` kosong, `go vet ./internal/halaman` ok, `go test ./internal/halaman` ok. Browser fixture `--demo`: 1280 terang/gelap, 360 terang (setelah revisi kartu); console 0 galat; klik "Keluar jendela" menghasilkan `?jenis=blur`, 3 baris. 768 belum dicek. `make check` dan `make test-race` BELUM dijalankan. Belum di-commit.

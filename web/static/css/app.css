@@ -338,7 +338,6 @@ html:has(dialog[open]:modal) { overflow: hidden; }
 .filter-lanjut-grid { display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)); gap: var(--s-3); margin-top: var(--s-3); padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .filter-lanjut .label { font-size: var(--text-xs); font-weight: 500; }
 .strip-ringkas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; overflow: hidden; }
-.strip-pelanggaran { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); border-top: 3px solid var(--chart-2); }
 .strip-ringkas > div { display: grid; gap: var(--s-1); padding: var(--s-4); border-right: 1px solid var(--border); }
 .strip-ringkas > div:last-child { border-right: 0; }
 .strip-ringkas dt { color: var(--muted-foreground); font-size: var(--text-sm); }
@@ -873,9 +872,20 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 }
 
 /* Pelanggaran: kolom pendek tidak patah; di ponsel judul ujian mengambil satu baris penuh. */
-.tabel-pelanggaran td[data-label="Waktu"], .tabel-pelanggaran td[data-label="Kelas"], .tabel-pelanggaran td[data-label="Jenis"], .tabel-pelanggaran td[data-label="Perangkat"] { white-space: nowrap; }
+.tabel-pelanggaran td[data-label="Waktu"], .tabel-pelanggaran td[data-label="Jenis"], .tabel-pelanggaran td[data-label="Perangkat"] { white-space: nowrap; }
 @media (max-width: 600px) { .tabel-pelanggaran td[data-label="Ujian"] { grid-column: 1 / -1; order: 1; } }
 .aksi-ekspor { display: flex; gap: var(--s-2); }
+.tabel-pelanggaran thead th.kiri { text-align: left; }
+.ringkas-jenis { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.ringkas-jenis .meta { margin: 0; }
+.ringkas-jenis .aktif { border-color: var(--kat); box-shadow: 0 0 0 1px var(--kat); }
+@media (max-width: 600px) {
+  .ringkas-jenis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+  .ringkas-jenis .kartu-ringkas { padding: var(--s-3); }
+  .ringkas-jenis .kepala { gap: var(--s-2); font-size: var(--text-sm); }
+  .ringkas-jenis .lencana-ikon { width: 28px; height: 28px; flex-shrink: 0; }
+  .ringkas-jenis .nilai { font-size: var(--text-2xl); line-height: 1.2; }
+}
 .tabel-pelanggaran .waktu-tgl { display: block; font-weight: 500; white-space: nowrap; }
 .tabel-cetak-pelanggaran td[data-label="NIS"], .tabel-cetak-pelanggaran td[data-label="Waktu (WIB)"], .tabel-cetak-pelanggaran td[data-label="Perangkat"] { white-space: nowrap; }
 

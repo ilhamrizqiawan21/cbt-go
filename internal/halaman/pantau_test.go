@@ -90,6 +90,9 @@ func TestPantau_RenderEscapeDanIsi(t *testing.T) {
 	if strings.Contains(r, "<i>") || !strings.Contains(r, "Pindah tab") || !strings.Contains(r, "HP") {
 		t.Errorf("pelanggaran: escape/label salah")
 	}
+	if !strings.Contains(r, `href="/admin/pelanggaran?jenis=pindah_tab"`) || !strings.Contains(r, `href="/admin/pelanggaran"`) {
+		t.Errorf("pelanggaran: ringkasan jenis harus berupa tautan filter")
+	}
 	r = jalankanEssay(h, reqToken("GET", "/admin/hasil", "", "tok-admin")).Body.String()
 	if !strings.Contains(r, "/admin/ujian/5/rekap") || !strings.Contains(r, ">77,00<") {
 		t.Errorf("hasil: tautan rekap atau rata-rata hilang")

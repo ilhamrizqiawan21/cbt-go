@@ -50,19 +50,27 @@
   <p class="meta">{{if .AdaFilter}}Ubah atau hapus filter untuk melihat pelanggaran lain.{{else}}Pelanggaran yang dilaporkan peserta saat ujian akan muncul di sini.{{end}}</p>
 </div>
 {{else}}
-<dl class="kartu strip-ringkas strip-pelanggaran" aria-label="Ringkasan pelanggaran">
-  <div><dt>Total</dt><dd>{{.Total}}</dd></div>
-  {{range .Ringkasan}}<div><dt>{{.Label}}</dt><dd>{{.Jumlah}}</dd></div>
+<section class="baris-ringkas ringkas-jenis" aria-label="Ringkasan pelanggaran per jenis">
+  <a class="kartu kartu-ringkas kartu-tautan kat-pelanggaran{{if not .Filter.Jenis}} aktif{{end}}" href="{{.URLSemuaJenis}}"{{if not .Filter.Jenis}} aria-current="true"{{end}}>
+    <div class="kepala"><span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-shield-alert"></use></svg></span><span>Semua jenis</span></div>
+    <div class="nilai">{{.Total}}</div>
+    <p class="meta">pelanggaran sesuai filter</p>
+  </a>
+  {{range .Ringkasan}}<a class="kartu kartu-ringkas kartu-tautan {{.Kat}}{{if .Aktif}} aktif{{end}}" href="{{.Href}}"{{if .Aktif}} aria-current="true"{{end}}>
+    <div class="kepala"><span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#{{.Ikon}}"></use></svg></span><span>{{.Label}}</span></div>
+    <div class="nilai">{{.Jumlah}}</div>
+    <p class="meta">{{.Persen}}% dari semua jenis</p>
+  </a>
   {{end}}
-</dl>
+</section>
 <div class="tabel-bungkus tabel-responsif">
   <table class="tabel tabel-pelanggaran">
+    <caption class="sr-only">Log pelanggaran peserta, terbaru di atas</caption>
     <thead>
       <tr>
         <th scope="col">Waktu</th>
-        <th scope="col">Siswa</th>
-        <th scope="col">Kelas</th>
-        <th scope="col">Ujian</th>
+        <th scope="col" class="kiri">Siswa</th>
+        <th scope="col" class="kiri">Ujian</th>
         <th scope="col">Jenis</th>
         <th scope="col">Perangkat</th>
       </tr>
@@ -71,8 +79,7 @@
       {{range .Baris}}
       <tr>
         <td data-label="Waktu"><span class="waktu-tgl">{{.Tanggal}}</span><span class="meta sel-potong">{{.Jam}} WIB</span></td>
-        <th scope="row" class="kiri" data-utama data-label="Siswa">{{.Siswa}}<span class="meta sel-potong">NIS {{.NIS}}</span></th>
-        <td data-label="Kelas">{{.Kelas}}</td>
+        <th scope="row" class="kiri" data-utama data-label="Siswa">{{.Siswa}}<span class="meta sel-potong">{{.Kelas}} · NIS {{.NIS}}</span></th>
         <td class="kiri" data-label="Ujian"><a href="{{$.Awal}}/ujian/{{.UjianID}}/rekap">{{.Ujian}}</a></td>
         <td data-label="Jenis"><span class="badge {{.KelasJenis}}">{{.Jenis}}</span></td>
         <td data-label="Perangkat">{{.Perangkat}}</td>
