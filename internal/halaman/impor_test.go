@@ -390,7 +390,7 @@ func TestImpor_SimpanDanRuteTidakBentrok(t *testing.T) {
 			t.Fatalf("Cache-Control=%q", cc)
 		}
 		body := rec.Body.String()
-		for _, wajib := range []string{"1 siswa berhasil disimpan", "8A: 1 siswa", "PIN hanya tampil sekali", "001", "Ani", "112233", "Ke daftar siswa"} {
+		for _, wajib := range []string{"1 siswa berhasil disimpan", "8A: 1 siswa", "001", "Ani", "/admin/pin-ujian", "Ke daftar siswa"} {
 			if !strings.Contains(body, wajib) {
 				t.Fatalf("hasil tidak memuat %q", wajib)
 			}

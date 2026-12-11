@@ -116,10 +116,9 @@
     <ul class="chip-kelas" aria-label="Siswa per kelas">
       {{range .PerKelas}}<li class="badge st-selesai">{{.Nama}}: {{.Jumlah}} siswa</li>{{end}}
     </ul>
-    <p class="meta"><strong>Catat atau cetak sekarang (Ctrl+P).</strong> PIN hanya tampil sekali dan tidak bisa dilihat lagi; bila lupa, reset PIN per siswa di halaman Siswa.</p>
+    <p class="meta">Siswa masuk ujian dengan NIS dan PIN mapel. PIN mapel ada di menu <a href="/admin/pin-ujian">PIN ujian</a>.</p>
     <div class="bilah-alat">
-      <button class="tombol tombol-utama" type="button" data-cetak-kartu>Cetak kartu</button>
-      <a class="tombol" href="/admin/siswa">Ke daftar siswa</a>
+      <a class="tombol tombol-utama" href="/admin/siswa">Ke daftar siswa</a>
     </div>
   </div>
   <div class="tabel-bungkus tabel-responsif">
@@ -130,7 +129,6 @@
           <th scope="col">NIS</th>
           <th scope="col">Nama</th>
           <th scope="col">Kelas</th>
-          <th scope="col">PIN</th>
         </tr>
       </thead>
       <tbody>
@@ -140,15 +138,10 @@
           <td class="tanpa-patah" data-label="NIS">{{.NIS}}</td>
           <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
           <td data-label="Kelas">{{.NamaKelas}}</td>
-          <td class="angka tanpa-patah" data-label="PIN">{{.PIN}}</td>
         </tr>
         {{end}}
       </tbody>
     </table>
   </div>
-  <div class="area-kartu">
-    {{template "lembar-kartu" .Lembar}}
-  </div>
 {{end}}
 {{end}}
-{{define "skrip"}}{{if .Lembar}}<script src="{{aset "js/kartu.js"}}" defer></script>{{end}}{{end}}

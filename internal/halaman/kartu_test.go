@@ -21,7 +21,7 @@ func siswaKartu(n int) []master.SiswaTerimpor {
 	return out
 }
 
-func TestKartu_HasilImporMemuatLembar(t *testing.T) {
+func TestImpor_HasilTanpaLembarKartuDanPIN(t *testing.T) {
 	jam := func() time.Time { return time.Date(2026, 12, 10, 8, 0, 0, 0, time.UTC) }
 	pratinjau := halaman.BaruPratinjauMemori(halaman.UmurPratinjauImpor, halaman.MaksPratinjauImpor, jam)
 	ip := &pengimporPalsu{hasilSimpan: siswaKartu(9)}
@@ -30,13 +30,12 @@ func TestKartu_HasilImporMemuatLembar(t *testing.T) {
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, reqAdmin(http.MethodPost, "/admin/siswa/impor/simpan", url.Values{"token": {tok}}.Encode()))
 	b := rec.Body.String()
-	if rec.Code != http.StatusOK || strings.Count(b, `class="lembar"`) != 2 || strings.Count(b, `class="kartu-login"`) != 9 {
-		t.Fatalf("hasil impor: status %d lembar %d", rec.Code, strings.Count(b, `class="lembar"`))
+	if rec.Code != http.StatusOK || !strings.Contains(b, "9 siswa berhasil disimpan") {
+		t.Fatalf("hasil impor: status %d", rec.Code)
 	}
-	if !strings.Contains(b, "Cetak kartu") || !strings.Contains(b, `js/kartu.js`) || !strings.Contains(b, "defer") {
-		t.Fatal("tombol cetak atau kartu.js tidak ada")
-	}
-	if strings.Contains(b, "<script>") || strings.Contains(b, "onclick=") {
-		t.Fatal("ada skrip inline")
+	for _, dilarang := range []string{`class="lembar"`, `class="kartu-login"`, "Cetak kartu", "js/kartu.js", "100000"} {
+		if strings.Contains(b, dilarang) {
+			t.Fatalf("hasil impor tidak boleh memuat %q", dilarang)
+		}
 	}
 }

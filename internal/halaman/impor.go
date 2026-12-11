@@ -30,7 +30,6 @@ type barisHasilImpor struct {
 	NIS       string
 	Nama      string
 	NamaKelas string
-	PIN       string
 }
 
 type dataImpor struct {
@@ -46,7 +45,6 @@ type dataImpor struct {
 	SisaBaris      int
 	Token          string
 	Hasil          []barisHasilImpor
-	Lembar         [][]kartuTampil
 	TotalSimpan    int
 	PerKelas       []ringkasKelasImpor
 }
@@ -274,13 +272,11 @@ func tanganiImporSimpan(d Deps) http.HandlerFunc {
 				NIS:       s.NIS,
 				Nama:      s.Nama,
 				NamaKelas: s.NamaKelas,
-				PIN:       s.PIN,
 			}
 		}
 		data := dataImpor{
 			Keadaan:     "hasil",
 			Hasil:       hasil,
-			Lembar:      susunLembar(d.Sekolah.Nama(), r.Host, terimpor),
 			TotalSimpan: len(terimpor),
 			PerKelas:    ringkasPerKelas(hasil),
 		}

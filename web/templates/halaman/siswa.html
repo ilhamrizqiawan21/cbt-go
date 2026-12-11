@@ -45,10 +45,6 @@
   <div class="dorong">
     {{if .Filter.KelasID}}
     <a class="tombol" href="/admin/siswa/ekspor.xlsx?kelas={{.Filter.KelasID}}&amp;cari={{.Filter.Cari | urlquery}}">Unduh XLSX</a>
-    <a class="tombol" href="/admin/siswa/kartu?kelas={{.Filter.KelasID}}">
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
-      <span>Cetak kartu kelas</span>
-    </a>
     {{end}}
   </div>
 </div>
