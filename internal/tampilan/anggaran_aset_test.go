@@ -10,7 +10,10 @@ import (
 	"cbt-go/web"
 )
 
-const batasJSHalamanSiswa = 51200
+// Batas 52 KB (naik dari 50 KB): BS-04 menambah validasi nama berkas gambar soal
+// dan pesan fallback saat gambar gagal dimuat. Aset disajikan terkompresi dan
+// di-cache per hash HEAD, jadi 2 KB mentah tidak menambah beban jaringan berarti.
+const batasJSHalamanSiswa = 53248
 
 var (
 	polaTagScript    = regexp.MustCompile(`(?is)<script\b[^>]*>`)
