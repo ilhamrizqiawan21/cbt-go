@@ -1,82 +1,61 @@
 {{define "layout"}}admin{{end}}
 {{define "bilah-unduh"}}<div class="bilah-alat">
   {{if .URLExcel}}<a class="tombol tombol-excel" href="{{.URLExcel}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg><span>Unduh Excel</span></a>{{end}}
-  <button class="tombol tombol-utama" type="button" data-cetak-kartu><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg><span>Cetak laporan</span></button>
+  {{if .URLPDF}}<a class="tombol tombol-utama" href="{{.URLPDF}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg><span>Unduh PDF</span></a>{{end}}
 </div>{{end}}
 {{define "konten"}}
-<section class="laporan-cetak"{{if .CetakOtomatis}} data-cetak-otomatis{{end}}>
-  {{$indeks := and (not .Ujian.ID) (ne .Bentuk "pelanggaran")}}
+<section class="laporan-cetak">
+  {{$rekap := eq .Bentuk "rekap"}}
+  {{$leger := eq .Bentuk "leger"}}
   <div class="kepala-halaman laporan-kontrol">
     <div>
-      <h1 class="judul-halaman">{{if $indeks}}Laporan{{else}}{{.Judul}}{{end}}</h1>
-      {{if $indeks}}<p class="meta">Pilih jenis laporan, tampilkan, lalu cetak atau unduh sebagai Excel.</p>{{else if eq .Bentuk "pelanggaran"}}<p class="meta">Untuk menyimpan PDF, pilih tujuan "Simpan sebagai PDF" pada dialog cetak.</p>{{end}}
+      <h1 class="judul-halaman">{{if $rekap}}Laporan{{else}}{{.Judul}}{{end}}</h1>
+      {{if $rekap}}<p class="meta">Semua ujian tampil di bawah. Atur saringan untuk mempersempit, lalu unduh sebagai PDF atau Excel.</p>{{else if $leger}}<p class="meta"><a href="{{.Awal}}/laporan">Kembali ke laporan</a>.</p>{{else if eq .Bentuk "pelanggaran"}}{{end}}
     </div>
-    {{if and .Kolom (not $indeks)}}{{template "bilah-unduh" .}}{{end}}
+    {{if and .Kolom (not $rekap)}}{{template "bilah-unduh" .}}{{end}}
   </div>
   {{template "tab-ujian" .}}
   {{if .JenisNav}}<nav class="pilih-jenis laporan-kontrol" aria-label="Jenis laporan ujian"><ul>{{range .JenisNav}}<li><a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Label}}</a></li>{{end}}</ul></nav>{{end}}
-  {{if $indeks}}
-  <div class="panel-laporan-ganda laporan-kontrol">
-    <form class="kartu panel-laporan kat-siswa{{if eq .Bentuk "ujian"}} aktif{{end}}" method="get" aria-labelledby="pl-ujian">
-      <input type="hidden" name="jenis" value="ujian">
-      <div class="kepala-panel-laporan">
-        <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg></span>
-        <div><h2 class="judul-kartu" id="pl-ujian">Laporan per ujian</h2><p class="meta">Hasil, daftar hadir, pelanggaran, atau berita acara satu ujian.</p></div>
-      </div>
-      {{if .DaftarUjian}}
-      <div class="field"><label class="label" for="lu-ujian">Ujian</label>
-      <select class="select" id="lu-ujian" name="ujian" required>
-        <option value="">Pilih ujian</option>
-        {{range .DaftarUjian}}<option value="{{.ID}}">{{.Judul}}</option>{{end}}
-      </select></div>
-      <div class="field"><label class="label" for="lu-laporan">Jenis laporan</label>
-      <select class="select" id="lu-laporan" name="laporan" required>
-        <option value="hasil">Hasil ujian</option>
-        <option value="hadir">Daftar hadir</option>
-        <option value="pelanggaran">Rekap pelanggaran</option>
-        <option value="berita-acara">Berita acara</option>
-      </select></div>
-      <div class="field"><label class="label" for="lu-kelas">Kelas</label>
-      <select class="select" id="lu-kelas" name="kelas_ujian">
-        <option value="">Semua kelas</option>
-        {{range .Kelas}}<option value="{{.ID}}">{{.Nama}}</option>{{end}}
-      </select></div>
-      <button class="tombol tombol-utama" type="submit" data-kirim>Buka laporan</button>
-      {{else}}
-      <p class="meta">Belum ada ujian. Buat ujian dulu di menu Ujian.</p>
-      {{end}}
-    </form>
-    <form class="kartu panel-laporan kat-nilai{{if eq .Bentuk "leger"}} aktif{{end}}" method="get" aria-labelledby="pl-leger">
-      <input type="hidden" name="jenis" value="leger">
-      <div class="kepala-panel-laporan">
-        <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-chart-column"></use></svg></span>
-        <div><h2 class="judul-kartu" id="pl-leger">Leger nilai</h2><p class="meta">Nilai semua ujian per siswa dalam satu kelas.</p></div>
-      </div>
-      <div class="field"><label class="label" for="leger-kelas">Kelas</label>
-      <select class="select" id="leger-kelas" name="kelas" required>
-        <option value="">Pilih kelas</option>
-        {{range .Kelas}}<option value="{{.ID}}"{{if and (eq $.Bentuk "leger") (eq .ID $.KelasID)}} selected{{end}}>{{.Nama}}</option>{{end}}
-      </select></div>
-      <button class="tombol tombol-utama" type="submit" data-kirim>Tampilkan leger</button>
-    </form>
-    <form class="kartu panel-laporan kat-ujian{{if eq .Bentuk "rentang"}} aktif{{end}}" method="get" aria-labelledby="pl-rentang">
-      <input type="hidden" name="jenis" value="rentang">
-      <div class="kepala-panel-laporan">
-        <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg></span>
-        <div><h2 class="judul-kartu" id="pl-rentang">Rekap ujian per tanggal</h2><p class="meta">Peserta, kehadiran, dan rata-rata nilai dalam rentang tanggal.</p></div>
-      </div>
-      <div class="baris-tanggal">
-        <div class="field"><label class="label" for="rentang-dari">Dari tanggal</label><input class="input" type="date" id="rentang-dari" name="dari" value="{{.Dari}}" required></div>
-        <div class="field"><label class="label" for="rentang-sampai">Sampai tanggal</label><input class="input" type="date" id="rentang-sampai" name="sampai" value="{{.Sampai}}" required></div>
-      </div>
-      <button class="tombol tombol-utama" type="submit" data-kirim>Tampilkan rekap</button>
-    </form>
-  </div>
+  {{if $rekap}}
+  <form class="kartu panel-leger laporan-kontrol" method="get" action="{{.Awal}}/laporan" aria-labelledby="pl-leger">
+    <input type="hidden" name="jenis" value="leger">
+    <div class="kepala-panel-laporan">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-chart-column"></use></svg></span>
+      <div><h2 class="judul-kartu" id="pl-leger">Leger nilai</h2><p class="meta">Nilai semua ujian per siswa dalam satu kelas.</p></div>
+    </div>
+    {{if .Kelas}}
+    <div class="field"><label class="label" for="leger-kelas">Kelas</label>
+    <select class="select" id="leger-kelas" name="kelas" required>
+      {{range .Kelas}}<option value="{{.ID}}">{{.Nama}}</option>{{end}}
+    </select></div>
+    <div class="bilah-alat">
+      <button class="tombol tombol-excel" type="submit" name="format" value="xlsx"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg><span>Ekspor Excel</span></button>
+      <button class="tombol tombol-utama" type="submit" name="format" value="pdf"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg><span>Ekspor PDF</span></button>
+    </div>
+    {{else}}
+    <p class="meta">Belum ada kelas. Tambahkan kelas dulu di menu Kelas.</p>
+    {{end}}
+  </form>
+  <form class="kartu panel-saringan laporan-kontrol" method="get" action="{{.Awal}}/laporan" aria-labelledby="pl-rekap">
+    <h2 class="judul-kartu" id="pl-rekap">Rekap ujian</h2>
+    <div class="grid-saringan">
+      <div class="field"><label class="label" for="rk-dari">Dari tanggal</label><input class="input" type="date" id="rk-dari" name="dari" value="{{.Dari}}"></div>
+      <div class="field"><label class="label" for="rk-sampai">Sampai tanggal</label><input class="input" type="date" id="rk-sampai" name="sampai" value="{{.Sampai}}"></div>
+      <div class="field"><label class="label" for="rk-kelas">Kelas</label>
+      <select class="select" id="rk-kelas" name="kelas"><option value="">Semua kelas</option>{{range .Kelas}}<option value="{{.ID}}"{{if eq .ID $.KelasID}} selected{{end}}>{{.Nama}}</option>{{end}}</select></div>
+      <div class="field"><label class="label" for="rk-tipe">Jenis ujian</label>
+      <select class="select" id="rk-tipe" name="tipe"><option value="">Semua jenis</option>{{range .PilihanTipe}}<option value="{{.}}"{{if eq . $.Tipe}} selected{{end}}>{{.}}</option>{{end}}</select></div>
+    </div>
+    <div class="bilah-alat">
+      <button class="tombol tombol-utama" type="submit">Terapkan saringan</button>
+      <a class="tombol" href="{{.Awal}}/laporan">Atur ulang</a>
+    </div>
+  </form>
   {{end}}
   {{if .Galat}}<p class="peringatan-galat" role="alert">{{.Galat}}</p>{{end}}
-  {{if and .Kolom $indeks}}
+  {{if and .Kolom $rekap}}
   <div class="bilah-hasil laporan-kontrol">
-    <h2 class="judul-kartu">Hasil: {{.Judul}}</h2>
+    <h2 class="judul-kartu">{{len .Baris}} ujian{{if .Subjudul}} · {{.Subjudul}}{{end}}</h2>
     {{template "bilah-unduh" .}}
   </div>
   {{end}}
@@ -89,22 +68,22 @@
     </div>
   </header>
   <div class="judul-cetak">
-    <h2 class="judul-cetak-utama">{{.Judul}}</h2>
+    <h2 class="judul-cetak-utama">{{if $rekap}}Rekap ujian{{else}}{{.Judul}}{{end}}</h2>
     {{if .Subjudul}}<p class="judul-cetak-sub">{{.Subjudul}}</p>{{end}}
   </div>
   {{if .Ringkasan}}<div class="ringkasan-cetak">{{range .Ringkasan}}<p>{{.}}</p>{{end}}</div>{{end}}
   {{if .Baris}}
   <div class="tabel-bungkus tabel-responsif tabel-laporan">
     <table class="tabel{{if eq .Bentuk "pelanggaran"}} tabel-cetak-pelanggaran{{end}}">
-      <thead><tr>{{range .Kolom}}<th scope="col">{{.}}</th>{{end}}</tr></thead>
-      <tbody>{{range .Baris}}<tr>{{range $i, $sel := .}}<td class="kiri" data-label="{{index $.Kolom $i}}"{{if eq $i 0}} data-utama{{end}}>{{if or $sel (eq (index $.Kolom $i) "Tanda tangan")}}{{$sel}}{{else}}<span class="meta" aria-hidden="true">&ndash;</span><span class="sr-only">kosong</span>{{end}}</td>{{end}}</tr>{{end}}</tbody>
+      <thead><tr>{{range .Kolom}}<th scope="col">{{.}}</th>{{end}}{{if and $rekap .TautanBaris}}<th scope="col" class="tanpa-cetak">Aksi</th>{{end}}</tr></thead>
+      <tbody>{{range $r, $baris := .Baris}}<tr>{{range $i, $sel := $baris}}<td class="kiri" data-label="{{index $.Kolom $i}}"{{if eq $i 0}} data-utama{{end}}>{{if and $rekap (eq $i 0) $.TautanBaris}}<a href="{{index $.TautanBaris $r}}">{{$sel}}</a>{{else if or $sel (eq (index $.Kolom $i) "Tanda tangan")}}{{$sel}}{{else}}<span class="meta" aria-hidden="true">&ndash;</span><span class="sr-only">kosong</span>{{end}}</td>{{end}}{{if and $rekap $.TautanBaris}}<td class="kolom-aksi tanpa-cetak" data-label="Aksi"><a class="tombol tombol-kecil" href="{{index $.TautanBaris $r}}">Lihat nilai</a></td>{{end}}</tr>{{end}}</tbody>
     </table>
   </div>
   <div class="tanda-tangan-cetak">
     <div><p>Mengetahui,<br>Kepala Sekolah</p><p class="garis-ttd">(&nbsp;.................................&nbsp;)</p></div>
     <div><p>{{if .TanggalCetak}}{{.TanggalCetak}}{{else}}&nbsp;{{end}}<br>Panitia / Pengawas</p><p class="garis-ttd">(&nbsp;.................................&nbsp;)</p></div>
   </div>
-  {{else}}<p class="meta">Tidak ada data untuk laporan ini.</p>{{end}}
+  {{else}}<p class="meta">{{if $rekap}}Tidak ada ujian yang cocok dengan saringan ini. <a href="{{.Awal}}/laporan">Atur ulang saringan</a>.{{else}}Tidak ada data untuk laporan ini.{{end}}</p>{{end}}
   {{end}}
 </section>
 <script src="{{aset "js/kartu.js"}}" defer></script>

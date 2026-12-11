@@ -1087,7 +1087,7 @@ Konteks: FR-08, NFR-03, UI-03/UI-04/UI-07, `docs/DESIGN.md` §Tipografi dan §Ve
 |---|---|---|---|---|---|
 | [x] LP-01 | Rekap nilai per ujian/kelas [UI] | Cl | NL-02, UI-02 | P0 | G-089, HO-240, review HO-241 |
 | [x] LP-02 | Ekspor XLSX/CSV | Cl | LP-01 | P0 | HO-242, review HO-243 (HO-243 oleh sesi yang sama) |
-| [ ] LP-03 | Laporan PDF/cetak + rincian jawaban siswa [UI] | Cl | LP-01, MS-09 | P1 | – |
+| [ ] LP-03 | Laporan PDF/cetak + rincian jawaban siswa [UI] | Cl | LP-01, MS-09 | P1 | HO-307 (refactor menu Laporan, PDF server-side; menunggu review) |
 | [x] LP-04 | Tampilan log aktivitas + filter [UI] | Cl | PL-11, UI-02 | P1 | HO-253 (review LULUS) |
 
 #### LP-01 Rekap

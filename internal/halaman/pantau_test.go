@@ -34,13 +34,6 @@ func (p *pantauPalsu) DaftarPelanggaran(_ context.Context, _ auth.Pelaku, f lapo
 func (p *pantauPalsu) OpsiFilterPelanggaran(context.Context, auth.Pelaku) ([]laporan.OpsiUjian, []laporan.KelasOpsi, error) {
 	return []laporan.OpsiUjian{{ID: 5, Judul: "PTS"}}, []laporan.KelasOpsi{{ID: 1, Nama: "X-A"}}, nil
 }
-func (p *pantauPalsu) HasilLintas(context.Context, auth.Pelaku, int) (laporan.HalamanHasil, error) {
-	p.panggil++
-	w := time.Date(2026, 12, 10, 8, 0, 0, 0, time.FixedZone("WIB", 7*3600))
-	return laporan.HalamanHasil{Total: 1, Halaman: 1, JumlahHalaman: 1, Baris: []laporan.BarisHasil{{UjianID: 5, Judul: "PTS", Mapel: "MTK", Mulai: w, Status: "selesai",
-		Ringkas: laporan.StatusUjian{Peserta: 30, Selesai: 28, AdaNilai: true, RataNilai: 77}}}}, nil
-}
-
 func routerPantau(t *testing.T, p *pantauPalsu) http.Handler {
 	t.Helper()
 	return siapkanRouter(t, halaman.Deps{
@@ -55,7 +48,7 @@ func routerPantau(t *testing.T, p *pantauPalsu) http.Handler {
 func TestPantau_HalamanAdminSajaDanMenu(t *testing.T) {
 	p := &pantauPalsu{}
 	h := routerPantau(t, p)
-	for _, path := range []string{"/admin/pemantauan", "/admin/pelanggaran", "/admin/hasil"} {
+	for _, path := range []string{"/admin/pemantauan", "/admin/pelanggaran"} {
 		if rec := jalankanEssay(h, reqToken("GET", path, "", "tok-guru")); rec.Code != http.StatusForbidden {
 			t.Errorf("%s guru: %d", path, rec.Code)
 		}
@@ -70,8 +63,8 @@ func TestPantau_HalamanAdminSajaDanMenu(t *testing.T) {
 			t.Errorf("%s: menu sidebar tidak memuat tautan ke dirinya", path)
 		}
 	}
-	if p.panggil != 3 {
-		t.Errorf("domain dipanggil %d kali, harap 3 (hanya admin)", p.panggil)
+	if p.panggil != 2 {
+		t.Errorf("domain dipanggil %d kali, harap 2 (hanya admin)", p.panggil)
 	}
 }
 
@@ -93,9 +86,8 @@ func TestPantau_RenderEscapeDanIsi(t *testing.T) {
 	if !strings.Contains(r, `href="/admin/pelanggaran?jenis=pindah_tab"`) || !strings.Contains(r, `href="/admin/pelanggaran"`) {
 		t.Errorf("pelanggaran: ringkasan jenis harus berupa tautan filter")
 	}
-	r = jalankanEssay(h, reqToken("GET", "/admin/hasil", "", "tok-admin")).Body.String()
-	if !strings.Contains(r, "/admin/ujian/5/rekap") || !strings.Contains(r, ">77,00<") {
-		t.Errorf("hasil: tautan rekap atau rata-rata hilang")
+	if rec := jalankanEssay(h, reqToken("GET", "/admin/hasil", "", "tok-admin")); rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != "/admin/laporan" {
+		t.Errorf("/admin/hasil harus dialihkan ke laporan: %d %q", rec.Code, rec.Header().Get("Location"))
 	}
 }
 
@@ -122,7 +114,7 @@ func TestPantau_CetakPelanggaranPDF(t *testing.T) {
 	if strings.Contains(r, "Ani <i>") || !strings.Contains(r, "Ani &lt;i&gt;") {
 		t.Errorf("nama siswa harus di-escape")
 	}
-	for _, s := range []string{"Rekap pelanggaran", "data-cetak-otomatis", "Periode 2026-12-01 sampai 2026-12-10", "1 pelanggaran · Pindah tab 1", ">HP<", "kartu.js", `href="/admin/pelanggaran?dari=2026-12-01&amp;kelas=1&amp;sampai=2026-12-10"`} {
+	for _, s := range []string{"Rekap pelanggaran", "Periode 2026-12-01 sampai 2026-12-10", "1 pelanggaran · Pindah tab 1", ">HP<", "kartu.js", `href="/admin/pelanggaran?dari=2026-12-01&amp;kelas=1&amp;sampai=2026-12-10"`} {
 		if !strings.Contains(r, s) {
 			t.Errorf("cetak tidak memuat %q", s)
 		}
@@ -131,7 +123,12 @@ func TestPantau_CetakPelanggaranPDF(t *testing.T) {
 		t.Errorf("cetak pelanggaran tidak boleh menampilkan pilihan laporan lain")
 	}
 	rec = jalankanEssay(h, reqToken("GET", "/admin/pelanggaran/cetak?dari=salah", "", "tok-admin"))
-	if rec.Code != http.StatusBadRequest || strings.Contains(rec.Body.String(), "data-cetak-otomatis") || !strings.Contains(rec.Body.String(), "Filter tidak valid") {
-		t.Errorf("filter salah: kode %d, harap 400 tanpa cetak otomatis", rec.Code)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Filter tidak valid") {
+		t.Errorf("filter salah: kode %d, harap 400", rec.Code)
+	}
+	rec = jalankanEssay(h, reqToken("GET", "/admin/pelanggaran/cetak?kelas=1&format=pdf", "", "tok-admin"))
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "application/pdf" || !strings.HasPrefix(rec.Body.String(), "%PDF-") ||
+		!strings.HasPrefix(rec.Header().Get("Content-Disposition"), `attachment; filename="rekap-pelanggaran-`) {
+		t.Errorf("unduh pdf: kode %d tipe %q", rec.Code, rec.Header().Get("Content-Type"))
 	}
 }

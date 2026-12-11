@@ -61,7 +61,25 @@ func TestLeger_MatriksDanRata(t *testing.T) {
 	}
 }
 
-func TestRekapRentang(t *testing.T) {
+func TestRekapUjian_StatusDanMenungguEssay(t *testing.T) {
+	t.Parallel()
+	c := testdb.Baru(t)
+	f := fixtureBaru(t, c)
+	a, b := f.siswa(t, "Ayu", f.kelasA), f.siswa(t, "Eka", f.kelasB)
+	f.nilai(t, f.sesi(t, a, "selesai"), "80", "0", 80, "final", "siswa")
+	f.nilai(t, f.sesi(t, b, "selesai"), "50", "0", 50, "menunggu_essay", "siswa")
+	l := layanan(c)
+	semua, err := l.RekapUjian(context.Background(), admin, laporan.FilterRekapUjian{})
+	if err != nil || len(semua) != 1 || semua[0].MenungguEssay != 1 || semua[0].Status != "berlangsung" {
+		t.Fatalf("semua: %+v %v", semua, err)
+	}
+	kelasA, err := l.RekapUjian(context.Background(), admin, laporan.FilterRekapUjian{KelasID: f.kelasA})
+	if err != nil || len(kelasA) != 1 || kelasA[0].MenungguEssay != 0 {
+		t.Fatalf("kelas A: %+v %v", kelasA, err)
+	}
+}
+
+func TestRekapUjian(t *testing.T) {
 	t.Parallel()
 	c := testdb.Baru(t)
 	f := fixtureBaru(t, c)
@@ -75,7 +93,7 @@ func TestRekapRentang(t *testing.T) {
 		t.Fatal(err)
 	}
 	l := layanan(c)
-	got, err := l.RekapRentang(context.Background(), admin, hari, hari)
+	got, err := l.RekapUjian(context.Background(), admin, laporan.FilterRekapUjian{Dari: hari, Sampai: hari})
 	if err != nil || len(got) != 1 {
 		t.Fatalf("got %+v err %v", got, err)
 	}
@@ -83,15 +101,35 @@ func TestRekapRentang(t *testing.T) {
 	if r.Peserta != 3 || r.Selesai != 2 || r.Rata == nil || *r.Rata != 70.5 || *r.Terendah != 61 || *r.Tertinggi != 80 || r.Tuntas != 1 || r.KKM != 75 {
 		t.Fatalf("r %+v", r)
 	}
-	kosong, err := l.RekapRentang(context.Background(), admin, hari.AddDate(0, 0, 2), hari.AddDate(0, 0, 3))
+	kosong, err := l.RekapUjian(context.Background(), admin, laporan.FilterRekapUjian{Dari: hari.AddDate(0, 0, 2), Sampai: hari.AddDate(0, 0, 3)})
 	if err != nil || len(kosong) != 0 {
 		t.Fatalf("kosong %+v %v", kosong, err)
 	}
-	if _, err := l.RekapRentang(context.Background(), admin, hari, hari.AddDate(0, 0, -1)); !errors.Is(err, galat.ErrTidakValid) {
+	if _, err := l.RekapUjian(context.Background(), admin, laporan.FilterRekapUjian{Dari: hari, Sampai: hari.AddDate(0, 0, -1)}); !errors.Is(err, galat.ErrTidakValid) {
 		t.Fatalf("terbalik: %v", err)
 	}
+	// Tanpa filter: semua ujian. Filter kelas: peserta dan nilai hanya kelas itu.
+	semua, err := l.RekapUjian(context.Background(), admin, laporan.FilterRekapUjian{})
+	if err != nil || len(semua) != 1 {
+		t.Fatalf("tanpa filter %+v %v", semua, err)
+	}
+	perKelas, err := l.RekapUjian(context.Background(), admin, laporan.FilterRekapUjian{KelasID: f.kelasA})
+	if err != nil || len(perKelas) != 1 || perKelas[0].Peserta != 2 || perKelas[0].Selesai != 2 {
+		t.Fatalf("kelas A %+v %v", perKelas, err)
+	}
+	kelasB, err := l.RekapUjian(context.Background(), admin, laporan.FilterRekapUjian{KelasID: f.kelasB})
+	if err != nil || len(kelasB) != 1 || kelasB[0].Peserta != 1 || kelasB[0].Selesai != 0 || kelasB[0].Rata != nil {
+		t.Fatalf("kelas B %+v %v", kelasB, err)
+	}
+	kelasLain := exec(t, c, "INSERT INTO kelas(nama,tingkat) VALUES ('X-Z',10)")
+	if g, err := l.RekapUjian(context.Background(), admin, laporan.FilterRekapUjian{KelasID: kelasLain}); err != nil || len(g) != 0 {
+		t.Fatalf("kelas non-peserta %+v %v", g, err)
+	}
+	if g, err := l.RekapUjian(context.Background(), admin, laporan.FilterRekapUjian{Jenis: "PAT"}); err != nil || len(g) != 0 {
+		t.Fatalf("jenis lain %+v %v", g, err)
+	}
 	lain := exec(t, c, "INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('guru-lain','x','Lain','guru')")
-	if g, err := l.RekapRentang(context.Background(), auth.Pelaku{ID: lain, Peran: auth.PeranGuru}, hari, hari); err != nil || len(g) != 0 {
+	if g, err := l.RekapUjian(context.Background(), auth.Pelaku{ID: lain, Peran: auth.PeranGuru}, laporan.FilterRekapUjian{Dari: hari, Sampai: hari}); err != nil || len(g) != 0 {
 		t.Fatalf("guru tanpa mapel: %+v %v", g, err)
 	}
 }

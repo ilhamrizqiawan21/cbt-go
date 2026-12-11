@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"cbt-go/internal/auth"
@@ -16,7 +18,7 @@ import (
 
 type pembacaLaporanCetak interface {
 	Leger(context.Context, auth.Pelaku, laporan.FilterLeger) (laporan.Leger, error)
-	RekapRentang(context.Context, auth.Pelaku, time.Time, time.Time) ([]laporan.BarisRentang, error)
+	RekapUjian(context.Context, auth.Pelaku, laporan.FilterRekapUjian) ([]laporan.BarisRentang, error)
 	BeritaAcara(context.Context, auth.Pelaku, uint64, uint64) (laporan.BeritaAcara, error)
 	RekapPelanggaran(context.Context, auth.Pelaku, uint64) ([]laporan.BarisRekapPelanggaran, error)
 	JawabanCetak(context.Context, auth.Pelaku, uint64, uint64) ([]laporan.BarisJawabanCetak, error)
@@ -25,22 +27,22 @@ type pembacaLaporanCetak interface {
 type dataLaporanCetak struct {
 	Layout
 	dataTabUjian
-	Kop, Subjudul, Galat, Bentuk, Dari, Sampai string
+	Kop, Subjudul, Galat, Bentuk, Dari, Sampai, Tipe string
 	// TanggalCetak tampil di blok tanda tangan laporan cetak, mis. "11 Desember 2026".
-	TanggalCetak string
-	Kelas        []master.Kelas
-	KelasID      uint64
-	SesiID       uint64
-	Kolom        []string
-	Baris        [][]string
-	Ringkasan    []string
-	// CetakOtomatis membuka dialog cetak (simpan PDF) begitu halaman dimuat.
-	CetakOtomatis bool
-	URLExcel      string
-	// DaftarUjian mengisi panel "Laporan per ujian"; JenisNav menjadi pindah-cepat antarjenis
-	// pada halaman laporan satu ujian.
-	DaftarUjian []ujian.Ujian
-	JenisNav    []jenisLaporanNav
+	TanggalCetak     string
+	Kelas            []master.Kelas
+	KelasID          uint64
+	SesiID           uint64
+	Kolom            []string
+	Baris            [][]string
+	Ringkasan        []string
+	URLExcel, URLPDF string
+	// JenisNav menjadi pindah-cepat antarjenis pada halaman laporan satu ujian.
+	JenisNav []jenisLaporanNav
+	// PilihanTipe mengisi saringan jenis ujian di rekap; TautanBaris adalah tautan sel pertama
+	// tiap baris rekap (halaman rekap nilai ujian itu).
+	PilihanTipe []string
+	TautanBaris []string
 }
 
 type jenisLaporanNav struct {
@@ -92,43 +94,25 @@ func tanganiLaporanCetak(d Deps, awal string, l pembacaLaporanCetak) http.Handle
 			}
 			judul, err = muatCetakUjian(r.Context(), d, p, awal, l, id, &data, r.PathValue("jenis"))
 		} else {
-			if q.Get("jenis") == "ujian" {
-				// Panel "Laporan per ujian": arahkan ke halaman cetak ujian itu. Hak akses
-				// diperiksa di sana, bukan di sini.
-				id, sah := parseIDKelas(q.Get("ujian"))
-				if sah && jenisLaporanSah(q.Get("laporan")) {
-					tujuan := awal + "/ujian/" + strconv.FormatUint(id, 10) + "/cetak/" + q.Get("laporan")
-					if k := q.Get("kelas_ujian"); k != "" && q.Get("laporan") != "pelanggaran" {
-						if kid, ok := parseIDKelas(k); ok {
-							tujuan += "?kelas=" + strconv.FormatUint(kid, 10)
-						}
-					}
-					http.Redirect(w, r, tujuan, http.StatusSeeOther)
-					return
-				}
-				status, data.Galat = http.StatusBadRequest, "Pilih ujian dan jenis laporannya."
-			}
 			data.Kelas, err = d.Kelas.DaftarKelas(r.Context())
-			if err == nil && d.Ujian != nil {
-				data.DaftarUjian, err = d.Ujian.Daftar(r.Context(), p)
-			}
 			if err == nil {
-				switch q.Get("jenis") {
-				case "leger":
+				if q.Get("jenis") == "leger" {
 					judul = "Leger nilai"
 					data.Bentuk = "leger"
-					err = muatCetakLeger(r.Context(), p, l, &data)
-				case "rentang":
-					judul = "Rekap ujian per tanggal"
-					data.Bentuk = "rentang"
-					if data.Dari != "" || data.Sampai != "" {
-						dari, a := time.ParseInLocation(time.DateOnly, data.Dari, zonaWIB)
-						sampai, b := time.ParseInLocation(time.DateOnly, data.Sampai, zonaWIB)
-						if a != nil || b != nil || sampai.Before(dari) {
-							status, data.Galat = http.StatusBadRequest, "Periksa tanggal mulai dan akhir."
-						} else {
-							err = muatCetakRentang(r.Context(), p, l, &data, dari, sampai)
-						}
+					if data.KelasID == 0 {
+						status, data.Galat = http.StatusBadRequest, "Pilih kelas untuk leger nilai."
+					} else {
+						err = muatCetakLeger(r.Context(), p, l, &data)
+					}
+				} else {
+					judul = "Laporan"
+					data.Bentuk = "rekap"
+					data.Tipe = strings.ToUpper(strings.TrimSpace(q.Get("tipe")))
+					data.PilihanTipe = pilihanTipeUjian
+					var filter laporan.FilterRekapUjian
+					filter, status, data.Galat = saringanRekap(&data)
+					if data.Galat == "" {
+						err = muatCetakRekap(r.Context(), p, l, awal, &data, filter)
 					}
 				}
 			}
@@ -140,15 +124,19 @@ func tanganiLaporanCetak(d Deps, awal string, l pembacaLaporanCetak) http.Handle
 		data.Layout = Layout{Judul: judul, Pelaku: p, Menu: MenuUntuk(p.Peran, r.URL.Path),
 			Remah: remahStaf(awal, Remah{Label: judul})}
 		w.Header().Set("Cache-Control", "no-store")
-		if q.Get("format") == "xlsx" {
+		if format := q.Get("format"); format == "xlsx" || format == "pdf" {
 			if status != http.StatusOK || len(data.Baris) == 0 {
 				d.Renderer.Galat(w, http.StatusBadRequest)
 				return
 			}
+			if data.Bentuk == "rekap" {
+				judul = "Rekap ujian"
+			}
 			tabel := tabelEkspor(d, judul, judul, data.Subjudul)
 			tabel.Ringkasan, tabel.Kolom, tabel.Baris = data.Ringkasan, data.Kolom, data.Baris
-			if data.Bentuk == "rentang" {
-				tabel.Subjudul = "Periode " + tanggalID(data.Dari) + " sampai " + tanggalID(data.Sampai)
+			if format == "pdf" {
+				kirimPDFTabel(w, r, d, tabel, judul, data.Subjudul)
+				return
 			}
 			kirimEksporTabel(w, d, tabel, judul, data.Subjudul)
 			return
@@ -156,6 +144,8 @@ func tanganiLaporanCetak(d Deps, awal string, l pembacaLaporanCetak) http.Handle
 		if len(data.Baris) > 0 {
 			q.Set("format", "xlsx")
 			data.URLExcel = "?" + q.Encode()
+			q.Set("format", "pdf")
+			data.URLPDF = "?" + q.Encode()
 		}
 		data.TanggalCetak = tanggalCetak(time.Now())
 		if err := d.Renderer.Render(w, status, "laporan-cetak", data); err != nil && d.Log != nil {
@@ -197,21 +187,84 @@ func muatCetakLeger(ctx context.Context, p auth.Pelaku, l pembacaLaporanCetak, d
 	return nil
 }
 
-func muatCetakRentang(ctx context.Context, p auth.Pelaku, l pembacaLaporanCetak, d *dataLaporanCetak, dari, sampai time.Time) error {
-	hasil, err := l.RekapRentang(ctx, p, dari, sampai)
+var pilihanTipeUjian = []string{"UH", "PTS", "PAS", "PAT", "KUIS", "TO", "LAIN"}
+
+// saringanRekap memvalidasi saringan rekap dari data (tanggal, jenis ujian). Galat tidak kosong
+// berarti saringan ditolak dan status 400.
+func saringanRekap(data *dataLaporanCetak) (laporan.FilterRekapUjian, int, string) {
+	f := laporan.FilterRekapUjian{KelasID: data.KelasID, Jenis: data.Tipe}
+	var a, b error
+	if data.Dari != "" {
+		f.Dari, a = time.ParseInLocation(time.DateOnly, data.Dari, zonaWIB)
+	}
+	if data.Sampai != "" {
+		f.Sampai, b = time.ParseInLocation(time.DateOnly, data.Sampai, zonaWIB)
+	}
+	if a != nil || b != nil || (!f.Dari.IsZero() && !f.Sampai.IsZero() && f.Sampai.Before(f.Dari)) {
+		return f, http.StatusBadRequest, "Periksa tanggal mulai dan akhir."
+	}
+	if f.Jenis != "" && !slices.Contains(pilihanTipeUjian, f.Jenis) {
+		return f, http.StatusBadRequest, "Jenis ujian tidak dikenal."
+	}
+	return f, http.StatusOK, ""
+}
+
+func muatCetakRekap(ctx context.Context, p auth.Pelaku, l pembacaLaporanCetak, awal string, data *dataLaporanCetak, f laporan.FilterRekapUjian) error {
+	hasil, err := l.RekapUjian(ctx, p, f)
 	if err != nil {
 		return err
 	}
-	d.Kolom = []string{"Ujian", "Mapel", "Jenis", "Tanggal", "Peserta", "Dinilai", "KKM", "Tuntas", "Rata-rata"}
+	data.Subjudul = subjudulRekap(data)
+	data.Kolom = []string{"Ujian", "Mapel", "Tanggal", "Status", "Peserta", "Dinilai", "Menunggu essay", "Tuntas", "Rata-rata"}
 	for _, b := range hasil {
 		rata := ""
 		if b.Rata != nil {
 			rata = fmt.Sprintf("%.1f", *b.Rata)
 		}
-		d.Baris = append(d.Baris, []string{b.Judul, b.Mapel, b.Jenis, b.Mulai.In(zonaWIB).Format("02/01/2006"),
-			strconv.Itoa(b.Peserta), strconv.Itoa(b.Selesai), strconv.Itoa(b.KKM), strconv.Itoa(b.Tuntas), rata})
+		data.Baris = append(data.Baris, []string{b.Judul, b.Mapel, b.Mulai.In(zonaWIB).Format("02/01/2006"),
+			statusUjianLabel(b.Status), strconv.Itoa(b.Peserta), strconv.Itoa(b.Selesai), strconv.Itoa(b.MenungguEssay), strconv.Itoa(b.Tuntas), rata})
+		href := awal + "/ujian/" + strconv.FormatUint(b.UjianID, 10) + "/rekap"
+		if f.KelasID != 0 {
+			href += "?kelas=" + strconv.FormatUint(f.KelasID, 10)
+		}
+		data.TautanBaris = append(data.TautanBaris, href)
 	}
 	return nil
+}
+
+func statusUjianLabel(s string) string {
+	switch s {
+	case "terjadwal":
+		return "Terjadwal"
+	case "berlangsung":
+		return "Berlangsung"
+	}
+	return "Selesai"
+}
+
+// subjudulRekap menyebut saringan yang aktif agar cetakan dan Excel menjelaskan isinya.
+func subjudulRekap(data *dataLaporanCetak) string {
+	var bagian []string
+	switch {
+	case data.Dari != "" && data.Sampai != "":
+		bagian = append(bagian, "Periode "+tanggalID(data.Dari)+" sampai "+tanggalID(data.Sampai))
+	case data.Dari != "":
+		bagian = append(bagian, "Mulai "+tanggalID(data.Dari))
+	case data.Sampai != "":
+		bagian = append(bagian, "Sampai "+tanggalID(data.Sampai))
+	}
+	for _, k := range data.Kelas {
+		if k.ID == data.KelasID {
+			bagian = append(bagian, "Kelas "+k.Nama)
+		}
+	}
+	if data.Tipe != "" {
+		bagian = append(bagian, "Jenis "+data.Tipe)
+	}
+	if len(bagian) == 0 {
+		return "Semua ujian"
+	}
+	return strings.Join(bagian, " · ")
 }
 
 func muatCetakUjian(ctx context.Context, d Deps, p auth.Pelaku, awal string, l pembacaLaporanCetak, id uint64, out *dataLaporanCetak, jenis string) (string, error) {

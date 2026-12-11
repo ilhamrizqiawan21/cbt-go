@@ -52,9 +52,9 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.Handle("GET /admin/pelanggaran", hanyaAdmin(tanganiPelanggaran(d)))
 	mux.Handle("GET /admin/pelanggaran/ekspor.xlsx", hanyaAdmin(tanganiEksporPelanggaran(d)))
 	mux.Handle("GET /admin/pelanggaran/cetak", hanyaAdmin(tanganiCetakPelanggaran(d, "/admin")))
-	mux.Handle("GET /admin/hasil", hanyaAdmin(tanganiHasil(d)))
+	mux.Handle("GET /admin/hasil", http.RedirectHandler("/admin/laporan", http.StatusMovedPermanently))
 	if _, ok := d.Pantau.(pembacaLaporanGuru); ok {
-		mux.Handle("GET /guru/hasil", hanyaGuru(tanganiHasil(d, "/guru")))
+		mux.Handle("GET /guru/hasil", http.RedirectHandler("/guru/laporan", http.StatusMovedPermanently))
 		mux.Handle("GET /guru/pelanggaran", hanyaGuru(tanganiPelanggaran(d, "/guru")))
 		mux.Handle("GET /guru/pelanggaran/ekspor.xlsx", hanyaGuru(tanganiEksporPelanggaran(d)))
 		mux.Handle("GET /guru/pelanggaran/cetak", hanyaGuru(tanganiCetakPelanggaran(d, "/guru")))

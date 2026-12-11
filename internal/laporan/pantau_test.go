@@ -24,9 +24,6 @@ func TestPantau_AksesHanyaAdmin(t *testing.T) {
 	if _, err := l.DaftarPelanggaran(ctx, guru, laporan.FilterPelanggaran{}); !errors.Is(err, akses.ErrTidakBerwenang) {
 		t.Errorf("DaftarPelanggaran guru: %v", err)
 	}
-	if _, err := l.HasilLintas(ctx, guru, 1); !errors.Is(err, akses.ErrTidakBerwenang) {
-		t.Errorf("HasilLintas guru: %v", err)
-	}
 }
 
 func TestPantau_HanyaUjianBerlangsungDenganAngkaSesi(t *testing.T) {
@@ -103,23 +100,6 @@ func TestPantau_PelanggaranFilterDanRingkasan(t *testing.T) {
 	}
 }
 
-func TestPantau_HasilLintasSamaDenganStatusUjian(t *testing.T) {
-	t.Parallel()
-	c := testdb.Baru(t)
-	f := fixtureBaru(t, c)
-	s1 := f.siswa(t, "Ani", f.kelasA)
-	a := f.sesi(t, s1, "selesai")
-	f.nilai(t, a, "80.00", "0.00", 80, "final", "siswa")
-	h, err := layanan(c).HasilLintas(context.Background(), admin, 1)
-	if err != nil || h.Total != 1 || len(h.Baris) != 1 {
-		t.Fatalf("%+v %v", h, err)
-	}
-	r := h.Baris[0]
-	if r.Status != "berlangsung" || r.Ringkas.Selesai != 1 || !r.Ringkas.AdaNilai || r.Ringkas.RataNilai != 80 {
-		t.Errorf("baris: %+v", r)
-	}
-}
-
 func TestPantauGuruHanyaMapelAmpuan(t *testing.T) {
 	t.Parallel()
 	c := testdb.Baru(t)
@@ -135,10 +115,6 @@ func TestPantauGuruHanyaMapelAmpuan(t *testing.T) {
 	sesiLain := exec(t, c, "INSERT INTO sesi_ujian(ujian_id,siswa_id,status,seed_acak) VALUES (?,?,'sedang_ujian',1)", ujianLain, siswa)
 	exec(t, c, "INSERT INTO pelanggaran(sesi_id,jenis) VALUES (?,'blur'),(?,'pindah_tab')", sesiSendiri, sesiLain)
 
-	hasil, err := l.HasilLintasGuru(ctx, p, 1)
-	if err != nil || hasil.Total != 1 || len(hasil.Baris) != 1 || hasil.Baris[0].UjianID != f.ujian {
-		t.Fatalf("hasil guru: %+v, %v", hasil, err)
-	}
 	pelanggaran, err := l.DaftarPelanggaranGuru(ctx, p, laporan.FilterPelanggaran{})
 	if err != nil || pelanggaran.Total != 1 || len(pelanggaran.Baris) != 1 || pelanggaran.Baris[0].UjianID != f.ujian {
 		t.Fatalf("pelanggaran guru: %+v, %v", pelanggaran, err)

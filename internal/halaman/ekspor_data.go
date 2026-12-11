@@ -28,6 +28,34 @@ func tabelEkspor(d Deps, lembar, judul, subjudul string) laporan.Tabel {
 	return t
 }
 
+// kirimPDFTabel menyusun PDF laporan (kop berlogo, tabel, tanda tangan) di buffer dulu agar galat
+// susun menjadi 500, bukan unduhan terpotong.
+func kirimPDFTabel(w http.ResponseWriter, r *http.Request, d Deps, t laporan.Tabel, bagianNama ...string) {
+	var opsi laporan.OpsiPDF
+	if lg, ok := d.Pengaturan.(pengelolaLogo); ok {
+		if logo, err := lg.AmbilLogo(r.Context()); err == nil {
+			opsi.Logo = logo
+		} else if d.Log != nil {
+			d.Log.Error("ambil logo untuk pdf", "err", err)
+		}
+	}
+	opsi.TandaTangan = true
+	opsi.Tanggal = tanggalCetak(time.Now())
+	var buf bytes.Buffer
+	t.Waktu = time.Now()
+	if err := laporan.TulisPDFTabel(&buf, t, opsi); err != nil {
+		jawabGalatEssay(w, d, err, "tulis pdf "+t.Judul)
+		return
+	}
+	nama := laporan.NamaBerkasTabel("pdf", t.Waktu, bagianNama...)
+	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+nama+`"`)
+	w.Header().Set("Cache-Control", "no-store")
+	if _, err := w.Write(buf.Bytes()); err != nil && d.Log != nil {
+		d.Log.Error("kirim pdf", "nama", nama, "err", err)
+	}
+}
+
 // kirimEksporTabel menyusun XLSX di buffer dulu agar galat tulis menjadi 500, bukan
 // unduhan terpotong. Nama berkas disusun dari bagian-bagiannya plus tanggal WIB.
 func kirimEksporTabel(w http.ResponseWriter, d Deps, t laporan.Tabel, bagianNama ...string) {
@@ -148,8 +176,8 @@ func tanganiEksporPelanggaran(d Deps) http.HandlerFunc {
 	}
 }
 
-// tanganiCetakPelanggaran menyajikan log kecurangan terfilter sebagai laporan cetak
-// berkop; peramban menyimpannya sebagai PDF (pola yang sama dengan menu Laporan).
+// tanganiCetakPelanggaran mengunduh log kecurangan terfilter sebagai PDF berkop (format=pdf);
+// tanpa format, halamannya tampil sebagai pratinjau cetak.
 func tanganiCetakPelanggaran(d Deps, awal string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		p, ok := auth.PelakuDari(r.Context())
@@ -158,7 +186,7 @@ func tanganiCetakPelanggaran(d Deps, awal string) http.HandlerFunc {
 			return
 		}
 		f := filterPelanggaranDari(r)
-		data := dataLaporanCetak{Bentuk: "pelanggaran", CetakOtomatis: true, Dari: f.Dari, Sampai: f.Sampai}
+		data := dataLaporanCetak{Bentuk: "pelanggaran", Dari: f.Dari, Sampai: f.Sampai}
 		data.Awal = awal
 		if d.Sekolah != nil {
 			data.Kop = d.Sekolah.Ambil().KopLaporan
@@ -167,7 +195,7 @@ func tanganiCetakPelanggaran(d Deps, awal string) http.HandlerFunc {
 		semua, ringkas, err := semuaPelanggaran(r.Context(), d, p, f)
 		switch {
 		case errors.Is(err, galat.ErrTidakValid):
-			status, data.Galat, data.CetakOtomatis = http.StatusBadRequest, "Filter tidak valid. Periksa rentang tanggal.", false
+			status, data.Galat = http.StatusBadRequest, "Filter tidak valid. Periksa rentang tanggal."
 		case err != nil:
 			jawabGalatEssay(w, d, err, "muat cetak pelanggaran")
 			return
@@ -188,6 +216,12 @@ func tanganiCetakPelanggaran(d Deps, awal string) http.HandlerFunc {
 		data.Layout = Layout{Judul: "Rekap pelanggaran", Pelaku: p, Menu: MenuUntuk(p.Peran, awal+"/pelanggaran"),
 			Remah: remahStaf(awal, Remah{Label: "Pelanggaran", Href: urlPelanggaran(f, 1, awal)}, Remah{Label: "Cetak"})}
 		w.Header().Set("Cache-Control", "no-store")
+		if r.URL.Query().Get("format") == "pdf" && status == http.StatusOK {
+			tabel := tabelEkspor(d, "Rekap pelanggaran", "Rekap pelanggaran", data.Subjudul)
+			tabel.Ringkasan, tabel.Kolom, tabel.Baris = data.Ringkasan, data.Kolom, data.Baris
+			kirimPDFTabel(w, r, d, tabel, "rekap-pelanggaran")
+			return
+		}
 		data.TanggalCetak = tanggalCetak(time.Now())
 		if err := d.Renderer.Render(w, status, "laporan-cetak", data); err != nil && d.Log != nil {
 			d.Log.Error("render cetak pelanggaran", "err", err)

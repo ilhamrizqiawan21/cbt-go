@@ -15,12 +15,11 @@ import (
 )
 
 // PembacaPantau adalah bagian *laporan.Layanan untuk layar pemantauan live (PW-05),
-// log kecurangan (PW-06), dan hasil lintas ujian (LP-05). Hanya admin (domain).
+// dan log kecurangan (PW-06). Hanya admin (domain).
 type PembacaPantau interface {
 	Pemantauan(ctx context.Context, p auth.Pelaku) ([]laporan.BarisPantau, error)
 	DaftarPelanggaran(ctx context.Context, p auth.Pelaku, f laporan.FilterPelanggaran) (laporan.HalamanPelanggaran, error)
 	OpsiFilterPelanggaran(ctx context.Context, p auth.Pelaku) ([]laporan.OpsiUjian, []laporan.KelasOpsi, error)
-	HasilLintas(ctx context.Context, p auth.Pelaku, halaman int) (laporan.HalamanHasil, error)
 }
 
 var labelJenisPelanggaran = map[string]string{
@@ -310,114 +309,7 @@ func tanganiPelanggaran(d Deps, awalan ...string) http.HandlerFunc {
 	}
 }
 
-// ---- LP-05 ----
-
-type selHasil struct {
-	laporan.BarisHasil
-	Jadwal      string
-	StatusLabel string
-	StatusKelas string
-	RataNilai   string
-}
-
-type dataHasil struct {
-	Awal string
-	Layout
-	Baris         []selHasil
-	Total         int
-	MulaiNomor    int
-	AkhirNomor    int
-	JumlahHalaman int
-	AdaSebelumnya bool
-	AdaBerikutnya bool
-	URLSebelumnya string
-	URLBerikutnya string
-	DaftarHalaman []tautanHalaman
-}
-
-func urlHasil(hal int, awalan ...string) string {
-	awal := "/admin"
-	if len(awalan) > 0 {
-		awal = awalan[0]
-	}
-
-	if hal > 1 {
-		return awal + "/hasil?hal=" + strconv.Itoa(hal)
-	}
-	return awal + "/hasil"
-}
-
-func tanganiHasil(d Deps, awalan ...string) http.HandlerFunc {
-	awalPeran := "/admin"
-	if len(awalan) > 0 {
-		awalPeran = awalan[0]
-	}
-	return func(w http.ResponseWriter, r *http.Request) {
-		pelaku, ok := auth.PelakuDari(r.Context())
-		if !ok {
-			http.Redirect(w, r, "/login", http.StatusSeeOther)
-			return
-		}
-		if d.Pantau == nil {
-			d.Renderer.Galat(w, http.StatusNotFound)
-			return
-		}
-		hal, _ := strconv.Atoi(r.URL.Query().Get("hal"))
-
-		baca := d.Pantau.HasilLintas
-		if guru, ok := d.Pantau.(pembacaLaporanGuru); ok && awalPeran == "/guru" {
-			baca = guru.HasilLintasGuru
-		}
-		hasil, err := baca(r.Context(), pelaku, hal)
-		if err != nil {
-			jawabGalatEssay(w, d, err, "muat hasil lintas ujian")
-			return
-		}
-		data := dataHasil{Awal: awalPeran, Total: hasil.Total, JumlahHalaman: hasil.JumlahHalaman}
-		for _, b := range hasil.Baris {
-			s := selHasil{BarisHasil: b, Jadwal: waktuLog(b.Mulai), RataNilai: "–"}
-			switch b.Status {
-			case "berlangsung":
-				s.StatusLabel, s.StatusKelas = "Berlangsung", "st-berlangsung"
-			case "terjadwal":
-				s.StatusLabel, s.StatusKelas = "Terjadwal", "st-netral"
-			default:
-				s.StatusLabel, s.StatusKelas = "Selesai", "st-selesai"
-			}
-			if b.Ringkas.AdaNilai {
-				s.RataNilai = strconv.Itoa(b.Ringkas.RataNilai)
-			}
-			data.Baris = append(data.Baris, s)
-		}
-		if hasil.Total > 0 {
-			data.MulaiNomor = (hasil.Halaman-1)*laporan.UkuranHalamanPantau + 1
-			data.AkhirNomor = data.MulaiNomor + len(hasil.Baris) - 1
-		}
-		if hasil.Halaman > 1 {
-			data.AdaSebelumnya, data.URLSebelumnya = true, urlHasil(hasil.Halaman-1, awalPeran)
-		}
-		if hasil.Halaman < hasil.JumlahHalaman {
-			data.AdaBerikutnya, data.URLBerikutnya = true, urlHasil(hasil.Halaman+1, awalPeran)
-		}
-		awal := max(1, hasil.Halaman-2)
-		akhir := min(hasil.JumlahHalaman, awal+4)
-		awal = max(1, akhir-4)
-		for i := awal; hasil.Total > 0 && i <= akhir; i++ {
-			data.DaftarHalaman = append(data.DaftarHalaman, tautanHalaman{Nomor: i, Href: urlHasil(i, awalPeran), Aktif: i == hasil.Halaman})
-		}
-		data.Layout = Layout{
-			Judul: "Hasil & rekap", Pelaku: pelaku, Menu: MenuUntuk(pelaku.Peran, awalPeran+"/hasil"),
-			Remah: remahStaf(awalPeran, Remah{Label: "Hasil & rekap"}),
-		}
-		w.Header().Set("Cache-Control", "no-store")
-		if err := d.Renderer.Render(w, http.StatusOK, "hasil", &data); err != nil && d.Log != nil {
-			d.Log.Error("render hasil", "err", err)
-		}
-	}
-}
-
 type pembacaLaporanGuru interface {
 	DaftarPelanggaranGuru(context.Context, auth.Pelaku, laporan.FilterPelanggaran) (laporan.HalamanPelanggaran, error)
 	OpsiFilterPelanggaranGuru(context.Context, auth.Pelaku) ([]laporan.OpsiUjian, []laporan.KelasOpsi, error)
-	HasilLintasGuru(context.Context, auth.Pelaku, int) (laporan.HalamanHasil, error)
 }

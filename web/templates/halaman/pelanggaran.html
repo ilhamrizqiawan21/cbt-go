@@ -6,7 +6,7 @@
     <p class="meta">Log kecurangan semua ujian. Waktu dalam WIB.</p>
   </div>
   {{if .Baris}}<div class="aksi-ekspor" role="group" aria-label="Unduh pelanggaran">
-    <button type="submit" class="tombol tombol-ikon pdf" form="f-pelanggaran" formaction="{{.Awal}}/pelanggaran/cetak" formtarget="_blank" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></button>
+    <button type="submit" class="tombol tombol-ikon pdf" form="f-pelanggaran" formaction="{{.Awal}}/pelanggaran/cetak" name="format" value="pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></button>
     <button type="submit" class="tombol tombol-ikon excel" form="f-pelanggaran" formaction="{{.Awal}}/pelanggaran/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></button>
   </div>{{end}}
 </div>

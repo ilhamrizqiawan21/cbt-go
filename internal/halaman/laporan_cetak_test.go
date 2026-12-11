@@ -24,9 +24,9 @@ func (laporanPalsu) Leger(context.Context, auth.Pelaku, laporan.FilterLeger) (la
 	return laporan.Leger{}, nil
 }
 
-func (laporanPalsu) RekapRentang(context.Context, auth.Pelaku, time.Time, time.Time) ([]laporan.BarisRentang, error) {
+func (laporanPalsu) RekapUjian(context.Context, auth.Pelaku, laporan.FilterRekapUjian) ([]laporan.BarisRentang, error) {
 	rata := 81.5
-	return []laporan.BarisRentang{{Judul: "PTS Matematika", Mapel: "Matematika", Jenis: "PTS",
+	return []laporan.BarisRentang{{UjianID: 7, Judul: "PTS Matematika", Mapel: "Matematika", Jenis: "PTS",
 		Mulai: time.Date(2026, 12, 8, 1, 0, 0, 0, time.UTC), KKM: 75, Peserta: 30, Selesai: 28, Tuntas: 20, Rata: &rata}}, nil
 }
 
@@ -55,46 +55,59 @@ func routerLaporan(t *testing.T) http.Handler {
 	})
 }
 
-func TestLaporan_IndeksTigaPanel(t *testing.T) {
+func TestLaporan_IndeksLangsungTampilkanData(t *testing.T) {
 	rec := jalankanEssay(routerLaporan(t), reqToken("GET", "/admin/laporan", "", "tok-admin"))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("kode %d", rec.Code)
 	}
 	b := rec.Body.String()
-	for _, mau := range []string{"Laporan per ujian", "Leger nilai", "Rekap ujian per tanggal", `<option value="7">PTS Matematika</option>`, "Berita acara", "Daftar hadir"} {
+	for _, mau := range []string{"PTS Matematika", `href="/admin/ujian/7/rekap"`, "Semua ujian", "Leger nilai", "Ekspor Excel", "Ekspor PDF", `value="pdf"`, "Unduh PDF", `<option value="3">X-A</option>`, "Terapkan saringan"} {
 		if !strings.Contains(b, mau) {
 			t.Errorf("indeks tidak memuat %q", mau)
 		}
 	}
-}
-
-func TestLaporan_PerUjianMengalihkan(t *testing.T) {
-	h := routerLaporan(t)
-	kasus := map[string]string{
-		"/admin/laporan?jenis=ujian&ujian=7&laporan=hadir&kelas_ujian=3":       "/admin/ujian/7/cetak/hadir?kelas=3",
-		"/admin/laporan?jenis=ujian&ujian=7&laporan=pelanggaran&kelas_ujian=3": "/admin/ujian/7/cetak/pelanggaran",
-		"/admin/laporan?jenis=ujian&ujian=7&laporan=hasil":                     "/admin/ujian/7/cetak/hasil",
-	}
-	for url, tujuan := range kasus {
-		rec := jalankanEssay(h, reqToken("GET", url, "", "tok-admin"))
-		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != tujuan {
-			t.Errorf("%s: kode %d lokasi %q, harap %q", url, rec.Code, rec.Header().Get("Location"), tujuan)
+	for _, tidak := range []string{"Laporan per ujian", "Rekap ujian per tanggal", "Pilih ujian"} {
+		if strings.Contains(b, tidak) {
+			t.Errorf("indeks masih memuat %q", tidak)
 		}
 	}
-	for _, url := range []string{"/admin/laporan?jenis=ujian&laporan=hasil", "/admin/laporan?jenis=ujian&ujian=7&laporan=../x", "/admin/laporan?jenis=ujian&ujian=x&laporan=hasil"} {
+}
+
+func TestLaporan_SaringanRekapTidakSah(t *testing.T) {
+	h := routerLaporan(t)
+	for _, url := range []string{"/admin/laporan?dari=2026-12-31&sampai=2026-12-01", "/admin/laporan?dari=bukan", "/admin/laporan?tipe=XYZ"} {
 		rec := jalankanEssay(h, reqToken("GET", url, "", "tok-admin"))
-		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Pilih ujian dan jenis laporannya.") {
+		if rec.Code != http.StatusBadRequest {
 			t.Errorf("%s: kode %d", url, rec.Code)
 		}
 	}
 }
 
+func TestLaporan_LegerButuhKelasDanUnduhPDF(t *testing.T) {
+	h := routerLaporan(t)
+	if rec := jalankanEssay(h, reqToken("GET", "/admin/laporan?jenis=leger", "", "tok-admin")); rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Pilih kelas untuk leger nilai.") {
+		t.Errorf("tanpa kelas: kode %d", rec.Code)
+	}
+	if rec := jalankanEssay(h, reqToken("GET", "/admin/laporan?jenis=leger&kelas=3", "", "tok-admin")); rec.Code != http.StatusOK {
+		t.Errorf("leger layar: kode %d", rec.Code)
+	}
+	for _, url := range []string{"/admin/laporan?format=pdf", "/admin/laporan?dari=2026-12-01&format=pdf", "/admin/ujian/7/cetak/hasil?format=pdf"} {
+		rec := jalankanEssay(h, reqToken("GET", url, "", "tok-admin"))
+		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "application/pdf" || !strings.HasPrefix(rec.Body.String(), "%PDF-") {
+			t.Errorf("%s: kode %d tipe %q", url, rec.Code, rec.Header().Get("Content-Type"))
+		}
+	}
+	if cd := jalankanEssay(h, reqToken("GET", "/admin/laporan?format=pdf", "", "tok-admin")).Header().Get("Content-Disposition"); !strings.HasPrefix(cd, `attachment; filename="rekap-ujian-`) || !strings.HasSuffix(cd, `.pdf"`) {
+		t.Errorf("nama berkas %q", cd)
+	}
+}
+
 func TestLaporan_ExcelRentangBerkop(t *testing.T) {
-	rec := jalankanEssay(routerLaporan(t), reqToken("GET", "/admin/laporan?jenis=rentang&dari=2026-12-01&sampai=2026-12-31&format=xlsx", "", "tok-admin"))
+	rec := jalankanEssay(routerLaporan(t), reqToken("GET", "/admin/laporan?dari=2026-12-01&sampai=2026-12-31&format=xlsx", "", "tok-admin"))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("kode %d", rec.Code)
 	}
-	if cd := rec.Header().Get("Content-Disposition"); !strings.HasPrefix(cd, `attachment; filename="rekap-ujian-per-tanggal-`) || !strings.HasSuffix(cd, `.xlsx"`) {
+	if cd := rec.Header().Get("Content-Disposition"); !strings.HasPrefix(cd, `attachment; filename="rekap-ujian-`) || !strings.HasSuffix(cd, `.xlsx"`) {
 		t.Errorf("nama berkas %q", cd)
 	}
 	xf, err := excelize.OpenReader(bytes.NewReader(rec.Body.Bytes()))
@@ -103,7 +116,7 @@ func TestLaporan_ExcelRentangBerkop(t *testing.T) {
 	}
 	defer func() { _ = xf.Close() }()
 	rows, _ := xf.GetRows(xf.GetSheetName(0))
-	if rows[0][0] != "SMP Uji Nusantara" || rows[1][0] != "Jl. Contoh No. 1" || rows[2][0] != "Rekap ujian per tanggal" {
+	if rows[0][0] != "SMP Uji Nusantara" || rows[1][0] != "Jl. Contoh No. 1" || rows[2][0] != "Rekap ujian" {
 		t.Fatalf("blok judul: %q", rows[:3])
 	}
 	if rows[3][0] != "Periode 01/12/2026 sampai 31/12/2026" {
@@ -115,7 +128,7 @@ func TestLaporan_ExcelRentangBerkop(t *testing.T) {
 			data = r
 		}
 	}
-	if len(data) < 9 || data[3] != "08/12/2026" || data[8] != "81.50" {
+	if len(data) < 9 || data[2] != "08/12/2026" || data[3] != "Selesai" || data[8] != "81.50" {
 		t.Errorf("baris data: %q", data)
 	}
 }

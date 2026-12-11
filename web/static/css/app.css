@@ -743,6 +743,7 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
   body:has(.laporan-cetak) .sidebar,
   body:has(.laporan-cetak) .topbar,
   body:has(.laporan-cetak) .laporan-kontrol,
+  body:has(.laporan-cetak) .tanpa-cetak,
   body:has(.laporan-cetak) nav:has(.tab-hub),
   body:has(.laporan-cetak) .konten > .kepala-halaman,
   body:has(.laporan-cetak) .laporan-cetak > .judul-kartu { display: none; }
@@ -1026,6 +1027,15 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .rombel-baris[data-berubah] .select { border-color: color-mix(in oklab, var(--status) 55%, var(--border)); }
 .rombel-asal { display: grid; gap: 2px; min-width: 0; }
 .rombel-nama { font-weight: 600; overflow-wrap: anywhere; }
+.panel-saringan { display: grid; gap: var(--s-3); }
+.panel-leger { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3) var(--s-4); }
+.panel-leger .kepala-panel-laporan { flex: 1 1 240px; align-self: center; }
+.panel-leger .field { flex: 0 1 260px; min-width: min(100%, 200px); margin: 0; }
+.panel-leger .bilah-alat { flex: 0 0 auto; }
+@media (max-width: 600px) { .panel-leger .field, .panel-leger .bilah-alat { flex: 1 1 100%; } .panel-leger .bilah-alat .tombol { flex: 1; justify-content: center; } }
+.grid-saringan { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: var(--s-3); }
+.grid-saringan .field { margin: 0; min-width: 0; }
+.grid-saringan .input, .grid-saringan .select { min-width: 0; width: 100%; }
 .rombel-panah { color: var(--muted-foreground); }
 .rombel-baris[data-berubah] .rombel-panah { color: var(--status-text); }
 [data-rombel-ringkasan] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0; }

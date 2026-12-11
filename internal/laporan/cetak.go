@@ -160,7 +160,7 @@ func (l *Layanan) Leger(ctx context.Context, p auth.Pelaku, f FilterLeger) (Lege
 	return out, nil
 }
 
-// BarisRentang adalah ringkasan satu ujian pada rekap rentang tanggal.
+// BarisRentang adalah ringkasan satu ujian pada rekap ujian.
 type BarisRentang struct {
 	UjianID   uint64
 	Judul     string
@@ -168,29 +168,55 @@ type BarisRentang struct {
 	Jenis     string
 	Mulai     time.Time
 	KKM       int
-	Peserta   int      // siswa aktif di kelas ujian
+	Peserta   int      // siswa aktif di kelas ujian (tersaring kelas bila KelasID != 0)
 	Selesai   int      // sesi selesai bernilai
 	Rata      *float64 // nil bila belum ada nilai
 	Terendah  *int
 	Tertinggi *int
-	Tuntas    int // nilai >= KKM
+	Tuntas    int    // nilai >= KKM
+	Status    string // terjadwal | berlangsung | selesai (jadwal ujian)
+	// MenungguEssay: sesi selesai yang essay-nya belum dinilai (tersaring kelas bila KelasID != 0).
+	MenungguEssay int
 }
 
-// RekapRentang meringkas semua ujian yang dimulai pada [dari, sampai] (tanggal, inklusif).
-func (l *Layanan) RekapRentang(ctx context.Context, p auth.Pelaku, dari, sampai time.Time) ([]BarisRentang, error) {
-	if dari.IsZero() || sampai.IsZero() || sampai.Before(dari) || (p.Peran != auth.PeranAdmin && p.Peran != auth.PeranGuru) {
+// FilterRekapUjian menyaring rekap ujian. Semua bidang opsional: Dari/Sampai zero = tanpa batas,
+// KelasID 0 = semua kelas, Jenis "" = semua jenis. Dari dan Sampai berupa tanggal, inklusif.
+type FilterRekapUjian struct {
+	Dari, Sampai time.Time
+	KelasID      uint64
+	Jenis        string
+}
+
+// RekapUjian meringkas ujian yang lolos filter, terbaru dulu. Tanpa filter = semua ujian yang boleh
+// dilihat pelaku. Dengan KelasID, hanya ujian yang diikuti kelas itu, dan peserta serta nilai
+// dihitung dari kelas itu saja.
+func (l *Layanan) RekapUjian(ctx context.Context, p auth.Pelaku, f FilterRekapUjian) ([]BarisRentang, error) {
+	if (!f.Dari.IsZero() && !f.Sampai.IsZero() && f.Sampai.Before(f.Dari)) || (p.Peran != auth.PeranAdmin && p.Peran != auth.PeranGuru) {
 		return nil, galat.ErrTidakValid
+	}
+	dari, sampai := "", ""
+	if !f.Dari.IsZero() {
+		dari = f.Dari.Format(time.DateOnly)
+	}
+	if !f.Sampai.IsZero() {
+		sampai = f.Sampai.Format(time.DateOnly)
 	}
 	batas, args := batasUjian(p, "u")
 	q := `SELECT u.id, u.judul, m.nama, u.jenis, u.mulai, m.kkm,
- (SELECT COUNT(*) FROM siswa sw WHERE sw.aktif = TRUE AND sw.kelas_id IN (SELECT kelas_id FROM ujian_kelas WHERE ujian_id = u.id)),
- COUNT(s.id), AVG(s.nilai_akhir), MIN(s.nilai_akhir), MAX(s.nilai_akhir), COALESCE(SUM(s.nilai_akhir >= m.kkm), 0)
+ (SELECT COUNT(*) FROM siswa sw WHERE sw.aktif = TRUE AND sw.kelas_id IN (SELECT kelas_id FROM ujian_kelas WHERE ujian_id = u.id) AND (? = 0 OR sw.kelas_id = ?)),
+ COUNT(s.id), AVG(s.nilai_akhir), MIN(s.nilai_akhir), MAX(s.nilai_akhir), COALESCE(SUM(s.nilai_akhir >= m.kkm), 0),
+ CASE WHEN NOW() < u.mulai THEN 'terjadwal' WHEN NOW() <= u.selesai THEN 'berlangsung' ELSE 'selesai' END,
+ (SELECT COUNT(*) FROM sesi_ujian s3 JOIN siswa sw3 ON sw3.id = s3.siswa_id WHERE s3.ujian_id = u.id AND s3.status = 'selesai' AND s3.status_koreksi = 'menunggu_essay' AND (? = 0 OR sw3.kelas_id = ?))
  FROM ujian u JOIN mapel m ON m.id = u.mapel_id
- LEFT JOIN sesi_ujian s ON s.ujian_id = u.id AND s.status = 'selesai' AND s.nilai_akhir IS NOT NULL
- WHERE DATE(u.mulai) BETWEEN ? AND ?` + batas + ` GROUP BY u.id, m.id ORDER BY u.mulai, u.id`
-	rs, err := l.conn.QueryContext(ctx, q, append([]any{dari.Format("2006-01-02"), sampai.Format("2006-01-02")}, args...)...)
+ LEFT JOIN (SELECT s2.id, s2.ujian_id, s2.nilai_akhir FROM sesi_ujian s2 JOIN siswa sw2 ON sw2.id = s2.siswa_id
+   WHERE s2.status = 'selesai' AND s2.nilai_akhir IS NOT NULL AND (? = 0 OR sw2.kelas_id = ?)) s ON s.ujian_id = u.id
+ WHERE (? = '' OR DATE(u.mulai) >= ?) AND (? = '' OR DATE(u.mulai) <= ?) AND (? = '' OR u.jenis = ?)
+   AND (? = 0 OR EXISTS (SELECT 1 FROM ujian_kelas uk WHERE uk.ujian_id = u.id AND uk.kelas_id = ?))` + batas + `
+ GROUP BY u.id, m.id ORDER BY u.mulai DESC, u.id DESC`
+	qa := []any{f.KelasID, f.KelasID, f.KelasID, f.KelasID, f.KelasID, f.KelasID, dari, dari, sampai, sampai, f.Jenis, f.Jenis, f.KelasID, f.KelasID}
+	rs, err := l.conn.QueryContext(ctx, q, append(qa, args...)...)
 	if err != nil {
-		return nil, fmt.Errorf("laporan: rekap rentang: %w", err)
+		return nil, fmt.Errorf("laporan: rekap ujian: %w", err)
 	}
 	defer rs.Close()
 	out := []BarisRentang{}
@@ -198,8 +224,8 @@ func (l *Layanan) RekapRentang(ctx context.Context, p auth.Pelaku, dari, sampai 
 		var b BarisRentang
 		var rata sql.NullFloat64
 		var min, max sql.NullInt64
-		if err := rs.Scan(&b.UjianID, &b.Judul, &b.Mapel, &b.Jenis, &b.Mulai, &b.KKM, &b.Peserta, &b.Selesai, &rata, &min, &max, &b.Tuntas); err != nil {
-			return nil, fmt.Errorf("laporan: baca rekap rentang: %w", err)
+		if err := rs.Scan(&b.UjianID, &b.Judul, &b.Mapel, &b.Jenis, &b.Mulai, &b.KKM, &b.Peserta, &b.Selesai, &rata, &min, &max, &b.Tuntas, &b.Status, &b.MenungguEssay); err != nil {
+			return nil, fmt.Errorf("laporan: baca rekap ujian: %w", err)
 		}
 		if rata.Valid {
 			v := float64(int(rata.Float64*10+0.5)) / 10
@@ -209,7 +235,7 @@ func (l *Layanan) RekapRentang(ctx context.Context, p auth.Pelaku, dari, sampai 
 		out = append(out, b)
 	}
 	if err := rs.Err(); err != nil {
-		return nil, fmt.Errorf("laporan: iterasi rekap rentang: %w", err)
+		return nil, fmt.Errorf("laporan: iterasi rekap ujian: %w", err)
 	}
 	return out, nil
 }
