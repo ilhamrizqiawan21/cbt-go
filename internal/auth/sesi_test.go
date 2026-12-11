@@ -40,7 +40,7 @@ func sesiFixture(t *testing.T) (*sql.DB, Penyimpan, uint64, uint64) {
 	}
 	u := exec("INSERT INTO pengguna(username,password_hash,nama,peran) VALUES (?,?,?,?)", "uji-staf", h, "Staf Uji", "guru")
 	k := exec("INSERT INTO kelas(nama,tingkat) VALUES (?,?)", "Kelas Uji", 1)
-	s := exec("INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES (?,?,?,?)", "uji-001", "Siswa Uji", k, h)
+	s := exec("INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", "uji-001", "Siswa Uji", k)
 	m := exec("INSERT INTO mapel(kode,nama) VALUES (?,?)", "PINUJI", "Mapel PIN Uji")
 	exec("INSERT INTO pin_mapel(mapel_id,tingkat,pin) VALUES (?,?,?)", m, 1, "731902")
 	return conn, BaruPenyimpanDB(conn), u, s

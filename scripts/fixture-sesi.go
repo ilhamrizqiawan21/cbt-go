@@ -226,11 +226,10 @@ func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string, dem
 	if err := masterLayanan.AturGuru(ctx, 0, mapel.ID, []uint64{guru.ID}); err != nil {
 		return fixtureData{}, fmt.Errorf("atur guru mapel fixture: %w", err)
 	}
-	siswa, _, err := masterLayanan.BuatSiswa(ctx, 0, master.MasukanSiswa{
+	siswa, err := masterLayanan.BuatSiswa(ctx, 0, master.MasukanSiswa{
 		NIS:     "FIX-S-001",
 		Nama:    "Siswa Fixture Sesi",
 		KelasID: kelas.ID,
-		PIN:     "246810",
 	})
 	if err != nil {
 		return fixtureData{}, fmt.Errorf("buat siswa fixture: %w", err)
@@ -545,17 +544,16 @@ func tambahPesertaDemo(ctx context.Context, conn *sql.DB, m *master.Layanan, adm
 	peserta := []struct {
 		nis, nama string
 		kelasID   uint64
-		pin       string
 	}{
-		{nis: "DEMO-7-001", nama: "Alya Demo", kelasID: kelas7ID, pin: "864202"},
-		{nis: "DEMO-7-002", nama: "Bima Demo", kelasID: kelas7ID, pin: "864202"},
-		{nis: "DEMO-7-003", nama: "Citra Demo", kelasID: kelas7ID, pin: "864202"},
-		{nis: demoStudentNIS, nama: "Dafa Demo", kelasID: kelas8ID, pin: demoStudentPIN},
-		{nis: "DEMO-8-002", nama: "Eka Demo Terkunci", kelasID: kelas8ID, pin: "864202"},
-		{nis: "DEMO-8-003", nama: "Fajar Demo", kelasID: kelas8ID, pin: "864202"},
+		{nis: "DEMO-7-001", nama: "Alya Demo", kelasID: kelas7ID},
+		{nis: "DEMO-7-002", nama: "Bima Demo", kelasID: kelas7ID},
+		{nis: "DEMO-7-003", nama: "Citra Demo", kelasID: kelas7ID},
+		{nis: demoStudentNIS, nama: "Dafa Demo", kelasID: kelas8ID},
+		{nis: "DEMO-8-002", nama: "Eka Demo Terkunci", kelasID: kelas8ID},
+		{nis: "DEMO-8-003", nama: "Fajar Demo", kelasID: kelas8ID},
 	}
 	for _, p := range peserta {
-		if _, _, err := m.BuatSiswa(ctx, adminID, master.MasukanSiswa{NIS: p.nis, Nama: p.nama, KelasID: p.kelasID, PIN: p.pin}); err != nil {
+		if _, err := m.BuatSiswa(ctx, adminID, master.MasukanSiswa{NIS: p.nis, Nama: p.nama, KelasID: p.kelasID}); err != nil {
 			return fmt.Errorf("buat siswa %s demo: %w", p.nis, err)
 		}
 	}
@@ -693,7 +691,7 @@ func buatSesiSelesaiFixture(ctx context.Context, conn *sql.DB, m *master.Layanan
 	}
 	var sesiPertama uint64
 	for i, nama := range []string{"Siswa Fixture Selesai Satu", "Siswa Fixture Selesai Dua"} {
-		sw, _, err := m.BuatSiswa(ctx, 0, master.MasukanSiswa{NIS: fmt.Sprintf("FIX-S-%03d", i+2), Nama: nama, KelasID: kelasID, PIN: "135790"})
+		sw, err := m.BuatSiswa(ctx, 0, master.MasukanSiswa{NIS: fmt.Sprintf("FIX-S-%03d", i+2), Nama: nama, KelasID: kelasID})
 		if err != nil {
 			return fmt.Errorf("buat siswa selesai fixture: %w", err)
 		}
@@ -716,7 +714,7 @@ func buatSesiSelesaiFixture(ctx context.Context, conn *sql.DB, m *master.Layanan
 	if _, err := conn.ExecContext(ctx, `INSERT INTO pelanggaran (sesi_id,jenis,device_type) SELECT id,'blur','laptop' FROM sesi_ujian WHERE ujian_id=? AND status='selesai' AND id<>? LIMIT 1`, ujianID, sesiPertama); err != nil {
 		return fmt.Errorf("buat pelanggaran fixture: %w", err)
 	}
-	if _, _, err := m.BuatSiswa(ctx, 0, master.MasukanSiswa{NIS: "FIX-S-004", Nama: "Siswa Fixture Belum Ikut", KelasID: kelasID, PIN: "135790"}); err != nil {
+	if _, err := m.BuatSiswa(ctx, 0, master.MasukanSiswa{NIS: "FIX-S-004", Nama: "Siswa Fixture Belum Ikut", KelasID: kelasID}); err != nil {
 		return fmt.Errorf("buat siswa belum ikut fixture: %w", err)
 	}
 	skor := 250

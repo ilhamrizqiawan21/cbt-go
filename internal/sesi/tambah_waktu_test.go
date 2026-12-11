@@ -32,7 +32,7 @@ func tambahanSeed(t *testing.T, f *mulaiFixture, status string) tambahanSesi {
 	if err := f.c.QueryRow("SELECT COUNT(*) FROM siswa").Scan(&n); err != nil {
 		t.Fatal(err)
 	}
-	sid := mulaiExec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES (?,?,?,?)", fmt.Sprintf("tambahan-%d", n), "Siswa Uji", f.k, "tidak-dipakai")
+	sid := mulaiExec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", fmt.Sprintf("tambahan-%d", n), "Siswa Uji", f.k)
 	p := sesi.Perangkat{SiswaID: sid, DeviceHash: mulaiHash(fmt.Sprintf("tambahan-%d", sid))}
 	id := mulaiExec(t, f.c, `INSERT INTO sesi_ujian(ujian_id,siswa_id,status,device_token,seed_acak,mulai_pada,batas_waktu)
  VALUES (?,?,?,?,1,NOW(),NOW()+INTERVAL 30 MINUTE)`, f.u, sid, status, p.DeviceHash)

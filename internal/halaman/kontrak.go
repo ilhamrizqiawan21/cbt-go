@@ -253,11 +253,10 @@ type PengelolaGuru interface {
 }
 
 // PengelolaSiswa adalah bagian master.Layanan untuk halaman siswa (MS-02b, G-061).
-// PIN mentah dari BuatSiswa/ResetPIN hanya ditampilkan sekali di respons POST itu.
 type PengelolaSiswa interface {
 	DaftarSiswa(ctx context.Context, f master.FilterSiswa) (master.HalamanSiswa, error)
 	AmbilSiswa(ctx context.Context, id uint64) (master.Siswa, error)
-	BuatSiswa(ctx context.Context, pelakuID uint64, m master.MasukanSiswa) (master.Siswa, string, error)
+	BuatSiswa(ctx context.Context, pelakuID uint64, m master.MasukanSiswa) (master.Siswa, error)
 	UbahSiswa(ctx context.Context, pelakuID, id uint64, m master.MasukanSiswa, aktif bool) (master.Siswa, error)
 	HapusSiswa(ctx context.Context, pelakuID, id uint64) error
 	AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []uint64, aksi string, kelasID uint64) error

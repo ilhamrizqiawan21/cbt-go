@@ -150,10 +150,11 @@ func bacaImporXLSX(data []byte) ([]BarisImpor, error) {
 }
 
 func petakanHeaderImpor(header []string) (map[string]int, error) {
-	diizinkan := make(map[string]bool, len(KolomImpor))
+	diizinkan := make(map[string]bool, len(KolomImpor)+1)
 	for _, k := range KolomImpor {
 		diizinkan[k] = true
 	}
+	diizinkan["pin"] = true // template lama; nilainya diabaikan
 
 	peta := make(map[string]int, len(KolomImpor))
 	for i, h := range header {
@@ -203,7 +204,6 @@ func susunBarisImpor(barisKe int, cols []string, peta map[string]int) (BarisImpo
 		NIS:   ambil("nis"),
 		Nama:  ambil("nama"),
 		Kelas: ambil("kelas"),
-		PIN:   ambil("pin"),
 	}, false
 }
 
@@ -268,7 +268,6 @@ var petunjukTemplate = [][]string{
 	{"nis", "Ya", "Nomor induk siswa, unik. Dibaca sebagai teks sehingga angka 0 di depan tetap ada.", "0012345"},
 	{"nama", "Ya", "Nama lengkap siswa.", "Ahmad Fauzi"},
 	{"kelas", "Ya", "Nama kelas persis seperti di menu Kelas.", "7A"},
-	{"pin", "Tidak", "Tepat 6 angka. Kosongkan agar dibuat otomatis.", "483920"},
 	{},
 	{"Isi data siswa di lembar \"Siswa\", satu siswa per baris, mulai baris 2. Jangan ubah baris judul."},
 }

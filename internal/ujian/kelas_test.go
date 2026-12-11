@@ -31,7 +31,7 @@ func seedKelas(t *testing.T, conn *sql.DB, nama string, tingkat int) uint64 {
 func seedSiswaDiKelas(t *testing.T, conn *sql.DB, nis string, kelasID uint64) uint64 {
 	t.Helper()
 	res, err := conn.Exec(
-		`INSERT INTO siswa (nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, 'x', TRUE)`,
+		`INSERT INTO siswa (nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`,
 		nis, "Siswa "+nis, kelasID,
 	)
 	if err != nil {

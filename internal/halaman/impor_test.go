@@ -44,7 +44,6 @@ func (p *pengimporPalsu) PratinjauImpor(_ context.Context, baris []master.BarisI
 			Nama:      b.Nama,
 			KelasID:   3,
 			NamaKelas: b.Kelas,
-			PIN:       b.PIN,
 		}
 	}
 	return master.HasilImpor{Valid: valid}, nil
@@ -63,16 +62,11 @@ func (p *pengimporPalsu) SimpanImpor(_ context.Context, pelakuID uint64, baris [
 	}
 	out := make([]master.SiswaTerimpor, len(baris))
 	for i, b := range baris {
-		pin := b.PIN
-		if pin == "" {
-			pin = "888999"
-		}
 		out[i] = master.SiswaTerimpor{
 			ID:        uint64(i + 1),
 			NIS:       b.NIS,
 			Nama:      b.Nama,
 			NamaKelas: b.Kelas,
-			PIN:       pin,
 		}
 	}
 	return out, master.HasilImpor{}, nil
@@ -237,8 +231,8 @@ func TestImpor_AksesDanTemplate(t *testing.T) {
 		if cd := recCSV.Header().Get("Content-Disposition"); cd != `attachment; filename="template-impor-siswa.csv"` {
 			t.Fatalf("CSV Content-Disposition=%q", cd)
 		}
-		if !strings.Contains(recCSV.Body.String(), "nis,nama,kelas,pin") {
-			t.Fatalf("CSV tidak diawali header nis,nama,kelas,pin")
+		if !strings.Contains(recCSV.Body.String(), "nis,nama,kelas") {
+			t.Fatalf("CSV tidak diawali header nis,nama,kelas")
 		}
 
 		recXLSX := httptest.NewRecorder()
@@ -298,7 +292,7 @@ func TestImpor_UnggahDanPratinjau(t *testing.T) {
 			Galat: []master.GalatBaris{{Baris: 2, Kolom: "nis", Pesan: "NIS sudah terdaftar"}},
 		}
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, reqAdminMultipart("galat.csv", []byte("nis,nama,kelas,pin\n001,Ani,8A,123456\n"), "tok-admin", t))
+		h.ServeHTTP(rec, reqAdminMultipart("galat.csv", []byte("nis,nama,kelas\n001,Ani,8A,123456\n"), "tok-admin", t))
 		ip.hasilPratinjau = master.HasilImpor{}
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status=%d, harap 200", rec.Code)
@@ -314,7 +308,7 @@ func TestImpor_UnggahDanPratinjau(t *testing.T) {
 
 	t.Run("CSV bersih 150 baris -> maks 100 baris + dan 50 baris lainnya + tanpa PIN di HTML", func(t *testing.T) {
 		var csvBuf strings.Builder
-		csvBuf.WriteString("nis,nama,kelas,pin\n")
+		csvBuf.WriteString("nis,nama,kelas\n")
 		pinUnik := "739182"
 		for i := 1; i <= 150; i++ {
 			pin := ""
@@ -332,8 +326,6 @@ func TestImpor_UnggahDanPratinjau(t *testing.T) {
 		for _, wajib := range []string{
 			"Simpan 150 siswa",
 			"dan 50 baris lainnya",
-			"Dari file",
-			"Dibuat otomatis",
 			`action="/admin/siswa/impor/simpan"`,
 		} {
 			if !strings.Contains(body, wajib) {
@@ -355,14 +347,14 @@ func TestImpor_SimpanDanRuteTidakBentrok(t *testing.T) {
 
 	t.Run("POST /admin/siswa/impor tidak masuk handler ubah siswa", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, reqAdminMultipart("uji.csv", []byte("nis,nama,kelas,pin\n001,Ani,8A,123456\n"), "tok-admin", t))
+		h.ServeHTTP(rec, reqAdminMultipart("uji.csv", []byte("nis,nama,kelas\n001,Ani,8A,123456\n"), "tok-admin", t))
 		if rec.Code != http.StatusOK || sp.panggilUbah {
 			t.Fatalf("status=%d panggilUbah=%v", rec.Code, sp.panggilUbah)
 		}
 	})
 
 	t.Run("simpan sukses no-store, token sekali pakai, dan pelaku lain ditolak", func(t *testing.T) {
-		baris := []master.BarisImpor{{Baris: 2, NIS: "001", Nama: "Ani", Kelas: "8A", PIN: "112233"}}
+		baris := []master.BarisImpor{{Baris: 2, NIS: "001", Nama: "Ani", Kelas: "8A"}}
 		tok, err := pratinjau.Taruh(77, master.FormatCSV, baris)
 		if err != nil {
 			t.Fatalf("Taruh: %v", err)
@@ -380,7 +372,7 @@ func TestImpor_SimpanDanRuteTidakBentrok(t *testing.T) {
 			t.Fatalf("pelaku lain status=%d loc=%q", recLain.Code, recLain.Header().Get("Location"))
 		}
 
-		// Pemilik (ID 77) simpan -> 200 no-store + PIN tampil di tabel hasil.
+		// Pemilik (ID 77) simpan -> 200 no-store + tabel hasil.
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, reqAdmin(http.MethodPost, "/admin/siswa/impor/simpan", form.Encode()))
 		if rec.Code != http.StatusOK {

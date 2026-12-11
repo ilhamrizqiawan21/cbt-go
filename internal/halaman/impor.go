@@ -22,7 +22,6 @@ type barisPratinjauTampil struct {
 	NIS       string
 	Nama      string
 	NamaKelas string
-	PINTeks   string
 }
 
 type barisHasilImpor struct {
@@ -315,16 +314,11 @@ func buatBarisPratinjauTampil(valid []master.SiswaImpor) ([]barisPratinjauTampil
 	out := make([]barisPratinjauTampil, batas)
 	for i := 0; i < batas; i++ {
 		s := valid[i]
-		pinTeks := "Dibuat otomatis"
-		if s.PIN != "" {
-			pinTeks = "Dari file"
-		}
 		out[i] = barisPratinjauTampil{
 			Nomor:     i + 1,
 			NIS:       s.NIS,
 			Nama:      s.Nama,
 			NamaKelas: s.NamaKelas,
-			PINTeks:   pinTeks,
 		}
 	}
 	return out, sisa

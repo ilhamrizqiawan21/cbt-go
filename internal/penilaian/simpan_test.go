@@ -46,7 +46,7 @@ func nilaiBaru(t *testing.T) *nilaiFixture {
 func (f *nilaiFixture) sesi(t *testing.T, status string) uint64 {
 	t.Helper()
 	f.next++
-	s := nilaiExec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES (?,?,?,?)", fmt.Sprintf("nilai-%d", f.next), "Siswa Uji", f.kelas, "hash-tidak-dipakai")
+	s := nilaiExec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", fmt.Sprintf("nilai-%d", f.next), "Siswa Uji", f.kelas)
 	return nilaiExec(t, f.c, "INSERT INTO sesi_ujian(ujian_id,siswa_id,status,seed_acak) VALUES (?,?,?,?)", f.ujian, s, status, 42)
 }
 func (f *nilaiFixture) soal(t *testing.T, tipe, bobot string, kunci any) uint64 {
@@ -289,7 +289,7 @@ func TestHitungUlangUjian_450Sesi(t *testing.T) {
 	}
 	err := db.DalamTx(context.Background(), f.c, func(tx *sql.Tx) error {
 		for i := range 450 {
-			r, err := tx.Exec("INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES (?,?,?,?)", fmt.Sprintf("massal-%d", i), "Siswa Uji", f.kelas, "hash-tidak-dipakai")
+			r, err := tx.Exec("INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", fmt.Sprintf("massal-%d", i), "Siswa Uji", f.kelas)
 			if err != nil {
 				return err
 			}

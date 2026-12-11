@@ -52,7 +52,7 @@ func TestPINMapel_BangkitkanGantiDanCabutSesi(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := seedSiswaPIN(t, l, adminID, kelas.ID, "PM-001", "123456")
+	s := seedSiswa(t, l, adminID, kelas.ID, "PM-001")
 	daftar, _ := l.DaftarPINMapel(ctx)
 	lama := daftar[0].PIN[0].PIN
 	if _, err := conn.Exec(`INSERT INTO sesi_login(token_hash, siswa_id, mapel_id, kedaluwarsa) VALUES (REPEAT('a',64), ?, ?, NOW() + INTERVAL 1 HOUR)`, s.ID, m.ID); err != nil {
@@ -87,7 +87,7 @@ func TestPINMapel_DitolakSaatSiswaSedangUjianMapelItu(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := seedSiswaPIN(t, l, adminID, kelas.ID, "PM-002", "123456")
+	s := seedSiswa(t, l, adminID, kelas.ID, "PM-002")
 	res, err := conn.Exec(`INSERT INTO ujian (judul, mapel_id, guru_id, durasi_menit, mulai, selesai) VALUES ('U', ?, ?, 60, NOW(), NOW() + INTERVAL 1 HOUR)`, m.ID, adminID)
 	if err != nil {
 		t.Fatal(err)
@@ -104,9 +104,9 @@ func TestPINMapel_DitolakSaatSiswaSedangUjianMapelItu(t *testing.T) {
 	}
 }
 
-func seedSiswaPIN(t *testing.T, l *master.Layanan, adminID, kelasID uint64, nis, pin string) master.Siswa {
+func seedSiswa(t *testing.T, l *master.Layanan, adminID, kelasID uint64, nis string) master.Siswa {
 	t.Helper()
-	s, _, err := l.BuatSiswa(context.Background(), adminID, master.MasukanSiswa{NIS: nis, Nama: "Siswa " + nis, KelasID: kelasID, PIN: pin})
+	s, err := l.BuatSiswa(context.Background(), adminID, master.MasukanSiswa{NIS: nis, Nama: "Siswa " + nis, KelasID: kelasID})
 	if err != nil {
 		t.Fatalf("BuatSiswa %s: %v", nis, err)
 	}

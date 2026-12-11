@@ -2,17 +2,14 @@ package master
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
 	"errors"
 	"fmt"
-	"math/big"
 	"regexp"
 	"strings"
 	"unicode/utf8"
 
 	"cbt-go/internal/audit"
-	"cbt-go/internal/auth"
 	"cbt-go/internal/db"
 	"cbt-go/internal/galat"
 )
@@ -34,17 +31,11 @@ const (
 
 var (
 	polaNIS = regexp.MustCompile(`^[0-9A-Za-z./-]{1,32}$`) // setelah TrimSpace
-	polaPIN = regexp.MustCompile(`^[0-9]{6}$`)
 )
 
 // NISSah melaporkan apakah NIS (sesudah TrimSpace) cocok polaNIS.
 func NISSah(nis string) bool {
 	return polaNIS.MatchString(strings.TrimSpace(nis))
-}
-
-// PINSah melaporkan apakah PIN cocok polaPIN (6 angka).
-func PINSah(pin string) bool {
-	return polaPIN.MatchString(pin)
 }
 
 // Siswa adalah baris tabel siswa beserta nama kelasnya.
@@ -63,7 +54,6 @@ type MasukanSiswa struct {
 	NIS     string
 	Nama    string // TrimSpace, 1..150 rune
 	KelasID uint64 // kelas wajib ada -> selain itu ErrInputSiswa
-	PIN     string // "" -> dibangkitkan; selain itu wajib ^[0-9]{6}$
 }
 
 // FilterSiswa mengatur filter dan paginasi DaftarSiswa.
@@ -94,14 +84,6 @@ func normalisasiSiswa(m MasukanSiswa) (nis, nama string, err error) {
 	return nis, nama, nil
 }
 
-func bangkitkanPIN() (string, error) {
-	n, err := rand.Int(rand.Reader, big.NewInt(1000000))
-	if err != nil {
-		return "", fmt.Errorf("master: bangkitkan PIN: %w", err)
-	}
-	return fmt.Sprintf("%06d", n.Int64()), nil
-}
-
 func kunciSiswa(ctx context.Context, tx *sql.Tx, id uint64) (Siswa, error) {
 	var s Siswa
 	err := tx.QueryRowContext(ctx,
@@ -129,27 +111,11 @@ func catatSiswa(ctx context.Context, tx *sql.Tx, pelakuID uint64, aksi audit.Aks
 	return nil
 }
 
-// BuatSiswa membuat siswa baru, menghitung hash PIN di luar transaksi, dan mengembalikan PIN mentah sekali.
-func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa) (Siswa, string, error) {
+// BuatSiswa membuat siswa baru. Siswa masuk ujian dengan NIS + PIN mapel (pin_mapel), bukan PIN sendiri.
+func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa) (Siswa, error) {
 	nis, nama, err := normalisasiSiswa(m)
 	if err != nil {
-		return Siswa{}, "", err
-	}
-
-	pin := m.PIN
-	if pin == "" {
-		pin, err = bangkitkanPIN()
-		if err != nil {
-			return Siswa{}, "", err
-		}
-	} else if !polaPIN.MatchString(pin) {
-		return Siswa{}, "", fmt.Errorf("%w: PIN harus 6 digit angka", ErrInputSiswa)
-	}
-
-	// Hash dihitung sebelum membuka transaksi agar argon2 tidak menahan kunci DB.
-	pinHash, err := auth.Hash(pin)
-	if err != nil {
-		return Siswa{}, "", fmt.Errorf("master: hash PIN siswa: %w", err)
+		return Siswa{}, err
 	}
 
 	var s Siswa
@@ -164,8 +130,8 @@ func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa
 		}
 
 		res, err := tx.ExecContext(ctx,
-			`INSERT INTO siswa (nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, ?, TRUE)`,
-			nis, nama, m.KelasID, pinHash,
+			`INSERT INTO siswa (nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`,
+			nis, nama, m.KelasID,
 		)
 		switch nomorMySQL(err) {
 		case kodeDuplikat:
@@ -196,12 +162,12 @@ func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa
 		})
 	})
 	if err != nil {
-		return Siswa{}, "", err
+		return Siswa{}, err
 	}
-	return s, pin, nil
+	return s, nil
 }
 
-// UbahSiswa mengubah NIS, nama, kelas, dan status aktif siswa; PIN tidak berubah.
+// UbahSiswa mengubah NIS, nama, kelas, dan status aktif siswa.
 func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanSiswa, aktif bool) (Siswa, error) {
 	nis, nama, err := normalisasiSiswa(m)
 	if err != nil {

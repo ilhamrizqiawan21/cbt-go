@@ -78,7 +78,7 @@ func fixtureKehilangan(t *testing.T, ctx context.Context, conn *sql.DB) *fixture
 		f.soal = append(f.soal, exec("INSERT INTO soal(ujian_id,urutan,tipe,pertanyaan,arah_teks,opsi,kunci,bobot) VALUES (?,?,'pg',?,'ltr',?,?,?)", u, i, "Soal Uji", opsi, `"A"`, "2"))
 	}
 	for i := range 10 {
-		id := exec("INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES (?,?,?,?)", fmt.Sprintf("hilang-%03d", i), "Siswa Uji", k, "tidak-dipakai")
+		id := exec("INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", fmt.Sprintf("hilang-%03d", i), "Siswa Uji", k)
 		login, err := auth.BaruPenyimpanDB(conn).Buat(ctx, auth.SesiBaru{SiswaID: id})
 		if err != nil {
 			t.Fatal(err)

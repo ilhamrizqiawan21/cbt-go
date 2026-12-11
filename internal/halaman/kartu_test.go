@@ -16,7 +16,7 @@ import (
 func siswaKartu(n int) []master.SiswaTerimpor {
 	out := make([]master.SiswaTerimpor, n)
 	for i := range out {
-		out[i] = master.SiswaTerimpor{ID: uint64(i + 1), NIS: fmt.Sprintf("NIS-%02d", i+1), Nama: fmt.Sprintf("Siswa %02d <b>", i+1), NamaKelas: "7A", PIN: fmt.Sprintf("%06d", 100000+i)}
+		out[i] = master.SiswaTerimpor{ID: uint64(i + 1), NIS: fmt.Sprintf("NIS-%02d", i+1), Nama: fmt.Sprintf("Siswa %02d <b>", i+1), NamaKelas: "7A"}
 	}
 	return out
 }
@@ -33,7 +33,7 @@ func TestImpor_HasilTanpaLembarKartuDanPIN(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.Contains(b, "9 siswa berhasil disimpan") {
 		t.Fatalf("hasil impor: status %d", rec.Code)
 	}
-	for _, dilarang := range []string{`class="lembar"`, `class="kartu-login"`, "Cetak kartu", "js/kartu.js", "100000"} {
+	for _, dilarang := range []string{`class="lembar"`, `class="kartu-login"`, "Cetak kartu", "js/kartu.js"} {
 		if strings.Contains(b, dilarang) {
 			t.Fatalf("hasil impor tidak boleh memuat %q", dilarang)
 		}

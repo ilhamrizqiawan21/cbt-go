@@ -2,9 +2,11 @@ package master
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"errors"
 	"fmt"
+	"math/big"
 	"time"
 
 	"cbt-go/internal/audit"
@@ -207,4 +209,12 @@ WHERE p.mapel_id IS NULL ORDER BY m.id, t.tingkat`)
 		}
 	}
 	return nil
+}
+
+func bangkitkanPIN() (string, error) {
+	n, err := rand.Int(rand.Reader, big.NewInt(1000000))
+	if err != nil {
+		return "", fmt.Errorf("master: bangkitkan PIN: %w", err)
+	}
+	return fmt.Sprintf("%06d", n.Int64()), nil
 }

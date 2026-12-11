@@ -48,7 +48,7 @@ func mulaiBaruDari(t *testing.T, c *sql.DB) *mulaiFixture {
 	g := mulaiExec(t, c, "INSERT INTO pengguna(username,password_hash,nama,peran) VALUES (?,?,?,?)", "guru-mulai", "tidak-dipakai", "Guru Uji", "guru")
 	k := mulaiExec(t, c, "INSERT INTO kelas(nama,tingkat) VALUES (?,?)", "Kelas Mulai", 1)
 	m := mulaiExec(t, c, "INSERT INTO mapel(kode,nama) VALUES (?,?)", "MUL", "Mapel Mulai")
-	s := mulaiExec(t, c, "INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES (?,?,?,?)", "mulai-001", "Siswa Uji", k, "tidak-dipakai")
+	s := mulaiExec(t, c, "INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", "mulai-001", "Siswa Uji", k)
 	u := mulaiExec(t, c, "INSERT INTO ujian(judul,mapel_id,guru_id,durasi_menit,mulai,selesai,batas_pelanggaran) VALUES (?,?,?,60,NOW()-INTERVAL 10 MINUTE,NOW()+INTERVAL 2 HOUR,5)", "Ujian Mulai", m, g)
 	mulaiExec(t, c, "INSERT INTO ujian_kelas(ujian_id,kelas_id) VALUES (?,?)", u, k)
 	p, err := auth.BaruPenyimpanDB(c).Buat(context.Background(), auth.SesiBaru{SiswaID: s})

@@ -18,7 +18,7 @@ Akun admin dan guru.
 
 ## kelas, siswa
 - `kelas.tingkat`: 7, 8, 9 (dipakai untuk filter dan kenaikan kelas B4).
-- `siswa.nis`: identitas login. `pin_hash`: PIN 6 digit per siswa yang di-hash; tidak lagi dipakai login (sejak 00010, login memakai `pin_mapel`).
+- `siswa.nis`: identitas login. Kolom `pin_hash` dihapus di 00011; login siswa memakai NIS + PIN mapel (`pin_mapel`, 00010).
 - Siswa tidak dihapus bila sudah punya sesi ujian. Gunakan `aktif=false`.
 
 ## mapel, guru_mapel

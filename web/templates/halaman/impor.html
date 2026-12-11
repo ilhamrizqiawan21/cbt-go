@@ -11,7 +11,7 @@
   </div>{{end}}
   <section class="kartu">
     <h2 class="judul-kartu">Unggah data siswa</h2>
-    <p class="meta">Unduh template, isi data siswa, lalu unggah dan periksa pratinjau sebelum menyimpan. Kolom: <strong>nis</strong>, <strong>nama</strong>, <strong>kelas</strong>, dan <strong>pin</strong> opsional. Maksimal 2000 siswa, 5 MB.</p>
+    <p class="meta">Unduh template, isi data siswa, lalu unggah dan periksa pratinjau sebelum menyimpan. Kolom: <strong>nis</strong>, <strong>nama</strong>, dan <strong>kelas</strong>. Maksimal 2000 siswa, 5 MB.</p>
     <div class="bilah-alat">
       <a class="tombol" href="/admin/siswa/impor/template.csv">Unduh template CSV</a>
       <a class="tombol" href="/admin/siswa/impor/template.xlsx">Unduh template Excel</a>
@@ -89,7 +89,6 @@
           <th scope="col">NIS</th>
           <th scope="col">Nama</th>
           <th scope="col">Kelas</th>
-          <th scope="col">PIN</th>
         </tr>
       </thead>
       <tbody>
@@ -99,7 +98,6 @@
           <td class="tanpa-patah" data-label="NIS">{{.NIS}}</td>
           <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
           <td data-label="Kelas">{{.NamaKelas}}</td>
-          <td class="tanpa-patah" data-label="PIN">{{.PINTeks}}</td>
         </tr>
         {{end}}
       </tbody>

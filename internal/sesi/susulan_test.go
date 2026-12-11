@@ -99,7 +99,7 @@ func TestSusulan_SiswaTidakAktifDanAtomik(t *testing.T) {
 	t.Parallel()
 	f := mulaiBaru(t)
 	l, guru := susulanLayanan(t, f)
-	lain := mulaiExec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id,pin_hash,aktif) VALUES ('sus-2','Nonaktif',?,'x',FALSE)", f.k)
+	lain := mulaiExec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id,aktif) VALUES ('sus-2','Nonaktif',?,FALSE)", f.k)
 	m, s := susulanJendela(t, f)
 	_, err := l.Jadwalkan(context.Background(), guru, sesi.JadwalSusulan{UjianID: f.u, SiswaIDs: []uint64{f.p.SiswaID, lain}, Mulai: m, Selesai: s})
 	if !errors.Is(err, sesi.ErrBukanPeserta) {

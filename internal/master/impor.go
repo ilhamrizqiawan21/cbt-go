@@ -6,10 +6,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
-	"sync"
 
 	"cbt-go/internal/audit"
-	"cbt-go/internal/auth"
 	"cbt-go/internal/db"
 )
 
@@ -91,16 +89,6 @@ func (l *Layanan) PratinjauImpor(ctx context.Context, baris []BarisImpor) (Hasil
 			adaGalat = true
 		}
 
-		pin := strings.TrimSpace(b.PIN)
-		if pin != "" && !polaPIN.MatchString(pin) {
-			hasil.Galat = append(hasil.Galat, GalatBaris{
-				Baris: b.Baris,
-				Kolom: "pin",
-				Pesan: "PIN harus 6 digit angka",
-			})
-			adaGalat = true
-		}
-
 		if adaGalat {
 			continue
 		}
@@ -110,7 +98,6 @@ func (l *Layanan) PratinjauImpor(ctx context.Context, baris []BarisImpor) (Hasil
 			Nama:      nama,
 			KelasID:   kelas.id,
 			NamaKelas: kelas.nama,
-			PIN:       pin,
 		})
 	}
 
@@ -204,7 +191,7 @@ func (l *Layanan) cekNISAdaDiDB(ctx context.Context, daftarNIS []string) (map[st
 	return ada, nil
 }
 
-// SimpanImpor memvalidasi, membangkitkan/menghash PIN sebelum transaksi, lalu menyimpan
+// SimpanImpor memvalidasi lalu menyimpan
 // seluruh siswa dan satu baris audit secara atomik.
 func (l *Layanan) SimpanImpor(ctx context.Context, pelakuID uint64, baris []BarisImpor, f FormatImpor) ([]SiswaTerimpor, HasilImpor, error) {
 	hasil, err := l.PratinjauImpor(ctx, baris)
@@ -216,23 +203,6 @@ func (l *Layanan) SimpanImpor(ctx context.Context, pelakuID uint64, baris []Bari
 	}
 	if len(hasil.Valid) == 0 {
 		return nil, hasil, nil
-	}
-
-	pinMentah := make([]string, len(hasil.Valid))
-	for i, s := range hasil.Valid {
-		pin := s.PIN
-		if pin == "" {
-			pin, err = bangkitkanPIN()
-			if err != nil {
-				return nil, hasil, err
-			}
-		}
-		pinMentah[i] = pin
-	}
-
-	hashes, err := hashPINParalel(ctx, pinMentah)
-	if err != nil {
-		return nil, hasil, err
 	}
 
 	if sebelumTxImpor != nil {
@@ -247,7 +217,7 @@ func (l *Layanan) SimpanImpor(ctx context.Context, pelakuID uint64, baris []Bari
 			if akhir > len(hasil.Valid) {
 				akhir = len(hasil.Valid)
 			}
-			if err := sisipBatchSiswa(ctx, tx, hasil.Valid[awal:akhir], hashes[awal:akhir]); err != nil {
+			if err := sisipBatchSiswa(ctx, tx, hasil.Valid[awal:akhir]); err != nil {
 				return err
 			}
 		}
@@ -279,70 +249,21 @@ func (l *Layanan) SimpanImpor(ctx context.Context, pelakuID uint64, baris []Bari
 			NIS:       s.NIS,
 			Nama:      s.Nama,
 			NamaKelas: s.NamaKelas,
-			PIN:       pinMentah[i],
 		}
 	}
 	return terimpor, hasil, nil
 }
 
-func hashPINParalel(ctx context.Context, pin []string) ([]string, error) {
-	hashes := make([]string, len(pin))
-	ch := make(chan int)
-	var wg sync.WaitGroup
-	var onceErr sync.Once
-	var firstErr error
-
-	pekerja := PekerjaHashImpor
-	if len(pin) < pekerja {
-		pekerja = len(pin)
-	}
-	wg.Add(pekerja)
-	for p := 0; p < pekerja; p++ {
-		go func() {
-			defer wg.Done()
-			for idx := range ch {
-				if ctx.Err() != nil {
-					onceErr.Do(func() { firstErr = ctx.Err() })
-					continue
-				}
-				h, err := auth.Hash(pin[idx])
-				if err != nil {
-					onceErr.Do(func() { firstErr = fmt.Errorf("master: hash PIN impor: %w", err) })
-					continue
-				}
-				hashes[idx] = h
-			}
-		}()
-	}
-
-kirim:
-	for i := range pin {
-		select {
-		case <-ctx.Done():
-			onceErr.Do(func() { firstErr = ctx.Err() })
-			break kirim
-		case ch <- i:
-		}
-	}
-	close(ch)
-	wg.Wait()
-
-	if firstErr != nil {
-		return nil, firstErr
-	}
-	return hashes, nil
-}
-
-func sisipBatchSiswa(ctx context.Context, tx *sql.Tx, batch []SiswaImpor, hashes []string) error {
+func sisipBatchSiswa(ctx context.Context, tx *sql.Tx, batch []SiswaImpor) error {
 	var sb strings.Builder
-	args := make([]any, 0, len(batch)*4)
-	sb.WriteString(`INSERT INTO siswa (nis, nama, kelas_id, pin_hash) VALUES `)
+	args := make([]any, 0, len(batch)*3)
+	sb.WriteString(`INSERT INTO siswa (nis, nama, kelas_id) VALUES `)
 	for i, s := range batch {
 		if i > 0 {
 			sb.WriteByte(',')
 		}
-		sb.WriteString(`(?,?,?,?)`)
-		args = append(args, s.NIS, s.Nama, s.KelasID, hashes[i])
+		sb.WriteString(`(?,?,?)`)
+		args = append(args, s.NIS, s.Nama, s.KelasID)
 	}
 	if _, err := tx.ExecContext(ctx, sb.String(), args...); err != nil {
 		switch nomorMySQL(err) {

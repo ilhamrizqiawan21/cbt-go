@@ -49,7 +49,7 @@ func fixtureBaru(t *testing.T, c *sql.DB) *fixture {
 func (f *fixture) siswa(t *testing.T, nama string, kelas uint64) uint64 {
 	t.Helper()
 	f.next++
-	return exec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES (?,?,?,'x')", fmt.Sprintf("%04d", f.next), nama, kelas)
+	return exec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", fmt.Sprintf("%04d", f.next), nama, kelas)
 }
 
 func (f *fixture) sesi(t *testing.T, siswa uint64, status string) uint64 {

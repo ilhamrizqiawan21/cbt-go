@@ -37,24 +37,20 @@ func (j *jamPalsuAuth) Maju(d time.Duration) {
 func TestRateLimit_450SiswaSatuIP(t *testing.T) {
 	conn := testdb.Baru(t)
 	p := BaruPenyimpanDB(conn)
-	hash, err := Hash("731902")
-	if err != nil {
-		t.Fatal(err)
-	}
 	kelasID := execSiswaTes(t, conn, "INSERT INTO kelas(nama,tingkat) VALUES (?,?)", "Kelas Massal", 1)
 	mapelID := execSiswaTes(t, conn, "INSERT INTO mapel(kode,nama) VALUES (?,?)", "MASSAL", "Mapel Massal")
 	execSiswaTes(t, conn, "INSERT INTO pin_mapel(mapel_id,tingkat,pin) VALUES (?,?,?)", mapelID, 1, "731902")
 
 	const jumlah = 450
 	var sb strings.Builder
-	args := make([]any, 0, jumlah*4)
-	sb.WriteString("INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES ")
+	args := make([]any, 0, jumlah*3)
+	sb.WriteString("INSERT INTO siswa(nis,nama,kelas_id) VALUES ")
 	for i := 0; i < jumlah; i++ {
 		if i > 0 {
 			sb.WriteByte(',')
 		}
-		sb.WriteString("(?,?,?,?)")
-		args = append(args, fmt.Sprintf("massal-%03d", i), fmt.Sprintf("Siswa %03d", i), kelasID, hash)
+		sb.WriteString("(?,?,?)")
+		args = append(args, fmt.Sprintf("massal-%03d", i), fmt.Sprintf("Siswa %03d", i), kelasID)
 	}
 	if _, err := conn.Exec(sb.String(), args...); err != nil {
 		t.Fatal(err)

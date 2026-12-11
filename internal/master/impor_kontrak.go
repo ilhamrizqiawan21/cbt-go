@@ -16,9 +16,6 @@ const (
 	// Batas unzip XLSX (melawan zip bomb). Diteruskan ke excelize.Options
 	// UnzipSizeLimit dan UnzipXMLSizeLimit; bawaan excelize ±16 GB, terlalu longgar.
 	MaksUnzipImpor = 32 << 20
-	// PekerjaHashImpor: jumlah goroutine argon2 paralel saat SimpanImpor
-	// (19 MiB per hash, auth.Hash). Hash dihitung SEBELUM transaksi.
-	PekerjaHashImpor = 4
 )
 
 var (
@@ -39,9 +36,10 @@ const (
 )
 
 // KolomImpor adalah header wajib baris pertama, urutan bebas, tidak peka huruf
-// besar/kecil, spasi di tepi diabaikan. Kolom "pin" boleh tidak ada; kolom lain
-// yang tidak dikenal -> ErrFileImpor.
-var KolomImpor = []string{"nis", "nama", "kelas", "pin"}
+// besar/kecil, spasi di tepi diabaikan. Kolom lain yang tidak dikenal -> ErrFileImpor,
+// kecuali "pin" dari template lama: diterima tetapi nilainya diabaikan (login siswa
+// memakai PIN mapel, bukan PIN per siswa).
+var KolomImpor = []string{"nis", "nama", "kelas"}
 
 // BarisImpor adalah satu baris data file, belum divalidasi.
 // Baris = nomor baris di file (header = 1), untuk laporan galat.
@@ -50,14 +48,13 @@ type BarisImpor struct {
 	NIS   string
 	Nama  string
 	Kelas string // nama kelas (kelas.nama), dicocokkan tidak peka huruf
-	PIN   string // "" -> dibangkitkan saat simpan
 }
 
 // GalatBaris adalah satu masalah pada satu baris. Pesan berbahasa Indonesia,
 // siap tampil, TIDAK PERNAH memuat PIN.
 type GalatBaris struct {
 	Baris int
-	Kolom string // "nis" | "nama" | "kelas" | "pin"
+	Kolom string // "nis" | "nama" | "kelas"
 	Pesan string
 }
 
@@ -75,17 +72,14 @@ type SiswaImpor struct {
 	Nama      string
 	KelasID   uint64
 	NamaKelas string
-	PIN       string // dari file, atau "" bila akan dibangkitkan
 }
 
-// SiswaTerimpor dikembalikan SimpanImpor untuk dicetak di kartu login (MS-05).
-// PIN mentah hanya ada di sini, sekali; DB hanya menyimpan hash.
+// SiswaTerimpor dikembalikan SimpanImpor untuk ditampilkan di hasil impor.
 type SiswaTerimpor struct {
 	ID        uint64
 	NIS       string
 	Nama      string
 	NamaKelas string
-	PIN       string
 }
 
 // Kontrak fungsi (diimplementasikan eksekutor):

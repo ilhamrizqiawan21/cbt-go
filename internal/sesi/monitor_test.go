@@ -23,11 +23,11 @@ func TestMonitor_Peserta(t *testing.T) {
 	mulaiExec(t, f.c, `INSERT INTO ujian_kelas(ujian_id, kelas_id) VALUES (?, ?)`, f.u, k2)
 
 	// Siswa aktif di kelas 9B (tanpa sesi)
-	sB := mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, ?, TRUE)`, "9001", "Budi", k2, "h")
+	sB := mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`, "9001", "Budi", k2)
 	// Siswa nonaktif di kelas 9B tanpa sesi -> tidak muncul
-	mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, ?, FALSE)`, "9002", "Nonaktif Tanpa Sesi", k2, "h")
+	mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, aktif) VALUES (?, ?, ?, FALSE)`, "9002", "Nonaktif Tanpa Sesi", k2)
 	// Siswa di kelas 9C (tidak ditugaskan) tanpa sesi -> tidak muncul
-	mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, ?, TRUE)`, "9003", "Kelas Lain", k3, "h")
+	mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`, "9003", "Kelas Lain", k3)
 
 	// Siswa utama (f.p.SiswaID) mulai ujian, lalu pindah ke k3 dan dinonaktifkan -> tetap muncul satu kali
 	info := f.mulai(t)
@@ -64,7 +64,7 @@ func TestMonitor_Isi(t *testing.T) {
 	s3 := mulaiExec(t, f.c, `INSERT INTO soal(ujian_id, urutan, tipe, pertanyaan, opsi, kunci, bobot) VALUES (?, 3, 'pg', 'Q3', '[{"id":"A","teks":"A"},{"id":"B","teks":"B"},{"id":"C","teks":"C"},{"id":"D","teks":"D"}]', '"A"', 2)`, f.u)
 
 	// Siswa kedua untuk menguji sesi selesai & token NULL
-	sLain := mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, ?, TRUE)`, "9010", "Selesai Siswa", f.k, "h")
+	sLain := mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`, "9010", "Selesai Siswa", f.k)
 	mulaiExec(t, f.c, `INSERT INTO sesi_login(token_hash, siswa_id, device_token_hash, user_agent, kedaluwarsa) VALUES ('th2', ?, 'dev2', 'Mozilla/5.0', NOW()+INTERVAL 1 HOUR)`, sLain)
 	pLain := sesi.Perangkat{SiswaID: uint64(sLain), DeviceHash: "dev2", Jenis: "laptop"}
 
@@ -218,10 +218,10 @@ func TestMonitor_JumlahStatement(t *testing.T) {
 				if i > 2 {
 					placeholders += ","
 				}
-				placeholders += "(?, ?, ?, 'h', TRUE)"
+				placeholders += "(?, ?, ?, TRUE)"
 				args = append(args, fmt.Sprintf("st-%04d", i), fmt.Sprintf("Siswa %04d", i), f.k)
 			}
-			if _, err := f.c.Exec(`INSERT INTO siswa(nis, nama, kelas_id, pin_hash, aktif) VALUES `+placeholders, args...); err != nil {
+			if _, err := f.c.Exec(`INSERT INTO siswa(nis, nama, kelas_id, aktif) VALUES `+placeholders, args...); err != nil {
 				t.Fatalf("insert %d siswa: %v", n, err)
 			}
 		}
@@ -262,10 +262,10 @@ func TestMonitor_Batas(t *testing.T) {
 		if i > 1 {
 			placeholders += ","
 		}
-		placeholders += "(?, ?, ?, 'h', TRUE)"
+		placeholders += "(?, ?, ?, TRUE)"
 		args = append(args, fmt.Sprintf("bt-%04d", i), fmt.Sprintf("Batas %04d", i), f.k)
 	}
-	if _, err := f.c.Exec(`INSERT INTO siswa(nis, nama, kelas_id, pin_hash, aktif) VALUES `+placeholders, args...); err != nil {
+	if _, err := f.c.Exec(`INSERT INTO siswa(nis, nama, kelas_id, aktif) VALUES `+placeholders, args...); err != nil {
 		t.Fatalf("insert 1000 siswa: %v", err)
 	}
 	l := sesi.BaruLayananDB(f.c, akses.Baru(f.c))
@@ -342,10 +342,10 @@ func TestMonitor_Kinerja450(t *testing.T) {
 		if i > 2 {
 			placeholders += ","
 		}
-		placeholders += "(?, ?, ?, 'h', TRUE)"
+		placeholders += "(?, ?, ?, TRUE)"
 		args = append(args, fmt.Sprintf("p450-%04d", i), fmt.Sprintf("Peserta %04d", i), f.k)
 	}
-	if _, err := f.c.Exec(`INSERT INTO siswa(nis, nama, kelas_id, pin_hash, aktif) VALUES `+placeholders, args...); err != nil {
+	if _, err := f.c.Exec(`INSERT INTO siswa(nis, nama, kelas_id, aktif) VALUES `+placeholders, args...); err != nil {
 		t.Fatalf("insert 449 siswa: %v", err)
 	}
 	if _, err := f.c.Exec(`INSERT INTO sesi_ujian(ujian_id, siswa_id, status, seed_acak, mulai_pada, batas_waktu, terakhir_aktif, device_type)

@@ -15,7 +15,7 @@ func TestPratinjauMemori(t *testing.T) {
 	sekarang := time.Date(2026, 12, 9, 8, 0, 0, 0, time.UTC)
 	p := halaman.BaruPratinjauMemori(halaman.UmurPratinjauImpor, 3, func() time.Time { return sekarang })
 
-	baris := []master.BarisImpor{{Baris: 2, NIS: "001", Nama: "Ani", Kelas: "8A", PIN: "123456"}}
+	baris := []master.BarisImpor{{Baris: 2, NIS: "001", Nama: "Ani", Kelas: "8A"}}
 
 	t.Run("taruh ambil sekali pakai dan token 32 hex berbeda", func(t *testing.T) {
 		tok1, err := p.Taruh(1, master.FormatCSV, baris)

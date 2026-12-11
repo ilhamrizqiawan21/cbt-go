@@ -70,10 +70,10 @@ func TestBacaImpor_CSV(t *testing.T) {
 		if len(baris) != 2 {
 			t.Fatalf("len = %d, harap 2", len(baris))
 		}
-		if baris[0] != (master.BarisImpor{Baris: 2, NIS: "2026001", Nama: "Budi Santoso", Kelas: "7A", PIN: "123456"}) {
+		if baris[0] != (master.BarisImpor{Baris: 2, NIS: "2026001", Nama: "Budi Santoso", Kelas: "7A"}) {
 			t.Fatalf("baris[0] = %+v", baris[0])
 		}
-		if baris[1] != (master.BarisImpor{Baris: 3, NIS: "2026002", Nama: "Siti Aminah", Kelas: "7B", PIN: ""}) {
+		if baris[1] != (master.BarisImpor{Baris: 3, NIS: "2026002", Nama: "Siti Aminah", Kelas: "7B"}) {
 			t.Fatalf("baris[1] = %+v", baris[1])
 		}
 	})
@@ -81,7 +81,7 @@ func TestBacaImpor_CSV(t *testing.T) {
 	t.Run("titik koma", func(t *testing.T) {
 		csv := "nis;nama;kelas;pin\n2026001;Budi;7A;654321\n"
 		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
-		if err != nil || len(baris) != 1 || baris[0].PIN != "654321" {
+		if err != nil || len(baris) != 1 || baris[0].NIS != "2026001" {
 			t.Fatalf("got baris=%+v err=%v", baris, err)
 		}
 	})
@@ -94,21 +94,21 @@ func TestBacaImpor_CSV(t *testing.T) {
 		}
 	})
 
-	t.Run("header beda huruf dan urutan", func(t *testing.T) {
+	t.Run("header beda huruf dan urutan, kolom pin lama diabaikan", func(t *testing.T) {
 		csv := " Kelas , Nama , NIS , PIN \n7A,Budi,2026001,111222\n"
 		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
 		if err != nil || len(baris) != 1 {
 			t.Fatalf("got baris=%+v err=%v", baris, err)
 		}
-		if baris[0].NIS != "2026001" || baris[0].Nama != "Budi" || baris[0].Kelas != "7A" || baris[0].PIN != "111222" {
+		if baris[0].NIS != "2026001" || baris[0].Nama != "Budi" || baris[0].Kelas != "7A" {
 			t.Fatalf("baris[0] = %+v", baris[0])
 		}
 	})
 
-	t.Run("tanpa kolom pin", func(t *testing.T) {
+	t.Run("tanpa kolom pin (template baru)", func(t *testing.T) {
 		csv := "nis,nama,kelas\n2026001,Budi,7A\n"
 		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
-		if err != nil || len(baris) != 1 || baris[0].PIN != "" {
+		if err != nil || len(baris) != 1 {
 			t.Fatalf("got baris=%+v err=%v", baris, err)
 		}
 	})
@@ -246,7 +246,7 @@ func TestBacaImpor_XLSX(t *testing.T) {
 		if len(baris) != 1 {
 			t.Fatalf("len = %d, harap 1", len(baris))
 		}
-		if baris[0].NIS != "00123" || baris[0].PIN != "000123" || baris[0].Baris != 2 {
+		if baris[0].NIS != "00123" || baris[0].Baris != 2 {
 			t.Fatalf("baris[0] = %+v", baris[0])
 		}
 	})

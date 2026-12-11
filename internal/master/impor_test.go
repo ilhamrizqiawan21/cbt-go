@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"cbt-go/internal/audit"
-	"cbt-go/internal/auth"
 	"cbt-go/internal/testdb"
 )
 
@@ -63,8 +62,8 @@ func TestImpor_NISSudahAdaDiDB(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := layanan.BuatSiswa(ctx, adminID, MasukanSiswa{
-		NIS: "2026001", Nama: "Sudah Ada", KelasID: k.ID, PIN: "123456",
+	if _, err := layanan.BuatSiswa(ctx, adminID, MasukanSiswa{
+		NIS: "2026001", Nama: "Sudah Ada", KelasID: k.ID,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -107,36 +106,6 @@ func TestImpor_KelasTidakAda(t *testing.T) {
 	}
 }
 
-func TestImpor_PINTidakSah(t *testing.T) {
-	conn := testdb.Baru(t)
-	adminID := seedAdminImpor(t, conn, "imp_pin")
-	layanan := BaruLayanan(conn)
-	ctx := context.Background()
-
-	if _, err := layanan.BuatKelas(ctx, adminID, "7A", 7); err != nil {
-		t.Fatal(err)
-	}
-
-	hasil, err := layanan.PratinjauImpor(ctx, []BarisImpor{
-		{Baris: 2, NIS: "2026001", Nama: "Budi", Kelas: "7A", PIN: "12345"},
-		{Baris: 3, NIS: "2026002", Nama: "Siti", Kelas: "7A", PIN: "abcdef"},
-	})
-	if err != nil {
-		t.Fatalf("PratinjauImpor: %v", err)
-	}
-	if len(hasil.Galat) != 2 {
-		t.Fatalf("jumlah galat = %d, harap 2: %+v", len(hasil.Galat), hasil.Galat)
-	}
-	for _, g := range hasil.Galat {
-		if g.Kolom != "pin" {
-			t.Fatalf("kolom salah: %+v", g)
-		}
-		if strings.Contains(g.Pesan, "12345") || strings.Contains(g.Pesan, "abcdef") {
-			t.Fatalf("pesan galat membocorkan PIN: %q", g.Pesan)
-		}
-	}
-}
-
 func TestImpor_PratinjauTidakMenulis(t *testing.T) {
 	conn := testdb.Baru(t)
 	adminID := seedAdminImpor(t, conn, "imp_preview")
@@ -149,7 +118,7 @@ func TestImpor_PratinjauTidakMenulis(t *testing.T) {
 	}
 
 	hasil, err := layanan.PratinjauImpor(ctx, []BarisImpor{
-		{Baris: 2, NIS: "2026001", Nama: " Budi ", Kelas: " 7a ", PIN: "123456"},
+		{Baris: 2, NIS: "2026001", Nama: " Budi ", Kelas: " 7a "},
 	})
 	if err != nil {
 		t.Fatalf("PratinjauImpor: %v", err)
@@ -181,7 +150,7 @@ func TestImpor_SimpanSemuaAtauTidak(t *testing.T) {
 	}
 
 	terimpor, hasil, err := layanan.SimpanImpor(ctx, adminID, []BarisImpor{
-		{Baris: 2, NIS: "2026001", Nama: "Budi", Kelas: "7A", PIN: "123456"},
+		{Baris: 2, NIS: "2026001", Nama: "Budi", Kelas: "7A"},
 		{Baris: 3, NIS: "2026002", Nama: "Siti", Kelas: "TIDAK-ADA"},
 	}, FormatCSV)
 	if !errors.Is(err, ErrImporBerGalat) {
@@ -211,8 +180,8 @@ func TestImpor_SimpanSukses(t *testing.T) {
 	}
 
 	terimpor, hasil, err := layanan.SimpanImpor(ctx, adminID, []BarisImpor{
-		{Baris: 2, NIS: "2026001", Nama: "Budi", Kelas: "7a", PIN: "654321"},
-		{Baris: 3, NIS: "2026002", Nama: "Siti", Kelas: "7A", PIN: ""},
+		{Baris: 2, NIS: "2026001", Nama: "Budi", Kelas: "7a"},
+		{Baris: 3, NIS: "2026002", Nama: "Siti", Kelas: "7A"},
 	}, FormatXLSX)
 	if err != nil {
 		t.Fatalf("SimpanImpor: %v", err)
@@ -220,22 +189,11 @@ func TestImpor_SimpanSukses(t *testing.T) {
 	if len(hasil.Galat) != 0 || len(terimpor) != 2 {
 		t.Fatalf("terimpor=%d galat=%+v", len(terimpor), hasil.Galat)
 	}
-	if terimpor[0].NIS != "2026001" || terimpor[0].PIN != "654321" || terimpor[0].NamaKelas != "7A" || terimpor[0].ID == 0 {
+	if terimpor[0].NIS != "2026001" || terimpor[0].NamaKelas != "7A" || terimpor[0].ID == 0 {
 		t.Fatalf("terimpor[0] = %+v", terimpor[0])
 	}
-	if terimpor[1].NIS != "2026002" || !polaPIN.MatchString(terimpor[1].PIN) || terimpor[1].ID == 0 {
+	if terimpor[1].NIS != "2026002" || terimpor[1].ID == 0 {
 		t.Fatalf("terimpor[1] = %+v", terimpor[1])
-	}
-
-	for _, s := range terimpor {
-		var hash string
-		if err := conn.QueryRow(`SELECT pin_hash FROM siswa WHERE id = ?`, s.ID).Scan(&hash); err != nil {
-			t.Fatal(err)
-		}
-		ok, err := auth.Cocok(hash, s.PIN)
-		if err != nil || !ok {
-			t.Fatalf("hash PIN tidak cocok untuk %s: ok=%v err=%v", s.NIS, ok, err)
-		}
 	}
 
 	var jmlLog int
@@ -252,8 +210,8 @@ func TestImpor_SimpanSukses(t *testing.T) {
 	if objek != "siswa" {
 		t.Fatalf("objek = %q, harap siswa", objek)
 	}
-	if strings.Contains(detailJSON, "2026001") || strings.Contains(detailJSON, "654321") || strings.Contains(detailJSON, terimpor[1].PIN) {
-		t.Fatalf("detail audit membocorkan NIS/PIN: %s", detailJSON)
+	if strings.Contains(detailJSON, "2026001") {
+		t.Fatalf("detail audit membocorkan NIS: %s", detailJSON)
 	}
 	var detail map[string]any
 	if err := json.Unmarshal([]byte(detailJSON), &detail); err != nil {
@@ -277,7 +235,7 @@ func TestImpor_BalapanNIS(t *testing.T) {
 
 	sebelumTxImpor = func() {
 		_, err := conn.Exec(
-			`INSERT INTO siswa (nis, nama, kelas_id, pin_hash) VALUES ('2026002', 'Pendahulu', ?, 'hash')`,
+			`INSERT INTO siswa (nis, nama, kelas_id) VALUES ('2026002', 'Pendahulu', ?)`,
 			k.ID,
 		)
 		if err != nil {
@@ -287,8 +245,8 @@ func TestImpor_BalapanNIS(t *testing.T) {
 	defer func() { sebelumTxImpor = nil }()
 
 	_, _, err = layanan.SimpanImpor(ctx, adminID, []BarisImpor{
-		{Baris: 2, NIS: "2026001", Nama: "Budi", Kelas: "7A", PIN: "123456"},
-		{Baris: 3, NIS: "2026002", Nama: "Siti", Kelas: "7A", PIN: "123456"},
+		{Baris: 2, NIS: "2026001", Nama: "Budi", Kelas: "7A"},
+		{Baris: 3, NIS: "2026002", Nama: "Siti", Kelas: "7A"},
 	}, FormatCSV)
 	if !errors.Is(err, ErrNISDipakai) {
 		t.Fatalf("got %v, harap ErrNISDipakai", err)
@@ -323,7 +281,6 @@ func TestImpor_KueriTidakNPlusSatu(t *testing.T) {
 				NIS:   fmt.Sprintf("2026%04d", i+1),
 				Nama:  fmt.Sprintf("Siswa %d", i+1),
 				Kelas: "7A",
-				PIN:   "123456",
 			}
 		}
 

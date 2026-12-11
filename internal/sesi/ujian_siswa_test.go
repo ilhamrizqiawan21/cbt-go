@@ -171,7 +171,7 @@ func TestAmbilSesiSiswa(t *testing.T) {
 		t.Fatalf("baris tidak sesuai: %+v", got)
 	}
 
-	sLain := mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, ?, TRUE)`, "999002", "Siswa Lain", f.k, "hash")
+	sLain := mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`, "999002", "Siswa Lain", f.k)
 	if _, err := f.l.AmbilSesiSiswa(ctx, uint64(sLain), info.SesiID); !errors.Is(err, sesi.ErrBukanPeserta) {
 		t.Fatalf("milik siswa lain got %v, harap ErrBukanPeserta", err)
 	}

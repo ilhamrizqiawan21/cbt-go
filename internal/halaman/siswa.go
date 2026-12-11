@@ -399,7 +399,7 @@ func tanganiSiswaBuat(d Deps) http.HandlerFunc {
 			return
 		}
 
-		_, _, err = d.Siswa.BuatSiswa(r.Context(), pelaku.ID, masukan)
+		_, err = d.Siswa.BuatSiswa(r.Context(), pelaku.ID, masukan)
 		if err == nil {
 			http.Redirect(w, r, urlSiswa(filter, "pesan", "siswa-dibuat"), http.StatusSeeOther)
 			return

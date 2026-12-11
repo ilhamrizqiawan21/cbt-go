@@ -22,7 +22,6 @@ type siswaPalsu struct {
 	errDaftar       error
 	ambil           map[uint64]master.Siswa
 	errAmbil        error
-	pinBaru         string
 	errBuat         error
 	errUbah         error
 	pinReset        string
@@ -60,18 +59,14 @@ func (s *siswaPalsu) AmbilSiswa(_ context.Context, id uint64) (master.Siswa, err
 	return master.Siswa{}, master.ErrSiswaTidakAda
 }
 
-func (s *siswaPalsu) BuatSiswa(_ context.Context, pelakuID uint64, m master.MasukanSiswa) (master.Siswa, string, error) {
+func (s *siswaPalsu) BuatSiswa(_ context.Context, pelakuID uint64, m master.MasukanSiswa) (master.Siswa, error) {
 	s.panggilBuat = true
 	s.lastPelakuID = pelakuID
 	s.lastMasukan = m
 	if s.errBuat != nil {
-		return master.Siswa{}, "", s.errBuat
+		return master.Siswa{}, s.errBuat
 	}
-	pin := s.pinBaru
-	if pin == "" {
-		pin = "654321"
-	}
-	return master.Siswa{ID: 101, NIS: m.NIS, Nama: m.Nama, KelasID: m.KelasID, Aktif: true}, pin, nil
+	return master.Siswa{ID: 101, NIS: m.NIS, Nama: m.Nama, KelasID: m.KelasID, Aktif: true}, nil
 }
 
 func (s *siswaPalsu) UbahSiswa(_ context.Context, pelakuID, id uint64, m master.MasukanSiswa, aktif bool) (master.Siswa, error) {
@@ -163,7 +158,7 @@ func TestSiswa_AksesDanEscape(t *testing.T) {
 	})
 }
 
-func TestSiswa_AksiMassalDanPINSekaliTampil(t *testing.T) {
+func TestSiswa_AksiMassalRedirect(t *testing.T) {
 	sp := &siswaPalsu{
 		halaman: master.HalamanSiswa{
 			Total: 2,
@@ -353,7 +348,7 @@ func TestSiswa_StateKosongDanTanpaKelas(t *testing.T) {
 }
 
 func TestSiswa_TambahSuksesRedirectTanpaPIN(t *testing.T) {
-	sp := &siswaPalsu{pinBaru: "482910"}
+	sp := &siswaPalsu{}
 	h := siapkanRouterSiswa(t, sp, nil)
 
 	form := url.Values{
@@ -367,11 +362,8 @@ func TestSiswa_TambahSuksesRedirectTanpaPIN(t *testing.T) {
 		t.Fatalf("status=%d, harap 303", rec.Code)
 	}
 	loc := rec.Header().Get("Location")
-	if !strings.Contains(loc, "pesan=siswa-dibuat") || !strings.Contains(loc, "cari=nab") || strings.Contains(loc, "482910") {
+	if !strings.Contains(loc, "pesan=siswa-dibuat") || !strings.Contains(loc, "cari=nab") {
 		t.Fatalf("Location=%q tidak sesuai", loc)
-	}
-	if sp.lastMasukan.PIN != "" {
-		t.Fatalf("PIN tidak boleh diteruskan dari form, dapat %q", sp.lastMasukan.PIN)
 	}
 }
 

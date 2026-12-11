@@ -26,11 +26,11 @@ func TestAksiMassalSiswa_SemuaAksiAtomik(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuatKelas 2: %v", err)
 	}
-	s1, _, err := l.BuatSiswa(ctx, adminID, master.MasukanSiswa{NIS: "M-01", Nama: "Satu", KelasID: k1.ID, PIN: "111111"})
+	s1, err := l.BuatSiswa(ctx, adminID, master.MasukanSiswa{NIS: "M-01", Nama: "Satu", KelasID: k1.ID})
 	if err != nil {
 		t.Fatalf("BuatSiswa 1: %v", err)
 	}
-	s2, _, err := l.BuatSiswa(ctx, adminID, master.MasukanSiswa{NIS: "M-02", Nama: "Dua", KelasID: k1.ID, PIN: "222222"})
+	s2, err := l.BuatSiswa(ctx, adminID, master.MasukanSiswa{NIS: "M-02", Nama: "Dua", KelasID: k1.ID})
 	if err != nil {
 		t.Fatalf("BuatSiswa 2: %v", err)
 	}
@@ -128,7 +128,7 @@ func TestAksiMassalSiswa_LuluskanKelasSembilan(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s, _, err := l.BuatSiswa(ctx, admin, master.MasukanSiswa{NIS: nama, Nama: nama, KelasID: kelas.ID, PIN: "111111"})
+		s, err := l.BuatSiswa(ctx, admin, master.MasukanSiswa{NIS: nama, Nama: nama, KelasID: kelas.ID})
 		if err != nil {
 			t.Fatal(err)
 		}

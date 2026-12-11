@@ -50,7 +50,7 @@ func seedSesiBank(t *testing.T, conn *sql.DB, ujianID uint64, nis, status string
 	}
 	kelasID, _ := resK.LastInsertId()
 	resS, err := conn.Exec(
-		`INSERT INTO siswa (nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, 'x', TRUE)`,
+		`INSERT INTO siswa (nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`,
 		nis, "Siswa "+nis, kelasID,
 	)
 	if err != nil {
@@ -78,7 +78,7 @@ func seedPesertaMulaiBank(t *testing.T, conn *sql.DB, ujianID uint64, n int) ses
 		t.Fatalf("seed kelas mulai: %v", err)
 	}
 	kelasID, _ := resK.LastInsertId()
-	resS, err := conn.Exec(`INSERT INTO siswa (nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, 'x', TRUE)`, fmt.Sprintf("MULAI-%d", n), "Siswa Mulai", kelasID)
+	resS, err := conn.Exec(`INSERT INTO siswa (nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`, fmt.Sprintf("MULAI-%d", n), "Siswa Mulai", kelasID)
 	if err != nil {
 		t.Fatalf("seed siswa mulai: %v", err)
 	}
