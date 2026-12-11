@@ -80,11 +80,9 @@ func parseTanggalLog(s string) (time.Time, error) {
 	return t, nil
 }
 
-// DaftarLog membaca log aktivitas (hanya admin): satu query hitung dan satu query data.
-func (l *Layanan) DaftarLog(ctx context.Context, p auth.Pelaku, f FilterLog) (HalamanLog, error) {
-	if err := hanyaAdmin(p); err != nil {
-		return HalamanLog{}, err
-	}
+// syaratLog menyusun klausa WHERE dari filter. denganKelompok=false mengabaikan filter
+// kelompok (dipakai kartu ringkasan agar jumlah per kelompok tetap terlihat saat satu dipilih).
+func syaratLog(f FilterLog, denganKelompok bool) (string, []any, error) {
 	var syarat []string
 	var args []any
 	if f.PenggunaID != 0 {
@@ -97,37 +95,98 @@ func (l *Layanan) DaftarLog(ctx context.Context, p auth.Pelaku, f FilterLog) (Ha
 			ada = ada || k == f.Kelompok
 		}
 		if !ada {
-			return HalamanLog{}, fmt.Errorf("laporan: kelompok aksi %q tidak dikenal: %w", f.Kelompok, galat.ErrTidakValid)
+			return "", nil, fmt.Errorf("laporan: kelompok aksi %q tidak dikenal: %w", f.Kelompok, galat.ErrTidakValid)
 		}
-		if f.Kelompok == "logout" {
-			syarat = append(syarat, "l.aksi = 'logout'")
-		} else {
-			syarat = append(syarat, "l.aksi LIKE ?")
-			args = append(args, f.Kelompok+".%")
+		if denganKelompok {
+			if f.Kelompok == "logout" {
+				syarat = append(syarat, "l.aksi = 'logout'")
+			} else {
+				syarat = append(syarat, "l.aksi LIKE ?")
+				args = append(args, f.Kelompok+".%")
+			}
 		}
 	}
 	var dari, sampai time.Time
 	var err error
 	if f.Dari != "" {
 		if dari, err = parseTanggalLog(f.Dari); err != nil {
-			return HalamanLog{}, err
+			return "", nil, err
 		}
 		syarat = append(syarat, "l.dibuat_pada >= ?")
 		args = append(args, f.Dari+" 00:00:00")
 	}
 	if f.Sampai != "" {
 		if sampai, err = parseTanggalLog(f.Sampai); err != nil {
-			return HalamanLog{}, err
+			return "", nil, err
 		}
 		syarat = append(syarat, "l.dibuat_pada < DATE_ADD(?, INTERVAL 1 DAY)")
 		args = append(args, f.Sampai+" 00:00:00")
 	}
 	if f.Dari != "" && f.Sampai != "" && sampai.Before(dari) {
-		return HalamanLog{}, fmt.Errorf("laporan: rentang tanggal terbalik: %w", galat.ErrTidakValid)
+		return "", nil, fmt.Errorf("laporan: rentang tanggal terbalik: %w", galat.ErrTidakValid)
 	}
-	where := ""
-	if len(syarat) > 0 {
-		where = " WHERE " + strings.Join(syarat, " AND ")
+	if len(syarat) == 0 {
+		return "", args, nil
+	}
+	return " WHERE " + strings.Join(syarat, " AND "), args, nil
+}
+
+// RingkasKelompok adalah jumlah aktivitas satu kelompok aksi.
+type RingkasKelompok struct {
+	Kelompok string
+	Jumlah   int
+}
+
+// RingkasanLog menghitung aktivitas per kelompok aksi dengan filter pelaku dan tanggal
+// (filter kelompok diabaikan), terbanyak dulu lalu menurut urutan KelompokLog (hanya admin).
+func (l *Layanan) RingkasanLog(ctx context.Context, p auth.Pelaku, f FilterLog) ([]RingkasKelompok, error) {
+	if err := hanyaAdmin(p); err != nil {
+		return nil, err
+	}
+	where, args, err := syaratLog(f, false)
+	if err != nil {
+		return nil, err
+	}
+	rs, err := l.conn.QueryContext(ctx, `SELECT IF(l.aksi = 'logout', 'logout', SUBSTRING_INDEX(l.aksi, '.', 1)), COUNT(*)
+	FROM log_aktivitas l`+where+` GROUP BY 1`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("laporan: ringkasan log: %w", err)
+	}
+	defer rs.Close()
+	urutan := map[string]int{}
+	for i, k := range kelompokLog {
+		urutan[k] = i
+	}
+	var out []RingkasKelompok
+	for rs.Next() {
+		var r RingkasKelompok
+		if err := rs.Scan(&r.Kelompok, &r.Jumlah); err != nil {
+			return nil, fmt.Errorf("laporan: pindai ringkasan log: %w", err)
+		}
+		if _, dikenal := urutan[r.Kelompok]; dikenal {
+			out = append(out, r)
+		}
+	}
+	if err := rs.Err(); err != nil {
+		return nil, fmt.Errorf("laporan: ringkasan log: %w", err)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Jumlah != out[j].Jumlah {
+			return out[i].Jumlah > out[j].Jumlah
+		}
+		return urutan[out[i].Kelompok] < urutan[out[j].Kelompok]
+	})
+	return out, nil
+}
+
+// DaftarLog membaca log aktivitas (hanya admin): satu query hitung dan satu query data.
+func (l *Layanan) DaftarLog(ctx context.Context, p auth.Pelaku, f FilterLog) (HalamanLog, error) {
+	if err := hanyaAdmin(p); err != nil {
+		return HalamanLog{}, err
+	}
+	where, args, err := syaratLog(f, true)
+	if err != nil {
+		return HalamanLog{}, err
 	}
 
 	var total int

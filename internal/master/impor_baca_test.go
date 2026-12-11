@@ -294,3 +294,21 @@ func TestTulisTemplateImpor(t *testing.T) {
 		})
 	}
 }
+
+func TestTulisTemplateImpor_XLSXAdaPetunjukSetelahLembarData(t *testing.T) {
+	var buf bytes.Buffer
+	if err := master.TulisTemplateImpor(&buf, master.FormatXLSX); err != nil {
+		t.Fatal(err)
+	}
+	xf, err := excelize.OpenReader(bytes.NewReader(buf.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer xf.Close()
+	if got := xf.GetSheetList(); len(got) != 2 || got[0] != "Siswa" || got[1] != "Petunjuk" {
+		t.Fatalf("lembar = %v, harap [Siswa Petunjuk] (data harus pertama agar terbaca)", got)
+	}
+	if v, _ := xf.GetCellValue("Petunjuk", "A2"); v != "nis" {
+		t.Fatalf("Petunjuk!A2 = %q", v)
+	}
+}

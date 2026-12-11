@@ -48,6 +48,26 @@ type dataImpor struct {
 	Hasil          []barisHasilImpor
 	Lembar         [][]kartuTampil
 	TotalSimpan    int
+	PerKelas       []ringkasKelasImpor
+}
+
+type ringkasKelasImpor struct {
+	Nama   string
+	Jumlah int
+}
+
+// ringkasPerKelas menghitung siswa tersimpan per kelas, berurut menurut nama kelas.
+func ringkasPerKelas(hasil []barisHasilImpor) []ringkasKelasImpor {
+	hitung := map[string]int{}
+	for _, h := range hasil {
+		hitung[h.NamaKelas]++
+	}
+	out := make([]ringkasKelasImpor, 0, len(hitung))
+	for nama, n := range hitung {
+		out = append(out, ringkasKelasImpor{Nama: nama, Jumlah: n})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Nama < out[j].Nama })
+	return out
 }
 
 func tanganiImporUnggah(d Deps) http.HandlerFunc {
@@ -57,10 +77,11 @@ func tanganiImporUnggah(d Deps) http.HandlerFunc {
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
-		data := &dataImpor{Keadaan: "unggah"}
-		if r.URL.Query().Get("pesan") == "impor-kedaluwarsa" {
-			data.GalatUnggah = galatImporKedaluwarsa
+		if r.URL.Query().Get("pesan") != "impor-kedaluwarsa" {
+			http.Redirect(w, r, "/admin/siswa?impor=1#impor", http.StatusSeeOther)
+			return
 		}
+		data := &dataImpor{Keadaan: "unggah", GalatUnggah: galatImporKedaluwarsa}
 		renderHalamanImpor(w, d, pelaku, http.StatusOK, data)
 	}
 }
@@ -261,6 +282,7 @@ func tanganiImporSimpan(d Deps) http.HandlerFunc {
 			Hasil:       hasil,
 			Lembar:      susunLembar(d.Sekolah.Nama(), r.Host, terimpor),
 			TotalSimpan: len(terimpor),
+			PerKelas:    ringkasPerKelas(hasil),
 		}
 		renderHalamanImpor(w, d, pelaku, http.StatusOK, &data)
 	}

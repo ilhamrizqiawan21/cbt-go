@@ -111,9 +111,12 @@
   {{end}}
 
 {{else if eq .Keadaan "hasil"}}
-  <div class="kartu">
-    <h2 class="judul-kartu">{{.TotalSimpan}} siswa disimpan</h2>
-    <p class="meta">Catat atau cetak daftar ini sekarang (Ctrl+P). PIN tidak bisa dilihat lagi; bila lupa, reset PIN per siswa.</p>
+  <div class="kartu hasil-impor" role="status">
+    <h2 class="judul-kartu">{{.TotalSimpan}} siswa berhasil disimpan</h2>
+    <ul class="chip-kelas" aria-label="Siswa per kelas">
+      {{range .PerKelas}}<li class="badge st-selesai">{{.Nama}}: {{.Jumlah}} siswa</li>{{end}}
+    </ul>
+    <p class="meta"><strong>Catat atau cetak sekarang (Ctrl+P).</strong> PIN hanya tampil sekali dan tidak bisa dilihat lagi; bila lupa, reset PIN per siswa di halaman Siswa.</p>
     <div class="bilah-alat">
       <button class="tombol tombol-utama" type="button" data-cetak-kartu>Cetak kartu</button>
       <a class="tombol" href="/admin/siswa">Ke daftar siswa</a>

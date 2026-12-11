@@ -248,6 +248,9 @@ func TulisTemplateImpor(w io.Writer, f FormatImpor) error {
 				return fmt.Errorf("master: isi header template XLSX: %w", err)
 			}
 		}
+		if err := hiasTemplateXLSX(xf, namaSheet); err != nil {
+			return err
+		}
 		if err := xf.Write(w); err != nil {
 			return fmt.Errorf("master: tulis template XLSX: %w", err)
 		}
@@ -256,4 +259,60 @@ func TulisTemplateImpor(w io.Writer, f FormatImpor) error {
 	default:
 		return fmt.Errorf("%w: format template tidak dikenal", ErrFileImpor)
 	}
+}
+
+// petunjukTemplate adalah isi lembar "Petunjuk" di template XLSX. Lembar ini sengaja
+// setelah lembar data karena BacaImpor hanya membaca lembar pertama.
+var petunjukTemplate = [][]string{
+	{"Kolom", "Wajib", "Keterangan", "Contoh"},
+	{"nis", "Ya", "Nomor induk siswa, unik. Dibaca sebagai teks sehingga angka 0 di depan tetap ada.", "0012345"},
+	{"nama", "Ya", "Nama lengkap siswa.", "Ahmad Fauzi"},
+	{"kelas", "Ya", "Nama kelas persis seperti di menu Kelas.", "7A"},
+	{"pin", "Tidak", "Tepat 6 angka. Kosongkan agar dibuat otomatis.", "483920"},
+	{},
+	{"Isi data siswa di lembar \"Siswa\", satu siswa per baris, mulai baris 2. Jangan ubah baris judul."},
+}
+
+// hiasTemplateXLSX menebalkan header, melebarkan kolom, dan menambah lembar Petunjuk.
+func hiasTemplateXLSX(xf *excelize.File, namaSheet string) error {
+	tebal, err := xf.NewStyle(&excelize.Style{
+		Font: &excelize.Font{Bold: true},
+		Fill: excelize.Fill{Type: "pattern", Color: []string{"#E8EAF6"}, Pattern: 1},
+	})
+	if err != nil {
+		return fmt.Errorf("master: gaya header template XLSX: %w", err)
+	}
+	if err := xf.SetCellStyle(namaSheet, "A1", "D1", tebal); err != nil {
+		return fmt.Errorf("master: gaya header template XLSX: %w", err)
+	}
+	for kol, lebar := range map[string]float64{"A": 16, "B": 32, "C": 12, "D": 12} {
+		if err := xf.SetColWidth(namaSheet, kol, kol, lebar); err != nil {
+			return fmt.Errorf("master: lebar kolom template XLSX: %w", err)
+		}
+	}
+	const petunjuk = "Petunjuk"
+	if _, err := xf.NewSheet(petunjuk); err != nil {
+		return fmt.Errorf("master: lembar petunjuk template XLSX: %w", err)
+	}
+	for i, baris := range petunjukTemplate {
+		for j, teks := range baris {
+			cell, err := excelize.CoordinatesToCellName(j+1, i+1)
+			if err != nil {
+				return fmt.Errorf("master: koordinat petunjuk template XLSX: %w", err)
+			}
+			if err := xf.SetCellStr(petunjuk, cell, teks); err != nil {
+				return fmt.Errorf("master: isi petunjuk template XLSX: %w", err)
+			}
+		}
+	}
+	if err := xf.SetCellStyle(petunjuk, "A1", "D1", tebal); err != nil {
+		return fmt.Errorf("master: gaya petunjuk template XLSX: %w", err)
+	}
+	for kol, lebar := range map[string]float64{"A": 10, "B": 8, "C": 70, "D": 14} {
+		if err := xf.SetColWidth(petunjuk, kol, kol, lebar); err != nil {
+			return fmt.Errorf("master: lebar petunjuk template XLSX: %w", err)
+		}
+	}
+	xf.SetActiveSheet(0)
+	return nil
 }

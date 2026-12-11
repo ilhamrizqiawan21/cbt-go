@@ -12841,3 +12841,27 @@ Berkas: `web/templates/halaman/pelanggaran.html`, `web/static/css/app.css`, `int
 Keputusan: halaman diselaraskan dengan Monitor ujian. Revisi atas masukan owner (strip dinilai kurang rapi): ringkasan jenis jadi kartu terpisah gaya Monitor ujian (`kartu-ringkas kartu-tautan` dalam `.ringkas-jenis`, ikon + warna kategori per jenis, angka, "N% dari semua jenis"), tiap kartu tautan filter (`?jenis=`); kartu aktif berbingkai warna kategori dan `aria-current`; kartu pertama "Semua jenis" menghapus filter jenis tapi mempertahankan filter lain. Kolom Kelas digabung ke baris kecil di bawah nama siswa ("VII-A Demo · NIS ..."), sehingga tabel jadi 5 kolom; header Siswa dan Ujian rata kiri searah isi; ditambah `<caption>` sr-only. Tidak ada perubahan backend, ekspor, atau cetak.
 
 Verifikasi: `gofmt -l` kosong, `go vet ./internal/halaman` ok, `go test ./internal/halaman` ok. Browser fixture `--demo`: 1280 terang/gelap, 360 terang (setelah revisi kartu); console 0 galat; klik "Keluar jendela" menghasilkan `?jenis=blur`, 3 baris. 768 belum dicek. `make check` dan `make test-race` BELUM dijalankan. Belum di-commit.
+
+## HO-299 | 2026-12-11 | Claude | Log aktivitas: refactor tampilan /admin/log (permintaan owner)
+
+Berkas: `web/templates/halaman/log.html`, `internal/halaman/log.go`, `internal/halaman/kontrak.go`, `internal/halaman/log_test.go`, `internal/laporan/log.go`, `internal/laporan/log_test.go`, `web/static/css/app.css`.
+
+Keputusan: pola sama dengan Pelanggaran (HO-298). Kartu ringkasan di ATAS filter (permintaan owner): "Semua aksi" + 4 kelompok aksi terbanyak (kelompok terpilih tetap tampil walau di luar 4 teratas), tiap kartu tautan `?kelompok=`. Domain baru `laporan.RingkasanLog` (GROUP BY kelompok, filter kelompok diabaikan); pembentukan WHERE dipindah ke `syaratLog` bersama `DaftarLog` tanpa ubah perilaku. Tabel 4 kolom: Waktu (tgl + jam), Pelaku (+IP), Aksi (badge warna menurut bobot + objek), Keterangan. Label kelompok di pilihan "Jenis aksi" kini berbahasa Indonesia.
+
+Verifikasi: `go vet`, `go test ./internal/halaman ./internal/laporan` ok (tes baru `TestLog_RingkasanPerKelompok`). Browser fixture 1280/360 tanpa scroll horizontal, console bersih. Tema gelap dan 768 belum terverifikasi.
+
+## HO-300 | 2026-12-11 | Claude | Siswa: impor digabung ke /admin/siswa, template XLSX + hasil impor diperbaiki (permintaan owner)
+
+Berkas: `web/templates/halaman/siswa.html`, `web/templates/halaman/impor.html`, `internal/halaman/siswa.go`, `internal/halaman/impor.go`, `internal/halaman/impor_test.go`, `internal/master/impor_baca.go`, `internal/master/impor_baca_test.go`, `web/static/css/app.css`.
+
+Keputusan: panel `<details id="impor">` di bawah filter halaman Siswa (langkah, template Excel/CSV, form unggah); tombol "Impor siswa" di kepala halaman dihapus (permintaan owner). `GET /admin/siswa/impor` dialihkan ke `/admin/siswa?impor=1#impor` (panel terbuka); pratinjau, hasil, galat unggah, dan pesan kedaluwarsa tetap di `/admin/siswa/impor`. Template XLSX: header tebal, lebar kolom, lembar kedua "Petunjuk" (lembar data tetap pertama karena `BacaImpor` membaca lembar pertama). Hasil: "N siswa berhasil disimpan", jumlah per kelas, peringatan PIN sekali tampil.
+
+Verifikasi: `go test ./internal/halaman ./internal/master` ok. Browser fixture: impor CSV 3 siswa/2 kelas tersimpan, NIS berawalan 0 dan PIN `034825` utuh. Impor XLSX sungguhan, gelap, 768 belum diverifikasi.
+
+## HO-301 | 2026-12-11 | Claude | Perbaikan: area kosong di bawah halaman dan sidebar terpotong saat scroll (laporan owner)
+
+Berkas: `web/static/css/app.css`.
+
+Sebab akar: `.sr-only` (position: absolute) di baris tabel yang ter-scroll di dalam `.tabel-bungkus` (overflow: auto, tidak positioned) tidak terpotong wadahnya, sehingga memanjangkan dokumen di bawah `.kerangka-admin`; sidebar sticky menempel di dasar rangka. Hanya muncul bila tabel lebih tinggi dari wadahnya. Perbaikan: `position: relative` pada wadah scroll (`.tabel-bungkus`, `.tab-hub`, `.daftar-cek`, `.grafik-baris`, `.dialog .isi`).
+
+Verifikasi: reproduksi 1280x560 (dokumen 795 vs rangka 674) lalu sesudah perbaikan dokumen = rangka di 7 menu admin; 360 px tanpa scroll horizontal; `go test ./internal/halaman` ok. Belum dicek di Chrome owner. `make check` dan `make test-race` BELUM dijalankan.

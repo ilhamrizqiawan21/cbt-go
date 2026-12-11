@@ -163,9 +163,17 @@ func TestImpor_AksesDanTemplate(t *testing.T) {
 		}
 	}
 
-	t.Run("GET /admin/siswa/impor menampilkan form unggah", func(t *testing.T) {
+	t.Run("GET /admin/siswa/impor dialihkan ke panel impor di halaman siswa", func(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa/impor", ""))
+		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/admin/siswa?impor=1#impor" {
+			t.Fatalf("status=%d loc=%q", rec.Code, rec.Header().Get("Location"))
+		}
+	})
+
+	t.Run("pesan kedaluwarsa menampilkan form unggah", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa/impor?pesan=impor-kedaluwarsa", ""))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status=%d, harap 200", rec.Code)
 		}
@@ -180,6 +188,28 @@ func TestImpor_AksesDanTemplate(t *testing.T) {
 			if !strings.Contains(body, wajib) {
 				t.Fatalf("body tidak memuat %q", wajib)
 			}
+		}
+	})
+
+	t.Run("halaman siswa memuat panel impor di bawah filter dan terbuka dengan ?impor=1", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa", ""))
+		body := rec.Body.String()
+		for _, wajib := range []string{`id="impor"`, "/admin/siswa/impor/template.xlsx", "/admin/siswa/impor/template.csv", `name="berkas"`, "Maksimal 2000 siswa, 5 MB"} {
+			if !strings.Contains(body, wajib) {
+				t.Fatalf("halaman siswa tidak memuat %q", wajib)
+			}
+		}
+		if strings.Contains(body, `id="impor" open`) {
+			t.Fatalf("panel impor harus tertutup secara bawaan")
+		}
+		if i, j := strings.Index(body, `aria-label="Saring`), strings.Index(body, `id="impor"`); i < 0 && strings.Index(body, `id="f-cari"`) > j {
+			t.Fatalf("panel impor harus di bawah filter")
+		}
+		rec = httptest.NewRecorder()
+		h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa?impor=1", ""))
+		if !strings.Contains(rec.Body.String(), `id="impor" open`) {
+			t.Fatalf("?impor=1 harus membuka panel")
 		}
 	})
 
@@ -360,7 +390,7 @@ func TestImpor_SimpanDanRuteTidakBentrok(t *testing.T) {
 			t.Fatalf("Cache-Control=%q", cc)
 		}
 		body := rec.Body.String()
-		for _, wajib := range []string{"1 siswa disimpan", "001", "Ani", "112233", "Ke daftar siswa"} {
+		for _, wajib := range []string{"1 siswa berhasil disimpan", "8A: 1 siswa", "PIN hanya tampil sekali", "001", "Ani", "112233", "Ke daftar siswa"} {
 			if !strings.Contains(body, wajib) {
 				t.Fatalf("hasil tidak memuat %q", wajib)
 			}

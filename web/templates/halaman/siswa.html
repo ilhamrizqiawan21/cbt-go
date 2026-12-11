@@ -9,10 +9,6 @@
     {{if .TanpaKelas}}
     <a class="tombol tombol-utama" href="/admin/kelas?tambah=1">Buat kelas dulu</a>
     {{else}}
-    <a class="tombol" href="/admin/siswa/impor">
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg>
-      <span>Impor siswa</span>
-    </a>
     <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-siswa-form" data-mode="tambah" data-aksi="/admin/siswa" data-judul="Tambah siswa" data-tombol="Simpan siswa">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
       <span>Tambah siswa</span>
@@ -56,6 +52,33 @@
     {{end}}
   </div>
 </div>
+
+{{if not .TanpaKelas}}
+<details class="kartu kartu-impor" id="impor"{{if .ImporBuka}} open{{end}}>
+  <summary>
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg>
+    <span>Impor data siswa dari CSV atau Excel</span>
+  </summary>
+  <div class="isi-impor">
+    <ol class="langkah-impor">
+      <li>Unduh template, lalu isi satu siswa per baris.</li>
+      <li>Kolom <strong>nis</strong>, <strong>nama</strong>, dan <strong>kelas</strong> wajib diisi (nama kelas persis seperti di menu Kelas, mis. <em>7A</em>). Kolom <strong>pin</strong> boleh kosong dan akan dibuat otomatis (6 angka).</li>
+      <li>Unggah file, periksa pratinjau, lalu simpan. Maksimal 2000 siswa, 5 MB.</li>
+    </ol>
+    <div class="bilah-alat">
+      <a class="tombol" href="/admin/siswa/impor/template.xlsx">Template Excel</a>
+      <a class="tombol" href="/admin/siswa/impor/template.csv">Template CSV</a>
+    </div>
+    <form method="post" action="/admin/siswa/impor" enctype="multipart/form-data" class="bilah-alat bilah-unggah">
+      <div class="field">
+        <label class="label" for="f-berkas-impor">File siswa (.csv atau .xlsx)</label>
+        <input class="input" id="f-berkas-impor" type="file" name="berkas" accept=".csv,.xlsx" required>
+      </div>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Unggah dan pratinjau</button>
+    </form>
+  </div>
+</details>
+{{end}}
 
 {{if .GalatMassal}}
 <div class="peringatan-galat" role="alert">{{.GalatMassal}}</div>

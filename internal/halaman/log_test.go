@@ -30,6 +30,10 @@ func (l *logPalsu) PelakuLog(context.Context, auth.Pelaku) ([]laporan.OpsiPelaku
 	return []laporan.OpsiPelaku{{ID: 7, Nama: "Admin"}, {ID: 8, Nama: "Guru <b>"}}, nil
 }
 
+func (l *logPalsu) RingkasanLog(context.Context, auth.Pelaku, laporan.FilterLog) ([]laporan.RingkasKelompok, error) {
+	return []laporan.RingkasKelompok{{Kelompok: "kelas", Jumlah: 90}, {Kelompok: "login", Jumlah: 30}}, nil
+}
+
 func routerLog(t *testing.T, lp *logPalsu) http.Handler {
 	t.Helper()
 	return siapkanRouter(t, halaman.Deps{
@@ -81,7 +85,8 @@ func TestLog_RenderEscapeLabelDanPaginasi(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, perlu := range []string{
-		"Menambah kelas", `title="kelas.buat"`, "10 Des 2026, 21.39", "Kelas #4", "Nama: ",
+		"Menambah kelas", `title="kelas.buat"`, "10 Des 2026", "21.39 WIB", "IP 10.0.0.1", "Kelas #4",
+		"75% dari semua aksi", "25% dari semua aksi", `aria-current="true"`, "Nama: ",
 		"Gagal masuk", "Tidak dikenal", "Pengguna dihapus", "aksi.lama",
 		"Menampilkan 51-53 dari 120 aktivitas",
 		"dari=2026-12-01&amp;kelompok=kelas&amp;pelaku=7&amp;sampai=2026-12-10", // paginasi mempertahankan filter

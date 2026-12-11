@@ -20,9 +20,12 @@ var zonaLog = time.FixedZone("WIB", 7*3600)
 
 type selLog struct {
 	Waktu     string
+	Tanggal   string
+	Jam       string
 	Pelaku    string
 	Aksi      string // label Indonesia, huruf awal besar
 	KodeAksi  string
+	KelasAksi string // warna badge menurut bobot aksi
 	Objek     string
 	IP        string
 	Ringkasan string
@@ -42,6 +45,9 @@ type dataLog struct {
 	FilterLanjutan int
 	Galat          string
 	Baris          []selLog
+	Ringkasan      []selRingkasLog
+	URLSemua       string
+	TotalSemua     int
 	Total          int
 	MulaiNomor     int
 	AkhirNomor     int
@@ -52,6 +58,67 @@ type dataLog struct {
 	URLBerikutnya  string
 	DaftarHalaman  []tautanHalaman
 }
+
+type selRingkasLog struct {
+	Label, Href, Ikon, Kat string
+	Jumlah, Persen         int
+	Aktif                  bool
+}
+
+var labelKelompokLog = map[string]string{
+	"ujian": "Ujian", "soal": "Soal", "siswa": "Siswa", "guru": "Guru", "kelas": "Kelas", "mapel": "Mapel",
+	"sesi": "Sesi ujian", "nilai": "Nilai", "pengaturan": "Pengaturan", "pengguna": "Akun", "admin": "Admin",
+	"login": "Masuk", "logout": "Keluar",
+}
+
+// ikonKatKelompok memilih ikon dan warna kategori kartu ringkasan per kelompok aksi.
+func ikonKatKelompok(k string) (ikon, kat string) {
+	switch k {
+	case "ujian":
+		return "i-file-text", "kat-ujian"
+	case "soal":
+		return "i-pen-line", "kat-soal"
+	case "siswa":
+		return "i-users", "kat-siswa"
+	case "nilai":
+		return "i-chart-column", "kat-nilai"
+	case "sesi":
+		return "i-monitor-check", "kat-ujian"
+	case "guru":
+		return "i-graduation-cap", "kat-essay"
+	case "kelas":
+		return "i-school", "kat-siswa"
+	case "mapel":
+		return "i-book-open", "kat-soal"
+	case "pengaturan":
+		return "i-settings", "kat-pelanggaran"
+	case "pengguna":
+		return "i-id-card", "kat-essay"
+	case "admin":
+		return "i-shield-alert", "kat-peringatan"
+	case "login":
+		return "i-lock", "kat-peringatan"
+	case "logout":
+		return "i-log-out", "kat-ujian"
+	}
+	return "i-history", "kat-ujian"
+}
+
+// kelasBadgeAksi memberi warna badge: gagal/terkunci = bahaya, hapus = peringatan, masuk/keluar = netral.
+func kelasBadgeAksi(aksi string) string {
+	switch {
+	case aksi == "login.gagal" || aksi == "login.terkunci":
+		return "st-terkunci"
+	case strings.HasSuffix(aksi, ".hapus") || strings.HasSuffix(aksi, ".reset_pin") || strings.HasSuffix(aksi, ".reset_sandi") || aksi == "sesi.paksa_selesai":
+		return "st-menunggu"
+	case strings.HasPrefix(aksi, "login.") || aksi == "logout":
+		return "st-netral"
+	}
+	return "st-berlangsung"
+}
+
+// batasKartuKelompok adalah jumlah kartu kelompok yang ditampilkan; sisanya lewat pilihan "Jenis aksi".
+const batasKartuKelompok = 4
 
 func urlLog(f laporan.FilterLog, hal int) string {
 	q := url.Values{}
@@ -94,9 +161,11 @@ func susunBarisLog(b laporan.BarisLog) selLog {
 	default:
 		pelaku = "Tidak dikenal"
 	}
+	waktu := waktuLog(b.Waktu)
+	tgl, jam, _ := strings.Cut(waktu, ", ")
 	return selLog{
-		Waktu: waktuLog(b.Waktu), Pelaku: pelaku,
-		Aksi: hurufAwalBesar(laporan.LabelAksi(b.Aksi)), KodeAksi: b.Aksi,
+		Waktu: waktu, Tanggal: tgl, Jam: jam, Pelaku: pelaku,
+		Aksi: hurufAwalBesar(laporan.LabelAksi(b.Aksi)), KodeAksi: b.Aksi, KelasAksi: kelasBadgeAksi(b.Aksi),
 		Objek: objekLog(b.Objek, b.ObjekID), IP: b.IP, Ringkasan: ringkasanLog(b.Ringkasan),
 	}
 }
@@ -203,7 +272,34 @@ func tanganiLog(d Deps) http.HandlerFunc {
 		}
 		data.DaftarPelaku = opsi
 		for _, k := range laporan.KelompokLog() {
-			data.Kelompok = append(data.Kelompok, opsiKelompok{Nilai: k, Label: k})
+			data.Kelompok = append(data.Kelompok, opsiKelompok{Nilai: k, Label: labelKelompokLog[k]})
+		}
+		ringkas, err := d.LogAktivitas.RingkasanLog(r.Context(), pelaku, data.Filter)
+		if err != nil {
+			jawabGalatEssay(w, d, err, "muat ringkasan log")
+			return
+		}
+		saring := data.Filter
+		saring.Kelompok = ""
+		data.URLSemua = urlLog(saring, 1)
+		for _, k := range ringkas {
+			data.TotalSemua += k.Jumlah
+		}
+		for i, k := range ringkas {
+			if i >= batasKartuKelompok && k.Kelompok != data.Filter.Kelompok {
+				continue
+			}
+			ikon, kat := ikonKatKelompok(k.Kelompok)
+			persen := 0
+			if data.TotalSemua > 0 {
+				persen = (k.Jumlah*100 + data.TotalSemua/2) / data.TotalSemua
+			}
+			kel := saring
+			kel.Kelompok = k.Kelompok
+			data.Ringkasan = append(data.Ringkasan, selRingkasLog{
+				Label: labelKelompokLog[k.Kelompok], Jumlah: k.Jumlah, Persen: persen, Ikon: ikon, Kat: kat,
+				Href: urlLog(kel, 1), Aktif: data.Filter.Kelompok == k.Kelompok,
+			})
 		}
 		data.AdaFilter = data.Filter != (laporan.FilterLog{}) && (f.PenggunaID != 0 || f.Kelompok != "" || f.Dari != "" || f.Sampai != "")
 		if f.Dari != "" {

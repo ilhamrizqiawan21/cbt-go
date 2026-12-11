@@ -10,6 +10,22 @@
 <div class="blok-daftar">
 {{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
 
+{{if or .Baris .AdaFilter}}
+<section class="baris-ringkas ringkas-jenis" aria-label="Ringkasan aktivitas per jenis aksi">
+  <a class="kartu kartu-ringkas kartu-tautan kat-ujian{{if not .Filter.Kelompok}} aktif{{end}}" href="{{.URLSemua}}"{{if not .Filter.Kelompok}} aria-current="true"{{end}}>
+    <div class="kepala"><span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-history"></use></svg></span><span>Semua aksi</span></div>
+    <div class="nilai">{{.TotalSemua}}</div>
+    <p class="meta">aktivitas sesuai filter</p>
+  </a>
+  {{range .Ringkasan}}<a class="kartu kartu-ringkas kartu-tautan {{.Kat}}{{if .Aktif}} aktif{{end}}" href="{{.Href}}"{{if .Aktif}} aria-current="true"{{end}}>
+    <div class="kepala"><span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#{{.Ikon}}"></use></svg></span><span>{{.Label}}</span></div>
+    <div class="nilai">{{.Jumlah}}</div>
+    <p class="meta">{{.Persen}}% dari semua aksi</p>
+  </a>
+  {{end}}
+</section>
+{{end}}
+
 <form method="get" action="/admin/log" class="bilah-alat bilah-filter" aria-label="Saring log">
   <div>
     <label class="sr-only" for="f-log-pelaku">Pelaku</label>
@@ -47,25 +63,22 @@
 {{else}}
 <div class="tabel-bungkus tabel-log tabel-responsif">
   <table class="tabel">
+    <caption class="sr-only">Log aktivitas, terbaru di atas</caption>
     <thead>
       <tr>
         <th scope="col">Waktu</th>
-        <th scope="col">Pelaku</th>
-        <th scope="col">Aksi</th>
-        <th scope="col">Objek</th>
-        <th scope="col">Keterangan</th>
-        <th scope="col">IP</th>
+        <th scope="col" class="kiri">Pelaku</th>
+        <th scope="col" class="kiri">Aksi</th>
+        <th scope="col" class="kiri">Keterangan</th>
       </tr>
     </thead>
     <tbody>
       {{range .Baris}}
       <tr>
-        <td data-label="Waktu">{{.Waktu}}</td>
-        <td class="kiri" data-utama data-label="Pelaku">{{.Pelaku}}</td>
-        <th scope="row" class="kiri" data-label="Aksi" title="{{.KodeAksi}}">{{.Aksi}}</th>
-        <td data-label="Objek">{{.Objek}}</td>
+        <td data-label="Waktu"><span class="waktu-tgl">{{.Tanggal}}</span><span class="meta sel-potong">{{.Jam}} WIB</span></td>
+        <td class="kiri" data-utama data-label="Pelaku">{{.Pelaku}}{{if .IP}}<span class="meta sel-potong">IP {{.IP}}</span>{{end}}</td>
+        <th scope="row" class="kiri" data-label="Aksi" title="{{.KodeAksi}}"><span class="badge {{.KelasAksi}}">{{.Aksi}}</span>{{if ne .Objek "–"}}<span class="meta sel-potong">{{.Objek}}</span>{{end}}</th>
         <td class="kiri" data-label="Keterangan">{{if .Ringkasan}}{{.Ringkasan}}{{else}}–{{end}}</td>
-        <td data-label="IP">{{if .IP}}{{.IP}}{{else}}–{{end}}</td>
       </tr>
       {{end}}
     </tbody>

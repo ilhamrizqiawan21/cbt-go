@@ -74,6 +74,7 @@ type PembacaRekap interface {
 type PembacaLog interface {
 	DaftarLog(ctx context.Context, p auth.Pelaku, f laporan.FilterLog) (laporan.HalamanLog, error)
 	PelakuLog(ctx context.Context, p auth.Pelaku) ([]laporan.OpsiPelaku, error)
+	RingkasanLog(ctx context.Context, p auth.Pelaku, f laporan.FilterLog) ([]laporan.RingkasKelompok, error)
 }
 
 // PembacaDasbor adalah bagian *laporan.Layanan untuk beranda (G-094). StatusUjian

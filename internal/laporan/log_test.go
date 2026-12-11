@@ -244,3 +244,33 @@ func TestAktivitasTerbaru_TanpaLoginDanLogout(t *testing.T) {
 		t.Fatalf("beranda tidak boleh dibanjiri kejadian login: %+v", got)
 	}
 }
+
+func TestLog_RingkasanPerKelompok(t *testing.T) {
+	l, f := logBaru(t)
+	ctx := context.Background()
+	f.log(t, f.admin, "kelas.buat", "2026-12-01 08:00:00", "")
+	f.log(t, f.admin, "kelas.ubah", "2026-12-02 08:00:00", "")
+	f.log(t, f.admin, "kelas.hapus", "2026-12-03 08:00:00", "")
+	f.log(t, f.admin, "login.berhasil", "2026-12-03 09:00:00", "")
+	f.log(t, 0, "logout", "2026-12-03 10:00:00", "")
+	f.log(t, f.admin, "aksi.asing", "2026-12-03 11:00:00", "")
+
+	got, err := l.RingkasanLog(ctx, adminLog, laporan.FilterLog{Kelompok: "login"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []laporan.RingkasKelompok{{Kelompok: "kelas", Jumlah: 3}, {Kelompok: "login", Jumlah: 1}, {Kelompok: "logout", Jumlah: 1}}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("ringkasan = %v, harap %v (kelompok filter diabaikan, aksi asing dibuang)", got, want)
+	}
+	got, err = l.RingkasanLog(ctx, adminLog, laporan.FilterLog{Dari: "2026-12-03"})
+	if err != nil || len(got) != 3 || got[0].Jumlah != 1 {
+		t.Fatalf("filter tanggal: %v, %v", got, err)
+	}
+	if _, err := l.RingkasanLog(ctx, adminLog, laporan.FilterLog{Kelompok: "x"}); !errors.Is(err, galat.ErrTidakValid) {
+		t.Fatalf("kelompok tak dikenal harus ErrTidakValid, got %v", err)
+	}
+	if _, err := l.RingkasanLog(ctx, auth.Pelaku{ID: 2, Peran: auth.PeranGuru}, laporan.FilterLog{}); !errors.Is(err, akses.ErrTidakBerwenang) {
+		t.Fatalf("guru harus ditolak, got %v", err)
+	}
+}

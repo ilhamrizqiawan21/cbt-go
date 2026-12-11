@@ -53,6 +53,7 @@ type dataSiswa struct {
 	AdaFilter       bool
 	GalatCari       string
 	PesanSukses     string
+	ImporBuka       bool
 	URLTambah       string
 	URLHapusFilter  string
 	DialogFormBuka  bool
@@ -306,6 +307,7 @@ func tanganiSiswaDaftar(d Deps) http.HandlerFunc {
 		data := dataSiswa{
 			Filter:      filter,
 			PesanSukses: pesanSiswaMap[q.Get("pesan")],
+			ImporBuka:   q.Get("impor") == "1",
 			FormAction:  "/admin/siswa",
 		}
 		if !cariSah {
