@@ -226,7 +226,7 @@ func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string, dem
 	if err := masterLayanan.AturGuru(ctx, 0, mapel.ID, []uint64{guru.ID}); err != nil {
 		return fixtureData{}, fmt.Errorf("atur guru mapel fixture: %w", err)
 	}
-	siswa, pin, err := masterLayanan.BuatSiswa(ctx, 0, master.MasukanSiswa{
+	siswa, _, err := masterLayanan.BuatSiswa(ctx, 0, master.MasukanSiswa{
 		NIS:     "FIX-S-001",
 		Nama:    "Siswa Fixture Sesi",
 		KelasID: kelas.ID,
@@ -234,6 +234,20 @@ func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string, dem
 	})
 	if err != nil {
 		return fixtureData{}, fmt.Errorf("buat siswa fixture: %w", err)
+	}
+	// Login siswa memakai PIN mapel+tingkat (dibuat otomatis); kelas fixture tingkat 9.
+	daftarPIN, err := masterLayanan.DaftarPINMapel(ctx)
+	if err != nil {
+		return fixtureData{}, fmt.Errorf("buat PIN mapel fixture: %w", err)
+	}
+	pin := ""
+	for _, b := range daftarPIN {
+		if b.ID == mapel.ID {
+			pin = b.PIN[master.TingkatMaks-master.TingkatMin].PIN
+		}
+	}
+	if pin == "" {
+		return fixtureData{}, fmt.Errorf("PIN mapel fixture tidak ditemukan")
 	}
 
 	pelakuGuru := auth.Pelaku{ID: guru.ID, Peran: auth.PeranGuru, Nama: guru.Nama}
@@ -544,6 +558,13 @@ func tambahPesertaDemo(ctx context.Context, conn *sql.DB, m *master.Layanan, adm
 		if _, _, err := m.BuatSiswa(ctx, adminID, master.MasukanSiswa{NIS: p.nis, Nama: p.nama, KelasID: p.kelasID, PIN: p.pin}); err != nil {
 			return fmt.Errorf("buat siswa %s demo: %w", p.nis, err)
 		}
+	}
+	// PIN mapel demo: Matematika kelas 8 memakai demoStudentPIN agar kredensial demo tetap sama.
+	if _, err := m.DaftarPINMapel(ctx); err != nil {
+		return fmt.Errorf("buat PIN mapel demo: %w", err)
+	}
+	if _, err := conn.ExecContext(ctx, "UPDATE pin_mapel p JOIN mapel m ON m.id=p.mapel_id SET p.pin=? WHERE m.kode='MAT-DEMO' AND p.tingkat=8", demoStudentPIN); err != nil {
+		return fmt.Errorf("atur PIN mapel demo: %w", err)
 	}
 	// Satu siswa sengaja dinonaktifkan agar state nonaktif terlihat di menu siswa.
 	var siswaID uint64

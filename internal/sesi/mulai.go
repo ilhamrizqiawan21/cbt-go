@@ -65,7 +65,8 @@ func (l *LayananDB) Mulai(ctx context.Context, p Perangkat, ujianID uint64, toke
 		}
 		// Kunci siswa juga dipegang login, sehingga pembacaan ini melihat login yang sudah commit.
 		var terbaru sql.NullString
-		if err := tx.QueryRowContext(ctx, `SELECT device_token_hash FROM sesi_login WHERE siswa_id=? AND kedaluwarsa>NOW() ORDER BY id DESC LIMIT 1`, p.SiswaID).Scan(&terbaru); err != nil {
+		var mapelLogin sql.NullInt64
+		if err := tx.QueryRowContext(ctx, `SELECT device_token_hash,mapel_id FROM sesi_login WHERE siswa_id=? AND kedaluwarsa>NOW() ORDER BY id DESC LIMIT 1`, p.SiswaID).Scan(&terbaru, &mapelLogin); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return ErrTokenLama
 			}
@@ -73,6 +74,16 @@ func (l *LayananDB) Mulai(ctx context.Context, p Perangkat, ujianID uint64, toke
 		}
 		if !terbaru.Valid || terbaru.String != p.DeviceHash {
 			return ErrTokenLama
+		}
+		if mapelLogin.Valid {
+			// Login memakai PIN mapel: hanya ujian mapel itu yang boleh dimulai atau dilanjutkan.
+			var cocok bool
+			if err := tx.QueryRowContext(ctx, `SELECT mapel_id=? FROM ujian WHERE id=?`, mapelLogin.Int64, ujianID).Scan(&cocok); err != nil {
+				return err
+			}
+			if !cocok {
+				return ErrBukanPeserta
+			}
 		}
 		var dalamJadwal bool
 		if err := tx.QueryRowContext(ctx, `SELECT NOW()>=COALESCE(s.susulan_mulai,u.mulai) AND NOW()<COALESCE(s.susulan_selesai,u.selesai)

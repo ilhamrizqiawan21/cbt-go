@@ -111,8 +111,10 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.Handle("GET /admin/siswa/impor/template.xlsx", hanyaAdmin(tanganiImporTemplate(d, master.FormatXLSX)))
 	mux.Handle("POST /admin/siswa/impor", hanyaAdmin(tanganiImporPratinjau(d)))
 	mux.Handle("POST /admin/siswa/impor/simpan", hanyaAdmin(tanganiImporSimpan(d)))
-	mux.Handle("GET /admin/siswa/kartu", hanyaAdmin(tanganiKartuKonfirmasi(d)))
-	mux.Handle("POST /admin/siswa/kartu", hanyaAdmin(tanganiKartuCetak(d)))
+	if d.PINMapel != nil {
+		mux.Handle("GET /admin/pin-ujian", hanyaAdmin(tanganiPINUjian(d)))
+		mux.Handle("POST /admin/pin-ujian", hanyaAdmin(tanganiPINUjian(d)))
+	}
 	mux.Handle("POST /admin/siswa/{id}", hanyaAdmin(tanganiSiswaUbah(d)))
 	mux.Handle("POST /admin/siswa/{id}/reset-pin", hanyaAdmin(tanganiSiswaResetPIN(d)))
 	mux.Handle("POST /admin/siswa/{id}/hapus", hanyaAdmin(tanganiSiswaHapus(d)))

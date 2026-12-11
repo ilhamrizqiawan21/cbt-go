@@ -137,10 +137,10 @@ func TestMenu_AdminPunyaLog(t *testing.T) {
 	}
 }
 
-func TestMenu_AdminPunyaKartuLogin(t *testing.T) {
+func TestMenu_AdminPunyaPINUjian(t *testing.T) {
 	var aktif, siswaAktif bool
-	for _, m := range halaman.MenuUntuk(auth.PeranAdmin, "/admin/siswa/kartu") {
-		if m.Href == "/admin/siswa/kartu" && m.Aktif && m.Grup == "Data master" {
+	for _, m := range halaman.MenuUntuk(auth.PeranAdmin, "/admin/pin-ujian") {
+		if m.Href == "/admin/pin-ujian" && m.Aktif && m.Grup == "Data master" {
 			aktif = true
 		}
 		if m.Href == "/admin/siswa" && m.Aktif {
@@ -148,11 +148,11 @@ func TestMenu_AdminPunyaKartuLogin(t *testing.T) {
 		}
 	}
 	if !aktif || siswaAktif {
-		t.Fatalf("Kartu login harus satu-satunya item aktif di /admin/siswa/kartu (kartu=%v siswa=%v)", aktif, siswaAktif)
+		t.Fatalf("PIN ujian harus satu-satunya item aktif di /admin/pin-ujian (pin=%v siswa=%v)", aktif, siswaAktif)
 	}
 	for _, m := range halaman.MenuUntuk(auth.PeranGuru, "/guru") {
-		if m.Href == "/admin/siswa/kartu" {
-			t.Fatal("guru tidak boleh punya menu kartu login")
+		if m.Href == "/admin/pin-ujian" {
+			t.Fatal("guru tidak boleh punya menu PIN ujian")
 		}
 	}
 }

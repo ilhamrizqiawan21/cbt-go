@@ -70,6 +70,8 @@ type Pelaku struct {
 	// DeviceHash: sesi_login.device_token_hash, hanya siswa (G-026, AU-06). Dipakai
 	// sesi.Perangkat untuk dibandingkan dengan sesi_ujian.device_token.
 	DeviceHash string
+	// MapelID: sesi_login.mapel_id, hanya siswa; 0 = tanpa pembatas.
+	MapelID uint64
 	// Jenis: perangkat.Jenis(sesi_login.user_agent), hanya siswa (AU-07, G-046); kosong
 	// untuk staf. Diteruskan ke sesi.Perangkat.Jenis.
 	Jenis string
@@ -80,8 +82,11 @@ type Pelaku struct {
 type SesiBaru struct {
 	PenggunaID uint64
 	SiswaID    uint64
-	UserAgent  string // dipotong 255 karakter
-	IP         string
+	// MapelID: hanya sesi siswa. Mapel dari PIN login (pin_mapel); sesi hanya boleh
+	// melihat dan memulai ujian mapel ini. 0 = tanpa pembatas (tidak dipakai login siswa).
+	MapelID   uint64
+	UserAgent string // dipotong 255 karakter
+	IP        string
 	// TokenLama: token cookie yang dibawa browser saat login (boleh kosong).
 	// Barisnya dihapus dalam transaksi yang sama (rotasi, cegah fixation).
 	TokenLama string

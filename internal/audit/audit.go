@@ -67,6 +67,7 @@ const (
 	AksiTahunAjaranBuat  Aksi = "tahun_ajaran.buat"  // TA-01: objek tahun_ajaran, detail {nama, semester}
 	AksiTahunAjaranAktif Aksi = "tahun_ajaran.aktif" // TA-01: detail {nama, semester, sebelumnya_id (0 = tidak ada)}
 	AksiTahunAjaranHapus Aksi = "tahun_ajaran.hapus" // TA-01: detail {nama, semester}
+	AksiPINMapelGanti    Aksi = "pin_mapel.ganti"    // objek mapel, detail {tingkat, sesi_dicabut}; tanpa PIN
 	AksiSiswaPetaRombel  Aksi = "siswa.peta_rombel"  // TA-02: objek tahun_ajaran, detail {jumlah, pasangan}; tanpa NIS/nama
 )
 

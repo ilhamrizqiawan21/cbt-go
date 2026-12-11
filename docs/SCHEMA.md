@@ -18,14 +18,18 @@ Akun admin dan guru.
 
 ## kelas, siswa
 - `kelas.tingkat`: 7, 8, 9 (dipakai untuk filter dan kenaikan kelas B4).
-- `siswa.nis`: identitas login. `pin_hash`: PIN 6 digit yang di-hash.
+- `siswa.nis`: identitas login. `pin_hash`: PIN 6 digit per siswa yang di-hash; tidak lagi dipakai login (sejak 00010, login memakai `pin_mapel`).
 - Siswa tidak dihapus bila sudah punya sesi ujian. Gunakan `aktif=false`.
 
 ## mapel, guru_mapel
 Guru hanya boleh mengelola ujian dan soal dengan `mapel_id` yang ada di `guru_mapel` miliknya. Admin bebas.
 
+## pin_mapel
+PIN login siswa per mapel dan tingkat (00010). PK `(mapel_id, tingkat)`, `UNIQUE (tingkat, pin)` sehingga NIS + PIN menentukan mapel. PIN 6 digit acak disimpan apa adanya (seperti `ujian.token_ujian`) agar admin/TU bisa melihatnya; dibuat otomatis oleh `master.DaftarPINMapel`, diganti lewat `BangkitkanPINMapel`.
+
 ## sesi_login
 Sesi cookie untuk semua peran. Tepat satu dari `pengguna_id` / `siswa_id` terisi (dicek di aplikasi; MySQL melarang CHECK pada kolom FK yang memakai ON DELETE CASCADE). Baris kedaluwarsa dibersihkan oleh job berkala. Restart server tidak me-logout siapa pun (NFR-02).
+`mapel_id` (00010): hanya sesi siswa, mapel dari PIN login; sesi hanya boleh melihat dan memulai ujian mapel ini. NULL = tanpa pembatas.
 `device_token_hash` (00002, G-026): hanya sesi siswa. Hash token perangkat yang diterbitkan saat login; disalin ke `sesi_ujian.device_token` saat sesi ujian dibuat dan diganti saat login di perangkat baru.
 
 ## ujian

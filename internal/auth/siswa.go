@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 )
 
 type MasukSiswaInput struct {
@@ -17,34 +16,35 @@ type MasukSiswaInput struct {
 	TokenLama string
 }
 
-var hashSiswaTiruan = sync.OnceValues(func() (string, error) { return Hash("000000") })
-
+// MasukSiswa memeriksa NIS dan PIN mapel. PIN dibagi seluruh siswa satu tingkat untuk satu
+// mapel (tabel pin_mapel) dan unik per tingkat, sehingga NIS + PIN menentukan mapel yang
+// boleh dikerjakan. Sesi login yang terbit terikat pada mapel itu.
 func MasukSiswa(ctx context.Context, conn *sql.DB, p Penyimpan, in MasukSiswaInput) (SesiTerbit, error) {
 	if len(in.PIN) != 6 || strings.IndexFunc(in.PIN, func(r rune) bool { return r < '0' || r > '9' }) >= 0 {
 		return SesiTerbit{}, ErrKredensialSalah
 	}
 	var id uint64
-	var hash string
 	var aktif bool
-	err := conn.QueryRowContext(ctx, "SELECT id,pin_hash,aktif FROM siswa WHERE nis=?", strings.TrimSpace(in.NIS)).Scan(&id, &hash, &aktif)
-	tidakAda := errors.Is(err, sql.ErrNoRows)
-	if tidakAda {
-		hash, err = hashSiswaTiruan()
-	}
-	if err != nil {
-		return SesiTerbit{}, fmt.Errorf("auth: masuk siswa: %w", err)
-	}
-	cocok, err := Cocok(hash, in.PIN)
-	if err != nil {
-		return SesiTerbit{}, fmt.Errorf("auth: masuk siswa: %w", err)
-	}
-	if tidakAda || !cocok {
+	var tingkat int
+	err := conn.QueryRowContext(ctx, "SELECT s.id,s.aktif,k.tingkat FROM siswa s JOIN kelas k ON k.id=s.kelas_id WHERE s.nis=?", strings.TrimSpace(in.NIS)).Scan(&id, &aktif, &tingkat)
+	if errors.Is(err, sql.ErrNoRows) {
 		return SesiTerbit{}, ErrKredensialSalah
+	}
+	if err != nil {
+		return SesiTerbit{}, fmt.Errorf("auth: masuk siswa: %w", err)
+	}
+	var mapelID uint64
+	err = conn.QueryRowContext(ctx, "SELECT mapel_id FROM pin_mapel WHERE tingkat=? AND pin=?", tingkat, in.PIN).Scan(&mapelID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return SesiTerbit{}, ErrKredensialSalah
+	}
+	if err != nil {
+		return SesiTerbit{}, fmt.Errorf("auth: masuk siswa: %w", err)
 	}
 	if !aktif {
 		return SesiTerbit{}, ErrAkunNonaktif
 	}
-	out, err := p.Buat(ctx, SesiBaru{SiswaID: id, UserAgent: in.UserAgent, IP: in.IP, TokenLama: in.TokenLama})
+	out, err := p.Buat(ctx, SesiBaru{SiswaID: id, MapelID: mapelID, UserAgent: in.UserAgent, IP: in.IP, TokenLama: in.TokenLama})
 	if err != nil {
 		return SesiTerbit{}, fmt.Errorf("auth: masuk siswa: %w", err)
 	}

@@ -42,6 +42,8 @@ func TestRateLimit_450SiswaSatuIP(t *testing.T) {
 		t.Fatal(err)
 	}
 	kelasID := execSiswaTes(t, conn, "INSERT INTO kelas(nama,tingkat) VALUES (?,?)", "Kelas Massal", 1)
+	mapelID := execSiswaTes(t, conn, "INSERT INTO mapel(kode,nama) VALUES (?,?)", "MASSAL", "Mapel Massal")
+	execSiswaTes(t, conn, "INSERT INTO pin_mapel(mapel_id,tingkat,pin) VALUES (?,?,?)", mapelID, 1, "731902")
 
 	const jumlah = 450
 	var sb strings.Builder

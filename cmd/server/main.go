@@ -144,6 +144,7 @@ func run(log *slog.Logger) error {
 		Mapel:     masterLayanan,
 
 		Kartu:        masterLayanan,
+		PINMapel:     masterLayanan,
 		KelolaUjian:  ujianLayanan,
 		Soal:         layananSoal,
 		GambarSoal:   gambarSoal,

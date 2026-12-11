@@ -53,10 +53,13 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 		if err != nil {
 			return err
 		}
-		var pengguna, siswa, device any
+		var pengguna, siswa, device, mapel any
 		expiry := "NOW() + INTERVAL 12 HOUR"
 		if s.SiswaID != 0 {
 			siswa = s.SiswaID
+			if s.MapelID != 0 {
+				mapel = s.MapelID
+			}
 			out.DeviceToken, err = tokenSesi()
 			if err != nil {
 				return err
@@ -71,7 +74,7 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 			ua = ua[:255]
 		}
 		// Ekspresi waktu berasal dari cabang peran, tidak pernah dari input pengguna.
-		result, err := tx.ExecContext(ctx, "INSERT INTO sesi_login(token_hash,pengguna_id,siswa_id,device_token_hash,user_agent,ip,kedaluwarsa) VALUES (?,?,?,?,?,?,"+expiry+")", hashToken(out.Token), pengguna, siswa, device, string(ua), s.IP)
+		result, err := tx.ExecContext(ctx, "INSERT INTO sesi_login(token_hash,pengguna_id,siswa_id,mapel_id,device_token_hash,user_agent,ip,kedaluwarsa) VALUES (?,?,?,?,?,?,?,"+expiry+")", hashToken(out.Token), pengguna, siswa, mapel, device, string(ua), s.IP)
 		if err != nil {
 			return fmt.Errorf("auth: simpan sesi: %w", err)
 		}
@@ -116,15 +119,16 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 func (p *penyimpanDB) Cari(ctx context.Context, token string) (Pelaku, error) {
 	var out Pelaku
 	var device, ua sql.NullString
+	var mapel sql.NullInt64
 	err := p.conn.QueryRowContext(ctx, `SELECT sl.id,COALESCE(u.id,s.id),
  CASE WHEN u.id IS NOT NULL THEN u.peran ELSE 'siswa' END,
- COALESCE(u.nama,s.nama),sl.device_token_hash,sl.user_agent
+ COALESCE(u.nama,s.nama),sl.device_token_hash,sl.user_agent,sl.mapel_id
  FROM sesi_login sl
  LEFT JOIN pengguna u ON u.id=sl.pengguna_id
  LEFT JOIN siswa s ON s.id=sl.siswa_id
  WHERE sl.token_hash=? AND sl.kedaluwarsa>NOW()
  AND ((sl.pengguna_id IS NOT NULL AND sl.siswa_id IS NULL AND u.aktif=TRUE)
- OR (sl.pengguna_id IS NULL AND sl.siswa_id IS NOT NULL AND s.aktif=TRUE))`, hashToken(token)).Scan(&out.SesiID, &out.ID, &out.Peran, &out.Nama, &device, &ua)
+ OR (sl.pengguna_id IS NULL AND sl.siswa_id IS NOT NULL AND s.aktif=TRUE))`, hashToken(token)).Scan(&out.SesiID, &out.ID, &out.Peran, &out.Nama, &device, &ua, &mapel)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Pelaku{}, ErrSesiKedaluwarsa
 	}
@@ -133,6 +137,7 @@ func (p *penyimpanDB) Cari(ctx context.Context, token string) (Pelaku, error) {
 	}
 	if out.Peran == PeranSiswa {
 		out.DeviceHash = device.String
+		out.MapelID = uint64(mapel.Int64)
 		out.Jenis = perangkat.Jenis(ua.String)
 	}
 	return out, nil

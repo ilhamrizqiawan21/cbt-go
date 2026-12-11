@@ -182,3 +182,36 @@ func TestAmbilSesiSiswa(t *testing.T) {
 		t.Fatalf("sesi 0 got %v, harap ErrBukanPeserta", err)
 	}
 }
+
+func TestUjianSiswa_LoginPINMapelMembatasiMapel(t *testing.T) {
+	f := mulaiBaru(t)
+	ctx := context.Background()
+	var mapelUjian uint64
+	if err := f.c.QueryRow(`SELECT mapel_id FROM ujian WHERE id=?`, f.u).Scan(&mapelUjian); err != nil {
+		t.Fatal(err)
+	}
+	mapelLain := mulaiExec(t, f.c, `INSERT INTO mapel(kode, nama) VALUES ('LAINX', 'Mapel Lain')`)
+
+	// Login memakai PIN mapel lain: ujian mapel ini tidak terlihat dan tidak bisa dimulai.
+	mulaiExec(t, f.c, `UPDATE sesi_login SET mapel_id = ? WHERE siswa_id = ?`, mapelLain, f.p.SiswaID)
+	daftar, err := f.l.DaftarUjianSiswa(ctx, f.p.SiswaID)
+	if err != nil || len(daftar) != 0 {
+		t.Fatalf("DaftarUjianSiswa mapel lain = %d, %v; harap kosong", len(daftar), err)
+	}
+	if _, err := f.l.AmbilUjianSiswa(ctx, f.p.SiswaID, f.u); !errors.Is(err, sesi.ErrBukanPeserta) {
+		t.Fatalf("AmbilUjianSiswa mapel lain = %v, harap ErrBukanPeserta", err)
+	}
+	if _, err := f.l.Mulai(ctx, f.p, f.u, ""); !errors.Is(err, sesi.ErrBukanPeserta) {
+		t.Fatalf("Mulai mapel lain = %v, harap ErrBukanPeserta", err)
+	}
+
+	// Login memakai PIN mapel ujian ini: terlihat dan bisa dimulai.
+	mulaiExec(t, f.c, `UPDATE sesi_login SET mapel_id = ? WHERE siswa_id = ?`, mapelUjian, f.p.SiswaID)
+	daftar, err = f.l.DaftarUjianSiswa(ctx, f.p.SiswaID)
+	if err != nil || len(daftar) != 1 || daftar[0].UjianID != f.u {
+		t.Fatalf("DaftarUjianSiswa mapel sendiri = %+v, %v", daftar, err)
+	}
+	if _, err := f.l.Mulai(ctx, f.p, f.u, ""); err != nil {
+		t.Fatalf("Mulai mapel sendiri: %v", err)
+	}
+}

@@ -23,7 +23,7 @@ var menuPerPeran = map[auth.Peran][]ItemMenu{
 		{Grup: "Data master", Label: "Mapel", Href: "/admin/mapel", Ikon: "i-book-open"},
 		{Grup: "Data master", Label: "Tahun ajaran", Href: "/admin/tahun-ajaran", Ikon: "i-calendar"},
 		{Grup: "Data master", Label: "Pemetaan rombel", Href: "/admin/pemetaan-rombel", Ikon: "i-layers"},
-		{Grup: "Data master", Label: "Kartu login", Href: "/admin/siswa/kartu", Ikon: "i-id-card"},
+		{Grup: "Data master", Label: "PIN ujian", Href: "/admin/pin-ujian", Ikon: "i-id-card"},
 		{Grup: "Ujian", Label: "Daftar ujian", Href: "/admin/ujian", Ikon: "i-clipboard-list"},
 		{Grup: "Ujian", Label: "Laporan", Href: "/admin/laporan", Ikon: "i-file-text"},
 		{Grup: "Ujian", Label: "Hasil & rekap", Href: "/admin/hasil", Ikon: "i-chart-column"},

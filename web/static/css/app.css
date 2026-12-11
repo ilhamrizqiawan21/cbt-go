@@ -1054,3 +1054,9 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .tabel tbody tr.ta-baris-aktif:hover { background: color-mix(in oklab, var(--success) 12%, var(--card)); }
 .tabel tbody tr.ta-baris-aktif th[scope="row"] { color: var(--success-text); }
 td .ta-semester:not([data-aktif]) { padding: 0; background: none; }
+/* PIN ujian: PIN per mapel dan tingkat */
+.pin-intro { max-width: 70ch; margin: 0 0 var(--s-4); font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 400; }
+.pin-kode { display: block; font-size: var(--text-xs); font-weight: 400; }
+.pin-sel { display: flex; align-items: center; justify-content: center; gap: var(--s-3); flex-wrap: wrap; }
+.pin-nilai { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--text-lg); letter-spacing: 0.12em; font-weight: 600; }
+.tabel-responsif .pin-sel { justify-content: flex-start; }

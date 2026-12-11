@@ -30,14 +30,14 @@ func TestMenu_IkonUnikDanAdaDiSprite(t *testing.T) {
 	}
 }
 
-func TestMenu_KartuLoginAktifBukanSiswa(t *testing.T) {
+func TestMenu_PINUjianAktifBukanSiswa(t *testing.T) {
 	var aktif []string
-	for _, it := range halaman.MenuUntuk(auth.PeranAdmin, "/admin/siswa/kartu") {
+	for _, it := range halaman.MenuUntuk(auth.PeranAdmin, "/admin/pin-ujian") {
 		if it.Aktif {
 			aktif = append(aktif, it.Label)
 		}
 	}
-	if len(aktif) != 1 || aktif[0] != "Kartu login" {
-		t.Fatalf("menu aktif = %v, ingin [Kartu login]", aktif)
+	if len(aktif) != 1 || aktif[0] != "PIN ujian" {
+		t.Fatalf("menu aktif = %v, ingin [PIN ujian]", aktif)
 	}
 }

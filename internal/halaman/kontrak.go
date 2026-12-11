@@ -116,6 +116,8 @@ type Deps struct {
 	Sekolah    *SumberSekolah
 	// MS-05 (G-079): cetak ulang kartu login per kelas.
 	Kartu PencetakKartu
+	// PINMapel: PIN login siswa per mapel dan tingkat (halaman /admin/pin-ujian).
+	PINMapel PengelolaPINMapel
 	// UJ-01b + UJ-02b (G-080): halaman ujian admin dan guru. *ujian.Layanan.
 	KelolaUjian PengelolaUjian
 	// BS-02b: daftar dan CRUD soal pada satu ujian. *bank.LayananSoal.

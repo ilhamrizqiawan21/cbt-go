@@ -162,11 +162,7 @@ func TestMulai_ParalelSatuSesi(t *testing.T) {
 func TestMulai_ParalelDenganLogin(t *testing.T) {
 	t.Parallel()
 	f := mulaiBaru(t)
-	h, err := auth.Hash("731902")
-	if err != nil {
-		t.Fatal(err)
-	}
-	mulaiExec(t, f.c, "UPDATE siswa SET pin_hash=? WHERE id=?", h, f.p.SiswaID)
+	mulaiExec(t, f.c, "INSERT INTO pin_mapel(mapel_id,tingkat,pin) SELECT u.mapel_id,1,'731902' FROM ujian u WHERE u.id=?", f.u)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	p := auth.BaruPenyimpanDB(f.c)
