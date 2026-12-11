@@ -114,8 +114,6 @@ type Deps struct {
 	// server gagal start) lalu dipasang ke Renderer.AturSumberNamaSekolah(Sekolah.Nama).
 	Pengaturan PengelolaPengaturan
 	Sekolah    *SumberSekolah
-	// MS-05 (G-079): cetak ulang kartu login per kelas.
-	Kartu PencetakKartu
 	// PINMapel: PIN login siswa per mapel dan tingkat (halaman /admin/pin-ujian).
 	PINMapel PengelolaPINMapel
 	// UJ-01b + UJ-02b (G-080): halaman ujian admin dan guru. *ujian.Layanan.
@@ -230,11 +228,6 @@ type PengelolaUjian interface {
 	KelasUjian(ctx context.Context, p auth.Pelaku, ujianID uint64) ([]uint64, error)
 }
 
-// PencetakKartu adalah bagian master.Layanan untuk cetak ulang kartu login (MS-05, G-079).
-type PencetakKartu interface {
-	BangkitkanPINKelas(ctx context.Context, pelakuID, kelasID uint64) ([]master.SiswaTerimpor, error)
-}
-
 // SumberSekolah menahan pengaturan sekolah terakhir di memori proses agar setiap render
 // tidak menanyai DB. Satu server, satu proses (G-032): pembaruan hanya lewat
 // /admin/pengaturan, yang memanggil Simpan sesudah UbahPengaturan sukses.
@@ -268,7 +261,7 @@ type PengelolaSiswa interface {
 	UbahSiswa(ctx context.Context, pelakuID, id uint64, m master.MasukanSiswa, aktif bool) (master.Siswa, error)
 	ResetPIN(ctx context.Context, pelakuID, id uint64) (string, error)
 	HapusSiswa(ctx context.Context, pelakuID, id uint64) error
-	AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []uint64, aksi string, kelasID uint64) (master.HasilAksiMassal, error)
+	AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []uint64, aksi string, kelasID uint64) error
 }
 
 // ItemMenu satu tautan sidebar. Ikon = id simbol di web/static/icons/ikon.svg.

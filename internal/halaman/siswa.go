@@ -82,9 +82,6 @@ type dataSiswa struct {
 	HapusNama       string
 	GalatHapus      string
 	GalatMassal     string
-	MassalPINBuka   bool
-	MassalPIN       []master.SiswaTerimpor
-	MassalLembar    [][]kartuTampil
 	MassalAksi      string
 	MassalJumlah    int
 	MassalTerpilih  map[uint64]bool
@@ -735,29 +732,8 @@ func tanganiSiswaMassal(d Deps) http.HandlerFunc {
 		}
 		aksi := strings.TrimSpace(r.PostFormValue("aksi"))
 		kelasID, _ := parseIDKelas(strings.TrimSpace(r.PostFormValue("kelas_id")))
-		hasil, err := d.Siswa.AksiMassalSiswa(r.Context(), pelaku.ID, ids, aksi, kelasID)
+		err := d.Siswa.AksiMassalSiswa(r.Context(), pelaku.ID, ids, aksi, kelasID)
 		if err == nil {
-			if aksi == master.AksiSiswaResetPIN {
-				if d.Pembatas != nil {
-					for _, s := range hasil.Siswa {
-						d.Pembatas.BukaSiswa(s.NIS)
-					}
-				}
-				namaSekolah := master.NamaSekolahBawaan
-				if d.Sekolah != nil {
-					namaSekolah = d.Sekolah.Nama()
-				}
-				w.Header().Set("Cache-Control", "no-store")
-				renderHalamanSiswa(w, r, d, http.StatusOK, pelaku, nil, dataSiswa{
-					Filter:        filter,
-					MassalPINBuka: true,
-					MassalPIN:     hasil.Siswa,
-					MassalLembar:  susunLembar(namaSekolah, r.Host, hasil.Siswa),
-					MassalAksi:    aksi,
-					MassalJumlah:  len(hasil.Siswa),
-				}, true)
-				return
-			}
 			pesan := "siswa-massal"
 			if aksi == master.AksiSiswaLuluskan {
 				pesan = "siswa-lulus"

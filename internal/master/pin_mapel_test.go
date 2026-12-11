@@ -103,3 +103,12 @@ func TestPINMapel_DitolakSaatSiswaSedangUjianMapelItu(t *testing.T) {
 		t.Fatalf("tingkat 8 tidak terpengaruh: %v", err)
 	}
 }
+
+func seedSiswaPIN(t *testing.T, l *master.Layanan, adminID, kelasID uint64, nis, pin string) master.Siswa {
+	t.Helper()
+	s, _, err := l.BuatSiswa(context.Background(), adminID, master.MasukanSiswa{NIS: nis, Nama: "Siswa " + nis, KelasID: kelasID, PIN: pin})
+	if err != nil {
+		t.Fatalf("BuatSiswa %s: %v", nis, err)
+	}
+	return s
+}

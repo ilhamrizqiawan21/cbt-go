@@ -29,7 +29,6 @@ type siswaPalsu struct {
 	pinReset        string
 	errReset        error
 	errHapus        error
-	massalHasil     master.HasilAksiMassal
 	errMassal       error
 	daftarKelas     []master.Kelas
 	daftarFilter    []master.FilterSiswa
@@ -108,12 +107,12 @@ func (s *siswaPalsu) HapusSiswa(_ context.Context, pelakuID, id uint64) error {
 	return s.errHapus
 }
 
-func (s *siswaPalsu) AksiMassalSiswa(_ context.Context, _ uint64, ids []uint64, aksi string, kelasID uint64) (master.HasilAksiMassal, error) {
+func (s *siswaPalsu) AksiMassalSiswa(_ context.Context, _ uint64, ids []uint64, aksi string, kelasID uint64) error {
 	s.panggilMassal = true
 	s.lastMassalIDs = append([]uint64(nil), ids...)
 	s.lastMassalAksi = aksi
 	s.lastMassalKelas = kelasID
-	return s.massalHasil, s.errMassal
+	return s.errMassal
 }
 
 func siapkanRouterSiswa(t *testing.T, sp *siswaPalsu, log *slog.Logger) http.Handler {
@@ -187,10 +186,6 @@ func TestSiswa_AksiMassalDanPINSekaliTampil(t *testing.T) {
 				{ID: 12, NIS: "N12", Nama: "Dua", KelasID: 3, NamaKelas: "8A", Aktif: true},
 			},
 		},
-		massalHasil: master.HasilAksiMassal{Siswa: []master.SiswaTerimpor{
-			{ID: 11, NIS: "N11", Nama: "Satu", NamaKelas: "8A", PIN: "123456"},
-			{ID: 12, NIS: "N12", Nama: "Dua", NamaKelas: "8A", PIN: "654321"},
-		}},
 	}
 	h := siapkanRouterSiswa(t, sp, nil)
 
@@ -208,26 +203,16 @@ func TestSiswa_AksiMassalDanPINSekaliTampil(t *testing.T) {
 
 	form := url.Values{
 		"siswa_id": {"11", "12"},
-		"aksi":     {master.AksiSiswaResetPIN},
+		"aksi":     {master.AksiSiswaNonaktifkan},
 		"f_hal":    {"1"},
 	}
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, reqAdmin(http.MethodPost, "/admin/siswa/massal", form.Encode()))
-	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "no-store" {
-		t.Fatalf("POST reset status=%d cache=%q", rec.Code, rec.Header().Get("Cache-Control"))
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("POST massal status=%d, harap 303", rec.Code)
 	}
-	if !sp.panggilMassal || sp.lastMassalAksi != master.AksiSiswaResetPIN || len(sp.lastMassalIDs) != 2 {
+	if !sp.panggilMassal || sp.lastMassalAksi != master.AksiSiswaNonaktifkan || len(sp.lastMassalIDs) != 2 {
 		t.Fatalf("panggilan massal tidak sesuai: called=%v ids=%v aksi=%q", sp.panggilMassal, sp.lastMassalIDs, sp.lastMassalAksi)
-	}
-	body = rec.Body.String()
-	if !strings.Contains(body, "123456") || !strings.Contains(body, "654321") {
-		t.Fatal("PIN hasil reset tidak tampil")
-	}
-	if strings.Count(body, `class="kartu-login"`) != 2 || !strings.Contains(body, `js/kartu.js`) {
-		t.Fatal("hasil reset belum memakai komponen kartu login")
-	}
-	if strings.Contains(rec.Header().Get("Location"), "123456") {
-		t.Fatal("PIN bocor ke Location")
 	}
 }
 

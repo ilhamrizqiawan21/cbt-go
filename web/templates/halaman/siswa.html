@@ -93,7 +93,6 @@
       <option value="nonaktifkan">Nonaktifkan</option>
       <option value="luluskan">Luluskan siswa kelas 9</option>
       <option value="pindah_kelas">Pindah kelas</option>
-      <option value="reset_pin">Reset PIN</option>
     </select>
     <label class="sr-only" for="kelas-massal">Kelas tujuan</label>
     <select class="select select-auto" id="kelas-massal" name="kelas_id" data-aksi-massal-kelas hidden>
@@ -227,33 +226,6 @@
   </div>
 </dialog>
 
-<dialog class="dialog dialog-konfirmasi" id="dlg-siswa-massal-pin"{{if .MassalPINBuka}} open data-buka-otomatis{{end}} aria-labelledby="dsmp-judul">
-  <div class="isi">
-    <h2 class="judul-kartu" id="dsmp-judul">PIN baru siswa</h2>
-    <p>Catat PIN berikut sekarang. PIN tidak bisa dilihat lagi.</p>
-    <div class="tabel-bungkus tabel-responsif">
-      <table class="tabel tabel-ringkas">
-        <thead><tr><th scope="col">NIS</th><th scope="col">Nama</th><th scope="col">PIN baru</th></tr></thead>
-        <tbody>
-          {{range .MassalPIN}}
-          <tr><td class="nowrap" data-label="NIS">{{.NIS}}</td><td class="kiri" data-utama data-label="Nama">{{.Nama}}</td><td class="nowrap" data-label="PIN baru"><strong>{{.PIN}}</strong></td></tr>
-          {{end}}
-        </tbody>
-      </table>
-    </div>
-  </div>
-  <div class="kaki">
-    <a class="tombol tombol-utama" href="{{.URLPinSelesai}}" autofocus>Selesai</a>
-  </div>
-  <div class="bilah-alat">
-    <button class="tombol tombol-utama" type="button" data-cetak-kartu>Cetak kartu</button>
-  </div>
-</dialog>
-{{if .MassalPINBuka}}
-<div class="area-kartu tampil">
-  {{template "lembar-kartu" .MassalLembar}}
-</div>
-{{end}}
 </div>
 
 {{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
@@ -342,4 +314,4 @@
 
 {{template "dialog-hapus" (dict "ID" "dlg-siswa-hapus" "Buka" .DialogHapusBuka "Judul" (printf "Hapus siswa %s?" .HapusNama) "Teks" "Data login siswa akan dihapus permanen." "Galat" .GalatHapus "Aksi" (printf "/admin/siswa/%d/hapus" .HapusID) "Tombol" "Hapus siswa" "Tersembunyi" .HapusTersembunyi)}}
 {{end}}
-{{define "skrip"}}{{if .MassalPINBuka}}<script src="{{aset "js/kartu.js"}}" defer></script>{{end}}<script src="{{aset "js/siswa.js"}}" defer></script>{{end}}
+{{define "skrip"}}<script src="{{aset "js/siswa.js"}}" defer></script>{{end}}

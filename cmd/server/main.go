@@ -143,7 +143,6 @@ func run(log *slog.Logger) error {
 		Guru:      masterLayanan,
 		Mapel:     masterLayanan,
 
-		Kartu:        masterLayanan,
 		PINMapel:     masterLayanan,
 		KelolaUjian:  ujianLayanan,
 		Soal:         layananSoal,
