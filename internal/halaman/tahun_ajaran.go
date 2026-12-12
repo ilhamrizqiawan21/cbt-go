@@ -82,8 +82,8 @@ func renderTahunAjaran(w http.ResponseWriter, r *http.Request, d Deps, l pengelo
 		jawabGalatEssay(w, d, err, "daftar tahun ajaran")
 		return
 	}
-	data.Layout = Layout{Judul: "Tahun ajaran", Pelaku: p, Menu: MenuUntuk(p.Peran, r.URL.Path),
-		Remah: remahStaf("/admin", Remah{Label: "Tahun ajaran"})}
+	data.Layout = Layout{Judul: "Tahun ajaran", Pelaku: p, Menu: MenuUntuk(p.Peran, "/admin/pengaturan"),
+		Remah: remahStaf("/admin", Remah{Label: "Pengaturan", Href: "/admin/pengaturan"}, Remah{Label: "Tahun ajaran"})}
 	data.Daftar = daftar
 	if err := d.Renderer.Render(w, http.StatusOK, "tahun-ajaran", data); err != nil && d.Log != nil {
 		d.Log.Error("render tahun ajaran", "err", err)

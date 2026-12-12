@@ -6,4 +6,17 @@
   <p class="meta">Guru</p>
   <div class="bilah-alat"><a class="tombol" href="/akun/sandi">Ganti kata sandi</a></div>
 </section>
+<section class="kartu form-halaman" aria-labelledby="profil-mapel">
+  <h2 class="judul-kartu" id="profil-mapel">Mapel yang diampu</h2>
+  {{if .GalatMapel}}
+  <p class="meta">Daftar mapel belum bisa dimuat. Muat ulang halaman ini; bila tetap gagal, hubungi admin sekolah.</p>
+  {{else if .Mapel}}
+  <ul class="daftar-live">
+    {{range .Mapel}}<li><strong>{{.Nama}}</strong> <span class="meta">{{.Kode}} · KKM {{.KKM}}</span></li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="meta">Belum ada mapel yang ditugaskan kepada Anda. Minta admin sekolah menugaskan mapel di menu Mapel agar Anda bisa membuat ujian.</p>
+  {{end}}
+</section>
 {{end}}

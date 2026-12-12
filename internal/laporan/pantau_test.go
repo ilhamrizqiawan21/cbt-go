@@ -119,6 +119,13 @@ func TestPantauGuruHanyaMapelAmpuan(t *testing.T) {
 	if err != nil || pelanggaran.Total != 1 || len(pelanggaran.Baris) != 1 || pelanggaran.Baris[0].UjianID != f.ujian {
 		t.Fatalf("pelanggaran guru: %+v, %v", pelanggaran, err)
 	}
+	pantau, err := l.PemantauanGuru(ctx, p)
+	if err != nil || len(pantau) != 1 || pantau[0].UjianID != f.ujian || pantau[0].Pelanggaran != 1 {
+		t.Fatalf("pemantauan guru hanya ujian mapelnya: %+v, %v", pantau, err)
+	}
+	if _, err := l.PemantauanGuru(ctx, admin); !errors.Is(err, akses.ErrTidakBerwenang) {
+		t.Errorf("PemantauanGuru admin: %v", err)
+	}
 	opsi, _, err := l.OpsiFilterPelanggaranGuru(ctx, p)
 	if err != nil || len(opsi) != 1 || opsi[0].ID != f.ujian {
 		t.Fatalf("opsi guru: %+v, %v", opsi, err)

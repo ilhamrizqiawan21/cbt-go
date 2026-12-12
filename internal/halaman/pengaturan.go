@@ -41,6 +41,8 @@ type dataPengaturan struct {
 	GalatKop     string
 	GalatUmum    string
 	GalatLogo    string
+	GalatLatar   string
+	BisaLatar    bool
 	BisaTahun    bool
 	BisaAkun     bool
 	BisaBackup   bool
@@ -69,6 +71,8 @@ func renderPengaturan(w http.ResponseWriter, r *http.Request, d Deps, pelaku aut
 			}
 		}
 	}
+	_, bisaLatar := d.Pengaturan.(pengelolaLatar)
+	data.BisaLatar = bisaLatar && d.GambarSoal != nil
 	data.BisaBackup = d.DirektoriBackup != ""
 	data.Layout = Layout{
 		Judul:  "Pengaturan",
@@ -101,6 +105,8 @@ var pesanPengaturanMap = map[string]string{
 	"pengaturan-disimpan": "Pengaturan disimpan",
 	"logo-direset":        "Logo bawaan dipulihkan",
 	"logo-disimpan":       "Logo sekolah disimpan",
+	"latar-disimpan":      "Foto halaman depan disimpan",
+	"latar-direset":       "Foto halaman depan dihapus",
 }
 
 func tanganiPengaturanSimpan(d Deps) http.HandlerFunc {

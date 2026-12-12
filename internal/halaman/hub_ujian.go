@@ -46,6 +46,7 @@ func buatTabUjian(awal string, u ujian.Ujian, namaMapel, status, kelasSt, aktif 
 		{Label: "Pantau", Href: dasar + "/monitor", Ikon: "i-eye"},
 		{Label: "Nilai essay", Href: dasar + "/nilai-essay", Ikon: "i-pen-line"},
 		{Label: "Rekap", Href: dasar + "/rekap", Ikon: "i-chart-column"},
+		{Label: "Analisis", Href: dasar + "/analisis", Ikon: "i-activity"},
 	}
 	for i := range tab {
 		tab[i].Aktif = tab[i].Label == aktif

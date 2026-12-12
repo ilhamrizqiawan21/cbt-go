@@ -8,22 +8,35 @@ import (
 )
 
 func TestMenu_SegeraBukanTautanDanTakPernahAktif(t *testing.T) {
-	var segera int
-	for _, m := range halaman.MenuUntuk(auth.PeranAdmin, "/admin/pengaturan") {
-		if !m.Segera {
-			continue
-		}
-		segera++
-		if m.Href != "" || m.Aktif {
+	sumber := []halaman.ItemMenu{
+		{Label: "Laporan", Href: "/admin/laporan"},
+		{Label: "Fitur baru", Segera: true},
+	}
+	for _, m := range halaman.PilihMenuUntuk(sumber, "/admin/laporan") {
+		if m.Segera && (m.Href != "" || m.Aktif) {
 			t.Fatalf("item segera %q harus tanpa Href dan tidak aktif", m.Label)
 		}
 	}
-	if segera != 1 {
-		t.Fatalf("item segera = %d, harap 1", segera)
+	// Semua halaman menu sudah dibangun (analisis butir soal, G-103 dibuka): tak ada item segera tersisa.
+	for _, peran := range []auth.Peran{auth.PeranAdmin, auth.PeranGuru} {
+		for _, m := range halaman.MenuUntuk(peran, "/") {
+			if m.Segera {
+				t.Fatalf("menu %s memuat item segera: %q", peran, m.Label)
+			}
+		}
 	}
-	for _, m := range halaman.MenuUntuk(auth.PeranGuru, "/guru") {
-		if m.Segera {
-			t.Fatalf("menu guru tidak boleh memuat item segera: %q", m.Label)
+}
+
+func TestMenu_AnalisisButirAdaUntukAdminDanGuru(t *testing.T) {
+	for peran, href := range map[auth.Peran]string{auth.PeranAdmin: "/admin/analisis", auth.PeranGuru: "/guru/analisis"} {
+		var aktif bool
+		for _, m := range halaman.MenuUntuk(peran, href+"/") {
+			if m.Href == href {
+				aktif = m.Aktif
+			}
+		}
+		if !aktif {
+			t.Fatalf("menu %s: Analisis butir soal harus ada dan aktif di %s", peran, href)
 		}
 	}
 }
@@ -39,7 +52,7 @@ func TestMenu_AdminHalamanSistemAda(t *testing.T) {
 			t.Fatal("Backup harus tersembunyi bila unduh backup belum terpasang")
 		}
 	}
-	for _, h := range []string{"/admin/tahun-ajaran", "/admin/pemetaan-rombel", "/admin/akun"} {
+	for _, h := range []string{"/admin/pemetaan-rombel", "/admin/akun"} {
 		if !ada[h] {
 			t.Fatalf("menu admin tidak memuat %s", h)
 		}

@@ -12890,6 +12890,48 @@ Keputusan (owner): refactor kode Go dan tampilan halaman daftar ujian.
 Keputusan (Claude): `ujian.go` (822 baris) dipecah per tanggung jawab tanpa mengubah perilaku: filter ke `ujian_filter.go`, form dan handler simpan/kelas/token/hapus ke `ujian_aksi.go`. Template: tombol "Tambah ujian" yang duplikat jadi `define "tombol-tambah-ujian"`, kelas sisa kartu `kartu-login-pin` diganti `kode-besar`, markup form dialog token dirapikan. Batas JS halaman siswa dinaikkan 51200 ke 53248 byte (JS siswa 51419 sejak BS-04; tidak ada kode mati yang bisa dipangkas; aset terkompresi dan di-cache per hash HEAD).
 Verifikasi: `CBT_WAJIB_DB=1 make check` exit 0 (sebelum pemecahan); setelahnya `go vet`, `gofmt`, `go test ./internal/halaman/ ./internal/tampilan/` lulus. Browser (fixture, guru): 1280 terang, 360 gelap, dialog token tanpa token, console bersih. Belum diverifikasi: 768 px, dialog token dengan token terisi, login admin, `make test-race`.
 
+### HO-305 | 2026-12-11 | Codex | Permintaan owner: refactor tampilan admin ujian
+Status: menunggu review Claude. Pekerjaan langsung dari owner di luar antrean.
+
+Berkas: `web/templates/halaman/ujian.html`, `web/templates/halaman/ujian-hub.html`, `web/static/css/app.css`, `web/static/js/admin-dasar.js`.
+
+Perubahan: filter berlabel dengan filter lanjutan yang tetap terbuka setelah galat tanggal, pengurutan terjangkau di ponsel, jenis ujian di daftar, serta jadwal WIB dengan tanggal akhir untuk ujian lintas hari. Durasi masuk ke kolom Jadwal agar kelas dan token tetap terbaca di tablet. Hub memisahkan jadwal dan peserta dari aturan pengerjaan. Form tambah/ubah memakai kelompok dan grid dua kolom mulai 768 px. Tombol tambah memakai HTML form dari server agar tetap mendapatkan nilai bawaan dan aksi tambah setelah dialog ubah dibuka. Pemuat dialog membuang atribut `open` sebelum `showModal()` agar dialog hasil fetch benar-benar modal dan fokus dapat dipulihkan.
+
+Keputusan: mengikuti G-097/G-102. Tiga aksi daftar tetap Buka/Ubah/Hapus. Kelas dan token memakai tab hub. Data sintetis dipakai pada basis data fixture terpisah.
+
+Bukti:
+- `CBT_WAJIB_DB=1 go test -count=1 -p 4 ./internal/halaman ./internal/tampilan` → `ok cbt-go/internal/halaman 17.755s`, `ok cbt-go/internal/tampilan 0.029s`.
+- `node --check web/static/js/admin-dasar.js` dan `git diff --check` → exit 0.
+- Playwright pada Chrome sistem, admin fixture → `PASS simpan jadwal lintas hari dan tampilkan kedua tanggal di daftar`. Daftar/detail 360, 390, 768, 1280 px, terang/gelap, tanpa overflow. Pengurutan keyboard, filter lanjutan, hasil kosong, galat tanggal, loading/disabled, pemulihan fokus, serta dialog tambah/ubah/hapus/kelas/token diuji. Galat JavaScript halaman 0. Hapus dibatalkan.
+- `CBT_WAJIB_DB=1 GOFLAGS=-p=4 make check` → format dan vet lewat, suite penuh terhenti dengan exit 143. Bukti kelulusan dibatasi ke paket bertarget. Tes race tidak relevan untuk perubahan tampilan dan dialog.
+
+Design Gate:
+- Standar dibaca: `docs/DESIGN.md`, standar admin aturan 01–08, dan override, rute, tema CBT Sekolah.
+- Komponen/token dipakai ulang: kartu, tabel responsif, kepala-urut, dialog, badge status, Lucide, Plus Jakarta Sans, prefab Indigo Pulse. Grid filter dan form baru mengatur susunan kontrol dengan token yang ada.
+- R-02 PASS. Copy tambahan berbahasa Indonesia dan tanpa em dash.
+- R-03/R-32/R-34 PASS. Ukuran 360/390/768/1280 diuji pada kedua tema. Enter membuka filter dan pengurutan, Escape menutup dialog serta memulihkan fokus.
+- R-17/R-18/R-23/R-36/R-38 PASS. Total dari daftar server, tanpa aset atau klaim baru. Fixture hanya untuk pengujian.
+- R-24/R-26/R-35 PASS pada alur terdampak. Tautan detail dan pengurutan terhubung ke rute nyata, dialog dibuka dan diperiksa di browser. Paginasi dicakup tes Go. Penyimpanan kelas, perubahan token, dan konfirmasi hapus tidak dijalankan di browser.
+- R-27 PASS. Daftar dirender server dan memiliki hasil kosong serta galat. Pembuka dialog memakai disabled dan aria-busy ketika memuat.
+- R-28/R-33/R-39/R-40 PASS. Template dan CSS sumber memakai kontrol asli berlabel, state fokus bawaan proyek, dan tanpa FAQ, media, skrip pihak ketiga, atau data performa baru.
+- R-37 dan liveliness PASS. ENERGY 1, RHYTHM 1, MOTION 1 dari DESIGN.md. Daftar menjadi fokus kerja. Spasi memisahkan kriteria filter dari hasil. Aksen dan motif sidebar mengikuti sistem CBT.
+- Purpose Gate dan quality locks PASS pada diff. Warna mengodekan aksi dan status, kartu mengelompokkan data detail, dialog memakai elevasi yang sudah ada. Tidak menambah ornamen, tema, atau palet.
+- Screenshot: `/tmp/cbt-ujian-review/.playwright-cli/` mencakup daftar dan detail 360/390/768/1280 terang/gelap serta dialog 360/1280 gelap.
+- Deviasi dari standar: format tanggal di kontrol native mengikuti lokal browser sebagaimana kontrol yang sudah dipakai.
+
+DoD A.2: perubahan berada di lingkup permintaan, tanpa SQL, migrasi, dependensi, perubahan kontrak, atau perubahan domain. Bukti regresi browser awal memperlihatkan fokus jatuh ke body setelah dialog server ditutup. Setelah pemuat dialog diperbaiki, fokus kembali ke tombol. Entri ini mencatat verifikasi dan batasannya. Item antrean dan DECISION tidak diubah.
+
+- R-25 PASS. Audit kontras teks dengan warna terhitung Chrome pada daftar, detail, dan dialog tambah memberi 0 temuan di kedua tema. Saat dialog modal terbuka, pengukuran dibatasi ke dialog aktif.
+
+### HO-306 | 2026-12-11 | Codex | Permintaan owner: pisahkan hari, tanggal, jam, dan durasi ujian
+Status: menunggu review Claude. Lanjutan HO-305 atas permintaan owner.
+
+Berkas: `internal/halaman/ujian.go`, `internal/tampilan/renderer.go`, `web/templates/halaman/ujian.html`, `web/static/css/app.css`. Jadwal dibagi menjadi empat kolom Hari, Tanggal, Jam (WIB), dan Durasi. Tanggal mengurutkan berdasarkan mulai. Hari dan tanggal akhir ditampilkan untuk ujian lintas hari. Ponsel dan tablet memakai kartu baris berlabel supaya semua informasi terbaca.
+
+Verifikasi: `CBT_WAJIB_DB=1 go test -count=1 -p 4 ./internal/halaman ./internal/tampilan` → dua paket lulus. Setelah penyesuaian spasi sel, tes bertarget tabel/daftar/tautan/CSS → kedua paket lulus. Playwright → daftar dan detail 360/390/768/1280 px pada kedua tema tanpa overflow atau galat JS, urut keyboard, alur filter/dialog, simpan dan cek nilai di empat kolom untuk jadwal lintas hari. Audit kontras daftar/detail/dialog → 0 temuan pada kedua tema. `git diff --check` → exit 0. Suite penuh tidak diulang untuk tindak lanjut ini.
+
+Design Gate: mengikuti standar dan token HO-305. Komponen tabel, kepala urut, dan kartu baris memakai pola yang ada. R-03/R-25/R-32/R-34/R-35 lulus untuk perubahan ini berdasarkan Playwright. Pengelompokan berdasarkan lebar layar menjaga keterbacaan. Deviasi: padding horizontal tabel desktop dipadatkan untuk empat kolom jadwal. Screenshot di `/tmp/cbt-ujian-review/.playwright-cli/`, termasuk `daftar-1280-terang.png` dan `daftar-768-gelap.png`.
+
 ## HO-307 | 2026-12-12 | Claude | LP-03 refactor menu Laporan: PDF server-side, rekap gabungan, Hasil & rekap digabung (permintaan owner)
 Status: menunggu review terpisah (sesi bersih). LP-03 belum `[x]`.
 Berkas: `internal/laporan/{cetak,pdf_tabel,pantau}.go` + tes, `internal/halaman/{laporan_cetak,ekspor_data,pantau,pasang,menu}.go` + tes, `web/templates/halaman/{laporan-cetak,pelanggaran}.html`, `web/templates/partial/beranda.html`, `web/static/css/app.css`, `go.mod`/`go.sum` (dependensi baru `github.com/go-pdf/fpdf` v0.9.0). `web/templates/halaman/hasil.html` dihapus.
@@ -12897,3 +12939,65 @@ Keputusan (Claude, arahan owner "gabung ke Laporan"): `/admin|guru/laporan` lang
 Verifikasi: `go test` (DB tes) `./internal/halaman ./internal/laporan ./internal/tampilan ./cmd/...` lulus, `go vet`, `gofmt -l` bersih. Browser (fixture demo, admin): Laporan 1280 dan 360 terang, tanpa overflow halaman, console 0, klik "Lihat nilai" membuka rekap 4 siswa; PDF rekap/hadir/leger dirender `pdftoppm` (data buatan).
 Belum diverifikasi: `make check` penuh, `make test-race`, tema gelap, 768 px, peran guru di browser, unduhan leger PDF/Excel dari browser, PDF dengan logo asli.
 Terbuka: tanda tangan masih garis kosong (nama+NIP kepala sekolah belum ada di pengaturan; butuh keputusan owner). Kode cetak browser lama (`kartu.js`, `@media print` .laporan-cetak) dipertahankan untuk kartu login. Perubahan Codex HO-305/HO-306 (ujian.go, renderer.go, ujian*.html, admin-dasar.js, hunk app.css Ujian) sengaja tidak ikut commit ini; menunggu review Claude.
+
+## HO-308 | 2026-12-12 | Claude | NL-03 analisis butir soal (permintaan owner, G-112)
+Status: menunggu review terpisah (sesi bersih). NL-03 di `docs/TODO.md` belum `[x]`.
+Berkas baru: `internal/analisis/{analisis,analisis_test}.go` (mesin murni), `internal/laporan/{analisis,analisis_test}.go` (`Layanan.AnalisisButir`), `internal/halaman/{analisis,analisis_test}.go`, `web/templates/halaman/{analisis,analisis-pilih}.html`, `web/static/js/analisis.js`. Diubah: `internal/halaman/{pasang,hub_ujian,menu,menu_segera_test,halaman_test}.go` (rute, tab Analisis, menu admin+guru, ekspektasi menu), hunk akhir `web/static/css/app.css`, `docs/DECISION.md` (G-112).
+Verifikasi: tes mesin cocok dengan keluaran `itemAnalysis.js` pada 12 siswa x 6 butir (cakupan 95,5%); tes DB `AnalisisButir` (akses, filter kelas, tipe soal, jawaban kosong, minimum peserta); tes handler (peran, galat, escape, keadaan kosong, XLSX dan PDF sah). Browser (fixture sementara 36 siswa x 12 soal sintetis, admin): 1280 terang dan gelap, 360 terang, tanpa scroll horizontal, console 0; baris sebaran dapat dibuka. Fixture sementara sudah dihapus.
+Belum diverifikasi: tema gelap 360, 768 px, peran guru di browser, unduhan Excel/PDF dari browser, antislop-ui formal. Hunk Codex HO-305/306 di berkas yang sama (`app.css`, `renderer.go`) tidak disentuh dan belum direview.
+Terbuka: `make check`/`test-race` (lihat laporan sesi); tab Analisis belum disembunyikan untuk ujian tanpa soal PG (halaman menjelaskan keadaan kosong).
+
+## HO-309 | 2026-12-12 | Claude | Foto sekolah sebagai latar halaman depan (permintaan owner, G-113)
+Status: menunggu review terpisah. Bukan item antrean TODO; permintaan owner di sesi. Koreksi owner: kartu masuk di tengah TETAP seperti semula; hanya latar hero yang diganti (versi hero bertulisan kiri dibuang).
+Berkas baru: `internal/gambar/latar{,_test}.go` (`SimpanLatar`), `internal/master/latar{,_test}.go` (`AmbilLatar/UbahLatar/ResetLatar`), `internal/halaman/latar{,_test}.go` (unggah, reset, sajian publik `/media/latar/{nama}`). Diubah: `internal/tampilan/renderer.go` (`AturLatar`, fungsi `latarSekolah`; hunk terpisah dari hunk Codex), `cmd/server/main.go` (muat latar saat start), `internal/halaman/{pasang,pengaturan}.go`, `web/templates/halaman/{landing,pengaturan}.html`, hunk akhir `web/static/css/app.css`.
+Juga di sesi ini: menu Tahun ajaran dihapus dari sidebar (`menu.go`, `tahun_ajaran.go`, tes menu).
+Verifikasi: `CBT_WAJIB_DB=1 make check` exit 0. Browser (fixture sementara, foto sintetis): unggah lewat UI berhasil dan pesan sukses tampil; landing (kartu tengah) 1280 dan 360 px dengan foto dan 1280 tanpa foto, tanpa scroll horizontal, console 0; kartu pengaturan 1280.
+Belum diverifikasi: `make test-race`, tema gelap pengaturan, 768 px, tombol "Hapus foto" lewat UI, foto PNG bertransparansi, foto kamera asli beresolusi tinggi, antislop-ui formal, kontras teks landing dengan foto yang sangat terang.
+Terbuka: berkas foto tidak ikut backup DB; halaman login siswa dan staf belum memakai latar yang sama.
+
+### HO-310 | 2026-12-12 | Codex | Aset foto landing page CBT
+
+Aset siap unggah: `assets/landing/lab-komputer-cbt.png`. ImageGen bawaan menghasilkan foto ilustratif lab komputer madrasah kosong dengan area tengah tenang untuk kartu login. `file` mengonfirmasi PNG 1672 × 941. Ukuran di bawah batas unggah 8 MiB. Aktivasi memakai pengaturan Foto halaman depan sehingga operator dapat memilih kapan foto dipakai. Tes aplikasi tidak dijalankan karena perubahan berupa aset.
+
+### HO-311 | 2026-12-12 | Codex | Aktifkan foto landing pada localhost
+
+Aset `assets/landing/lab-komputer-cbt.png` dipasang melalui endpoint resmi pengaturan foto pada instans demo localhost:8080. Redirect pengaturan menampilkan status latar-disimpan. GET publik halaman depan memuat elemen landing-latar dan endpoint media menyajikan JPEG dengan HTTP 200. Verifikasi melalui HTTP karena host browser tidak tersedia.
+
+### HO-312 | 2026-12-12 | Codex | Gunakan foto sekolah pada kedua halaman masuk
+Status: implementasi terverifikasi pada build fixture. Aktivasi di localhost:8080 masih menunggu build ulang dan restart proses yang memakai template embed lama. Port aktif terlihat, tetapi prosesnya tidak terlihat di namespace sesi ini.
+
+File: `web/templates/partial/latar-sekolah.html`, template `landing.html`, `login.html`, `siswa-login.html`, dan `internal/halaman/latar_test.go`. Foto terkonfigurasi dan lapisan gelap yang sama dipakai pada ketiga halaman. Pengujian unggah foto memeriksa tiga rute publik.
+
+Verifikasi: `go test ./internal/halaman ./internal/tampilan -run 'Test(Latar|Render|Login|SiswaLogin)'` lulus. Chrome/Playwright pada fixture memeriksa kedua halaman masuk tanpa dan dengan foto, file gambar berhasil dimuat, fokus keyboard, serta tanpa overflow di 360/1280 px tema terang/gelap. Screenshot diperiksa di `/tmp/cbt-login-review/.playwright-cli/`. Pemeriksaan kontras visual lulus, rasio kontras tidak diukur terpisah. Suite penuh tidak dijalankan.
+
+Design Gate: menggunakan DESIGN.md dan komponen kartu masuk serta lapisan foto yang sudah ada. Aset yang sama memenuhi R-23, dimensi referensi dan fetchpriority memenuhi R-40, fokus dan responsivitas dibuktikan pada fixture. Cakupan interaksi terbatas ke perubahan latar; state otentikasi dilindungi tes terkait. Tidak ada token baru.
+
+Pembaruan status setelah pengecekan ulang: perubahan sudah aktif di localhost:8080. GET publik untuk /, /login, dan /siswa/login masing-masing HTTP 200, memakai sumber foto yang sama, dan endpoint foto mengembalikan HTTP 200 image/jpeg.
+
+### HO-313 | 2026-12-12 | Codex | Isi bank soal sintetis pada instans demo localhost
+
+Sebanyak 10 butir Matematika dan IPA kelas 7–9 ditambahkan melalui endpoint admin resmi pada localhost:8080 (MTs Cakrawala Demo). Terdiri dari 8 pilihan ganda, 1 menjodohkan, dan 1 esai kertas dengan tag demo-latihan-cbt. Penyimpanan tiap butir dikonfirmasi redirect aplikasi, kemudian kesepuluh pertanyaan ditemukan di hasil filter tag. Soal baru hanya disimpan di bank soal. Tes aplikasi tidak dijalankan karena tidak ada perubahan kode.
+
+### HO-314 | 2026-12-12 | Codex | Isi bank soal Guru Demo Matematika
+
+Daftar guru membatasi bank soal berdasarkan pemilik. Di instans demo localhost:8080, 6 soal sintetis dibuat melalui endpoint resmi dengan akun Guru Demo Matematika, meliputi 4 pilihan ganda, 1 menjodohkan, dan 1 esai kertas. Semua terverifikasi dengan sesi guru dan filter mapel=2 seperti pada tangkapan layar owner. Data milik admin tidak dimutasi.
+
+### HO-315 | 2026-12-12 | Claude | BS-11
+Bank soal mandiri (G-114; arahan owner: adaptasi dari CBT-Sekolah dan jurnal-harian-guru, bank mandiri, milik sendiri saja). Status `[r]`, belum di-commit, menunggu review terpisah.
+- Adaptasi: tipe/kunci/editor dari cbt-go sendiri; metadata (tingkat, level C1-C6, tag, pembahasan, sumber), filter, dan salinan beku ke ujian dari jurnal-harian-guru; menu "Bank soal" dan batas mapel dari CBT-Sekolah. Berbeda dari keduanya: guru hanya melihat butir miliknya (pilihan owner), tag di tabel relasi, gambar berbagi berkas dengan soal ujian.
+- Berkas baru: `migrations/00012_bank_soal.sql`, `internal/bank/bank_soal.go` (+ `_test`), `internal/halaman/bank_soal.go` (+ `_test`), `web/templates/halaman/bank-soal.html`, `web/templates/partial/editor-soal.html` (editor diekstrak dari `soal.html`, dipakai bersama).
+- Berkas diubah: `internal/bank/soal.go` (`gambarTanpaRujukan` mengecek `soal` dan `bank_soal`), `internal/audit/audit.go` (`bank_soal.buat/ubah/hapus`), `internal/laporan/dasbor.go` (label), `internal/halaman/{kontrak,pasang,menu,halaman_test}.go`, `cmd/server/main.go`, `web/templates/halaman/soal.html`, `web/static/css/app.css`, `web/static/icons/ikon.svg` (`i-library`), `docs/{TODO,DECISION}.md`. Catatan: `pasang.go`, `menu.go`, `halaman_test.go`, `main.go`, `app.css` sudah memuat hunk sesi lain yang belum di-commit; pisahkan saat commit.
+- Perintah dan hasil: `go test ./internal/bank/ -run BankSoal -v` 6 PASS (DB tes); `go test ./internal/halaman/` ok; `CBT_WAJIB_DB=1 make check` exit=0 (24 paket ok); `gofmt -l internal cmd scripts` kosong; `go test -race ./internal/bank/` ok.
+- Browser (fixture `--demo` :18121, playwright-cli): guru 1280 terang (form, simpan, toast, daftar), 360 terang dan gelap (daftar, form ubah), admin 1280 (kolom Pemilik, filter tag). `scrollWidth` 360 = 360, console 0 galat. Temuan diperbaiki: pemisah "Data soal" tertimpa `fieldset.field`, input Sumber tidak sejajar dengan Tag, deskripsi kepala terlalu panjang.
+- antislop-ui: PASS (token warna, aksen hanya aksi utama, tanpa dekorasi, tiga empty state bersebab). Target sentuh tombol ikon kecil belum diukur (pola sama dengan halaman soal ujian).
+- DoD A.2: tes gagal-dulu tidak dicatat terpisah (tes ditulis bersama kode); selebihnya terpenuhi kecuali review terpisah.
+- Berikutnya: review BS-11, lalu BS-12 (ambil dari bank ke ujian dan simpan soal ujian ke bank; kolom `soal.bank_soal_id` sudah ada).
+
+### HO-316 | 2026-12-12 | Claude | Menu sidebar guru: Monitor ujian, Perlu dinilai, Profil + mapel (G-115)
+Status: menunggu review
+Dikerjakan: (1) `GET /guru/pemantauan`: `tanganiPantau(d, awalan)` dan `pantau.html` dipakai bersama admin (`{{$.Awal}}`); domain `laporan.PemantauanGuru` memakai `batasUjian`. (2) `GET /guru/perlu-dinilai`: `laporan.AntreanEssay` (satu query agregat, admin semua, guru mapelnya), handler `tanganiAntreanEssay`, templat `antrean-essay.html`. (3) Profil guru memuat mapel diampu + KKM (`internal/halaman/profil.go`). Menu guru kini 9 item.
+File: `internal/laporan/{pantau,antrean_essay}.go` (+ `_test`), `internal/halaman/{pantau,antrean_essay,profil,pasang,menu}.go`, `internal/halaman/{pantau_test,antrean_essay_test,mapel_test,halaman_test}.go`, `web/templates/halaman/{pantau,antrean-essay,profil-guru}.html`.
+Bukti: `go vet ./internal/halaman ./internal/laporan` bersih; `go test ./internal/halaman ./internal/laporan` ok (DSN tes dari .env); `gofmt -l internal` kosong. Browser (fixture-sesi :18095, playwright-cli, akun guru): Monitor ujian 1280 dan 360 terang, Profil 1280 gelap, Perlu dinilai 1280 terang dan 360 gelap; console 0 galat; fixture dihentikan SIGTERM.
+Belum diverifikasi: `CBT_WAJIB_DB=1 make check` penuh; Monitor ujian tema gelap; Profil 360; Perlu dinilai 1280 gelap dan 360 terang; skill antislop-ui belum dijalankan; review terpisah.
+Keputusan terkait: G-115 (membalik G-095 butir 3)
+Lanjutan: review terpisah; keputusan owner untuk "Kelas saya", PIN ujian untuk guru, PW-04 berita acara.

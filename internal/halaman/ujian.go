@@ -287,7 +287,7 @@ func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, d
 	data.Daftar = potongHalaman(data.Daftar, info)
 	data.Tabel = tampilanKueri{Kueri: kueri, Info: info, Galat: galatKueri, AdaFilter: data.AdaFilter, TotalSemua: len(daftar)}
 	data.KepalaJudul = kueri.Kepala(dasar, "judul", "Ujian")
-	data.KepalaJadwal = kueri.Kepala(dasar, "jadwal", "Jadwal")
+	data.KepalaJadwal = kueri.Kepala(dasar, "jadwal", "Tanggal")
 	data.TersembunyiUrut = kueri.TersembunyiUrut()
 
 	// Pilihan mapel: admin semua; guru hanya mapel ampuannya.

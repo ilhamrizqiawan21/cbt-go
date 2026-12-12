@@ -2,6 +2,7 @@ package halaman_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -453,4 +454,30 @@ func TestMapel_PostGuru(t *testing.T) {
 
 func (m *mapelPalsu) MapelGuru(_ context.Context, guruID uint64) ([]uint64, error) {
 	return m.mapelGuru[guruID], nil
+}
+
+func TestProfilGuru_MapelDiampu(t *testing.T) {
+	mp := &mapelPalsu{
+		daftar:    []master.Mapel{{ID: 1, Kode: "MTK", Nama: "Matematika <b>", KKM: 75}, {ID: 2, Kode: "IPA", Nama: "IPA", KKM: 70}},
+		mapelGuru: map[uint64][]uint64{88: {1}},
+	}
+	h := siapkanRouterMapel(t, mp, nil)
+	rec := jalankanEssay(h, reqToken("GET", "/guru/profil", "", "tok-guru"))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status=%d", rec.Code)
+	}
+	b := rec.Body.String()
+	if !strings.Contains(b, "Matematika &lt;b&gt;") || !strings.Contains(b, "KKM 75") || strings.Contains(b, "KKM 70") {
+		t.Errorf("hanya mapel yang diampu, ter-escape, dengan KKM")
+	}
+	mp.mapelGuru = nil
+	b = jalankanEssay(h, reqToken("GET", "/guru/profil", "", "tok-guru")).Body.String()
+	if !strings.Contains(b, "Belum ada mapel yang ditugaskan") {
+		t.Errorf("keadaan kosong tidak tampil")
+	}
+	mp.errDaftar = errors.New("db mati")
+	b = jalankanEssay(h, reqToken("GET", "/guru/profil", "", "tok-guru")).Body.String()
+	if !strings.Contains(b, "belum bisa dimuat") {
+		t.Errorf("keadaan galat tidak tampil")
+	}
 }

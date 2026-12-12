@@ -1,11 +1,15 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
-<div class="kepala-halaman">
+<div class="kepala-halaman kepala-hub-ujian">
   <div>
     <h1 class="judul-halaman">{{.Ujian.Judul}}</h1>
-    <p class="meta">{{.NamaMapel}} <span class="badge {{.KelasSt}}">{{.Status}}</span></p>
+    <p class="meta">{{.NamaMapel}}{{if .Ujian.Jenis}} · {{.Ujian.Jenis}}{{end}} <span class="badge {{.KelasSt}}">{{.Status}}</span></p>
   </div>
   <div class="aksi-kepala">
+    <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg>
+      <span>Kelola soal dan kunci</span>
+    </a>
     <button class="tombol" type="button" data-muat-dialog="{{.URLUbah}}">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
       <span>Ubah</span>
@@ -19,17 +23,25 @@
 
 {{template "tab-ujian" .}}
 
-<div class="kartu">
-  <dl class="ringkas-ujian">
-    <dt>Mapel</dt><dd>{{.NamaMapel}}</dd>
-    <dt>Jadwal</dt><dd>{{tanggal .Ujian.Mulai}}, {{jam .Ujian.Mulai}} - {{jam .Ujian.Selesai}}</dd>
-    <dt>Durasi</dt><dd>{{.Ujian.DurasiMenit}} menit</dd>
-    <dt>Status</dt><dd><span class="badge {{.KelasSt}}">{{.Status}}</span></dd>
-    <dt>Kelas</dt><dd>{{.KelasTeks}}</dd>
-    <dt>Token</dt><dd>{{if .Ujian.Token}}<span class="kode">{{.Ujian.Token}}</span>{{else}}Tanpa token{{end}}</dd>
-    <dt>Batas pelanggaran</dt><dd>{{.Ujian.BatasPelanggaran}}</dd>
-    <dt>Acak</dt><dd>{{if .Ujian.AcakSoal}}Urutan soal{{else}}Urutan soal tetap{{end}}; {{if .Ujian.AcakOpsi}}pilihan jawaban diacak{{else}}pilihan jawaban tetap{{end}}</dd>
-  </dl>
+<div class="ringkas-hub-ujian">
+  <section class="kartu" aria-labelledby="judul-jadwal-ujian">
+    <h2 class="judul-kartu" id="judul-jadwal-ujian">Jadwal dan peserta</h2>
+    <dl class="ringkas-ujian">
+      <dt>Mulai</dt><dd>{{tanggal .Ujian.Mulai}}, {{jam .Ujian.Mulai}} WIB</dd>
+      <dt>Selesai</dt><dd>{{tanggal .Ujian.Selesai}}, {{jam .Ujian.Selesai}} WIB</dd>
+      <dt>Durasi</dt><dd>{{.Ujian.DurasiMenit}} menit</dd>
+      <dt>Kelas peserta</dt><dd>{{.KelasTeks}}</dd>
+    </dl>
+  </section>
+  <section class="kartu" aria-labelledby="judul-aturan-ujian">
+    <h2 class="judul-kartu" id="judul-aturan-ujian">Aturan pengerjaan</h2>
+    <dl class="ringkas-ujian">
+      <dt>Token</dt><dd>{{if .Ujian.Token}}<span class="kode">{{.Ujian.Token}}</span>{{else}}Tanpa token{{end}}</dd>
+      <dt>Batas pelanggaran</dt><dd>{{.Ujian.BatasPelanggaran}}</dd>
+      <dt>Urutan soal</dt><dd>{{if .Ujian.AcakSoal}}Diacak{{else}}Tetap{{end}}</dd>
+      <dt>Urutan pilihan jawaban</dt><dd>{{if .Ujian.AcakOpsi}}Diacak{{else}}Tetap{{end}}</dd>
+    </dl>
+  </section>
 </div>
 
 <dialog class="dialog dialog-konfirmasi" id="dlg-ujian-hapus" aria-labelledby="duh-judul">

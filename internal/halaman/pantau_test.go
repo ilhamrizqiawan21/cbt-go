@@ -13,7 +13,7 @@ import (
 	"cbt-go/internal/laporan"
 )
 
-type pantauPalsu struct{ panggil int }
+type pantauPalsu struct{ panggil, panggilGuru int }
 
 func (p *pantauPalsu) Pemantauan(context.Context, auth.Pelaku) ([]laporan.BarisPantau, error) {
 	p.panggil++
@@ -34,6 +34,44 @@ func (p *pantauPalsu) DaftarPelanggaran(_ context.Context, _ auth.Pelaku, f lapo
 func (p *pantauPalsu) OpsiFilterPelanggaran(context.Context, auth.Pelaku) ([]laporan.OpsiUjian, []laporan.KelasOpsi, error) {
 	return []laporan.OpsiUjian{{ID: 5, Judul: "PTS"}}, []laporan.KelasOpsi{{ID: 1, Nama: "X-A"}}, nil
 }
+func (p *pantauPalsu) PemantauanGuru(ctx context.Context, a auth.Pelaku) ([]laporan.BarisPantau, error) {
+	p.panggilGuru++
+	return p.Pemantauan(ctx, a)
+}
+func (p *pantauPalsu) DaftarPelanggaranGuru(ctx context.Context, a auth.Pelaku, f laporan.FilterPelanggaran) (laporan.HalamanPelanggaran, error) {
+	return p.DaftarPelanggaran(ctx, a, f)
+}
+func (p *pantauPalsu) OpsiFilterPelanggaranGuru(ctx context.Context, a auth.Pelaku) ([]laporan.OpsiUjian, []laporan.KelasOpsi, error) {
+	return p.OpsiFilterPelanggaran(ctx, a)
+}
+
+func TestPantau_GuruMonitorUjianMenuDanTautan(t *testing.T) {
+	p := &pantauPalsu{}
+	h := routerPantau(t, p)
+	if rec := jalankanEssay(h, reqToken("GET", "/guru/pemantauan", "", "tok-admin")); rec.Code != http.StatusForbidden {
+		t.Errorf("admin di rute guru: %d", rec.Code)
+	}
+	if rec := jalankanEssay(h, reqToken("GET", "/guru/pemantauan", "", "")); rec.Code != http.StatusSeeOther {
+		t.Errorf("anonim: %d", rec.Code)
+	}
+	if p.panggilGuru != 0 {
+		t.Fatalf("domain tidak boleh dipanggil untuk akses ditolak")
+	}
+	rec := jalankanEssay(h, reqToken("GET", "/guru/pemantauan", "", "tok-guru"))
+	if rec.Code != http.StatusOK || p.panggilGuru != 1 {
+		t.Fatalf("guru: %d, panggilGuru=%d", rec.Code, p.panggilGuru)
+	}
+	r := rec.Body.String()
+	for _, s := range []string{`href="/guru/pemantauan"`, `/guru/ujian/5/monitor`, `/guru/pelanggaran?ujian=5`} {
+		if !strings.Contains(r, s) {
+			t.Errorf("halaman guru tidak memuat %q", s)
+		}
+	}
+	if strings.Contains(r, `/admin/`) {
+		t.Errorf("halaman guru tidak boleh memuat tautan /admin/")
+	}
+}
+
 func routerPantau(t *testing.T, p *pantauPalsu) http.Handler {
 	t.Helper()
 	return siapkanRouter(t, halaman.Deps{

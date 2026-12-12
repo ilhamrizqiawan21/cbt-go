@@ -37,9 +37,10 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	hanyaStaf := auth.WajibPeranHalaman(terlarang, auth.PeranAdmin, auth.PeranGuru)
 	mux.Handle("GET /guru/profil", hanyaGuru(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p, _ := auth.PelakuDari(r.Context())
-		data := Layout{Judul: "Profil", Pelaku: p, Menu: MenuUntuk(p.Peran, r.URL.Path), Remah: remahStaf("/guru", Remah{Label: "Profil"})}
+		data := dataProfilGuru{Layout: Layout{Judul: "Profil", Pelaku: p, Menu: MenuUntuk(p.Peran, r.URL.Path), Remah: remahStaf("/guru", Remah{Label: "Profil"})}}
+		data.Mapel, data.GalatMapel = mapelDiampu(r.Context(), d, p.ID)
 		w.Header().Set("Cache-Control", "no-store")
-		if err := d.Renderer.Render(w, http.StatusOK, "profil-guru", data); err != nil && d.Log != nil {
+		if err := d.Renderer.Render(w, http.StatusOK, "profil-guru", &data); err != nil && d.Log != nil {
 			d.Log.Error("render profil", "err", err)
 		}
 	})))
@@ -55,6 +56,7 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.Handle("GET /admin/hasil", http.RedirectHandler("/admin/laporan", http.StatusMovedPermanently))
 	if _, ok := d.Pantau.(pembacaLaporanGuru); ok {
 		mux.Handle("GET /guru/hasil", http.RedirectHandler("/guru/laporan", http.StatusMovedPermanently))
+		mux.Handle("GET /guru/pemantauan", hanyaGuru(tanganiPantau(d, "/guru")))
 		mux.Handle("GET /guru/pelanggaran", hanyaGuru(tanganiPelanggaran(d, "/guru")))
 		mux.Handle("GET /guru/pelanggaran/ekspor.xlsx", hanyaGuru(tanganiEksporPelanggaran(d)))
 		mux.Handle("GET /guru/pelanggaran/cetak", hanyaGuru(tanganiCetakPelanggaran(d, "/guru")))
@@ -62,6 +64,9 @@ func Pasang(mux *http.ServeMux, d Deps) {
 
 	mux.Handle("GET /admin/ujian/{id}/monitor", hanyaAdmin(tanganiMonitor(d, "/admin")))
 	mux.Handle("GET /guru/ujian/{id}/monitor", hanyaGuru(tanganiMonitor(d, "/guru")))
+	if baca, ok := d.Pantau.(pembacaAntreanEssay); ok {
+		mux.Handle("GET /guru/perlu-dinilai", hanyaGuru(tanganiAntreanEssay(d, "/guru", baca)))
+	}
 	for awal, hanya := range map[string]func(http.Handler) http.Handler{"/admin": hanyaAdmin, "/guru": hanyaGuru} {
 		if cetak, ok := d.Rekap.(pembacaLaporanCetak); ok && d.Kelas != nil {
 			mux.Handle("GET "+awal+"/laporan", hanya(tanganiLaporanCetak(d, awal, cetak)))
@@ -81,6 +86,12 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("POST "+awal+"/ujian/{id}/kelas", hanya(tanganiUjianKelas(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/token", hanya(tanganiUjianToken(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/hapus", hanya(tanganiUjianHapus(d, awal)))
+		if d.BankSoal != nil {
+			mux.Handle("GET "+awal+"/bank-soal", hanya(tanganiBankSoalDaftar(d, awal)))
+			mux.Handle("POST "+awal+"/bank-soal", hanya(tanganiBankSoalSimpan(d, awal, true)))
+			mux.Handle("POST "+awal+"/bank-soal/{id}", hanya(tanganiBankSoalSimpan(d, awal, false)))
+			mux.Handle("POST "+awal+"/bank-soal/{id}/hapus", hanya(tanganiBankSoalHapus(d, awal)))
+		}
 		mux.Handle("GET "+awal+"/ujian/{id}/soal", hanya(tanganiSoalDaftar(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/soal", hanya(tanganiSoalBuat(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/soal/urutan", hanya(tanganiSoalUrutan(d, awal)))
@@ -93,6 +104,10 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("POST "+awal+"/ujian/{id}/nilai-essay/impor", hanya(tanganiNilaiEssayImporPratinjau(d, awal)))
 		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay/impor/template.csv", hanya(tanganiNilaiEssayTemplate(d, penilaian.FormatImporCSV)))
 		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay/impor/template.xlsx", hanya(tanganiNilaiEssayTemplate(d, penilaian.FormatImporXLSX)))
+		if an, ok := d.Rekap.(pembacaAnalisis); ok {
+			mux.Handle("GET "+awal+"/analisis", hanya(tanganiAnalisisPilih(d, awal)))
+			mux.Handle("GET "+awal+"/ujian/{id}/analisis", hanya(tanganiAnalisis(d, awal, an)))
+		}
 		mux.Handle("GET "+awal+"/ujian/{id}/rekap", hanya(tanganiRekap(d, awal)))
 		mux.Handle("GET "+awal+"/ujian/{id}/rekap/ekspor.xlsx", hanya(tanganiRekapEkspor(d, laporan.FormatXLSX)))
 		mux.Handle("GET "+awal+"/ujian/{id}/rekap/ekspor.csv", hanya(tanganiRekapEkspor(d, laporan.FormatCSV)))
@@ -154,6 +169,13 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("POST /admin/tahun-ajaran", hanyaAdmin(tanganiTahunAjaran(d, tahun)))
 		mux.Handle("GET /admin/pemetaan-rombel", hanyaAdmin(tanganiPemetaanRombel(d, tahun)))
 		mux.Handle("POST /admin/pemetaan-rombel", hanyaAdmin(tanganiPemetaanRombel(d, tahun)))
+	}
+
+	if latar, ok := d.Pengaturan.(pengelolaLatar); ok && d.GambarSoal != nil {
+		var muLatar sync.Mutex
+		mux.HandleFunc("GET /media/latar/{nama}", tanganiLatar(d))
+		mux.Handle("POST /admin/pengaturan/latar", hanyaAdmin(tanganiLatarSimpan(d, latar, &muLatar)))
+		mux.Handle("POST /admin/pengaturan/latar/reset", hanyaAdmin(tanganiLatarReset(d, latar, &muLatar)))
 	}
 
 	if logo, ok := d.Pengaturan.(pengelolaLogo); ok {

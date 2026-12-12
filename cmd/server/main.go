@@ -120,6 +120,13 @@ func run(log *slog.Logger) error {
 	if len(logo) != 0 {
 		rend.AturLogoAda(true)
 	}
+	latar, err := masterLayanan.AmbilLatar(ctx)
+	if err != nil {
+		return fmt.Errorf("muat foto latar sekolah: %w", err)
+	}
+	if latar != "" {
+		rend.AturLatar(halaman.URLLatar(latar))
+	}
 	layananLaporan := laporan.Baru(conn, akses.Baru(conn))
 	halamanDeps := halaman.Deps{
 		DirektoriBackup: os.Getenv("CBT_BACKUP_UNDUH_DIR"),
@@ -146,6 +153,7 @@ func run(log *slog.Logger) error {
 		PINMapel:     masterLayanan,
 		KelolaUjian:  ujianLayanan,
 		Soal:         layananSoal,
+		BankSoal:     layananSoal.Bank(),
 		GambarSoal:   gambarSoal,
 		Essay:        penilaian.BaruLayananEssay(conn, akses.Baru(conn)),
 		Rekap:        layananLaporan,

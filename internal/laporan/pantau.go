@@ -41,6 +41,19 @@ func (l *Layanan) Pemantauan(ctx context.Context, p auth.Pelaku) ([]BarisPantau,
 	if err := hanyaAdmin(p); err != nil {
 		return nil, err
 	}
+	return l.pemantauan(ctx, p)
+}
+
+// PemantauanGuru sama dengan Pemantauan tetapi hanya ujian mapel yang diampu pelaku (guru).
+func (l *Layanan) PemantauanGuru(ctx context.Context, p auth.Pelaku) ([]BarisPantau, error) {
+	if p.Peran != auth.PeranGuru {
+		return nil, akses.ErrTidakBerwenang
+	}
+	return l.pemantauan(ctx, p)
+}
+
+func (l *Layanan) pemantauan(ctx context.Context, p auth.Pelaku) ([]BarisPantau, error) {
+	batas, argsBatas := batasUjian(p, "u")
 	rs, err := l.conn.QueryContext(ctx, `
 SELECT u.id, u.judul, m.nama, u.mulai, u.selesai,
 	(SELECT COUNT(*) FROM siswa sw WHERE (sw.aktif AND sw.kelas_id IN (SELECT kelas_id FROM ujian_kelas WHERE ujian_id = u.id))
@@ -67,10 +80,10 @@ LEFT JOIN (
 	WHERE su.status IN ('sedang_ujian','keluar_paksa') AND j.isi IS NOT NULL AND JSON_TYPE(j.isi) <> 'NULL'
 	GROUP BY su.ujian_id
 ) jw ON jw.ujian_id = u.id
-WHERE (NOW() BETWEEN u.mulai AND u.selesai) OR COALESCE(s.mengerjakan, 0) + COALESCE(s.terkunci, 0) > 0
+WHERE ((NOW() BETWEEN u.mulai AND u.selesai) OR COALESCE(s.mengerjakan, 0) + COALESCE(s.terkunci, 0) > 0)`+batas+`
 ORDER BY COALESCE(s.terkunci, 0) > 0 DESC,
 	(COALESCE(s.mengerjakan, 0) - COALESCE(s.kerja_online, 0)) > 0 DESC,
-	u.mulai DESC, u.id DESC`, DetikOnline, DetikOnline)
+	u.mulai DESC, u.id DESC`, append([]any{DetikOnline, DetikOnline}, argsBatas...)...)
 	if err != nil {
 		return nil, fmt.Errorf("laporan: pemantauan: %w", err)
 	}

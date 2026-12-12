@@ -20,7 +20,7 @@
   </div>
   <p><strong>Tidak ada ujian yang sedang berlangsung</strong></p>
   <p class="meta">Ujian yang jendela waktunya terbuka atau masih punya peserta mengerjakan akan muncul di sini.</p>
-  <a class="tombol tombol-kecil" href="/admin/ujian">Lihat jadwal ujian</a>
+  <a class="tombol tombol-kecil" href="{{.Awal}}/ujian">Lihat jadwal ujian</a>
 </div>
 {{else}}
 <section class="baris-ringkas ringkas-pantau" aria-label="Ringkasan semua ujian berlangsung">
@@ -48,7 +48,7 @@
     <div class="nilai{{if gt .Offline 0}} status-peringatan{{end}}">{{.Offline}}</div>
     <p class="meta">{{if gt .Offline 0}}koneksi terputus, waktu tetap berjalan{{else}}semua siswa yang mengerjakan terhubung{{end}}</p>
   </div>
-  <a class="kartu kartu-ringkas kartu-tautan kat-pelanggaran" href="/admin/pelanggaran">
+  <a class="kartu kartu-ringkas kartu-tautan kat-pelanggaran" href="{{.Awal}}/pelanggaran">
     <div class="kepala">
       <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-shield-alert"></use></svg></span>
       <span>Pelanggaran</span>
@@ -88,9 +88,9 @@
           {{else}}<span class="meta">Tidak ada</span>{{end}}
         </td>
         <td data-label="Selesai"><span class="angka">{{.SelesaiN}}</span><span class="meta"> / {{.Peserta}}</span></td>
-        <td data-label="Pelanggaran">{{if .Pelanggaran}}<a class="badge st-menunggu tautan-badge" href="/admin/pelanggaran?ujian={{.UjianID}}" aria-label="{{.Pelanggaran}} pelanggaran di {{.Judul}}, lihat rincian">{{.Pelanggaran}}</a>{{else}}<span class="angka">0</span>{{end}}</td>
+        <td data-label="Pelanggaran">{{if .Pelanggaran}}<a class="badge st-menunggu tautan-badge" href="{{$.Awal}}/pelanggaran?ujian={{.UjianID}}" aria-label="{{.Pelanggaran}} pelanggaran di {{.Judul}}, lihat rincian">{{.Pelanggaran}}</a>{{else}}<span class="angka">0</span>{{end}}</td>
         <td data-label="Rata-rata terjawab">{{if or .Mengerjakan .Offline .Terkunci}}<span class="sel-progres"><progress class="progres-soal" max="100" value="{{.Progres}}" aria-label="Rata-rata terjawab {{.Judul}}"></progress> <span class="angka">{{.Progres}}%</span></span>{{else}}<span class="meta">Belum ada yang mengerjakan</span>{{end}}</td>
-        <td class="kolom-aksi"><a class="tombol tombol-kecil{{if .Terkunci}} tombol-utama{{end}}" href="/admin/ujian/{{.UjianID}}/monitor" aria-label="Pantau {{.Judul}}">
+        <td class="kolom-aksi"><a class="tombol tombol-kecil{{if .Terkunci}} tombol-utama{{end}}" href="{{$.Awal}}/ujian/{{.UjianID}}/monitor" aria-label="Pantau {{.Judul}}">
           <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-monitor-check"></use></svg><span>Pantau</span></a></td>
       </tr>
       {{end}}

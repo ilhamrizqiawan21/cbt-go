@@ -1,6 +1,8 @@
 {{define "layout"}}dasar{{end}}
 {{define "konten"}}
-<main class="halaman-login">
+{{$latar := latarSekolah}}
+<main class="halaman-login landing{{if $latar}} landing-foto{{end}}">
+  {{template "latar-sekolah" $latar}}
   <section class="kartu kartu-login" aria-labelledby="nama-sekolah">
     <header class="login-kepala">
       {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="64" height="64" alt="">{{end}}

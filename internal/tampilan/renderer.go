@@ -71,6 +71,7 @@ type Renderer struct {
 	sumberNama  atomic.Pointer[func() string]
 	sumberWarna atomic.Pointer[func() string]
 	logoAda     atomic.Bool
+	latarURL    atomic.Pointer[string]
 }
 
 // VersiAset mengembalikan versi yang dipakai template saat membentuk URL aset.
@@ -113,6 +114,16 @@ func (r *Renderer) warnaDasar() string {
 
 func (r *Renderer) AturLogoAda(ada bool) { r.logoAda.Store(ada) }
 
+// AturLatar memasang URL foto latar halaman depan; "" berarti tanpa foto.
+func (r *Renderer) AturLatar(url string) { r.latarURL.Store(&url) }
+
+func (r *Renderer) latar() string {
+	if p := r.latarURL.Load(); p != nil {
+		return *p
+	}
+	return ""
+}
+
 func (r *Renderer) namaSekolah() string {
 	if f := r.sumberNama.Load(); f != nil {
 		return (*f)()
@@ -134,6 +145,7 @@ func Baru(fsys fs.FS, dev bool, versiAset string) (*Renderer, error) {
 	r.funcMap["namaSekolah"] = r.namaSekolah
 	r.funcMap["warnaDasar"] = r.warnaDasar
 	r.funcMap["logoSekolahAda"] = r.logoAda.Load
+	r.funcMap["latarSekolah"] = r.latar
 	halaman, galat, err := r.parseSemua()
 	if err != nil {
 		return nil, err
@@ -275,9 +287,11 @@ func eksekusiDenganLayout(tmpl *template.Template, buf *bytes.Buffer, data any) 
 
 func buatFuncMap(versiAset string) template.FuncMap {
 	return template.FuncMap{
-		"tanggal": formatTanggal,
-		"jam":     formatJam,
-		"desimal": formatDesimal,
+		"tanggal":        formatTanggal,
+		"tanggalRingkas": formatTanggalRingkas,
+		"hari":           func(t time.Time) string { return namaHari[t.In(zonaWIB).Weekday()] },
+		"jam":            formatJam,
+		"desimal":        formatDesimal,
 		"aset": func(p string) string {
 			bersih := strings.TrimPrefix(p, "/")
 			return "/static/" + bersih + "?v=" + versiAset
@@ -343,6 +357,11 @@ func formatTanggal(t time.Time) string {
 		namaBulan[wib.Month()],
 		wib.Year(),
 	)
+}
+
+func formatTanggalRingkas(t time.Time) string {
+	wib := t.In(zonaWIB)
+	return fmt.Sprintf("%d %.3s %d", wib.Day(), namaBulan[wib.Month()], wib.Year())
 }
 
 func formatJam(t time.Time) string {

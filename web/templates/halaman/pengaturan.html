@@ -94,6 +94,44 @@
   </div>
 </form>
 </div>
+{{if .BisaLatar}}
+<form class="kartu pengaturan-kartu pengaturan-latar" method="post" action="/admin/pengaturan/latar" enctype="multipart/form-data" aria-labelledby="ps-latar">
+  <div>
+    <h2 class="judul-kartu" id="ps-latar">Foto halaman depan</h2>
+    <p class="meta">Foto gedung atau kegiatan sekolah dipakai sebagai latar halaman depan. Foto otomatis diberi lapisan gelap agar tulisan tetap terbaca.</p>
+  </div>
+  {{if .GalatLatar}}<div class="peringatan-galat" id="g-latar" role="alert">{{.GalatLatar}}</div>{{end}}
+  <div class="pengaturan-latar-isi">
+    <div class="pengaturan-latar-bingkai">
+      {{if latarSekolah}}<img src="{{latarSekolah}}" alt="Foto halaman depan saat ini" width="320" height="180" loading="lazy">
+      {{else}}<span class="meta">Belum ada foto. Halaman depan memakai latar polos bermotif.</span>{{end}}
+    </div>
+    <div class="field">
+      <label class="label wajib" for="ps-latar-berkas">Berkas foto</label>
+      <input class="input" id="ps-latar-berkas" type="file" name="latar" accept="image/png,image/jpeg" aria-describedby="b-latar{{if .GalatLatar}} g-latar{{end}}"{{if .GalatLatar}} aria-invalid="true" autofocus{{end}} required>
+      <p class="meta" id="b-latar">JPEG atau PNG, mendatar (landscape), minimal 1600 × 900 piksel dianjurkan, maksimal 8 MiB. Ukuran diperkecil otomatis.</p>
+    </div>
+  </div>
+  <div class="bilah-alat">
+    <div class="dorong">
+      {{if latarSekolah}}<button class="tombol" type="button" data-buka-dialog="dlg-latar-reset">Hapus foto</button>{{end}}
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan foto</button>
+    </div>
+  </div>
+</form>
+{{if latarSekolah}}
+<dialog class="dialog dialog-konfirmasi" id="dlg-latar-reset" aria-labelledby="dlg-latar-reset-judul">
+  <h2 class="judul-kartu" id="dlg-latar-reset-judul">Hapus foto halaman depan?</h2>
+  <p>Halaman depan kembali memakai latar polos bermotif.</p>
+  <form method="post" action="/admin/pengaturan/latar/reset">
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Hapus foto</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+{{end}}
 {{if logoSekolahAda}}
 <dialog class="dialog dialog-konfirmasi" id="dlg-logo-reset" aria-labelledby="dlg-logo-reset-judul">
   <h2 class="judul-kartu" id="dlg-logo-reset-judul">Pulihkan logo bawaan?</h2>

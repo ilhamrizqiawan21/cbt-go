@@ -83,7 +83,10 @@ func (l *LayananSoal) gambarTanpaRujukan(ctx context.Context, tx *sql.Tx, nama s
 		return "", nil
 	}
 	var dirujuk bool
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM soal WHERE gambar = ?)`, nama).Scan(&dirujuk); err != nil {
+	// Berkas dipakai bersama soal ujian dan bank soal (G-114): hapus hanya bila tak dirujuk keduanya.
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS(SELECT 1 FROM soal WHERE gambar = ?) OR EXISTS(SELECT 1 FROM bank_soal WHERE gambar = ?)`, nama, nama,
+	).Scan(&dirujuk); err != nil {
 		return "", fmt.Errorf("bank: cek rujukan gambar: %w", err)
 	}
 	if dirujuk {

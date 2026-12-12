@@ -1,0 +1,47 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <div>
+    <h1 class="judul-halaman">Analisis butir soal</h1>
+    <p class="meta">Pilih ujian untuk melihat soal mana yang bagus dan mana yang perlu diperbaiki, dari jawaban siswa yang sudah selesai.</p>
+  </div>
+</div>
+
+{{if not .Baris}}
+<div class="kartu kosong">
+  <div class="lencana-ikon kat-nilai" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-activity"></use></svg>
+  </div>
+  <p><strong>Belum ada ujian</strong></p>
+  <p class="meta">Analisis butir soal tersedia setelah ada ujian dengan soal pilihan ganda yang sudah dikerjakan siswa.</p>
+  <a class="tombol" href="{{.Awal}}/ujian">Buka daftar ujian</a>
+</div>
+{{else}}
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel" aria-label="Ujian yang dapat dianalisis">
+    <thead>
+      <tr>
+        <th scope="col">Ujian</th>
+        <th scope="col">Mapel</th>
+        <th scope="col">Mulai</th>
+        <th scope="col">Status</th>
+        {{if .AdaAngka}}<th scope="col">Peserta selesai</th>{{end}}
+        <th scope="col"><span class="sr-only">Aksi</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Baris}}
+      <tr>
+        <th scope="row" class="kiri" data-utama data-label="Ujian"><a href="{{.Href}}">{{.Judul}}</a></th>
+        <td class="kiri" data-label="Mapel">{{.Mapel}}</td>
+        <td class="kiri tahan" data-label="Mulai">{{tanggal .Mulai}}, {{jam .Mulai}}</td>
+        <td class="kiri" data-label="Status"><span class="badge {{.KelasSt}}">{{.Status}}</span></td>
+        {{if $.AdaAngka}}<td class="kanan" data-label="Peserta selesai">{{.Selesai}}</td>{{end}}
+        <td class="kolom-aksi"><a class="tombol" href="{{.Href}}">Lihat analisis<span class="sr-only"> {{.Judul}}</span></a></td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}
+{{end}}

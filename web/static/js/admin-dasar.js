@@ -108,6 +108,7 @@
       el.disabled = true; el.setAttribute("aria-busy", "true");
       fetch(el.dataset.muatDialog, { credentials: "same-origin", headers: { Accept: "text/html" } }).then(function (r) { if (!r.ok) throw Error(r.status); return r.text(); }).then(function (html) {
         var baru = new DOMParser().parseFromString(html, "text/html").querySelector("dialog[data-buka-otomatis]"); if (!baru) throw Error("dialog");
+        baru.removeAttribute("open");
         var lama = document.getElementById(baru.id); if (lama) lama.replaceWith(baru); else document.querySelector("main").appendChild(baru); baru._cbtPemicu = el; tombolTutup(baru); baru.showModal(); focusPertama(baru);
       }).catch(function () { location.href = el.dataset.muatDialog; }).finally(function () { el.disabled = false; el.removeAttribute("aria-busy"); });
     } else if (el.dataset.tutupDialog) { var dialog = el.closest("dialog"); if (dialog) dialog.close(); }

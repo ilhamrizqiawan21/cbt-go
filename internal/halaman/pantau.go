@@ -58,9 +58,18 @@ type dataPantau struct {
 	Pelanggaran, Peserta           int
 	Selesai, BelumMulai            int
 	Diperbarui                     time.Time
+	Awal                           string
 }
 
-func tanganiPantau(d Deps) http.HandlerFunc {
+type pembacaPantauGuru interface {
+	PemantauanGuru(ctx context.Context, p auth.Pelaku) ([]laporan.BarisPantau, error)
+}
+
+func tanganiPantau(d Deps, awalan ...string) http.HandlerFunc {
+	awalPeran := "/admin"
+	if len(awalan) > 0 {
+		awalPeran = awalan[0]
+	}
 	return func(w http.ResponseWriter, r *http.Request) {
 		pelaku, ok := auth.PelakuDari(r.Context())
 		if !ok {
@@ -71,12 +80,16 @@ func tanganiPantau(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
 		}
-		baris, err := d.Pantau.Pemantauan(r.Context(), pelaku)
+		baca := d.Pantau.Pemantauan
+		if guru, ok := d.Pantau.(pembacaPantauGuru); ok && awalPeran == "/guru" {
+			baca = guru.PemantauanGuru
+		}
+		baris, err := baca(r.Context(), pelaku)
 		if err != nil {
 			jawabGalatEssay(w, d, err, "muat pemantauan")
 			return
 		}
-		data := dataPantau{Diperbarui: d.sekarang()}
+		data := dataPantau{Awal: awalPeran, Diperbarui: d.sekarang()}
 		for _, b := range baris {
 			data.Peserta += b.Peserta
 			data.Selesai += b.SelesaiN
@@ -88,8 +101,8 @@ func tanganiPantau(d Deps) http.HandlerFunc {
 			data.Pelanggaran += b.Pelanggaran
 		}
 		data.Layout = Layout{
-			Judul: "Monitor ujian", Pelaku: pelaku, Menu: MenuUntuk(pelaku.Peran, "/admin/pemantauan"),
-			Remah: remahStaf("/admin", Remah{Label: "Monitor ujian"}),
+			Judul: "Monitor ujian", Pelaku: pelaku, Menu: MenuUntuk(pelaku.Peran, awalPeran+"/pemantauan"),
+			Remah: remahStaf(awalPeran, Remah{Label: "Monitor ujian"}),
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		if err := d.Renderer.Render(w, http.StatusOK, "pantau", &data); err != nil && d.Log != nil {

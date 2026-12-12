@@ -524,6 +524,11 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | [ ] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | Dibekukan G-011 (B3 tidak dicentang owner); tanpa rincian sampai dicentang |
 | [ ] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | Dibekukan G-011 dan G-027 (B2 tidak didukung v1); tanpa rincian sampai dicentang |
 | [x] BS-10 | Soal `essay_kertas` [UI] | Cl | BS-02, GV-04 | P0 | HO-214, review HO-215 |
+| [r] BS-11 | Bank soal mandiri: tabel `bank_soal`, CRUD, data lengkap (level, tag, pembahasan, sumber, tingkat), filter [UI] [DB] | Cl | BS-02 | P1 | G-114; rincian `#### BS-11` |
+| [ ] BS-12 | Ambil soal dari bank ke ujian (salinan beku) dan simpan soal ujian ke bank [UI] [DB] | Cl | BS-11 | P1 | G-114; menggantikan BS-06b sebagai jalur pakai ulang utama |
+| [ ] BS-13 | Aksi massal bank: hapus, ubah tingkat/level, tambah/hapus tag, masukkan ke ujian [UI] [DB] | Cl | BS-12 | P1 | G-114 |
+| [ ] BS-14 | Impor/ekspor bank XLSX/CSV dengan pratinjau galat per baris dan template [UI] [DB] | Cl | BS-11 | P1 | G-114; rincian BS-05 dipakai ulang dengan target bank |
+| [ ] BS-15 | Cetak naskah, kunci, kisi-kisi dari butir bank terpilih [UI] | Cl | BS-13 | P1 | G-114; HTML cetak berkop (pola G-110) |
 
 #### BS-01 Kontrak (Claude), implementasi Codex
 Riwayat: HO-042, HO-045, review HO-049.
@@ -651,6 +656,16 @@ Rincian sesi ini: menambahkan editor `essay_kertas` pada halaman bank soal BS-02
 - Di luar scope: perubahan `internal/bank`, migrasi, gambar, impor/salin soal, essay diketik B2, input/impor nilai NL-04, perubahan kontrak penilaian/jawaban, dependensi baru, dan navigasi di luar halaman bank soal.
 
 ---
+
+#### BS-11 Bank soal mandiri
+Keputusan G-114. Riwayat: HO-315 (menunggu review). Adaptasi: tipe/kunci/editor dari cbt-go, metadata dan filter dari jurnal-harian-guru, menu "Bank soal" dari CBT-Sekolah.
+- [x] Migrasi `00012_bank_soal.sql`: `bank_soal` (pemilik_id, mapel_id, tingkat NULL, tipe, pertanyaan, arah_teks, gambar, opsi, kunci, bobot, level_kognitif NULL, pembahasan NULL, sumber NULL, dibuat_pada, diubah_pada), `bank_soal_tag` (PK bank_soal_id+tag, CASCADE), `soal.bank_soal_id` NULL ON DELETE SET NULL.
+- [x] Domain `internal/bank/bank_soal.go`: `LayananBank` (dibuat dari `LayananSoal.Bank()`, berbagi mutex dan penyimpan gambar) dengan `Daftar(saring)` berhalaman, `Ambil`, `Buat`, `Ubah`, `Hapus`, `Tag`, `Mapel`; validasi isi lewat `validasiMasukanSoal`; tag dinormalkan (huruf kecil, spasi dirapatkan, unik).
+- [x] Akses: guru hanya butir miliknya (butir lain 404), mapel butir wajib diampu; admin semua. Audit `bank_soal.buat/ubah/hapus` tanpa isi soal.
+- [x] Gambar: cek rujukan `soal` dan `bank_soal` sebelum menghapus berkas, di kedua layanan.
+- [x] Halaman `{/admin|/guru}/bank-soal`: filter mapel, tingkat, tipe, level, tag, cari; paginasi 20; form dialog memakai editor soal bersama (partial `editor-soal`) plus mapel, tingkat, level, tag, sumber, pembahasan; menu "Bank soal" di grup Ujian.
+- Tes wajib: CRUD tiap tipe; tag > 10 / > 40 karakter; level di luar C1-C6; guru A tidak bisa membaca/mengubah/menghapus butir guru B (404); guru tanpa mapel 403; filter dan cari (wildcard `%`/`_` di-escape); gambar dirujuk bank tidak terhapus saat soal ujian dihapus; hapus guru/mapel yang punya butir ditolak; halaman anonim/peran salah; XSS di-escape; Playwright 360/1280 terang/gelap.
+- Di luar scope: memakai butir di ujian (BS-12), aksi massal (BS-13), impor/ekspor (BS-14), cetak (BS-15), tipe `benar_salah`/`essay_ketik` di editor bank (mengikuti editor soal ujian).
 
 ### 5. Manajemen ujian (`internal/ujian`)
 | ID | Tugas | Eks | Dep | Pri | Rujukan |

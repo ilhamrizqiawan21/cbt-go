@@ -44,6 +44,18 @@ type PengelolaSandi interface {
 	ResetSandiAdmin(context.Context, auth.Pelaku, string) (auth.SandiAdmin, error)
 }
 
+// PengelolaBankSoal adalah bagian bank.LayananBank untuk halaman /bank-soal (BS-11).
+type PengelolaBankSoal interface {
+	Daftar(ctx context.Context, p auth.Pelaku, f bank.SaringBank) (bank.HasilBank, error)
+	Ambil(ctx context.Context, p auth.Pelaku, id uint64) (bank.ButirBank, error)
+	Buat(ctx context.Context, p auth.Pelaku, m bank.MasukanButir) (bank.ButirBank, error)
+	Ubah(ctx context.Context, p auth.Pelaku, id uint64, m bank.MasukanButir) (bank.ButirBank, error)
+	Hapus(ctx context.Context, p auth.Pelaku, id uint64) error
+	Tag(ctx context.Context, p auth.Pelaku) ([]string, error)
+	Mapel(ctx context.Context, p auth.Pelaku) ([]bank.PilihanMapel, error)
+	Tingkat(ctx context.Context) ([]int, error)
+}
+
 // PengelolaSoal adalah bagian bank.LayananSoal untuk halaman bank soal.
 // Otorisasi ujian tetap dijalankan di domain bank, bukan di handler.
 type PengelolaSoal interface {
@@ -121,6 +133,8 @@ type Deps struct {
 	// BS-02b: daftar dan CRUD soal pada satu ujian. *bank.LayananSoal.
 	Soal       PengelolaSoal
 	GambarSoal *gambar.Penyimpan
+	// BS-11 (G-114): bank soal mandiri. *bank.LayananBank. nil = rute 404.
+	BankSoal PengelolaBankSoal
 	// NL-04b: papan dan simpan nilai essay kertas. *penilaian.LayananEssay.
 	Essay PengelolaEssay
 	// LP-01: rekap nilai per ujian/kelas. *laporan.Layanan.

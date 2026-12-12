@@ -1,5 +1,5 @@
 {{define "layout"}}admin{{end}}
-{{define "tombol-tambah-ujian"}}<button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-ujian-form" data-mode="tambah" data-aksi="{{.Awal}}/ujian" data-judul="Tambah ujian" data-tombol="Simpan ujian">
+{{define "tombol-tambah-ujian"}}<button class="tombol tombol-utama" type="button" data-muat-dialog="{{.URLTambah}}">
   <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
   <span>Tambah ujian</span>
 </button>{{end}}
@@ -10,7 +10,7 @@
     {{if .TotalSemua}}<p class="meta"><span class="angka">{{.Tabel.Info.Total}}</span>{{if .AdaFilter}} dari <span class="angka">{{.TotalSemua}}</span>{{end}} ujian</p>{{end}}
   </div>
   <div class="aksi-kepala">
-    {{if .PilihanMapel}}
+    {{if and .PilihanMapel .TotalSemua}}
     {{template "tombol-tambah-ujian" .}}
     {{end}}
   </div>
@@ -18,34 +18,36 @@
 
 <div class="blok-daftar">
 {{if .TotalSemua}}
-<form method="get" action="{{.Awal}}/ujian" class="bilah-alat bilah-filter" aria-label="Saring ujian">
-  <div class="field"{{if .Tabel.Galat}} data-galat{{end}}>
-    <div class="input-grup input-grup-cari">
-      <svg class="ikon ikon-cari" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
-      <label class="sr-only" for="f-cari-ujian">Cari judul atau mapel</label>
-      <input class="input input-cari" id="f-cari-ujian" name="cari" placeholder="Cari judul atau mapel" value="{{.Tabel.Kueri.Cari}}" autocomplete="off"{{if .Tabel.Galat}} aria-invalid="true" aria-describedby="g-cari-ujian"{{end}}>
+<form method="get" action="{{.Awal}}/ujian" class="kartu filter-ujian" aria-label="Saring ujian">
+  <div class="filter-ujian-utama">
+    <div class="field"{{if .Tabel.Galat}} data-galat{{end}}>
+      <label class="label" for="f-cari-ujian">Cari ujian</label>
+      <div class="input-grup">
+        <svg class="ikon ikon-cari" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
+        <input class="input input-cari" id="f-cari-ujian" name="cari" placeholder="Cari judul atau mapel" value="{{.Tabel.Kueri.Cari}}" autocomplete="off"{{if .Tabel.Galat}} aria-invalid="true" aria-describedby="g-cari-ujian"{{end}}>
+      </div>
+      {{if .Tabel.Galat}}<p class="galat" id="g-cari-ujian" role="alert">{{.Tabel.Galat}}</p>{{end}}
     </div>
-    {{if .Tabel.Galat}}<p class="galat" id="g-cari-ujian" role="alert">{{.Tabel.Galat}}</p>{{end}}
+    {{range .TersembunyiUrut}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}">
+    {{end}}
+    {{if .PilihanMapel}}
+    <div class="field">
+      <label class="label" for="f-mapel-ujian">Mata pelajaran</label>
+      <select class="select" id="f-mapel-ujian" name="mapel_filter">
+        <option value="">Semua mapel</option>
+        {{range .PilihanMapel}}<option value="{{.ID}}"{{if eq $.Filter.MapelID .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
+      </select>
+    </div>
+    {{end}}
+    <div class="field">
+      <label class="label" for="f-status">Status</label>
+      <select class="select" id="f-status" name="status">
+        <option value="">Semua status</option>
+        {{range .OpsiStatus}}<option value="{{.Nilai}}"{{if eq $.Filter.Status .Nilai}} selected{{end}}>{{.Label}}</option>{{end}}
+      </select>
+    </div>
   </div>
-  {{range .TersembunyiUrut}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}">
-  {{end}}
-  {{if .PilihanMapel}}
-  <div>
-    <label class="sr-only" for="f-mapel-ujian">Mapel</label>
-    <select class="select select-auto" id="f-mapel-ujian" name="mapel_filter">
-      <option value="">Semua mapel</option>
-      {{range .PilihanMapel}}<option value="{{.ID}}"{{if eq $.Filter.MapelID .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
-    </select>
-  </div>
-  {{end}}
-  <div>
-    <label class="sr-only" for="f-status">Status</label>
-    <select class="select select-auto" id="f-status" name="status">
-      <option value="">Semua status</option>
-      {{range .OpsiStatus}}<option value="{{.Nilai}}"{{if eq $.Filter.Status .Nilai}} selected{{end}}>{{.Label}}</option>{{end}}
-    </select>
-  </div>
-  <details class="filter-lanjut"{{if .FilterLanjutan}} open{{end}}>
+  <details class="filter-lanjut"{{if or .FilterLanjutan .GalatFilter}} open{{end}}>
     <summary class="tombol">Filter lainnya{{if .FilterLanjutan}} <span class="badge st-netral">{{.FilterLanjutan}}</span>{{end}}</summary>
     <div class="filter-lanjut-grid">
       <div class="field">
@@ -72,22 +74,26 @@
       </div>
     </div>
   </details>
-  <button class="tombol" type="submit">Terapkan</button>
-  {{if .AdaFilter}}<a class="tombol tombol-hantu" href="{{.Awal}}/ujian">Hapus filter</a>{{end}}
-  {{if .GalatFilter}}<p class="galat" id="g-filter-ujian">{{.GalatFilter}}</p>{{end}}
+  {{if .GalatFilter}}<p class="galat" role="alert">{{.GalatFilter}}</p>{{end}}
+  <div class="bilah-alat filter-ujian-aksi">
+    {{if .AdaFilter}}<a class="tombol tombol-hantu" href="{{.Awal}}/ujian">Hapus filter</a>{{end}}
+    <button class="tombol" type="submit">Terapkan filter</button>
+  </div>
 </form>
 {{end}}
 
 {{if .Daftar}}
-<div class="tabel-bungkus tabel-responsif">
+<div class="tabel-bungkus tabel-responsif daftar-ujian-responsif">
   <table class="tabel tabel-daftar-ujian">
     <thead>
       <tr>
         {{template "kepala-urut" (dict "K" .KepalaJudul)}}
+        <th scope="col">Hari</th>
         {{template "kepala-urut" (dict "K" .KepalaJadwal)}}
-        <th scope="col" class="kol-durasi">Durasi</th>
-        <th scope="col">Kelas</th>
-        <th scope="col" class="kol-token">Token</th>
+        <th scope="col">Jam (WIB)</th>
+        <th scope="col">Durasi</th>
+        <th scope="col">Kelas peserta</th>
+        <th scope="col">Token</th>
         <th scope="col">Status</th>
         <th scope="col">Aksi</th>
       </tr>
@@ -95,16 +101,25 @@
     <tbody>
       {{range .Daftar}}
       <tr>
-        <td class="kiri" data-utama data-label="Ujian"><a class="sel-potong tautan-judul" href="{{$.Awal}}/ujian/{{.ID}}" title="{{.Judul}}"><strong>{{.Judul}}</strong></a><span class="sel-potong meta" title="{{.NamaMapel}}">{{.NamaMapel}}</span></td>
-        <td class="tanpa-patah" data-label="Jadwal">{{tanggal .Mulai}}<br><span class="meta">{{jam .Mulai}} - {{jam .Selesai}}</span></td>
-        <td class="angka tanpa-patah kol-durasi" data-label="Durasi">{{.DurasiMenit}} menit</td>
-        <td data-label="Kelas">{{.KelasTeks}}</td>
-        <td class="tanpa-patah kol-token" data-label="Token">{{if .Token}}<span class="kode">{{.Token}}</span>{{else}}-{{end}}</td>
+        <td class="kiri" data-utama data-label="Ujian">
+          <a class="sel-potong tautan-judul" href="{{$.Awal}}/ujian/{{.ID}}" title="{{.Judul}}"><strong>{{.Judul}}</strong></a>
+          <span class="meta">{{.NamaMapel}}{{if .Jenis}} · {{.Jenis}}{{end}}</span>
+        </td>
+        {{$mulai := tanggalRingkas .Mulai}}{{$selesai := tanggalRingkas .Selesai}}
+        <td data-label="Hari">{{hari .Mulai}}{{if ne $mulai $selesai}} – {{hari .Selesai}}{{end}}</td>
+        <td data-label="Tanggal"><span class="tanpa-patah">{{$mulai}}</span>{{if ne $mulai $selesai}} – <span class="tanpa-patah">{{$selesai}}</span>{{end}}</td>
+        <td class="tanpa-patah" data-label="Jam (WIB)">{{jam .Mulai}} – {{jam .Selesai}}</td>
+        <td class="tanpa-patah" data-label="Durasi">{{.DurasiMenit}} menit</td>
+        <td data-label="Kelas peserta">{{.KelasTeks}}</td>
+        <td data-label="Token">{{if .Token}}<span class="kode">{{.Token}}</span>{{else}}Tanpa token{{end}}</td>
         <td data-label="Status"><span class="badge {{.KelasSt}}">{{.Status}}</span></td>
         <td class="kolom-aksi" data-label="Aksi">
           <span class="aksi">
             <a class="tombol tombol-ikon tombol-kecil" href="{{$.Awal}}/ujian/{{.ID}}" aria-label="Buka {{.Judul}}" title="Buka {{.Judul}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
+            </a>
+            <a class="tombol tombol-ikon tombol-kecil" href="{{$.Awal}}/ujian/{{.ID}}/soal" aria-label="Kelola soal {{.Judul}}" title="Kelola soal dan kunci jawaban">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg>
             </a>
             <button class="tombol tombol-ikon tombol-kecil" type="button" data-muat-dialog="{{.URLUbah}}" aria-label="Ubah {{.Judul}}" title="Ubah {{.Judul}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
@@ -121,7 +136,7 @@
 </div>
 {{template "paginasi" (dict "Info" .Tabel.Info "Satuan" "ujian")}}
 {{else if .AdaFilter}}
-<div class="kartu kosong kat-siswa">
+<div class="kartu kosong kat-ujian">
   <div class="lencana-ikon" aria-hidden="true">
     <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
   </div>
@@ -129,15 +144,15 @@
   <a class="tombol" href="{{.Awal}}/ujian">Hapus filter</a>
 </div>
 {{else}}
-<div class="kartu kosong kat-siswa">
+<div class="kartu kosong kat-ujian">
   <div class="lencana-ikon" aria-hidden="true">
-    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg>
   </div>
   <p>Belum ada ujian</p>
   {{if .PilihanMapel}}
   {{template "tombol-tambah-ujian" .}}
   {{else}}
-  <p class="meta">Belum ada mapel yang Anda ampu. Minta admin menugaskan mapel lebih dulu.</p>
+  <p class="meta">{{if eq .Awal "/admin"}}Tambahkan mata pelajaran sebelum membuat ujian.{{else}}Belum ada mata pelajaran yang Anda ampu.{{end}}</p>
   {{end}}
 </div>
 {{end}}
@@ -145,67 +160,82 @@
 
 {{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 
-<dialog class="dialog" id="dlg-ujian-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="duf-judul">
+<dialog class="dialog dialog-form-ujian" id="dlg-ujian-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="duf-judul">
   <form method="post" action="{{.FormAction}}">
     <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}">
     <div class="isi">
       <h2 class="judul-kartu" id="duf-judul" data-judul-dialog>{{if .FormTambah}}Tambah ujian{{else}}Ubah ujian{{end}}</h2>
       {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
-      <div class="field"{{if .GalatJudul}} data-galat{{end}}>
-        <label class="label wajib" for="fu-judul">Judul ujian</label>
-        <input class="input" id="fu-judul" name="judul" maxlength="200" autocomplete="off" required value="{{.FormJudul}}"{{if .GalatJudul}} aria-invalid="true" aria-describedby="g-judul-ujian" autofocus{{end}}>
-        {{if .GalatJudul}}<p class="galat" id="g-judul-ujian">{{.GalatJudul}}</p>{{end}}
-      </div>
-      <div class="field"{{if .GalatMapel}} data-galat{{end}}>
-        <label class="label wajib" for="fu-mapel">Mapel</label>
-        <select class="select" id="fu-mapel" name="mapel_id" required{{if .GalatMapel}} aria-invalid="true" aria-describedby="g-mapel-ujian"{{end}}>
-          <option value="">Pilih mapel</option>
-          {{$m := .FormMapelID}}
-          {{range .PilihanMapel}}<option value="{{.ID}}"{{if eq $m .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
-        </select>
-        {{if .GalatMapel}}<p class="galat" id="g-mapel-ujian">{{.GalatMapel}}</p>{{end}}
-      </div>
-      <div class="field">
-        <label class="label" for="fu-jenis">Jenis ujian</label>
-        <select class="select" id="fu-jenis" name="jenis">
-          {{range .PilihanJenis}}<option value="{{.}}"{{if eq $.FormJenis .}} selected{{end}}>{{.}}</option>{{end}}
-        </select>
-      </div>
-      {{if .PilihanTahun}}
-      <div class="field">
-        <label class="label" for="fu-tahun">Tahun ajaran</label>
-        <select class="select" id="fu-tahun" name="tahun_ajaran_id">
-          <option value="0">{{if .FormTambah}}Tahun ajaran aktif{{else}}Pertahankan tahun ajaran{{end}}</option>
-          {{range .PilihanTahun}}<option value="{{.ID}}"{{if eq $.FormTahun .ID}} selected{{end}}>{{.Nama}} · {{.Semester}}{{if .Aktif}} (aktif){{end}}</option>{{end}}
-        </select>
-      </div>
-      {{end}}
-      <div class="field"{{if .GalatJadwal}} data-galat{{end}}>
-        <label class="label wajib" for="fu-mulai">Mulai (WIB)</label>
-        <input class="input" id="fu-mulai" name="mulai" type="datetime-local" required value="{{.FormMulai}}"{{if .GalatJadwal}} aria-invalid="true" aria-describedby="g-jadwal-ujian"{{end}}>
-      </div>
-      <div class="field"{{if .GalatJadwal}} data-galat{{end}}>
-        <label class="label wajib" for="fu-selesai">Selesai (WIB)</label>
-        <input class="input" id="fu-selesai" name="selesai" type="datetime-local" required value="{{.FormSelesai}}"{{if .GalatJadwal}} aria-invalid="true" aria-describedby="g-jadwal-ujian"{{end}}>
-        {{if .GalatJadwal}}<p class="galat" id="g-jadwal-ujian">{{.GalatJadwal}}</p>{{end}}
-      </div>
-      <div class="field"{{if .GalatDurasi}} data-galat{{end}}>
-        <label class="label wajib" for="fu-durasi">Durasi (menit)</label>
-        <input class="input" id="fu-durasi" name="durasi" type="number" inputmode="numeric" min="1" max="480" required value="{{.FormDurasi}}"{{if .GalatDurasi}} aria-invalid="true" aria-describedby="g-durasi-ujian"{{end}}>
-        {{if .GalatDurasi}}<p class="galat" id="g-durasi-ujian">{{.GalatDurasi}}</p>{{end}}
-      </div>
-      <div class="field"{{if .GalatBatas}} data-galat{{end}}>
-        <label class="label" for="fu-batas">Batas pelanggaran</label>
-        <input class="input" id="fu-batas" name="batas" type="number" inputmode="numeric" min="1" max="20" value="{{.FormBatas}}" aria-describedby="b-batas-ujian{{if .GalatBatas}} g-batas-ujian{{end}}"{{if .GalatBatas}} aria-invalid="true"{{end}}>
-        <p class="meta" id="b-batas-ujian">Siswa terkunci setelah melewati batas ini. Bawaan 3.</p>
-        {{if .GalatBatas}}<p class="galat" id="g-batas-ujian">{{.GalatBatas}}</p>{{end}}
-      </div>
-      <div class="field">
-        <label class="cek"><input type="checkbox" name="acak_soal" value="1"{{if .FormAcakSoal}} checked{{end}}><span>Acak urutan soal</span></label>
-      </div>
-      <div class="field">
-        <label class="cek"><input type="checkbox" name="acak_opsi" value="1"{{if .FormAcakOpsi}} checked{{end}}><span>Acak urutan pilihan jawaban</span></label>
-      </div>
+      <fieldset class="bagian-form-ujian">
+        <legend class="label">Identitas ujian</legend>
+        <div class="grid-form-ujian">
+          <div class="field field-penuh-ujian"{{if .GalatJudul}} data-galat{{end}}>
+            <label class="label wajib" for="fu-judul">Judul ujian</label>
+            <input class="input" id="fu-judul" name="judul" maxlength="200" autocomplete="off" required value="{{.FormJudul}}"{{if .GalatJudul}} aria-invalid="true" aria-describedby="g-judul-ujian" autofocus{{end}}>
+            {{if .GalatJudul}}<p class="galat" id="g-judul-ujian">{{.GalatJudul}}</p>{{end}}
+          </div>
+          <div class="field"{{if .GalatMapel}} data-galat{{end}}>
+            <label class="label wajib" for="fu-mapel">Mapel</label>
+            <select class="select" id="fu-mapel" name="mapel_id" required{{if .GalatMapel}} aria-invalid="true" aria-describedby="g-mapel-ujian"{{end}}>
+              <option value="">Pilih mapel</option>
+              {{$m := .FormMapelID}}
+              {{range .PilihanMapel}}<option value="{{.ID}}"{{if eq $m .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
+            </select>
+            {{if .GalatMapel}}<p class="galat" id="g-mapel-ujian">{{.GalatMapel}}</p>{{end}}
+          </div>
+          <div class="field">
+            <label class="label" for="fu-jenis">Jenis ujian</label>
+            <select class="select" id="fu-jenis" name="jenis">
+              {{range .PilihanJenis}}<option value="{{.}}"{{if eq $.FormJenis .}} selected{{end}}>{{.}}</option>{{end}}
+            </select>
+          </div>
+          {{if .PilihanTahun}}
+          <div class="field">
+            <label class="label" for="fu-tahun">Tahun ajaran</label>
+            <select class="select" id="fu-tahun" name="tahun_ajaran_id">
+              <option value="0">{{if .FormTambah}}Tahun ajaran aktif{{else}}Pertahankan tahun ajaran{{end}}</option>
+              {{range .PilihanTahun}}<option value="{{.ID}}"{{if eq $.FormTahun .ID}} selected{{end}}>{{.Nama}} · {{.Semester}}{{if .Aktif}} (aktif){{end}}</option>{{end}}
+            </select>
+          </div>
+          {{end}}
+        </div>
+      </fieldset>
+      <fieldset class="bagian-form-ujian">
+        <legend class="label">Jadwal dan durasi</legend>
+        <div class="grid-form-ujian">
+          <div class="field"{{if .GalatJadwal}} data-galat{{end}}>
+            <label class="label wajib" for="fu-mulai">Mulai (WIB)</label>
+            <input class="input" id="fu-mulai" name="mulai" type="datetime-local" required value="{{.FormMulai}}"{{if .GalatJadwal}} aria-invalid="true" aria-describedby="g-jadwal-ujian"{{end}}>
+          </div>
+          <div class="field"{{if .GalatJadwal}} data-galat{{end}}>
+            <label class="label wajib" for="fu-selesai">Selesai (WIB)</label>
+            <input class="input" id="fu-selesai" name="selesai" type="datetime-local" required value="{{.FormSelesai}}"{{if .GalatJadwal}} aria-invalid="true" aria-describedby="g-jadwal-ujian"{{end}}>
+            {{if .GalatJadwal}}<p class="galat" id="g-jadwal-ujian">{{.GalatJadwal}}</p>{{end}}
+          </div>
+          <div class="field"{{if .GalatDurasi}} data-galat{{end}}>
+            <label class="label wajib" for="fu-durasi">Durasi (menit)</label>
+            <input class="input" id="fu-durasi" name="durasi" type="number" inputmode="numeric" min="1" max="480" required value="{{.FormDurasi}}"{{if .GalatDurasi}} aria-invalid="true" aria-describedby="g-durasi-ujian"{{end}}>
+            {{if .GalatDurasi}}<p class="galat" id="g-durasi-ujian">{{.GalatDurasi}}</p>{{end}}
+          </div>
+        </div>
+      </fieldset>
+      <fieldset class="bagian-form-ujian">
+        <legend class="label">Aturan pengerjaan</legend>
+        <div class="grid-form-ujian">
+          <div class="field"{{if .GalatBatas}} data-galat{{end}}>
+            <label class="label" for="fu-batas">Batas pelanggaran</label>
+            <input class="input" id="fu-batas" name="batas" type="number" inputmode="numeric" min="1" max="20" value="{{.FormBatas}}" aria-describedby="b-batas-ujian{{if .GalatBatas}} g-batas-ujian{{end}}"{{if .GalatBatas}} aria-invalid="true"{{end}}>
+            <p class="meta" id="b-batas-ujian">Siswa terkunci setelah melewati batas ini. Bawaan 3.</p>
+            {{if .GalatBatas}}<p class="galat" id="g-batas-ujian">{{.GalatBatas}}</p>{{end}}
+          </div>
+          <div class="field">
+            <label class="cek"><input type="checkbox" name="acak_soal" value="1"{{if .FormAcakSoal}} checked{{end}}><span>Acak urutan soal</span></label>
+          </div>
+          <div class="field">
+            <label class="cek"><input type="checkbox" name="acak_opsi" value="1"{{if .FormAcakOpsi}} checked{{end}}><span>Acak urutan pilihan jawaban</span></label>
+          </div>
+        </div>
+      </fieldset>
     </div>
     <div class="kaki">
       <button class="tombol" type="button" data-tutup-dialog>Batal</button>
