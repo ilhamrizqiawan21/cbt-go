@@ -481,3 +481,56 @@ func TestProfilGuru_MapelDiampu(t *testing.T) {
 		t.Errorf("keadaan galat tidak tampil")
 	}
 }
+
+type profilPalsu struct {
+	nama, nip string
+	err       error
+	dipanggil int
+}
+
+func (p *profilPalsu) AmbilGuru(_ context.Context, id uint64) (master.Guru, error) {
+	return master.Guru{ID: id, Nama: p.nama, NIP: p.nip}, nil
+}
+
+func (p *profilPalsu) UbahProfilGuru(_ context.Context, id uint64, nama, nip string) (master.Guru, error) {
+	p.dipanggil++
+	if p.err != nil {
+		return master.Guru{}, p.err
+	}
+	p.nama, p.nip = nama, nip
+	return master.Guru{ID: id, Nama: nama, NIP: nip}, nil
+}
+
+func TestProfilGuru_UbahNamaDanNIP(t *testing.T) {
+	pp := &profilPalsu{nama: "Guru Uji", nip: "198506122005012003"}
+	h := siapkanRouter(t, halaman.Deps{
+		Penyimpan: &penyimpanPalsu{sesiByToken: map[string]auth.Pelaku{"tok-guru": {ID: 88, Nama: "Guru Uji", Peran: auth.PeranGuru}}},
+		Mapel:     &mapelPalsu{},
+		Profil:    pp,
+	})
+	b := jalankanEssay(h, reqToken("GET", "/guru/profil", "", "tok-guru")).Body.String()
+	if !strings.Contains(b, `value="198506122005012003"`) || !strings.Contains(b, "NIP / NUPTK / NPK") {
+		t.Errorf("formulir terisi nilai sekarang")
+	}
+
+	rec := jalankanEssay(h, reqToken("POST", "/guru/profil", "nama=+Ani+Lestari%2C+S.Pd+&nip=3456+7890", "tok-guru"))
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/guru/profil?pesan=disimpan" {
+		t.Fatalf("status=%d loc=%q", rec.Code, rec.Header().Get("Location"))
+	}
+	if pp.nama != "Ani Lestari, S.Pd" || pp.nip != "3456 7890" {
+		t.Errorf("tersimpan nama=%q nip=%q", pp.nama, pp.nip)
+	}
+
+	pp.dipanggil = 0
+	rec = jalankanEssay(h, reqToken("POST", "/guru/profil", "nama=&nip=12", "tok-guru"))
+	b = rec.Body.String()
+	if rec.Code != http.StatusBadRequest || pp.dipanggil != 0 || !strings.Contains(b, "Nama wajib diisi") || !strings.Contains(b, "Isi 5 sampai 32 karakter") {
+		t.Errorf("galat inline: status=%d dipanggil=%d", rec.Code, pp.dipanggil)
+	}
+
+	pp.err = errors.New("db mati")
+	rec = jalankanEssay(h, reqToken("POST", "/guru/profil", "nama=Ani&nip=", "tok-guru"))
+	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "belum tersimpan") {
+		t.Errorf("galat server: status=%d", rec.Code)
+	}
+}

@@ -5,8 +5,10 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"cbt-go/internal/auth"
+	"cbt-go/internal/batas"
 	"cbt-go/internal/galat"
 	"cbt-go/internal/httpx"
 	"cbt-go/internal/sesi"
@@ -14,8 +16,33 @@ import (
 
 type api struct{ Deps }
 
+// Batas laju per siswa (kunci auth.Pelaku.ID), jendela tetap satu menit. Klien sah
+// memakai sekitar 12 sinkron + 4 detak per menit (JedaSinkronKlien 5 dtk, JedaDetak
+// 15 dtk) ditambah kirim ulang/pengurasan antrean offline dan pelanggaran sesekali,
+// jadi ambang di bawah ini sekitar 6x lipat pemakaian normal.
+const (
+	BatasTulisPerMenit = 120 // jawaban + detak + pelanggaran, digabung
+	BatasBacaPerMenit  = 240 // soal + pengumuman, digabung
+	jendelaBatasLaju   = time.Minute
+)
+
+// batasi menolak dengan 429 terlalu_banyak (+ Retry-After) bila siswa melewati l.
+func (a api) batasi(l *batas.Laju, next func(http.ResponseWriter, *http.Request, sesi.Perangkat, uint64)) func(http.ResponseWriter, *http.Request, sesi.Perangkat, uint64) {
+	return func(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, id uint64) {
+		if sisa := l.Ambil(strconv.FormatUint(p.SiswaID, 10)); sisa > 0 {
+			detik := int64((sisa + time.Second - 1) / time.Second)
+			w.Header().Set("Retry-After", strconv.FormatInt(detik, 10))
+			a.galat(w, r, galat.ErrTerlaluBanyak)
+			return
+		}
+		next(w, r, p, id)
+	}
+}
+
 func Pasang(mux *http.ServeMux, d Deps) {
 	a := api{d}
+	tulis := batas.BaruLaju(BatasTulisPerMenit, jendelaBatasLaju, nil)
+	baca := batas.BaruLaju(BatasBacaPerMenit, jendelaBatasLaju, nil)
 	pasang := func(pola string, handler http.HandlerFunc) {
 		dilindungi := auth.WajibPeran(auth.PeranSiswa)(handler)
 		mux.Handle(pola, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -24,15 +51,15 @@ func Pasang(mux *http.ServeMux, d Deps) {
 			dilindungi.ServeHTTP(w, r)
 		}))
 	}
-	pasang("GET /api/sesi/{id}/soal", a.handler(a.muat))
-	pasang("POST /api/sesi/{id}/jawaban", a.handler(a.jawaban))
+	pasang("GET /api/sesi/{id}/soal", a.handler(a.batasi(baca, a.muat)))
+	pasang("POST /api/sesi/{id}/jawaban", a.handler(a.batasi(tulis, a.jawaban)))
 	pasang("POST /api/sesi/{id}/selesai", a.handler(a.selesai))
-	pasang("POST /api/sesi/{id}/detak", a.handler(a.detak))
-	pasang("POST /api/sesi/{id}/pelanggaran", a.handler(a.pelanggaran))
-	if baca, ok := d.Sesi.(interface {
+	pasang("POST /api/sesi/{id}/detak", a.handler(a.batasi(tulis, a.detak)))
+	pasang("POST /api/sesi/{id}/pelanggaran", a.handler(a.batasi(tulis, a.pelanggaran)))
+	if pembaca, ok := d.Sesi.(interface {
 		PengumumanBaru(context.Context, sesi.Perangkat, uint64, uint64) ([]sesi.Pengumuman, error)
 	}); ok {
-		pasang("GET /api/sesi/{id}/pengumuman", a.handler(func(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, id uint64) {
+		pasang("GET /api/sesi/{id}/pengumuman", a.handler(a.batasi(baca, func(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, id uint64) {
 			var sejak uint64
 			if raw := r.URL.Query().Get("sejak"); raw != "" {
 				var err error
@@ -42,7 +69,7 @@ func Pasang(mux *http.ServeMux, d Deps) {
 					return
 				}
 			}
-			daftar, err := baca.PengumumanBaru(r.Context(), p, id, sejak)
+			daftar, err := pembaca.PengumumanBaru(r.Context(), p, id, sejak)
 			if err != nil {
 				a.galat(w, r, err)
 				return
@@ -51,7 +78,7 @@ func Pasang(mux *http.ServeMux, d Deps) {
 				daftar = []sesi.Pengumuman{}
 			}
 			httpx.TulisJSON(w, http.StatusOK, daftar)
-		}))
+		})))
 	}
 }
 

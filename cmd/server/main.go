@@ -148,6 +148,7 @@ func run(log *slog.Logger) error {
 		Impor:     masterLayanan,
 		Pratinjau: halaman.BaruPratinjauMemori(halaman.UmurPratinjauImpor, halaman.MaksPratinjauImpor, time.Now),
 		Guru:      masterLayanan,
+		Profil:    masterLayanan,
 		Mapel:     masterLayanan,
 
 		PINMapel:     masterLayanan,

@@ -116,6 +116,15 @@ func TestLatar_UnggahTampilDiLandingLaluGanti(t *testing.T) {
 		t.Fatalf("media publik: kode %d type %q cc %q", media.Code, media.Header().Get("Content-Type"), media.Header().Get("Cache-Control"))
 	}
 
+	// Direktori sama dengan gambar soal: rute latar publik tidak boleh membuka berkas selain latar aktif.
+	soalNama, err := pen.Simpan(context.Background(), bytes.NewReader(jpegUji(300, 200)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec := jalankanEssay(h, reqToken("GET", "/media/latar/"+soalNama, "", "")); rec.Code != http.StatusNotFound {
+		t.Fatalf("gambar soal lewat rute latar publik harus 404, dapat %d", rec.Code)
+	}
+
 	jalankanEssay(h, reqLatar("tok-admin", "latar", jpegUji(900, 500)))
 	if lp.nama == pertama {
 		t.Fatal("nama harus berganti")

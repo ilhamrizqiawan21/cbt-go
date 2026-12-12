@@ -196,8 +196,16 @@ func TestMulai_ParalelDenganLogin(t *testing.T) {
 		<-ready
 		close(start)
 		m, b := <-mo, <-lo
-		if b.err != nil {
+		if b.err != nil && !errors.Is(b.err, auth.ErrSesiAktifDiPerangkatLain) {
 			t.Fatalf("iterasi %d login: %v", i, b.err)
+		}
+		if b.err != nil {
+			// Mulai menang: sesi ujian aktif di perangkat lama, login baru ditolak (tanpa ambil alih).
+			if m.err != nil {
+				t.Fatalf("iterasi %d: login ditolak karena sesi aktif, tetapi Mulai gagal: %v", i, m.err)
+			}
+			mulaiExec(t, f.c, "DELETE FROM sesi_ujian WHERE id=?", m.v.SesiID)
+			continue
 		}
 		if m.err == nil {
 			stored := mulaiBaca(t, f, m.v.SesiID)

@@ -35,15 +35,8 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	hanyaAdmin := auth.WajibPeranHalaman(terlarang, auth.PeranAdmin)
 	hanyaGuru := auth.WajibPeranHalaman(terlarang, auth.PeranGuru)
 	hanyaStaf := auth.WajibPeranHalaman(terlarang, auth.PeranAdmin, auth.PeranGuru)
-	mux.Handle("GET /guru/profil", hanyaGuru(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		p, _ := auth.PelakuDari(r.Context())
-		data := dataProfilGuru{Layout: Layout{Judul: "Profil", Pelaku: p, Menu: MenuUntuk(p.Peran, r.URL.Path), Remah: remahStaf("/guru", Remah{Label: "Profil"})}}
-		data.Mapel, data.GalatMapel = mapelDiampu(r.Context(), d, p.ID)
-		w.Header().Set("Cache-Control", "no-store")
-		if err := d.Renderer.Render(w, http.StatusOK, "profil-guru", &data); err != nil && d.Log != nil {
-			d.Log.Error("render profil", "err", err)
-		}
-	})))
+	mux.Handle("GET /guru/profil", hanyaGuru(tanganiProfilGuru(d)))
+	mux.Handle("POST /guru/profil", hanyaGuru(tanganiProfilGuru(d)))
 	mux.Handle("GET /akun/sandi", hanyaStaf(tanganiSandi(d, false)))
 	mux.Handle("POST /akun/sandi", hanyaStaf(tanganiSandi(d, false)))
 	mux.Handle("GET /admin/reset-sandi", hanyaAdmin(tanganiSandi(d, true)))
@@ -173,7 +166,7 @@ func Pasang(mux *http.ServeMux, d Deps) {
 
 	if latar, ok := d.Pengaturan.(pengelolaLatar); ok && d.GambarSoal != nil {
 		var muLatar sync.Mutex
-		mux.HandleFunc("GET /media/latar/{nama}", tanganiLatar(d))
+		mux.HandleFunc("GET /media/latar/{nama}", tanganiLatar(d, latar))
 		mux.Handle("POST /admin/pengaturan/latar", hanyaAdmin(tanganiLatarSimpan(d, latar, &muLatar)))
 		mux.Handle("POST /admin/pengaturan/latar/reset", hanyaAdmin(tanganiLatarReset(d, latar, &muLatar)))
 	}

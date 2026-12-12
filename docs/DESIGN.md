@@ -44,7 +44,7 @@ Satu aksen, **amber** (`--accent`), hanya untuk hal yang menunggu tindakan manus
 | Tanpa gradien di aplikasi | Tidak ada hierarki yang membutuhkannya. Standar mengizinkan satu gradien, dan kita memilih nol |
 | Tema terang dan gelap dengan toggle | Ruang ujian bisa terang atau redup, dan tidak ada alasan memaksa satu mode (R-21). Kedua mode wajib diuji (R-34) |
 | Kartu ringkasan dengan garis atas 3 px warna kategori | Aturan 11. Warna kategori bermakna tetap di seluruh aplikasi |
-| Sidebar bermotif kotak penanda (G-102) | Permintaan owner agar sidebar tidak polos; motif identitas, bukan dekorasi stok |
+| Motif kotak penanda di seluruh sidebar (G-102) | Garis tipis dalam baris berselang-seling menggemakan penanda soal sambil menjaga keterbacaan menu |
 
 ## Token
 Nilai warna diambil persis dari `themes/presets/indigo-pulse.md` dan token bersama `themes/presets/README.md`, lalu ditulis di `web/static/css/token.css`. Jangan membuat nilai warna baru di CSS lain.

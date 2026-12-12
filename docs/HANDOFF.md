@@ -13051,3 +13051,52 @@ File diubah: `web/static/js/dasar.js` (kepala kolom tabel `.tabel` mengikuti rat
 Bukti: Playwright guru fixture, 14 halaman guru pada 1280 dan 360 px, terang dan gelap: tanpa scroll horizontal, tanpa emoji, konsol 0 galat, tombol ikon bernama aksesibel, target sentuh 44 px terpenuhi di 360. Kepala kolom tidak lagi beda rata dengan isi (diperiksa ulang di 5 halaman tabel). `go test ./internal/halaman/`, `gofmt`, `node --check` lolos.
 Belum diverifikasi: 768 px, `make check` penuh, halaman Laporan hanya lewat pemeriksaan otomatis, review terpisah. Perbaikan header tabel juga berlaku untuk halaman admin (belum dilihat satu per satu).
 Keputusan terkait: G-115, G-116
+
+### HO-323 | 2026-12-12 | Codex | Perbaikan hasil audit UI lintas peran
+Status: lima temuan audit diperbaiki, beserta pemotongan tombol batal yang ditemukan saat memeriksa dialog kumpulkan.
+File diubah: web/static/css/app.css (area gulir ujian, tab yang membungkus, dialog, indikator gagal), web/static/js/pantau.js dan web/templates/halaman/pantau.html (pertahankan data dan waktu sukses terakhir, tampilkan kegagalan, batasi durasi permintaan, pulihkan pada pembaruan sukses), web/static/js/ujian.js dan web/templates/halaman/siswa-sesi.html (ringkasan butir di aplikasi dan di kertas, dialog), web/templates/halaman/{bank-soal,mapel,monitor,pengaturan}.html (copy).
+Bukti: go test ./internal/halaman ./web, node --check untuk dua skrip, dan git diff --check lulus. Playwright/Chrome lulus untuk admin dan guru pada 360/390/1280 px dalam dua tema, putus jaringan, HTTP 503, respons tanpa data pemantauan, pemulihan, dan batas waktu permintaan admin. Siswa Android emulasi 360 px lulus validasi token, pilihan jawaban, tanda ragu, kedua tombol dialog di dalam batas, batal, dan konfirmasi terkirim. Siswa Chrome desktop 1280 px lulus layar penuh dan navigasi. Pencarian istilah contoh/dummy/sample pada template dan skrip produksi tidak menemukan hasil.
+Design Gate: merujuk docs/DESIGN.md, proyek CBT Sekolah dan standar global 02, 03, 04, 06, 07. R-03, R-27, R-34 dan R-35 lulus pada cakupan perbaikan yang diuji. Pakai ulang komponen dialog, bilah navigasi, sprite ikon, token sentuh, status dan warna peringatan. Screenshot di /tmp/cbt-ui-fixes/.playwright-cli/. Deviasi desain tidak ada.
+Belum diverifikasi: perangkat fisik SEB/Exambro. Port fixture lokal masih merespons setelah sesi terminal dihentikan. Tidak ada perubahan skema atau data produksi.
+Gerbang Go akhir: CBT_WAJIB_DB=1 GOFLAGS=-p=4 make -j3 check dengan TEST_DATABASE_DSN lulus (gofmt, go vet, dan seluruh go test). Diagnostik terpisah paket auth mencapai batas buatan 75 detik; paket auth lulus pada suite penuh (203,508 detik).
+
+### HO-324 | 2026-12-12 | Codex | Penyempurnaan motif sidebar admin dan guru
+Status: [r] menunggu review Claude. Perubahan terbatas pada motif, atas permintaan owner di luar antrean.
+File diubah: `web/static/css/app.css`, `docs/DESIGN.md`.
+Keputusan terkait: G-102. Atas revisi owner, garis kotak sudut 6 px diulang pada seluruh latar sidebar, dengan baris berselang-seling dan opasitas 6–8%. Area akun memakai latar yang sama agar pola terus terlihat sampai bagian bawah.
+Bukti draf: pola sudut atas tidak memenuhi arahan revisi karena hanya menutupi 144 px pertama. Tangkapan layar akhir memperlihatkan pola hingga bagian bawah sidebar.
+Bukti sesudah edit: fixture Go berhasil dibangun dan melayani login HTTP 200. `playwright-cli run-code` pada Chrome memeriksa 16 tautan admin dan 9 tautan guru; halaman tujuan dan penanda aktif sesuai. Tangkapan layar terang/gelap pada 1280 dan 360 px untuk kedua peran; admin juga 390 px dan rel 72 px. Enter membuka laci, Tab memindahkan fokus, Escape menutup laci dan mengembalikan fokus, tombol Tutup menu berfungsi. Tidak ada overflow horizontal pada viewport yang diuji. Rasio kontras konservatif di atas motif maksimum, minimum terukur 4,81:1 untuk label grup dan 11,46:1 untuk teks tautan biasa. `go test -count=1 ./web` berhasil mengompilasi paket aset, tanpa berkas tes.
+Screenshot diperiksa: `/tmp/cbt-sidebar/.playwright-cli/ringkasan-sidebar.png`. Bukti mentah: `/tmp/cbt-sidebar/playwright-final.log`.
+Design Gate antislop dalam cakupan motif dan sidebar:
+- R-02 PASS, tanpa copy UI baru.
+- R-03 PASS, sidebar dan halaman muat di setiap viewport yang diuji.
+- R-17/R-18 PASS, motif tidak memuat statistik atau testimoni.
+- R-23 PASS, motif diminta owner dan menggunakan bentuk penanda soal yang telah disetujui.
+- R-24 PASS, 25 tautan sidebar menuju halaman yang sesuai.
+- R-25 PASS, rasio label terendah 4,81:1 pada dua tema.
+- R-26 PASS, tautan dan kontrol sidebar yang diuji merespons.
+- R-27 dan R-28 tidak berlaku untuk motif statis yang tidak menampilkan data atau FAQ.
+- R-32 PASS, fokus terlihat dan laci dapat ditutup dari keyboard.
+- R-33 PASS, definisi dekorasi berada di CSS sumber.
+- R-34 PASS, pola dan tata letak berfungsi di dua tema.
+- R-35 PASS, aplikasi berjalan dengan fixture sintetis dan sidebar diuji lewat klik serta keyboard.
+- R-36/R-38 PASS, tidak ada klaim atau konten data baru.
+- R-37 PASS, mengikuti DESIGN.md dengan ENERGY 1 / RHYTHM 1 / MOTION 1.
+- R-39 PASS dalam lingkup motif, lapisan dekorasi statis melewatkan pointer dan tidak menambah elemen fokus. Kontrol asli diuji pada browser.
+- R-40 PASS, SVG tertanam berukuran eksplisit, tanpa request eksternal.
+- Purpose Gate R-07 PASS, motif kotak merujuk penanda soal; garis tipis dan jarak renggang menjaga keterbacaan. Teknik dekorasi lain tidak ditambahkan.
+- Liveliness dan Craftsmanship PASS dalam lingkup motif, palet tema dan garis beropasitas rendah, item aktif tetap terlihat dalam rel dan laci, tanpa animasi dekoratif.
+Standar diperiksa: `docs/DESIGN.md`, `docs/ARAHAN-UI-11.md` bagian motif, standar global README dan aturan 01/02/06/08, override dan preset CBT Sekolah. Komponen sidebar dan token warna dipakai ulang. Tidak ada deviasi desain.
+DoD A.2: cakupan perubahan, bukti draf gagal, catatan HANDOFF, token, klik/navigasi keyboard, tangkapan layar, laporan gate, kontras dan overflow diperiksa. Query, transaksi, waktu bisnis, audit, otorisasi, race, state data dan target sentuh siswa tidak tersentuh. CSS tidak menambah inline style, script, atau dependensi.
+Belum diverifikasi: review Claude. Status antrean tidak diubah karena ini permintaan owner di luar antrean.
+Gerbang aset final: `make check` dengan DSN dan `GOFLAGS=-p=4` lulus gofmt dan vet. Suite Go melaporkan satu kegagalan, `TestAset_HalamanSiswaLokal` di `internal/tampilan`, karena namespace SVG literal terdeteksi sebagai URL nonlokal. Namespace kemudian dikodekan sebagai bagian dari data URI. `go test -count=1 ./internal/tampilan ./web` lulus (`ok cbt-go/internal/tampilan 0.014s`, paket web tanpa berkas tes). Suite penuh tidak diulang setelah koreksi satu baris CSS. Fixture untuk verifikasi final memakai database sintetis dan dihentikan otomatis; port 18263 dari fixture draf masih merespons setelah penghentian sesi awal.
+Playwright sesudah koreksi namespace lulus ulang untuk 25 tautan dan 10 kombinasi peran/viewport/tema. Rasio minimum pada pengukuran akhir 6,00:1 untuk label grup dan 11,46:1 untuk teks tautan biasa. Tangkapan layar akhir ada di lokasi yang tercantum di atas.
+
+### HO-325 | 2026-12-12 | Claude | Audit keamanan sisi siswa: ambil alih ujian, batas login, tenggang sinkron
+Status: selesai kode dan tes paket; belum review terpisah.
+Keputusan pemilik: ambil alih ujian ditutup saat perangkat lama aktif (detak < 45 dtk, `MasaAktifSesiUjian`); tenggang sinkron setelah waktu habis dihapus (0 dtk). Menggantikan grace 30 dtk di G-054/G-057 (teks lama di DECISION.md dan TODO.md belum disunting).
+File diubah: `internal/auth` (`tebakan.go` baru, `terbatas.go`, `siswa.go`, `sesi.go` `tolakAmbilAlihAktif`, `kontrak.go`, `aktivitas.go`), `internal/halaman` (`siswa_masuk.go` pesan 409, `soal.go` gambar soal hanya untuk siswa yang punya sesi, `latar.go`/`pasang.go` /media/latar hanya latar aktif), `internal/sesi` (`sinkron*.go`, `mulai.go`, `autofinalize_kontrak.go`), `internal/apisiswa/api.go` (batas laju 120 tulis/240 baca per menit), `docs/API.md`, `web/static/css/app.css` (Arab 1,75em), `web/templates/halaman/siswa-sesi.html`. Tes diperbarui termasuk `TestMulai_ParalelDenganLogin` (login yang kalah balapan kini boleh 409).
+Commit ini juga memuat hunk pekerjaan lain di tree: HO-323/324 (UI), profil guru dengan NIP (`migrations/00013_pengguna_nip.sql`, `internal/master/guru*.go`, `internal/halaman/profil.go`), bank soal.
+Bukti: `go test` auth, sesi, halaman, apisiswa lulus; gofmt dan vet bersih.
+Belum diverifikasi: `make check` penuh, `make test-race`, uji browser (UI Arab, dialog selesai, pesan 409), batas laju dengan klien sungguhan. Risiko sisa: siswa terputus > 45 dtk bisa diambil alih teman.
+Keputusan terkait: G-054, G-057

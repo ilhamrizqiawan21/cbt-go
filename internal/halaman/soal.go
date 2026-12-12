@@ -2,6 +2,7 @@ package halaman
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -620,13 +621,51 @@ func tanganiSoalUbah(d Deps, awal string) http.HandlerFunc {
 	return tanganiSoalSimpan(d, awal, false)
 }
 
+// pembacaBaris dipenuhi *sql.DB (diisi cmd/server lewat Deps.Aktivitas).
+type pembacaBaris interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// siswaBerhakGambar benar bila nama gambar dipakai soal pada ujian yang siswa itu
+// punya sesi_ujian-nya yang sudah dimulai. Nama divalidasi lebih dulu (hex + ekstensi,
+// tanpa wildcard LIKE) dan semua nilai diikat sebagai parameter. Gagal tertutup:
+// tanpa handle DB, siswa tidak berhak.
+func siswaBerhakGambar(ctx context.Context, d Deps, siswaID uint64, nama string) (bool, error) {
+	q, ok := d.Aktivitas.(pembacaBaris)
+	if !ok || !gambar.NamaSah(nama) {
+		return false, nil
+	}
+	var ada bool
+	err := q.QueryRowContext(ctx, `SELECT EXISTS (
+SELECT 1 FROM soal s JOIN sesi_ujian su ON su.ujian_id = s.ujian_id
+WHERE su.siswa_id = ? AND su.status IN ('sedang_ujian','keluar_paksa','selesai')
+AND (s.gambar = ? OR CAST(s.opsi AS CHAR) LIKE ?))`,
+		siswaID, nama, `%"`+nama+`"%`).Scan(&ada)
+	return ada, err
+}
+
 func tanganiGambarSoal(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if _, ok := auth.PelakuDari(r.Context()); !ok {
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
 			http.Error(w, "Masuk untuk melihat gambar", http.StatusUnauthorized)
 			return
 		}
 		nama := r.PathValue("nama")
+		if pelaku.Peran == auth.PeranSiswa {
+			berhak, err := siswaBerhakGambar(r.Context(), d, pelaku.ID, nama)
+			if err != nil {
+				if d.Log != nil {
+					d.Log.Error("cek hak gambar soal", "err", err)
+				}
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			if !berhak {
+				http.NotFound(w, r)
+				return
+			}
+		}
 		f, err := d.GambarSoal.Buka(nama)
 		if err != nil {
 			if errors.Is(err, os.ErrNotExist) || errors.Is(err, gambar.ErrInput) {

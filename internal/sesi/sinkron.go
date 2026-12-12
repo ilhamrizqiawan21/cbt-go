@@ -23,8 +23,8 @@ func (l *LayananDB) Sinkron(ctx context.Context, p Perangkat, sesiID uint64, ite
 		var status Status
 		var device sql.NullString
 		var dalamGrace sql.NullBool
-		err := tx.QueryRowContext(ctx, `SELECT siswa_id, status, device_token, NOW() <= batas_waktu + INTERVAL 30 SECOND
-   FROM sesi_ujian WHERE id = ? FOR UPDATE`, sesiID).Scan(&siswaID, &status, &device, &dalamGrace)
+		err := tx.QueryRowContext(ctx, `SELECT siswa_id, status, device_token, NOW() <= batas_waktu + INTERVAL ? SECOND
+   FROM sesi_ujian WHERE id = ? FOR UPDATE`, int(MasaTenggangSinkron.Seconds()), sesiID).Scan(&siswaID, &status, &device, &dalamGrace)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && siswaID != p.SiswaID) {
 			return ErrSesiTidakAda
 		}

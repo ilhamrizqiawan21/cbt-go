@@ -3,6 +3,7 @@ package sesi
 import (
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -93,7 +94,7 @@ func (l *LayananDB) Mulai(ctx context.Context, p Perangkat, ujianID uint64, toke
 		if !dalamJadwal {
 			return ErrDiLuarJadwal
 		}
-		if token.Valid && !strings.EqualFold(strings.TrimSpace(tokenUjian), token.String) {
+		if token.Valid && subtle.ConstantTimeCompare([]byte(strings.ToUpper(strings.TrimSpace(tokenUjian))), []byte(strings.ToUpper(token.String))) != 1 {
 			return ErrTokenUjianSalah
 		}
 		var jenis any

@@ -24,10 +24,24 @@ type pengelolaLatar interface {
 // jadi aman di-cache lama (immutable).
 func URLLatar(nama string) string { return "/media/latar/" + nama }
 
-// tanganiLatar menyajikan foto latar tanpa login (halaman depan bersifat publik).
-func tanganiLatar(d Deps) http.HandlerFunc {
+// tanganiLatar menyajikan foto latar tanpa login (halaman depan bersifat publik). Direktori
+// penyimpanannya sama dengan gambar soal, jadi hanya nama foto latar yang AKTIF yang dilayani;
+// nama lain (mis. gambar soal) dijawab 404 agar rute publik ini tidak membuka gambar soal.
+func tanganiLatar(d Deps, latar pengelolaLatar) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		nama := r.PathValue("nama")
+		aktif, err := latar.AmbilLatar(r.Context())
+		if err != nil {
+			if d.Log != nil {
+				d.Log.Error("baca nama foto latar", "err", err)
+			}
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		if aktif == "" || nama != aktif {
+			http.NotFound(w, r)
+			return
+		}
 		f, err := d.GambarSoal.Buka(nama)
 		if err != nil {
 			if errors.Is(err, os.ErrNotExist) || errors.Is(err, gambar.ErrInput) {

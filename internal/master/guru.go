@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -98,7 +99,7 @@ func muatMapelGuru(ctx context.Context, conn *sql.DB, ids []uint64) (map[uint64]
 func (l *Layanan) DaftarGuru(ctx context.Context) ([]Guru, error) {
 	rows, err := l.conn.QueryContext(
 		ctx,
-		`SELECT id, username, nama, aktif
+		`SELECT id, username, nama, COALESCE(nip, ''), aktif
 		 FROM pengguna
 		 WHERE peran = 'guru'
 		 ORDER BY nama ASC, id ASC`,
@@ -112,7 +113,7 @@ func (l *Layanan) DaftarGuru(ctx context.Context) ([]Guru, error) {
 	var ids []uint64
 	for rows.Next() {
 		var g Guru
-		if err := rows.Scan(&g.ID, &g.Username, &g.Nama, &g.Aktif); err != nil {
+		if err := rows.Scan(&g.ID, &g.Username, &g.Nama, &g.NIP, &g.Aktif); err != nil {
 			return nil, fmt.Errorf("master: scan guru: %w", err)
 		}
 		g.Mapel = []string{}
@@ -143,9 +144,9 @@ func (l *Layanan) AmbilGuru(ctx context.Context, id uint64) (Guru, error) {
 	var g Guru
 	err := l.conn.QueryRowContext(
 		ctx,
-		`SELECT id, username, nama, aktif FROM pengguna WHERE id = ? AND peran = 'guru'`,
+		`SELECT id, username, nama, COALESCE(nip, ''), aktif FROM pengguna WHERE id = ? AND peran = 'guru'`,
 		id,
-	).Scan(&g.ID, &g.Username, &g.Nama, &g.Aktif)
+	).Scan(&g.ID, &g.Username, &g.Nama, &g.NIP, &g.Aktif)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Guru{}, ErrGuruTidakAda
 	}
@@ -272,6 +273,55 @@ func (l *Layanan) UbahGuru(ctx context.Context, pelakuID, id uint64, m MasukanGu
 				"nama":     nama,
 				"aktif":    aktif,
 			},
+		})
+	})
+	if err != nil {
+		return Guru{}, err
+	}
+	return l.AmbilGuru(ctx, id)
+}
+
+// polaNIP: huruf/angka dengan pemisah . - spasi, tanpa awalan pemisah (NIP 18 digit, NUPTK 16 digit, NPK bervariasi).
+var polaNIP = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 .\-]*$`)
+
+// NormalisasiNIP merapikan spasi dan memeriksa nomor identitas; "" berarti dikosongkan.
+func NormalisasiNIP(nip string) (string, error) {
+	nip = strings.Join(strings.Fields(nip), " ")
+	if nip == "" {
+		return "", nil
+	}
+	if len(nip) < 5 || len(nip) > MaksPanjangNIP || !polaNIP.MatchString(nip) {
+		return "", ErrInputGuru
+	}
+	return nip, nil
+}
+
+// UbahProfilGuru mengubah nama dan NIP/NUPTK/NPK akun guru oleh guru itu sendiri (username dan status tidak berubah).
+func (l *Layanan) UbahProfilGuru(ctx context.Context, id uint64, nama, nip string) (Guru, error) {
+	nama = strings.TrimSpace(nama)
+	if n := utf8.RuneCountInString(nama); n < 1 || n > MaksRuneNamaGuru {
+		return Guru{}, ErrInputGuru
+	}
+	nip, err := NormalisasiNIP(nip)
+	if err != nil {
+		return Guru{}, err
+	}
+	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		var ada int
+		if err := tx.QueryRowContext(ctx, `SELECT 1 FROM pengguna WHERE id = ? AND peran = 'guru' FOR UPDATE`, id).Scan(&ada); errors.Is(err, sql.ErrNoRows) {
+			return ErrGuruTidakAda
+		} else if err != nil {
+			return fmt.Errorf("master: kunci profil guru: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE pengguna SET nama = ?, nip = NULLIF(?, '') WHERE id = ? AND peran = 'guru'`, nama, nip, id); err != nil {
+			return fmt.Errorf("master: update profil guru: %w", err)
+		}
+		return audit.Catat(ctx, tx, audit.Entri{
+			PenggunaID: int64(id),
+			Aksi:       audit.AksiGuruUbah,
+			Objek:      objekPengguna,
+			ObjekID:    int64(id),
+			Detail:     map[string]any{"nama": nama, "nip": nip, "mandiri": true},
 		})
 	})
 	if err != nil {

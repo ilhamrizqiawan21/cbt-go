@@ -503,8 +503,13 @@ func TestSoalHalaman_Gambar(t *testing.T) {
 	}
 	w = httptest.NewRecorder()
 	h.ServeHTTP(w, reqToken(http.MethodGet, url, "", "tok-siswa"))
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("media siswa tanpa handle DB harus gagal tertutup (404): %d", w.Code)
+	}
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, reqToken(http.MethodGet, url, "", "tok-guru"))
 	if w.Code != http.StatusOK || w.Header().Get("Content-Type") != "image/png" ||
 		w.Header().Get("Cache-Control") != "private, max-age=3600" || w.Header().Get("X-Content-Type-Options") != "nosniff" {
-		t.Fatalf("media siswa: status %d, header %v", w.Code, w.Header())
+		t.Fatalf("media guru: status %d, header %v", w.Code, w.Header())
 	}
 }

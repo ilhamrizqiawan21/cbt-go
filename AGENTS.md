@@ -30,6 +30,9 @@ Arsip, **bukan alur kerja**: `docs/tiket/`, `docs/eksekusi/` selain `04-PROMPT.m
 Bila dua sumber bertentangan, entri `DECISION.md` terbaru yang menang; perbaiki dokumen yang basi, jangan menurutinya diam-diam.
 
 ## Tim dan wewenang
+
+**Claude, Gemini, dan Antigravity:** gunakan skill `parallel-exec` saat ada dua atau lebih perintah shell independen. Jika skill belum terdaftar di klien, baca `~/.claude/skills/parallel-exec/SKILL.md` dan jalankan skripnya dengan Node. Untuk baca dan pencarian berkas, kelompokkan panggilan tool asli dalam satu giliran. Jalankan berurutan bila perintah berbagi port, basis data uji, atau direktori keluaran.
+
 | Peran | Agen | Tugas | Tidak boleh |
 |---|---|---|---|
 | Owner | User | Keputusan produk, centang `docs/eksekusi/02-KEPUTUSAN.md`, aksi destruktif, `git push`, memilih model sesi, meminta pekerjaan di luar antrean | – |

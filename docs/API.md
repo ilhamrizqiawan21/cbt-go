@@ -47,7 +47,7 @@ Galat level request (seluruh batch tidak disimpan):
 | 401 | `belum_masuk` | – | Tidak login | Ke halaman login |
 | 403 | `terlarang` | `galat.ErrTerlarang` | Pelaku bukan siswa | Tolak akses |
 | 403 | `sesi_tidak_aktif` | `ErrSesiTidakAktif` | Terkunci atau belum mulai | Simpan antrean, kirim lagi setelah dibuka |
-| 403 | `waktu_habis` | `ErrWaktuHabis` | Lewat batas waktu + 30 detik | Layar waktu habis; buang antrean |
+| 403 | `waktu_habis` | `ErrWaktuHabis` | Lewat batas waktu (tanpa tenggang) | Layar waktu habis; buang antrean |
 | 404 | `tidak_ditemukan` | `ErrSesiTidakAda` | ID tidak sah/tidak ada/milik siswa lain | Ke beranda |
 | 409 | `token_lama` | `ErrTokenLama` | Sesi diambil perangkat lain | Layar diambil alih; buang antrean |
 | 409 | `sudah_selesai` | `ErrSudahSelesai` | Sesi sudah selesai | Layar selesai; buang antrean |

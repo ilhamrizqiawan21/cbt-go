@@ -4,18 +4,47 @@
   var JEDA = 10000;
   var wadah = document.querySelector('[data-pantau]');
   if (!wadah) return;
+  var isi = wadah.querySelector('[data-isi-pantau]');
+  var status = wadah.querySelector('[data-status-pantau]');
+  var galat = status.querySelector('[data-galat-pantau]');
+  var sedangMemuat = false;
+
+  function fokusDiIsi() {
+    return isi.contains(document.activeElement);
+  }
+
   function segarkan() {
-    if (document.hidden) return;
-    var aktif = document.activeElement;
-    if (aktif && aktif !== document.body && wadah.contains(aktif)) return; // jangan rebut fokus keyboard
-    fetch(location.href, { credentials: 'same-origin', headers: { Accept: 'text/html' }, cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.text() : null; })
-      .then(function (html) {
-        if (!html) return;
-        var baru = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-pantau]');
-        if (baru) wadah.innerHTML = baru.innerHTML;
+    if (sedangMemuat || document.hidden || fokusDiIsi()) return;
+    sedangMemuat = true;
+    var pengendali = new AbortController();
+    var batasWaktu = setTimeout(function () { pengendali.abort(); }, JEDA);
+    fetch(location.href, {
+      credentials: 'same-origin', headers: { Accept: 'text/html' }, cache: 'no-store', signal: pengendali.signal
+    })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
       })
-      .catch(function () {});
+      .then(function (html) {
+        var dokumen = new DOMParser().parseFromString(html, 'text/html');
+        var isiBaru = dokumen.querySelector('[data-isi-pantau]');
+        var waktuBaru = dokumen.querySelector('[data-status-pantau] time');
+        if (!isiBaru || !waktuBaru) throw new Error('Respons pemantauan tidak lengkap');
+        if (fokusDiIsi()) return;
+        isi.innerHTML = isiBaru.innerHTML;
+        status.querySelector('time').replaceWith(waktuBaru);
+        status.removeAttribute('data-gagal');
+        galat.textContent = '';
+      })
+      .catch(function () {
+        if (status.hasAttribute('data-gagal')) return;
+        status.setAttribute('data-gagal', '');
+        galat.textContent = '. Gagal memperbarui data.';
+      })
+      .finally(function () {
+        clearTimeout(batasWaktu);
+        sedangMemuat = false;
+      });
   }
   setInterval(segarkan, JEDA);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) segarkan(); });

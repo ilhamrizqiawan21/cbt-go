@@ -489,3 +489,42 @@ func TestGuru_AuditTanpaSandi(t *testing.T) {
 		t.Fatalf("jumlah log audit = %d, harap 4", jumlah)
 	}
 }
+
+func TestGuru_UbahProfilNamaDanNIP(t *testing.T) {
+	conn := testdb.Baru(t)
+	adminID := seedPengguna(t, conn, "admin_g5", "admin", true)
+	layanan := master.BaruLayanan(conn)
+	ctx := context.Background()
+	g, _, err := layanan.BuatGuru(ctx, adminID, master.MasukanGuru{Username: "bu.rina", Nama: "Rina"})
+	if err != nil {
+		t.Fatalf("BuatGuru: %v", err)
+	}
+	if g.NIP != "" {
+		t.Fatalf("NIP awal = %q, harap kosong", g.NIP)
+	}
+
+	u, err := layanan.UbahProfilGuru(ctx, g.ID, "  Rina Maharani, S.Pd ", " 1985 0612 200501 2 003 ")
+	if err != nil {
+		t.Fatalf("UbahProfilGuru: %v", err)
+	}
+	if u.Nama != "Rina Maharani, S.Pd" || u.NIP != "1985 0612 200501 2 003" || u.Username != "bu.rina" || !u.Aktif {
+		t.Fatalf("hasil = %+v", u)
+	}
+
+	u, err = layanan.UbahProfilGuru(ctx, g.ID, "Rina", "")
+	if err != nil || u.NIP != "" {
+		t.Fatalf("kosongkan NIP: %+v err=%v", u, err)
+	}
+
+	for _, nip := range []string{"12", "-12345", "12345!", strings.Repeat("1", 33)} {
+		if _, err := layanan.UbahProfilGuru(ctx, g.ID, "Rina", nip); !errors.Is(err, master.ErrInputGuru) {
+			t.Errorf("NIP %q = %v, harap ErrInputGuru", nip, err)
+		}
+	}
+	if _, err := layanan.UbahProfilGuru(ctx, g.ID, "   ", ""); !errors.Is(err, master.ErrInputGuru) {
+		t.Errorf("nama kosong = %v, harap ErrInputGuru", err)
+	}
+	if _, err := layanan.UbahProfilGuru(ctx, adminID, "Admin", ""); !errors.Is(err, master.ErrGuruTidakAda) {
+		t.Errorf("id admin = %v, harap ErrGuruTidakAda", err)
+	}
+}

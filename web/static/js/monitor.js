@@ -348,6 +348,21 @@
     return "";
   }
 
+  // Tik sejajar dengan batas detik penuh sejak acuan snapshot (bukan setInterval
+  // 1000 ms yang melenceng fasenya), supaya hitungan mundur turun tepat satu
+  // detik per tik dan tidak melompat atau menahan angka yang sama dua kali.
+  function jadwalkanTikLokal() {
+    if (timerDetik) {
+      clearTimeout(timerDetik);
+    }
+    var lewat = performance.now() - acuanPerfMs;
+    var tunda = 1000 - (lewat % 1000) + 20;
+    timerDetik = setTimeout(function () {
+      perbaruiTimerLokal();
+      jadwalkanTikLokal();
+    }, tunda);
+  }
+
   function perbaruiTimerLokal() {
     if (!dataTerakhir) {
       return;
@@ -405,6 +420,9 @@
   function renderSnapshot(mon) {
     dataTerakhir = mon;
     acuanPerfMs = performance.now();
+    if (timerDetik) {
+      jadwalkanTikLokal();
+    }
     kiniMs = Date.parse(mon.kini) || Date.now();
     selesaiMs = mon.selesai ? Date.parse(mon.selesai) : 0;
 
@@ -1022,6 +1040,6 @@
     tampilGalat("Data awal monitor tidak dapat dibaca.");
   }
 
-  timerDetik = setInterval(perbaruiTimerLokal, 1000);
+  jadwalkanTikLokal();
   jadwalkanPoll(jedaMs);
 })();

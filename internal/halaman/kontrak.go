@@ -118,8 +118,10 @@ type Deps struct {
 	Kelas PengelolaKelas // MS-01b
 	Siswa PengelolaSiswa // MS-02b
 	Guru  PengelolaGuru  // MS-06 (G-071)
-	Mapel PengelolaMapel // MS-08b (G-072)
-	Impor PengimporSiswa // MS-03b (G-074)
+	// Profil: ubah nama dan NIP/NUPTK/NPK oleh guru sendiri. nil = formulir tidak tampil.
+	Profil PengelolaProfilGuru
+	Mapel  PengelolaMapel // MS-08b (G-072)
+	Impor  PengimporSiswa // MS-03b (G-074)
 	// Pratinjau menyimpan baris impor yang sudah lolos pratinjau sampai disimpan (MS-03b).
 	// cmd/server memakai BaruPratinjauMemori(UmurPratinjauImpor, MaksPratinjauImpor, time.Now).
 	Pratinjau PenyimpanPratinjau
@@ -265,6 +267,12 @@ type PengelolaGuru interface {
 	UbahGuru(ctx context.Context, pelakuID, id uint64, m master.MasukanGuru, aktif bool) (master.Guru, error)
 	ResetSandiGuru(ctx context.Context, pelakuID, id uint64) (master.Guru, string, error)
 	HapusGuru(ctx context.Context, pelakuID, id uint64) error
+}
+
+// PengelolaProfilGuru adalah bagian master.Layanan untuk halaman Profil guru.
+type PengelolaProfilGuru interface {
+	AmbilGuru(ctx context.Context, id uint64) (master.Guru, error)
+	UbahProfilGuru(ctx context.Context, id uint64, nama, nip string) (master.Guru, error)
 }
 
 // PengelolaSiswa adalah bagian master.Layanan untuk halaman siswa (MS-02b, G-061).

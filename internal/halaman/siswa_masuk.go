@@ -64,6 +64,15 @@ func tanganiSiswaLoginPost(d Deps) http.HandlerFunc {
 			return
 		}
 
+		if errors.Is(err, auth.ErrSesiAktifDiPerangkatLain) {
+			_ = d.Renderer.Render(w, http.StatusConflict, "siswa-login", dataSiswaLogin{
+				Judul: "Masuk Siswa",
+				NIS:   nis,
+				Galat: "Ujianmu sedang berjalan di perangkat lain. Bila perangkat itu mati atau terputus, tunggu sekitar 1 menit lalu masuk lagi. Bila bukan kamu yang sedang ujian, lapor ke pengawas.",
+			})
+			return
+		}
+
 		var gt *auth.GalatTunggu
 		if errors.As(err, &gt) {
 			detik := int64((gt.Sisa + time.Second - 1) / time.Second)

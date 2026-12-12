@@ -110,7 +110,7 @@
       <div class="field"{{if .GalatKode}} data-galat{{end}}>
         <label class="label wajib" for="fm-kode">Kode</label>
         <input class="input" id="fm-kode" name="kode" maxlength="20" autocomplete="off" required value="{{.FormKode}}"{{if .GalatKode}} aria-invalid="true" aria-describedby="g-kode-mapel" autofocus{{else}} aria-describedby="b-kode-mapel"{{if not .GalatNama}} autofocus{{end}}{{end}}>
-        <p class="meta" id="b-kode-mapel">Huruf besar, angka, atau tanda hubung. Contoh: MTK, B-IND</p>
+        <p class="meta" id="b-kode-mapel">Gunakan huruf besar, angka, atau tanda hubung.</p>
         {{if .GalatKode}}<p class="galat" id="g-kode-mapel">{{.GalatKode}}</p>{{end}}
       </div>
       <div class="field"{{if .GalatNama}} data-galat{{end}}>

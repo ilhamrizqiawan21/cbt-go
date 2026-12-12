@@ -28,7 +28,7 @@ func MasukSiswa(ctx context.Context, conn *sql.DB, p Penyimpan, in MasukSiswaInp
 	var tingkat int
 	err := conn.QueryRowContext(ctx, "SELECT s.id,s.aktif,k.tingkat FROM siswa s JOIN kelas k ON k.id=s.kelas_id WHERE s.nis=?", strings.TrimSpace(in.NIS)).Scan(&id, &aktif, &tingkat)
 	if errors.Is(err, sql.ErrNoRows) {
-		return SesiTerbit{}, ErrKredensialSalah
+		return SesiTerbit{}, errNISTidakAda
 	}
 	if err != nil {
 		return SesiTerbit{}, fmt.Errorf("auth: masuk siswa: %w", err)
@@ -36,7 +36,7 @@ func MasukSiswa(ctx context.Context, conn *sql.DB, p Penyimpan, in MasukSiswaInp
 	var mapelID uint64
 	err = conn.QueryRowContext(ctx, "SELECT mapel_id FROM pin_mapel WHERE tingkat=? AND pin=?", tingkat, in.PIN).Scan(&mapelID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return SesiTerbit{}, ErrKredensialSalah
+		return SesiTerbit{}, errPINSalah
 	}
 	if err != nil {
 		return SesiTerbit{}, fmt.Errorf("auth: masuk siswa: %w", err)
@@ -45,6 +45,9 @@ func MasukSiswa(ctx context.Context, conn *sql.DB, p Penyimpan, in MasukSiswaInp
 		return SesiTerbit{}, ErrAkunNonaktif
 	}
 	out, err := p.Buat(ctx, SesiBaru{SiswaID: id, MapelID: mapelID, UserAgent: in.UserAgent, IP: in.IP, TokenLama: in.TokenLama})
+	if errors.Is(err, ErrSesiAktifDiPerangkatLain) {
+		return SesiTerbit{}, err
+	}
 	if err != nil {
 		return SesiTerbit{}, fmt.Errorf("auth: masuk siswa: %w", err)
 	}

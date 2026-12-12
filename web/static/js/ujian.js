@@ -470,7 +470,6 @@
     }
     var dijawab = 0;
     var ragu = 0;
-    var belum = 0;
     var totalWajib = 0;
 
     var tombols = elGridNomor.querySelectorAll("button");
@@ -487,8 +486,6 @@
         }
         if (isTerjawab) {
           dijawab++;
-        } else {
-          belum++;
         }
       } else if (isRagu) {
         ragu++;
@@ -511,7 +508,16 @@
     }
 
     if (elRingkasan) {
-      elRingkasan.textContent = "Dijawab " + dijawab + " · Ragu " + ragu + " · Belum " + belum;
+      var ringkasan = [];
+      if (totalWajib > 0) {
+        ringkasan.push(dijawab + " dari " + totalWajib + " soal di aplikasi dijawab");
+      }
+      var jumlahKertas = soalList.length - totalWajib;
+      if (jumlahKertas > 0) {
+        ringkasan.push(jumlahKertas + " soal dikerjakan di kertas");
+      }
+      ringkasan.push(ragu + " ditandai ragu");
+      elRingkasan.textContent = ringkasan.join(" · ");
     }
     if (elProgres) {
       var pct = totalWajib > 0 ? Math.round((dijawab / totalWajib) * 100) : 100;

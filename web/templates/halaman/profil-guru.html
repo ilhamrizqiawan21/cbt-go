@@ -1,22 +1,73 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
+{{if .PesanSukses}}<template data-toast="sukses">{{.PesanSukses}}</template>{{end}}
 <h1 class="judul-halaman">Profil</h1>
-<section class="kartu form-halaman" aria-labelledby="profil-nama">
-  <h2 class="judul-kartu" id="profil-nama">{{.Pelaku.Nama}}</h2>
-  <p class="meta">Guru</p>
-  <div class="bilah-alat"><a class="tombol" href="/akun/sandi">Ganti kata sandi</a></div>
-</section>
-<section class="kartu form-halaman" aria-labelledby="profil-mapel">
-  <h2 class="judul-kartu" id="profil-mapel">Mapel yang diampu</h2>
-  {{if .GalatMapel}}
-  <p class="meta">Daftar mapel belum bisa dimuat. Muat ulang halaman ini; bila tetap gagal, hubungi admin sekolah.</p>
-  {{else if .Mapel}}
-  <ul class="daftar-live">
-    {{range .Mapel}}<li><strong>{{.Nama}}</strong> <span class="meta">{{.Kode}} · KKM {{.KKM}}</span></li>
-    {{end}}
-  </ul>
-  {{else}}
-  <p class="meta">Belum ada mapel yang ditugaskan kepada Anda. Minta admin sekolah menugaskan mapel di menu Mapel agar Anda bisa membuat ujian.</p>
+<div class="profil-grid">
+  <section class="kartu profil-identitas" aria-labelledby="profil-nama">
+    <span class="profil-avatar" aria-hidden="true">{{.Inisial}}</span>
+    <div class="profil-nama-blok">
+      <h2 class="judul-kartu" id="profil-nama">{{.Pelaku.Nama}}</h2>
+      <p class="profil-peran"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-graduation-cap"></use></svg> Guru{{if .NIPTersimpan}} <span class="meta">· {{.NIPTersimpan}}</span>{{end}}</p>
+    </div>
+    <div class="profil-tindakan">
+      <a class="tombol" href="/akun/sandi">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-lock"></use></svg>
+        Ganti kata sandi
+      </a>
+    </div>
+  </section>
+
+  {{if .BisaUbah}}
+  <section class="kartu" aria-labelledby="profil-data">
+    <div class="profil-kepala-bagian">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-id-card"></use></svg></span>
+      <h2 class="judul-kartu" id="profil-data">Data diri</h2>
+    </div>
+    <form class="profil-form" method="post" action="/guru/profil" novalidate>
+      {{if .GalatUmum}}<p class="peringatan-galat" role="alert">{{.GalatUmum}}</p>{{end}}
+      <div class="field"{{if .GalatNama}} data-galat{{end}}>
+        <label class="label wajib" for="pf-nama">Nama lengkap</label>
+        <input class="input" id="pf-nama" name="nama" type="text" value="{{.Nama}}" maxlength="150" autocomplete="name" required aria-describedby="pf-nama-pesan"{{if .GalatNama}} aria-invalid="true" autofocus{{end}}>
+        <p class="{{if .GalatNama}}galat{{else}}meta{{end}}" id="pf-nama-pesan">{{if .GalatNama}}{{.GalatNama}}{{else}}Tampil di header, daftar ujian, dan laporan. Cantumkan gelar bila perlu.{{end}}</p>
+      </div>
+      <div class="field"{{if .GalatNIP}} data-galat{{end}}>
+        <label class="label" for="pf-nip">NIP / NUPTK / NPK</label>
+        <input class="input" id="pf-nip" name="nip" type="text" value="{{.NIP}}" maxlength="32" inputmode="numeric" autocomplete="off" aria-describedby="pf-nip-pesan"{{if .GalatNIP}} aria-invalid="true"{{if not .GalatNama}} autofocus{{end}}{{end}}>
+        <p class="{{if .GalatNIP}}galat{{else}}meta{{end}}" id="pf-nip-pesan">{{if .GalatNIP}}{{.GalatNIP}}{{else}}Opsional. Isi salah satu yang Anda miliki; kosongkan untuk menghapus.{{end}}</p>
+      </div>
+      <div class="bilah-alat"><button class="tombol tombol-utama" type="submit" data-kirim>Simpan profil</button></div>
+    </form>
+  </section>
   {{end}}
-</section>
+
+  <section class="kartu kat-soal" aria-labelledby="profil-mapel">
+    <div class="profil-kepala-bagian">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-book-open"></use></svg></span>
+      <h2 class="judul-kartu" id="profil-mapel">Mapel yang diampu</h2>
+      {{if .Mapel}}<span class="meta profil-jumlah">{{len .Mapel}} mapel</span>{{end}}
+    </div>
+    {{if .GalatMapel}}
+    <div class="kosong">
+      <span class="lencana-ikon kat-pelanggaran" aria-hidden="true"><svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-triangle-alert"></use></svg></span>
+      <p>Daftar mapel belum bisa dimuat.</p>
+      <p class="meta">Muat ulang halaman ini; bila tetap gagal, hubungi admin sekolah.</p>
+    </div>
+    {{else if .Mapel}}
+    <ul class="profil-mapel">
+      {{range .Mapel}}<li>
+        <strong class="profil-mapel-nama">{{.Nama}}</strong>
+        <span class="meta">{{.Kode}}</span>
+        <span class="profil-kkm">KKM {{.KKM}}</span>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <div class="kosong">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-book-open"></use></svg></span>
+      <p>Belum ada mapel yang ditugaskan kepada Anda.</p>
+      <p class="meta">Minta admin sekolah menugaskan mapel di menu Mapel agar Anda bisa membuat ujian.</p>
+    </div>
+    {{end}}
+  </section>
+</div>
 {{end}}

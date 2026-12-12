@@ -43,6 +43,11 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 				return fmt.Errorf("auth: kunci siswa: %w", err)
 			}
 		}
+		if s.SiswaID != 0 {
+			if err := tolakAmbilAlihAktif(ctx, tx, s); err != nil {
+				return err
+			}
+		}
 		if s.TokenLama != "" {
 			if _, err := tx.ExecContext(ctx, "DELETE FROM sesi_login WHERE token_hash=?", hashToken(s.TokenLama)); err != nil {
 				return fmt.Errorf("auth: hapus sesi lama: %w", err)
@@ -116,6 +121,34 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 	}
 	return out, nil
 }
+
+// tolakAmbilAlihAktif menolak login siswa baru bila ada sesi ujiannya (sedang_ujian/keluar_paksa)
+// yang detaknya masih segar di perangkat lain. Login ulang dari perangkat yang sama (cookie lama
+// membawa device token yang sama dengan sesi ujian) tetap boleh. Baris siswa sudah terkunci
+// FOR UPDATE oleh pemanggil, sehingga pemeriksaan ini tidak berlomba dengan login lain.
+func tolakAmbilAlihAktif(ctx context.Context, tx *sql.Tx, s SesiBaru) error {
+	var perangkatLama sql.NullString
+	if s.TokenLama != "" {
+		err := tx.QueryRowContext(ctx, "SELECT device_token_hash FROM sesi_login WHERE token_hash=? AND siswa_id=?", hashToken(s.TokenLama), s.SiswaID).Scan(&perangkatLama)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("auth: baca perangkat lama: %w", err)
+		}
+	}
+	var aktifDiLain bool
+	err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM sesi_ujian
+ WHERE siswa_id=? AND status IN ('sedang_ujian','keluar_paksa')
+ AND COALESCE(terakhir_aktif, mulai_pada) > NOW() - INTERVAL ? SECOND
+ AND (? IS NULL OR device_token IS NULL OR device_token <> ?))`,
+		s.SiswaID, int(MasaAktifSesiUjian.Seconds()), perangkatLama, perangkatLama).Scan(&aktifDiLain)
+	if err != nil {
+		return fmt.Errorf("auth: cek sesi aktif: %w", err)
+	}
+	if aktifDiLain {
+		return ErrSesiAktifDiPerangkatLain
+	}
+	return nil
+}
+
 func (p *penyimpanDB) Cari(ctx context.Context, token string) (Pelaku, error) {
 	var out Pelaku
 	var device, ua sql.NullString

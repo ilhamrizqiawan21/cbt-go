@@ -35,7 +35,22 @@ var (
 	ErrAkunNonaktif           = errors.New("auth: akun nonaktif")                                        // 401, pesan SAMA dengan kredensial salah
 	ErrSesiKedaluwarsa        = errors.New("auth: sesi tidak ada atau kedaluwarsa")                      // 401
 	ErrTerlaluBanyakPercobaan = fmt.Errorf("auth: terlalu banyak percobaan: %w", galat.ErrTerlaluBanyak) // 429 lewat httpx
+	// ErrSesiAktifDiPerangkatLain: login siswa ditolak karena sesi ujiannya masih aktif (detak segar)
+	// di perangkat lain. Mencegah teman yang tahu NIS dan PIN mapel merebut ujian yang sedang berjalan.
+	// Bila perangkat itu bermasalah (detak berhenti), login ulang boleh setelah MasaAktifSesiUjian.
+	ErrSesiAktifDiPerangkatLain = errors.New("auth: ujian sedang aktif di perangkat lain") // 409
+
+	// Penanda internal agar penghitung tebakan bisa membedakan NIS tak dikenal dari PIN salah.
+	// Keduanya membungkus ErrKredensialSalah, jadi pesan ke pengguna tetap tunggal.
+	errNISTidakAda = fmt.Errorf("nis tidak ada: %w", ErrKredensialSalah)
+	errPINSalah    = fmt.Errorf("pin salah: %w", ErrKredensialSalah)
 )
+
+// MasaAktifSesiUjian: sesi_ujian berstatus sedang_ujian/keluar_paksa dengan detak
+// (COALESCE(terakhir_aktif, mulai_pada)) lebih baru dari ini dianggap masih dipakai perangkatnya,
+// dan login baru tidak boleh mengambil alihnya. Sama dengan ambang "online" monitor, 3*sesi.JedaDetak.
+// Perangkat yang mati atau terputus tetap bisa diganti setelah masa ini lewat.
+const MasaAktifSesiUjian = 45 * time.Second
 
 // Pembatasan login (AU-08a, G-048; kunci akun diubah AU-13, G-068), di memori proses lewat paket batas:
 //
@@ -54,11 +69,27 @@ var (
 //     berbagi satu IP NAT sekolah.
 //
 // Keduanya ditolak dengan ErrTerlaluBanyakPercobaan (429) tanpa menyentuh DB.
+//
+// Khusus login siswa (laju per IP diganti karena satu siswa yang membanjiri IP NAT sekolah
+// bisa mengunci ±450 siswa lain, dan kunci per (NIS, IP) lolos bila NIS diganti-ganti):
+//
+//   - Banjir: lebih dari MaksPercobaanSiswaIP percobaan per JendelaIP per IP ditolak. Ambang
+//     jauh di atas pemakaian sah, hanya menahan banjir permintaan.
+//   - Tebakan: per IP, jumlah PIN BERBEDA yang salah (untuk NIS yang ada) dan jumlah NIS
+//     BERBEDA yang tak dikenal dalam JendelaTebakan dibatasi MaksTebakanPIN / MaksTebakanNIS;
+//     lewat dari itu IP dikunci JedaTebakan. PIN salah yang sama dari banyak siswa (guru salah
+//     umumkan PIN) dihitung SATU, sehingga kelas yang salah ketik tidak terkunci.
 const (
 	MaksGagalAkun   = 5
 	JedaGagalAkun   = 5 * time.Minute
 	MaksPercobaanIP = 600
 	JendelaIP       = time.Minute
+
+	MaksPercobaanSiswaIP = 3000
+	MaksTebakanPIN       = 100
+	MaksTebakanNIS       = 100
+	JendelaTebakan       = 10 * time.Minute
+	JedaTebakan          = 10 * time.Minute
 )
 
 // Pelaku adalah identitas request yang sudah lolos middleware sesi.

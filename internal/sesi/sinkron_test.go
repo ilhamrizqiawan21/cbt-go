@@ -277,26 +277,30 @@ func TestSinkron_Penolakan(t *testing.T) {
 		t.Fatal(err)
 	}
 }
-func TestSinkron_Grace(t *testing.T) {
+func TestSinkron_TanpaTenggang(t *testing.T) {
 	t.Parallel()
-	for _, seconds := range []int{10, 60} {
-		t.Run(fmt.Sprint(seconds), func(t *testing.T) {
+	for _, tc := range []struct {
+		nama     string
+		selisi   string // batas_waktu relatif terhadap NOW()
+		diterima bool
+	}{{"sebelum_batas", "+ INTERVAL 5 SECOND", true}, {"lewat_1_detik", "- INTERVAL 1 SECOND", false}, {"lewat_60_detik", "- INTERVAL 60 SECOND", false}} {
+		t.Run(tc.nama, func(t *testing.T) {
 			f := sinkronBaru(t, 1)
-			mulaiExec(t, f.c, "UPDATE sesi_ujian SET batas_waktu=NOW()-INTERVAL ? SECOND WHERE id=?", seconds, f.id)
+			mulaiExec(t, f.c, "UPDATE sesi_ujian SET batas_waktu=NOW() "+tc.selisi+" WHERE id=?", f.id)
 			item := sinkronItem(f.soal[0], 1, `"A"`)
 			out, err := f.l.Sinkron(context.Background(), f.p, f.id, []sesi.ItemJawaban{item})
-			if seconds == 10 {
-				if err != nil || out.Sesi.SisaDetik != 0 {
+			if tc.diterima {
+				if err != nil {
 					t.Fatalf("%+v %v", out, err)
 				}
 				sinkronAck(t, out, []sesi.ItemJawaban{item}, sesi.AckOK)
 				sinkronJumlah(t, f, 1)
-			} else {
-				if !errors.Is(err, sesi.ErrWaktuHabis) {
-					t.Fatal(err)
-				}
-				sinkronJumlah(t, f, 0)
+				return
 			}
+			if !errors.Is(err, sesi.ErrWaktuHabis) {
+				t.Fatal(err)
+			}
+			sinkronJumlah(t, f, 0)
 		})
 	}
 }

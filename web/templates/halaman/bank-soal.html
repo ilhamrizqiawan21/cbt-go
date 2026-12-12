@@ -36,7 +36,7 @@
 <div class="blok-daftar">
 <dl class="kartu strip-ringkas strip-tipe" aria-label="Jumlah soal per tipe{{if .Kueri.AdaFilter}} sesuai filter{{end}}">
   {{range .PerTipe}}
-  <div>
+  <div data-tipe="{{.Tipe}}">
     <dt>{{.Label}}</dt>
     <dd{{if not .Jumlah}} class="nol"{{end}}>{{.Jumlah}}</dd>
   </div>
@@ -48,7 +48,7 @@
       <label class="label" for="f-cari-bank">Cari pertanyaan</label>
       <div class="input-grup">
         <svg class="ikon ikon-cari" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
-        <input class="input input-cari" id="f-cari-bank" name="cari" placeholder="Contoh: pecahan senilai" value="{{.Kueri.Cari}}" maxlength="100" autocomplete="off">
+        <input class="input input-cari" id="f-cari-bank" name="cari" value="{{.Kueri.Cari}}" maxlength="100" autocomplete="off">
       </div>
     </div>
     <div class="field">
@@ -234,13 +234,13 @@
         <div class="baris-field">
           <div class="field"{{if .GalatTag}} data-galat{{end}}>
             <label class="label" for="bank-tag">Tag</label>
-            <input class="input" id="bank-tag" name="tag" value="{{.FormTag}}" maxlength="450" placeholder="Contoh: pecahan, bab 2" aria-describedby="b-bank-tag{{if .GalatTag}} g-bank-tag{{end}}"{{if .GalatTag}} aria-invalid="true"{{end}}>
+            <input class="input" id="bank-tag" name="tag" value="{{.FormTag}}" maxlength="450" aria-describedby="b-bank-tag{{if .GalatTag}} g-bank-tag{{end}}"{{if .GalatTag}} aria-invalid="true"{{end}}>
             <p class="meta" id="b-bank-tag">Pisahkan dengan koma. Maksimal 10 tag.</p>
             {{if .GalatTag}}<p class="galat" id="g-bank-tag">{{.GalatTag}}</p>{{end}}
           </div>
           <div class="field"{{if .GalatSumber}} data-galat{{end}}>
             <label class="label" for="bank-sumber">Sumber</label>
-            <input class="input" id="bank-sumber" name="sumber" value="{{.FormSumber}}" maxlength="200" placeholder="Contoh: Buku Paket Kemendikbud 2024" {{if .GalatSumber}} aria-invalid="true" aria-describedby="g-bank-sumber"{{end}}>
+            <input class="input" id="bank-sumber" name="sumber" value="{{.FormSumber}}" maxlength="200"{{if .GalatSumber}} aria-invalid="true" aria-describedby="g-bank-sumber"{{end}}>
             {{if .GalatSumber}}<p class="galat" id="g-bank-sumber">{{.GalatSumber}}</p>{{end}}
           </div>
         </div>

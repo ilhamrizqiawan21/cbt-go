@@ -32,7 +32,7 @@ const (
 //  2. Kandidat TANPA kunci, di luar tx, lewat idx_sesi_batas:
 //     `SELECT id FROM sesi_ujian WHERE status IN ('sedang_ujian','keluar_paksa')
 //     AND batas_waktu < NOW() - INTERVAL 30 SECOND ORDER BY id LIMIT ?`.
-//     Jeda 30 detik = GraceSinkron: batch jawaban terakhir yang sah tidak boleh
+//     Jeda 30 detik (>= MasaTenggangSinkron, kini 0): batch jawaban terakhir yang sah tidak boleh
 //     ditolak ErrSudahSelesai karena autofinalize lebih cepat. Kosong -> []Info{}.
 //  3. db.DalamTx. Kunci lewat PK urut id, MELEWATI baris yang sedang dikunci
 //     (Selesai, Sinkron, TambahWaktu, PaksaSelesai, Catat pelanggaran):

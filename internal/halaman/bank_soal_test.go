@@ -157,7 +157,7 @@ func TestBankSoalHalaman_DaftarEscapeDanSaring(t *testing.T) {
 		t.Fatalf("status = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"&lt;script&gt;alert(1)&lt;/script&gt;", "&lt;pecahan&gt;", "Bu &lt;i&gt;Sari&lt;/i&gt;", "&lt;u&gt;bagi&lt;/u&gt;", "Kelas 7", "C2", "2 ujian", "Pemilik", "Hapus filter", "Jumlah soal per tipe sesuai filter", "<dt>Pilihan ganda</dt>", "<dt>Essay diketik</dt>"} {
+	for _, want := range []string{"&lt;script&gt;alert(1)&lt;/script&gt;", "&lt;pecahan&gt;", "Bu &lt;i&gt;Sari&lt;/i&gt;", "&lt;u&gt;bagi&lt;/u&gt;", "Kelas 7", "C2", "2 ujian", "Pemilik", "Hapus filter", "Jumlah soal per tipe sesuai filter", "<dt>Pilihan ganda</dt>", "<dt>Essay</dt>"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("halaman tidak memuat %q", want)
 		}

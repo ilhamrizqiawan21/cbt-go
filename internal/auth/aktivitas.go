@@ -45,6 +45,9 @@ func catatMasukGagal(ctx context.Context, conn *sql.DB, jenis string, err error,
 	if errors.Is(err, ErrAkunNonaktif) {
 		alasan = "nonaktif"
 	}
+	if errors.Is(err, ErrSesiAktifDiPerangkatLain) {
+		alasan = "sesi_aktif_perangkat_lain"
+	}
 	detail := map[string]any{"peran": jenis, "alasan": alasan}
 	tulisAktivitas(ctx, conn, audit.Entri{Aksi: audit.AksiLoginGagal, IP: ip, Detail: detail})
 	if terkunci {

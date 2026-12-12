@@ -17,13 +17,13 @@ const (
 	MaksIsiJawaban  = 30 * 1024 // byte JSON mentah per item; lebih -> item AckTidakSah
 )
 
-// GraceSinkron: batch yang tiba sampai GraceSinkron sesudah batas_waktu masih
-// diterima, agar paket yang dikirim tepat sebelum waktu habis (dan batch terakhir
-// sebelum Selesai, G-047) tidak hilang. Dibandingkan di SQL dengan NOW() DB:
-// NOW() <= batas_waktu + INTERVAL 30 SECOND.
-const GraceSinkron = 30 * time.Second
+// MasaTenggangSinkron: batch yang tiba sesudah batas_waktu ditolak (tanpa tenggang), supaya
+// siswa tidak punya tambahan waktu berpikir di luar durasi ujian (keputusan pemilik; sebelumnya
+// 30 detik, G-054/G-057). Dibandingkan di SQL dengan NOW() DB lewat parameter:
+// NOW() <= batas_waktu + INTERVAL ? SECOND (int(MasaTenggangSinkron.Seconds())).
+const MasaTenggangSinkron time.Duration = 0
 
-// ErrWaktuHabis: NOW() melewati batas_waktu + GraceSinkron. Sesi tetap
+// ErrWaktuHabis: NOW() melewati batas_waktu. Sesi tetap
 // sedang_ujian sampai Selesai/autofinalize (SE-05); hanya penyimpanan yang ditolak. 403.
 var ErrWaktuHabis = fmt.Errorf("sesi: %w", galat.ErrWaktuHabis) // 403 waktu_habis (G-062)
 
@@ -72,7 +72,7 @@ type HasilSinkron struct {
 //  1. Tanpa DB: p.DeviceHash "" atau len(item) > MaksItemSinkron -> ErrInputTidakSah.
 //     len(item) == 0 sah: tidak menulis apa pun, mengembalikan Ack [] dan Info (sinkron timer).
 //  2. db.DalamTx. Query pertama mengunci baris sesi:
-//     `SELECT siswa_id, status, device_token, NOW() <= batas_waktu + INTERVAL 30 SECOND
+//     `SELECT siswa_id, status, device_token, NOW() <= batas_waktu + INTERVAL ? SECOND
 //     FROM sesi_ujian WHERE id = ? FOR UPDATE`.
 //     FOR UPDATE (bukan FOR SHARE) menyerikan semua Sinkron satu sesi, sehingga tidak ada
 //     gap lock/deadlock antar batch paralel, dan Selesai (yang juga FOR UPDATE baris sesi,

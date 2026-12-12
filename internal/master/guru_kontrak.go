@@ -23,6 +23,7 @@ var (
 
 const (
 	MaksRuneNamaGuru = 150
+	MaksPanjangNIP   = 32
 	// Kata sandi yang diisi admin: 8..auth.MaksPanjangSandi byte, tanpa aturan lain.
 	MinPanjangSandiGuru = 8
 	// Kata sandi yang dibangkitkan: PanjangSandiBangkit karakter dari AbjadSandi
@@ -47,7 +48,9 @@ type Guru struct {
 	ID       uint64
 	Username string
 	Nama     string
-	Aktif    bool
+	// NIP: NIP/NUPTK/NPK yang diisi guru sendiri; kosong bila belum diisi.
+	NIP   string
+	Aktif bool
 	// Mapel: nama mapel yang diampu (guru_mapel JOIN mapel), urut nama. Hanya dibaca;
 	// penugasan diatur di halaman mapel (MS-08b, master.AturGuru).
 	Mapel []string

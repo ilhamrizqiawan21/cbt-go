@@ -46,6 +46,7 @@ type barisBank struct {
 
 // rincianTipe adalah satu kotak pada kartu jumlah soal per tipe.
 type rincianTipe struct {
+	Tipe   bank.Tipe
 	Label  string
 	Jumlah int
 }
@@ -81,7 +82,7 @@ func labelTipeBank(t bank.Tipe) string {
 	case bank.TipeBenarSalah:
 		return "Benar/salah"
 	case bank.TipeEssayKetik:
-		return "Essay diketik"
+		return "Essay"
 	}
 	return labelTipeSoal(t)
 }
@@ -203,7 +204,7 @@ func muatDataBank(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pe
 		return false
 	}
 	for _, t := range []bank.Tipe{bank.TipePG, bank.TipeMenjodohkan, bank.TipeEssayKertas, bank.TipeBenarSalah, bank.TipeEssayKetik} {
-		data.PerTipe = append(data.PerTipe, rincianTipe{Label: labelTipeBank(t), Jumlah: hitung[t]})
+		data.PerTipe = append(data.PerTipe, rincianTipe{Tipe: t, Label: labelTipeBank(t), Jumlah: hitung[t]})
 	}
 	soal := make([]bank.Soal, len(hasil.Butir))
 	for i, b := range hasil.Butir {

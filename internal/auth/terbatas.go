@@ -32,6 +32,11 @@ func (g *GalatTunggu) Unwrap() error {
 type PembatasMasuk struct {
 	akun *batas.Pembatas
 	ip   *batas.Laju
+
+	// Khusus login siswa: banjir per IP (hanya menahan banjir), dan penghitung tebakan per IP.
+	banjirSiswa *batas.Laju
+	tebakPIN    *tebakanBeda
+	tebakNIS    *tebakanBeda
 }
 
 // BaruPembatasMasuk membuat PembatasMasuk sesuai konstanta kontrak auth.
@@ -39,6 +44,10 @@ func BaruPembatasMasuk(jam func() time.Time) *PembatasMasuk {
 	return &PembatasMasuk{
 		akun: batas.Baru(MaksGagalAkun, JedaGagalAkun, jam),
 		ip:   batas.BaruLaju(MaksPercobaanIP, JendelaIP, jam),
+
+		banjirSiswa: batas.BaruLaju(MaksPercobaanSiswaIP, JendelaIP, jam),
+		tebakPIN:    baruTebakanBeda(MaksTebakanPIN, JendelaTebakan, JedaTebakan, jam),
+		tebakNIS:    baruTebakanBeda(MaksTebakanNIS, JendelaTebakan, JedaTebakan, jam),
 	}
 }
 
@@ -71,7 +80,10 @@ func (b *PembatasMasuk) BukaStaf(username string) {
 // MasukSiswaTerbatas membungkus MasukSiswa dengan pembatas per IP dan per akun.
 // Catatan: IP diambil handler dari RemoteAddr/proxy tepercaya, bukan header klien sembarang.
 func MasukSiswaTerbatas(ctx context.Context, conn *sql.DB, p Penyimpan, b *PembatasMasuk, in MasukSiswaInput) (SesiTerbit, error) {
-	if sisa := b.ip.Ambil(in.IP); sisa > 0 {
+	if sisa := b.banjirSiswa.Ambil(in.IP); sisa > 0 {
+		return SesiTerbit{}, &GalatTunggu{Sisa: sisa}
+	}
+	if sisa := max(b.tebakPIN.Sisa(in.IP), b.tebakNIS.Sisa(in.IP)); sisa > 0 {
 		return SesiTerbit{}, &GalatTunggu{Sisa: sisa}
 	}
 	kunci := kunciSiswa(in.NIS, in.IP)
@@ -87,7 +99,17 @@ func MasukSiswaTerbatas(ctx context.Context, conn *sql.DB, p Penyimpan, b *Pemba
 	}
 	if errors.Is(err, ErrKredensialSalah) || errors.Is(err, ErrAkunNonaktif) {
 		b.akun.Gagal(kunci)
-		catatMasukGagal(ctx, conn, "siswa", err, b.akun.Sisa(kunci) > 0, in.IP)
+		terkunci := b.akun.Sisa(kunci) > 0
+		switch {
+		case errors.Is(err, errPINSalah):
+			terkunci = b.tebakPIN.Catat(in.IP, in.PIN) > 0 || terkunci
+		case errors.Is(err, errNISTidakAda):
+			terkunci = b.tebakNIS.Catat(in.IP, strings.ToLower(strings.TrimSpace(in.NIS))) > 0 || terkunci
+		}
+		catatMasukGagal(ctx, conn, "siswa", err, terkunci, in.IP)
+	}
+	if errors.Is(err, ErrSesiAktifDiPerangkatLain) {
+		catatMasukGagal(ctx, conn, "siswa", err, false, in.IP)
 	}
 	return SesiTerbit{}, err
 }
