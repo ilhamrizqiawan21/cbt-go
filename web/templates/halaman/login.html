@@ -1,32 +1,40 @@
 {{define "layout"}}dasar{{end}}
 {{define "konten"}}
 {{$latar := latarSekolah}}
-<main class="halaman-login{{if $latar}} landing landing-foto{{end}}">
+<div class="publik{{if $latar}} landing landing-foto{{end}}">
   {{template "latar-sekolah" $latar}}
-  <section class="kartu kartu-login" aria-labelledby="judul-masuk">
-    <header class="login-kepala">
-      <h1 id="judul-masuk" class="judul-halaman">{{namaSekolah}}</h1>
-      <p class="meta">Masuk sebagai guru atau admin. Siswa masuk dari HP atau laptop ujian.</p>
-    </header>
-    {{if .Galat}}
-    <div class="peringatan-galat" role="alert">{{.Galat}}</div>
-    {{end}}
-    <form method="post" action="/login" class="form-login">
-      <div class="field">
-        <label class="label" for="username">Username</label>
-        <input id="username" name="username" type="text" class="input" value="{{.Username}}" autocomplete="username" required autofocus>
-      </div>
-      <div class="field">
-        <label class="label" for="sandi">Kata sandi</label>
-        <div class="input-grup">
-          <input id="sandi" name="sandi" type="password" class="input" autocomplete="current-password" required>
-          <button type="button" class="tombol tombol-ikon" data-lihat-sandi="sandi" aria-label="Tampilkan kata sandi" aria-pressed="false">
-            <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
-          </button>
+  <a class="lompat-konten" href="#isi">Lompat ke form masuk</a>
+  {{template "bar-publik" true}}
+  <main id="isi" class="publik-isi">
+    <section class="masuk" aria-labelledby="judul-masuk">
+      <header class="masuk-kepala">
+        <span class="jalur-ikon" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-id-card"></use></svg></span>
+        <div>
+          <h1 id="judul-masuk" class="masuk-judul">Masuk sebagai guru atau admin</h1>
+          <p class="meta">Pakai username dan kata sandi akun sekolah.</p>
         </div>
-      </div>
-      <button type="submit" class="tombol tombol-utama tombol-penuh">Masuk</button>
-    </form>
-  </section>
-</main>
+      </header>
+      {{if .Galat}}
+      <div class="peringatan-galat" role="alert">{{.Galat}}</div>
+      {{end}}
+      <form method="post" action="/login" class="form-login">
+        <div class="field">
+          <label class="label" for="username">Username</label>
+          <input id="username" name="username" type="text" class="input" value="{{.Username}}" autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+          <label class="label" for="sandi">Kata sandi</label>
+          <div class="input-grup">
+            <input id="sandi" name="sandi" type="password" class="input" autocomplete="current-password" required>
+            <button type="button" class="tombol tombol-ikon" data-lihat-sandi="sandi" aria-label="Tampilkan kata sandi" aria-pressed="false">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="tombol tombol-utama tombol-penuh">Masuk</button>
+      </form>
+      <p class="masuk-silang">Siswa? <a href="/siswa/login">Masuk dengan NIS dan PIN</a></p>
+    </section>
+  </main>
+</div>
 {{end}}

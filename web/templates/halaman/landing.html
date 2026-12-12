@@ -1,18 +1,35 @@
 {{define "layout"}}dasar{{end}}
 {{define "konten"}}
 {{$latar := latarSekolah}}
-<main class="halaman-login landing{{if $latar}} landing-foto{{end}}">
+<div class="publik landing{{if $latar}} landing-foto{{end}}">
   {{template "latar-sekolah" $latar}}
-  <section class="kartu kartu-login" aria-labelledby="nama-sekolah">
-    <header class="login-kepala">
-      {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="64" height="64" alt="">{{end}}
-      <h1 id="nama-sekolah" class="judul-halaman">{{namaSekolah}}</h1>
-      <p class="meta">Ujian berbasis komputer</p>
-    </header>
-    <nav class="form-login" aria-label="Jalur masuk">
-      <a class="tombol tombol-utama tombol-sentuh" href="/siswa/login">Masuk sebagai siswa</a>
-      <a class="tombol tombol-sentuh" href="/login">Masuk sebagai guru atau admin</a>
-    </nav>
-  </section>
-</main>
+  <a class="lompat-konten" href="#isi">Lompat ke jalur masuk</a>
+  {{template "bar-publik" false}}
+  <main id="isi" class="publik-isi">
+    <div class="beranda-publik">
+      <div class="beranda-teks">
+        <h1 class="beranda-judul">Ujian berbasis komputer</h1>
+        <p class="beranda-lead">Pilih jalur masuk sesuai peran Anda. Siswa masuk dengan NIS dan PIN mapel dari pengawas, guru dan admin memakai akun sekolah.</p>
+      </div>
+      <nav class="jalur-daftar" aria-label="Jalur masuk">
+        <a class="jalur jalur-utama" href="/siswa/login">
+          <span class="jalur-ikon" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-graduation-cap"></use></svg></span>
+          <span class="jalur-isi">
+            <span class="jalur-judul">Masuk sebagai siswa</span>
+            <span class="jalur-ket">Pakai NIS dan PIN mapel dari pengawas ruangan.</span>
+          </span>
+          <svg class="ikon jalur-panah" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg>
+        </a>
+        <a class="jalur" href="/login">
+          <span class="jalur-ikon" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-id-card"></use></svg></span>
+          <span class="jalur-isi">
+            <span class="jalur-judul">Masuk sebagai guru atau admin</span>
+            <span class="jalur-ket">Kelola bank soal, jadwal ujian, pantauan, dan nilai.</span>
+          </span>
+          <svg class="ikon jalur-panah" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg>
+        </a>
+      </nav>
+    </div>
+  </main>
+</div>
 {{end}}

@@ -1,0 +1,16 @@
+{{/* Bar atas halaman publik. Argumen: true = tampilkan tombol kembali ke halaman depan (halaman login). */}}
+{{define "bar-publik"}}
+<header class="publik-bar">
+  <a class="publik-merek" href="/" aria-label="{{namaSekolah}}, ke halaman depan">
+    {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="40" height="40" alt="">
+    {{else}}<span class="publik-lambang" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-school"></use></svg></span>{{end}}
+    <span class="publik-nama">{{namaSekolah}}</span>
+  </a>
+  {{if .}}
+  <a class="tombol tombol-sentuh publik-kembali" href="/">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
+    Halaman depan
+  </a>
+  {{end}}
+</header>
+{{end}}
