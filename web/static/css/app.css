@@ -120,6 +120,8 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
 .tabel-bungkus, .tab-hub, .daftar-cek, .grafik-baris, .dialog .isi { position: relative; }
 .tabel { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .tabel thead th { background: var(--table-header); color: var(--table-header-foreground); font-weight: 600; text-align: center; padding: var(--s-2) var(--s-3); height: 40px; white-space: nowrap; }
+.tabel thead th.rata-kiri { text-align: left; }
+.tabel thead th.rata-kanan { text-align: right; }
 .tabel thead th { position: sticky; top: 0; z-index: 1; box-shadow: inset 0 -1px 0 var(--border); }
 .tabel td, .tabel tbody th { text-align: center; padding: var(--s-2) var(--s-3); height: 40px; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 .tabel tbody th { background: transparent; color: inherit; font-weight: 500; }

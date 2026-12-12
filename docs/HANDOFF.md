@@ -13037,3 +13037,17 @@ Bukti: `gofmt -l`, `go vet ./internal/halaman/`, `go test ./internal/halaman/` l
 Belum diverifikasi: `make check` penuh; tema gelap dan 768 px; antislop; review terpisah. Admin ikut berubah lewat template dan helper bersama (tanpa menu "Perlu dinilai", Nilai essay admin tetap menyorot Daftar ujian).
 Keputusan terkait: G-115
 Lanjutan: usulan membuka satu jalur ganti sandi (ikon header vs tombol Profil) dan memindah "Susulan dan reset" dari tab ke tautan di Monitor.
+
+### HO-322 | 2026-12-12 | Codex | Audit UI lintas peran
+Status: audit selesai. Gate UI FAIL pada cakupan temuan. Tidak ada perubahan implementasi.
+Bukti: figcraft-cli info docs/mockups/cbt-go.figcraft berhasil membaca 5 halaman dengan 3.123 node dan melaporkan fallback Amiri pada 6 layer. Build fixture Go berhasil. Playwright/Chrome dengan MySQL fixture sintetis merender 66 pasangan peran/rute HTTP 200, 264 kombinasi 360/1280 px dan terang/gelap. Tidak ada overflow horizontal pada dokumen atau pageerror pada matriks. Backup diuji dengan direktori sementara. Tab/Enter/Escape dan pemulihan fokus lulus pada dialog Mapel dan menu seluler. Tema tersimpan sesudah reload. Token salah memunculkan validasi. Chrome laptop berhasil masuk layar penuh dan memuat soal. Pada emulasi Android, sesudah menggulir sampai bawah, pengumpulan berakhir di “Jawaban terkirim”.
+Design Gate: acuan docs/DESIGN.md, docs/mockups/README.md, theme.md dan overrides.md CBT Sekolah serta aturan global 02, 03, 06, 07. R-03 FAIL: bar navigasi menutupi pusat tombol kumpulkan (360×800) sampai pengguna menggulir lebih jauh. R-27 FAIL: kegagalan refresh pemantauan tidak mengubah indikator atau memberi umpan balik. R-35 belum lengkap untuk setiap kontrol. Komponen/token baru: nihil. Screenshot di /tmp/cbt-audit-codex/.playwright-cli/.
+Temuan lain: tab ujian yang tidak aktif menjadi ikon 32 px pada 360 px dan sebagian tepi tab terakhir terpotong pada kasus Monitor. Kata “Contoh” masih ada di placeholder/helper produksi. Ringkasan jumlah soal mencampur semua butir dengan hitungan jawaban elektronik tanpa label pembeda.
+Belum diverifikasi: SEB/Exambro fisik, pulih offline siswa, seluruh variasi state dan aksi, kepatuhan kontras menyeluruh. Tes unit tidak dijalankan karena audit UI tanpa perubahan implementasi. Tidak ada perubahan skema atau data produksi.
+
+### HO-322 | 2026-12-12 | Claude | G-116 lanjutan: gate antislop-ui halaman guru
+Status: [r] menunggu review
+File diubah: `web/static/js/dasar.js` (kepala kolom tabel `.tabel` mengikuti rata isi kolom: kelas `rata-kiri`/`rata-kanan`), `web/static/css/app.css` (dua aturan `.tabel thead th.rata-*`), `web/templates/halaman/pelanggaran.html` (teks guru: "di ujian mapel Anda").
+Bukti: Playwright guru fixture, 14 halaman guru pada 1280 dan 360 px, terang dan gelap: tanpa scroll horizontal, tanpa emoji, konsol 0 galat, tombol ikon bernama aksesibel, target sentuh 44 px terpenuhi di 360. Kepala kolom tidak lagi beda rata dengan isi (diperiksa ulang di 5 halaman tabel). `go test ./internal/halaman/`, `gofmt`, `node --check` lolos.
+Belum diverifikasi: 768 px, `make check` penuh, halaman Laporan hanya lewat pemeriksaan otomatis, review terpisah. Perbaikan header tabel juga berlaku untuk halaman admin (belum dilihat satu per satu).
+Keputusan terkait: G-115, G-116

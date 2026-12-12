@@ -3,7 +3,7 @@
 <div class="kepala-halaman">
   <div>
     <h1 class="judul-halaman">Pelanggaran</h1>
-    <p class="meta">Log kecurangan semua ujian. Waktu dalam WIB.</p>
+    <p class="meta">Log kecurangan {{if eq .Awal "/guru"}}di ujian mapel Anda{{else}}semua ujian{{end}}. Waktu dalam WIB.</p>
   </div>
   {{if .Baris}}<div class="aksi-ekspor" role="group" aria-label="Unduh pelanggaran">
     <button type="submit" class="tombol tombol-ikon pdf" form="f-pelanggaran" formaction="{{.Awal}}/pelanggaran/cetak" name="format" value="pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></button>

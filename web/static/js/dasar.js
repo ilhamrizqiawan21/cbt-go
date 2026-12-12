@@ -63,6 +63,19 @@
     });
   });
 
+  // Kepala kolom tabel mengikuti rata isi kolomnya (kiri/kanan), bukan selalu di tengah.
+  document.querySelectorAll("table.tabel").forEach(function (tb) {
+    var baris = tb.querySelector("tbody tr");
+    if (!baris) return;
+    tb.querySelectorAll("thead tr:last-child th").forEach(function (th, i) {
+      var sel = baris.children[i];
+      if (!sel) return;
+      var rata = getComputedStyle(sel).textAlign;
+      if (rata === "left" || rata === "start") th.classList.add("rata-kiri");
+      else if (rata === "right" || rata === "end") th.classList.add("rata-kanan");
+    });
+  });
+
   document.addEventListener("close", function (ev) {
     var d = ev.target, pemicu = d._cbtPemicu;
     if (d instanceof HTMLDialogElement && pemicu && pemicu.isConnected) pemicu.focus();
