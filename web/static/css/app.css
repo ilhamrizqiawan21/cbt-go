@@ -345,6 +345,8 @@ html:has(dialog[open]:modal) { overflow: hidden; }
 .strip-ringkas > div:last-child { border-right: 0; }
 .strip-ringkas dt { color: var(--muted-foreground); font-size: var(--text-sm); }
 .strip-ringkas dd { margin: 0; color: var(--foreground); font-size: var(--text-2xl); line-height: var(--lh-2xl); font-weight: 700; font-variant-numeric: tabular-nums; }
+.strip-tipe { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.strip-tipe dd.nol { color: var(--muted-foreground); }
 .strip-ringkas .status-bahaya { color: var(--destructive-text); }
 .strip-ringkas .status-peringatan { color: var(--warning-text); }
 .pin-tampil { display: block; padding: var(--s-4); border-radius: var(--radius-control); background: var(--primary-soft); color: var(--primary); font-size: var(--text-3xl); line-height: var(--lh-3xl); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.25em; text-align: center; }
@@ -487,6 +489,8 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
   .strip-ringkas > div { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
   .strip-ringkas > div:nth-child(2n) { border-right: 0; }
   .strip-ringkas > div:nth-last-child(-n + 2) { border-bottom: 0; }
+  .strip-tipe > div:last-child { grid-column: 1 / -1; border-right: 0; border-bottom: 0; }
+  .strip-tipe > div:nth-last-child(2) { border-bottom: 1px solid var(--border); }
   .kepala-live { flex-wrap: wrap; }
   .online-live { margin-left: 0; }
   .daftar-aktivitas li { flex-direction: column; gap: 0; }

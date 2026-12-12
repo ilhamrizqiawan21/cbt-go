@@ -13001,3 +13001,12 @@ Bukti: `go vet ./internal/halaman ./internal/laporan` bersih; `go test ./interna
 Belum diverifikasi: `CBT_WAJIB_DB=1 make check` penuh; Monitor ujian tema gelap; Profil 360; Perlu dinilai 1280 gelap dan 360 terang; skill antislop-ui belum dijalankan; review terpisah.
 Keputusan terkait: G-115 (membalik G-095 butir 3)
 Lanjutan: review terpisah; keputusan owner untuk "Kelas saya", PIN ujian untuk guru, PW-04 berita acara.
+
+### HO-317 | 2026-12-12 | Claude | BS-11 (tambahan: kartu jumlah soal per tipe)
+Status: menunggu review
+Dikerjakan: kartu rincian jumlah soal per tipe (Pilihan ganda, Menjodohkan, Essay kertas, Benar/salah, Essay diketik) di bawah header menu Bank soal. Angka mengikuti hak lihat pelaku dan semua filter kecuali tipe, supaya rincian tetap utuh saat daftar disaring per tipe. `bank.LayananBank.HitungPerTipe` (satu query GROUP BY); klausa WHERE dipakai bersama `Daftar` lewat `syaratSaring`. Kotak tipe nol diberi warna redup. Kelas `strip-tipe` memakai ulang `strip-ringkas`.
+File: `internal/bank/bank_soal.go`, `internal/bank/bank_soal_test.go`, `internal/halaman/{bank_soal,kontrak,bank_soal_test}.go`, `web/templates/halaman/bank-soal.html`, `web/static/css/app.css`.
+Bukti: `go build ./...` dan `go vet ./internal/...` bersih; `gofmt -l internal` kosong; `go test ./internal/bank/ -run BankSoal` ok (DSN tes dari .env, termasuk kasus HitungPerTipe dengan filter tipe dan tingkat); `go test ./internal/halaman/ -run BankSoal` ok. Browser (fixture-sesi :18093, playwright-cli, akun guru): 1280 dan 360 terang, tanpa scroll horizontal; fixture dihentikan SIGTERM.
+Belum diverifikasi: `CBT_WAJIB_DB=1 make check` penuh; tema gelap dan 768 px; console browser; tampilan dengan angka terisi (fixture bank kosong, hanya diuji lewat tes); skill antislop-ui belum dijalankan; review terpisah.
+Keputusan terkait: G-114
+Lanjutan: review terpisah; BS-12.

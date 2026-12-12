@@ -44,10 +44,17 @@ type barisBank struct {
 	TautHapus string
 }
 
+// rincianTipe adalah satu kotak pada kartu jumlah soal per tipe.
+type rincianTipe struct {
+	Label  string
+	Jumlah int
+}
+
 type dataBankSoal struct {
 	dataSoal
 	Butir       []barisBank
 	Total       int
+	PerTipe     []rincianTipe
 	Info        infoHalaman
 	Kueri       kueriTabel
 	KueriBawa   string
@@ -189,6 +196,14 @@ func muatDataBank(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pe
 			_, _ = jawabGalatBank(w, d, err, "daftar bank soal")
 			return false
 		}
+	}
+	hitung, err := d.BankSoal.HitungPerTipe(ctx, pelaku, f)
+	if err != nil {
+		_, _ = jawabGalatBank(w, d, err, "hitung bank soal per tipe")
+		return false
+	}
+	for _, t := range []bank.Tipe{bank.TipePG, bank.TipeMenjodohkan, bank.TipeEssayKertas, bank.TipeBenarSalah, bank.TipeEssayKetik} {
+		data.PerTipe = append(data.PerTipe, rincianTipe{Label: labelTipeBank(t), Jumlah: hitung[t]})
 	}
 	soal := make([]bank.Soal, len(hasil.Butir))
 	for i, b := range hasil.Butir {

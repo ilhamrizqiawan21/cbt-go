@@ -47,6 +47,7 @@ type PengelolaSandi interface {
 // PengelolaBankSoal adalah bagian bank.LayananBank untuk halaman /bank-soal (BS-11).
 type PengelolaBankSoal interface {
 	Daftar(ctx context.Context, p auth.Pelaku, f bank.SaringBank) (bank.HasilBank, error)
+	HitungPerTipe(ctx context.Context, p auth.Pelaku, f bank.SaringBank) (map[bank.Tipe]int, error)
 	Ambil(ctx context.Context, p auth.Pelaku, id uint64) (bank.ButirBank, error)
 	Buat(ctx context.Context, p auth.Pelaku, m bank.MasukanButir) (bank.ButirBank, error)
 	Ubah(ctx context.Context, p auth.Pelaku, id uint64, m bank.MasukanButir) (bank.ButirBank, error)

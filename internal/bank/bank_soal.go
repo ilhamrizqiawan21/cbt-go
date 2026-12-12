@@ -256,23 +256,8 @@ func (l *LayananBank) muatTag(ctx context.Context, butir []ButirBank) error {
 	return nil
 }
 
-// Daftar mengembalikan satu halaman butir yang boleh dilihat pelaku, terbaru dulu.
-func (l *LayananBank) Daftar(ctx context.Context, p auth.Pelaku, f SaringBank) (HasilBank, error) {
-	if err := staf(p); err != nil {
-		return HasilBank{}, err
-	}
-	if f.Tipe != "" && !tipeSah(f.Tipe) || !LevelSah(f.Level) || f.Tingkat < 0 || f.Tingkat > MaksTingkat {
-		return HasilBank{}, fmt.Errorf("%w: saringan tidak sah", ErrInputSoal)
-	}
-	ukuran := f.Ukuran
-	if ukuran <= 0 || ukuran > 100 {
-		ukuran = UkuranHalamanBank
-	}
-	halaman := f.Halaman
-	if halaman < 1 {
-		halaman = 1
-	}
-
+// syaratSaring menyusun klausa WHERE (alias b) dari hak lihat pelaku dan saringan.
+func syaratSaring(p auth.Pelaku, f SaringBank) (string, []any) {
 	lihat, args := syaratLihat(p)
 	where := ` WHERE ` + lihat
 	if f.MapelID > 0 {
@@ -299,6 +284,52 @@ func (l *LayananBank) Daftar(ctx context.Context, p auth.Pelaku, f SaringBank) (
 		where += ` AND b.pertanyaan LIKE ? ESCAPE '!'`
 		args = append(args, "%"+escapeLike(cari)+"%")
 	}
+	return where, args
+}
+
+// HitungPerTipe menghitung butir yang boleh dilihat pelaku per tipe soal, dengan
+// saringan f selain Tipe, supaya rincian tetap utuh saat daftar disaring per tipe.
+func (l *LayananBank) HitungPerTipe(ctx context.Context, p auth.Pelaku, f SaringBank) (map[Tipe]int, error) {
+	if err := staf(p); err != nil {
+		return nil, err
+	}
+	f.Tipe = ""
+	where, args := syaratSaring(p, f)
+	rows, err := l.s.conn.QueryContext(ctx, `SELECT b.tipe, COUNT(*) FROM bank_soal b`+where+` GROUP BY b.tipe`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("bank: hitung per tipe: %w", err)
+	}
+	defer rows.Close()
+	hasil := map[Tipe]int{}
+	for rows.Next() {
+		var t Tipe
+		var n int
+		if err := rows.Scan(&t, &n); err != nil {
+			return nil, fmt.Errorf("bank: baca hitung per tipe: %w", err)
+		}
+		hasil[t] = n
+	}
+	return hasil, rows.Err()
+}
+
+// Daftar mengembalikan satu halaman butir yang boleh dilihat pelaku, terbaru dulu.
+func (l *LayananBank) Daftar(ctx context.Context, p auth.Pelaku, f SaringBank) (HasilBank, error) {
+	if err := staf(p); err != nil {
+		return HasilBank{}, err
+	}
+	if f.Tipe != "" && !tipeSah(f.Tipe) || !LevelSah(f.Level) || f.Tingkat < 0 || f.Tingkat > MaksTingkat {
+		return HasilBank{}, fmt.Errorf("%w: saringan tidak sah", ErrInputSoal)
+	}
+	ukuran := f.Ukuran
+	if ukuran <= 0 || ukuran > 100 {
+		ukuran = UkuranHalamanBank
+	}
+	halaman := f.Halaman
+	if halaman < 1 {
+		halaman = 1
+	}
+
+	where, args := syaratSaring(p, f)
 
 	var hasil HasilBank
 	if err := l.s.conn.QueryRowContext(ctx, `SELECT COUNT(*) FROM bank_soal b`+where, args...).Scan(&hasil.Total); err != nil {

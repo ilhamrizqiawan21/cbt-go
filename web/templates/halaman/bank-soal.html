@@ -34,6 +34,14 @@
 </div>
 {{else}}
 <div class="blok-daftar">
+<dl class="kartu strip-ringkas strip-tipe" aria-label="Jumlah soal per tipe{{if .Kueri.AdaFilter}} sesuai filter{{end}}">
+  {{range .PerTipe}}
+  <div>
+    <dt>{{.Label}}</dt>
+    <dd{{if not .Jumlah}} class="nol"{{end}}>{{.Jumlah}}</dd>
+  </div>
+  {{end}}
+</dl>
 <form method="get" action="{{.Dasar}}" class="kartu filter-ujian" aria-label="Saring bank soal">
   <div class="filter-ujian-utama">
     <div class="field">

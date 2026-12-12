@@ -39,6 +39,14 @@ func (b *bankHalamanPalsu) Daftar(_ context.Context, p auth.Pelaku, f bank.Sarin
 	return bank.HasilBank{Butir: b.butir, Total: total}, nil
 }
 
+func (b *bankHalamanPalsu) HitungPerTipe(_ context.Context, _ auth.Pelaku, _ bank.SaringBank) (map[bank.Tipe]int, error) {
+	n := map[bank.Tipe]int{}
+	for _, x := range b.butir {
+		n[x.Tipe]++
+	}
+	return n, nil
+}
+
 func (b *bankHalamanPalsu) Ambil(_ context.Context, p auth.Pelaku, id uint64) (bank.ButirBank, error) {
 	for _, x := range b.butir {
 		if x.ID == id && (p.Peran == auth.PeranAdmin || x.PemilikID == p.ID) {
@@ -149,7 +157,7 @@ func TestBankSoalHalaman_DaftarEscapeDanSaring(t *testing.T) {
 		t.Fatalf("status = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"&lt;script&gt;alert(1)&lt;/script&gt;", "&lt;pecahan&gt;", "Bu &lt;i&gt;Sari&lt;/i&gt;", "&lt;u&gt;bagi&lt;/u&gt;", "Kelas 7", "C2", "2 ujian", "Pemilik", "Hapus filter"} {
+	for _, want := range []string{"&lt;script&gt;alert(1)&lt;/script&gt;", "&lt;pecahan&gt;", "Bu &lt;i&gt;Sari&lt;/i&gt;", "&lt;u&gt;bagi&lt;/u&gt;", "Kelas 7", "C2", "2 ujian", "Pemilik", "Hapus filter", "Jumlah soal per tipe sesuai filter", "<dt>Pilihan ganda</dt>", "<dt>Essay diketik</dt>"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("halaman tidak memuat %q", want)
 		}

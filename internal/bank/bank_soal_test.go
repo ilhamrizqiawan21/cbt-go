@@ -259,6 +259,14 @@ func TestBankSoal_Saring(t *testing.T) {
 	cek("cari luas", bank.SaringBank{Cari: "luas"}, 2)
 	cek("mapel", bank.SaringBank{MapelID: mapel}, 4)
 
+	// Rincian per tipe mengabaikan saringan tipe, tetap mengikuti saringan lain.
+	if n, err := lb.HitungPerTipe(ctx, guruA, bank.SaringBank{Tipe: bank.TipeEssayKertas}); err != nil || n[bank.TipePG] != 3 || n[bank.TipeEssayKertas] != 1 || len(n) != 2 {
+		t.Errorf("hitung per tipe: %v err %v", n, err)
+	}
+	if n, err := lb.HitungPerTipe(ctx, guruA, bank.SaringBank{Tingkat: 7}); err != nil || n[bank.TipePG] != 2 || n[bank.TipeEssayKertas] != 0 {
+		t.Errorf("hitung per tipe tingkat 7: %v err %v", n, err)
+	}
+
 	h, err := lb.Daftar(ctx, guruA, bank.SaringBank{Halaman: 2, Ukuran: 3})
 	if err != nil || h.Total != 4 || len(h.Butir) != 1 || h.Butir[0].Pertanyaan != "Diskon 50% dari 80 ribu" {
 		t.Fatalf("halaman 2: %v %+v", err, h)
