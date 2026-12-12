@@ -46,11 +46,12 @@ func renderNilaiEssayImpor(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, aw
 	} else if d.Log != nil {
 		d.Log.Error("muat tab impor nilai essay", "err", err)
 	}
+	menuEssay, indukEssay := indukHub(awal, "essay")
 	data.Layout = Layout{
 		Judul:  "Impor nilai essay",
 		Pelaku: pelaku,
-		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-		Remah:  remahStaf(awal, Remah{Label: "Daftar ujian", Href: awal + "/ujian"}, Remah{Label: "Nilai essay", Href: fmt.Sprintf("%s/ujian/%d/nilai-essay", awal, data.UjianID)}, Remah{Label: "Impor"}),
+		Menu:   MenuUntuk(pelaku.Peran, menuEssay),
+		Remah:  remahStaf(awal, indukEssay, Remah{Label: data.dataTabUjian.Ujian.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, data.UjianID)}, Remah{Label: "Nilai essay", Href: fmt.Sprintf("%s/ujian/%d/nilai-essay", awal, data.UjianID)}, Remah{Label: "Impor"}),
 	}
 	if err := d.Renderer.Render(w, status, "nilai-essay-impor", data); err != nil && d.Log != nil {
 		d.Log.Error("render impor nilai essay", "err", err)

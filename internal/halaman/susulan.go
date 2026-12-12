@@ -55,9 +55,10 @@ func tanganiSusulan(d Deps, awal string, l pengelolaSusulan) http.HandlerFunc {
 			return
 		}
 		tab.Tab = append(tab.Tab, tabHub{Label: "Susulan dan reset", Href: fmt.Sprintf("%s/ujian/%d/susulan", awal, id), Ikon: "i-users", Aktif: true})
+		menuSusulan, indukSusulan := indukHub(awal, "monitor")
 		data := dataSusulan{
-			Layout: Layout{Judul: "Susulan dan reset", Pelaku: p, Menu: MenuUntuk(p.Peran, awal+"/ujian"),
-				Remah: remahStaf(awal, Remah{Label: mon.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, id)}, Remah{Label: "Susulan dan reset"})},
+			Layout: Layout{Judul: "Susulan dan reset", Pelaku: p, Menu: MenuUntuk(p.Peran, menuSusulan),
+				Remah: remahStaf(awal, indukSusulan, Remah{Label: mon.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, id)}, Remah{Label: "Susulan dan reset"})},
 			dataTabUjian: tab, Daftar: daftar, Peserta: mon.Baris,
 		}
 		for _, peserta := range mon.Baris {

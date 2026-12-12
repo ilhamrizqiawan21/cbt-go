@@ -101,10 +101,10 @@ func renderSoal(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, 
 		d.Log.Error("muat tab bank soal", "err", err)
 	}
 	data.Layout = Layout{
-		Judul:  "Bank soal",
+		Judul:  "Soal ujian",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-		Remah:  remahStaf(awal, Remah{Label: "Daftar ujian", Href: awal + "/ujian"}, Remah{Label: data.Ujian.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, data.Ujian.ID)}, Remah{Label: "Bank soal"}),
+		Remah:  remahStaf(awal, Remah{Label: "Daftar ujian", Href: awal + "/ujian"}, Remah{Label: data.Ujian.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, data.Ujian.ID)}, Remah{Label: "Soal ujian"}),
 	}
 	if err := d.Renderer.Render(w, status, "soal", data); err != nil && d.Log != nil {
 		d.Log.Error("render bank soal", "err", err)

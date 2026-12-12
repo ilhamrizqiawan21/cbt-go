@@ -436,8 +436,8 @@ func TestBeranda_Peran(t *testing.T) {
 		if !strings.Contains(body, "Ujian Sedang Jalan") {
 			t.Fatalf("ujian berlangsung tidak tampil")
 		}
-		if !strings.Contains(body, `/admin/ujian/1/monitor`) || !strings.Contains(body, "Pantau") {
-			t.Fatalf("tautan Pantau admin tidak ditemukan")
+		if !strings.Contains(body, `/admin/ujian/1/monitor`) || !strings.Contains(body, "Monitor") {
+			t.Fatalf("tautan Monitor admin tidak ditemukan")
 		}
 		bagian := potongBagian(t, body, `id="judul-berlangsung"`)
 		if strings.Contains(bagian, "Ujian Belum Mulai") || strings.Contains(bagian, "Ujian Sudah Selesai") {
@@ -445,7 +445,7 @@ func TestBeranda_Peran(t *testing.T) {
 		}
 	})
 
-	t.Run("guru melihat beranda guru dengan tautan Pantau dan state kosong", func(t *testing.T) {
+	t.Run("guru melihat beranda guru dengan tautan Monitor dan state kosong", func(t *testing.T) {
 		reqAda := httptest.NewRequest(http.MethodGet, "/guru", nil)
 		reqAda.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-guru"})
 		recAda := httptest.NewRecorder()
@@ -453,8 +453,8 @@ func TestBeranda_Peran(t *testing.T) {
 		if recAda.Code != http.StatusOK {
 			t.Fatalf("status=%d, harap 200", recAda.Code)
 		}
-		if !strings.Contains(recAda.Body.String(), `/guru/ujian/1/monitor`) || !strings.Contains(recAda.Body.String(), "Pantau") {
-			t.Fatalf("tautan Pantau guru tidak ditemukan")
+		if !strings.Contains(recAda.Body.String(), `/guru/ujian/1/monitor`) || !strings.Contains(recAda.Body.String(), "Monitor") {
+			t.Fatalf("tautan Monitor guru tidak ditemukan")
 		}
 
 		hKosong := siapkanRouter(t, halaman.Deps{

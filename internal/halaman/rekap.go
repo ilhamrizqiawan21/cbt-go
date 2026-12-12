@@ -133,11 +133,12 @@ func tanganiRekap(d Deps, awal string) http.HandlerFunc {
 			d.Log.Error("muat tab rekap nilai", "err", err)
 		}
 		w.Header().Set("Cache-Control", "no-store")
+		menuRekap, indukRekap := indukHub(awal, "rekap")
 		data.Layout = Layout{
 			Judul:  "Rekap nilai",
 			Pelaku: pelaku,
-			Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-			Remah:  remahStaf(awal, Remah{Label: "Daftar ujian", Href: awal + "/ujian"}, Remah{Label: rekap.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, rekap.UjianID)}, Remah{Label: "Rekap nilai"}),
+			Menu:   MenuUntuk(pelaku.Peran, menuRekap),
+			Remah:  remahStaf(awal, indukRekap, Remah{Label: rekap.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, rekap.UjianID)}, Remah{Label: "Rekap nilai"}),
 		}
 		if err := d.Renderer.Render(w, http.StatusOK, "rekap", &data); err != nil && d.Log != nil {
 			d.Log.Error("render rekap nilai", "err", err)

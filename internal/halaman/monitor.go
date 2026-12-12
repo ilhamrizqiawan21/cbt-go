@@ -82,18 +82,13 @@ func tanganiMonitor(d Deps, awalPeran string) http.HandlerFunc {
 
 		w.Header().Set("Cache-Control", "no-store")
 		u := ujian.Ujian{ID: mon.UjianID, Judul: mon.Judul}
-		tab := buatTabUjian(awalPeran, u, "", "", "", "Pantau")
-		if nav, err := muatTabUjian(r.Context(), d, pelaku, awalPeran, u, "Pantau", ""); err == nil {
+		tab := buatTabUjian(awalPeran, u, "", "", "", "Monitor")
+		if nav, err := muatTabUjian(r.Context(), d, pelaku, awalPeran, u, "Monitor", ""); err == nil {
 			tab = nav
 		} else if d.Log != nil {
 			d.Log.Error("muat tab monitor ujian", "err", err)
 		}
-		menuAktif := awalPeran + "/ujian"
-		induk := Remah{Label: "Daftar ujian", Href: menuAktif}
-		if awalPeran == "/admin" {
-			menuAktif = "/admin/pemantauan"
-			induk = Remah{Label: "Monitor ujian", Href: menuAktif}
-		}
+		menuAktif, induk := indukHub(awalPeran, "monitor")
 		_, bisaUmumkan := d.Monitor.(pengirimPengumuman)
 		if err := d.Renderer.Render(w, http.StatusOK, "monitor", dataMonitor{
 			dataTabUjian: tab,
@@ -104,7 +99,7 @@ func tanganiMonitor(d Deps, awalPeran string) http.HandlerFunc {
 				Remah: remahStaf(awalPeran,
 					induk,
 					Remah{Label: mon.Judul, Href: fmt.Sprintf("%s/ujian/%d", awalPeran, ujianID)},
-					Remah{Label: "Pantau"},
+					Remah{Label: "Monitor"},
 				),
 			},
 			Monitor:      mon,

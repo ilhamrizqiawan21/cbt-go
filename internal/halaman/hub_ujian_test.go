@@ -37,7 +37,7 @@ func TestHubUjian_TabTautanDanEscape(t *testing.T) {
 			t.Errorf("%s: judul tidak di-escape", c.path)
 		}
 		for _, mau := range []string{
-			"Ringkasan", "Soal", "Kelas", "Token", "Pantau", "Nilai essay", "Rekap",
+			"Ringkasan", "Soal", "Kelas", "Token", "Monitor", "Nilai essay", "Rekap",
 			`href="` + c.awal + `/ujian/7/soal"`,
 			`href="` + c.awal + `/ujian/7/monitor"`,
 			`href="` + c.awal + `/ujian/7/nilai-essay"`,
@@ -94,7 +94,7 @@ func TestBarisUjian_HanyaTigaAksi(t *testing.T) {
 			t.Errorf("aksi baris kurang %q", mau)
 		}
 	}
-	for _, tidak := range []string{`aria-label="Pantau `, `aria-label="Bank soal `, `aria-label="Nilai essay `,
+	for _, tidak := range []string{`aria-label="Monitor `, `aria-label="Soal ujian `, `aria-label="Nilai essay `,
 		`aria-label="Rekap nilai `, `aria-label="Atur kelas `, `aria-label="Atur token `} {
 		if strings.Contains(b, tidak) {
 			t.Errorf("baris tabel tidak boleh memuat %q lagi", tidak)

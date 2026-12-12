@@ -174,7 +174,7 @@ func TestSoalHalaman_DaftarKosongDanEscape(t *testing.T) {
 		t.Fatalf("status daftar = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"Bank soal", "Ujian &lt;b&gt;", "&lt;script&gt;alert(1)&lt;/script&gt;", "&lt;b&gt;", "name=\"opsi_A\"", "Pratinjau"} {
+	for _, want := range []string{"Soal ujian", "Ujian &lt;b&gt;", "&lt;script&gt;alert(1)&lt;/script&gt;", "&lt;b&gt;", "name=\"opsi_A\"", "Pratinjau"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("halaman tidak memuat %q", want)
 		}

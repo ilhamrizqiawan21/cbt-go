@@ -36,6 +36,20 @@ type dataUjianHub struct {
 	URLToken string
 }
 
+// indukHub menentukan item sidebar dan breadcrumb induk untuk halaman anak ujian, supaya
+// setiap bagian (Monitor, Nilai essay, Rekap) menyorot menunya sendiri, bukan "Daftar ujian".
+func indukHub(awal, bagian string) (string, Remah) {
+	switch {
+	case bagian == "monitor":
+		return awal + "/pemantauan", Remah{Label: "Monitor ujian", Href: awal + "/pemantauan"}
+	case bagian == "essay" && awal == "/guru":
+		return awal + "/perlu-dinilai", Remah{Label: "Perlu dinilai", Href: awal + "/perlu-dinilai"}
+	case bagian == "rekap":
+		return awal + "/laporan", Remah{Label: "Laporan", Href: awal + "/laporan"}
+	}
+	return awal + "/ujian", Remah{Label: "Daftar ujian", Href: awal + "/ujian"}
+}
+
 func buatTabUjian(awal string, u ujian.Ujian, namaMapel, status, kelasSt, aktif string) dataTabUjian {
 	dasar := fmt.Sprintf("%s/ujian/%d", awal, u.ID)
 	tab := []tabHub{
@@ -43,7 +57,7 @@ func buatTabUjian(awal string, u ujian.Ujian, namaMapel, status, kelasSt, aktif 
 		{Label: "Soal", Href: dasar + "/soal", Ikon: "i-clipboard-list"},
 		{Label: "Kelas", Href: fmt.Sprintf("%s/ujian?kelas=%d", awal, u.ID), Ikon: "i-school"},
 		{Label: "Token", Href: fmt.Sprintf("%s/ujian?token=%d", awal, u.ID), Ikon: "i-lock-open"},
-		{Label: "Pantau", Href: dasar + "/monitor", Ikon: "i-eye"},
+		{Label: "Monitor", Href: dasar + "/monitor", Ikon: "i-eye"},
 		{Label: "Nilai essay", Href: dasar + "/nilai-essay", Ikon: "i-pen-line"},
 		{Label: "Rekap", Href: dasar + "/rekap", Ikon: "i-chart-column"},
 		{Label: "Analisis", Href: dasar + "/analisis", Ikon: "i-activity"},

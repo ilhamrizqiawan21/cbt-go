@@ -24,7 +24,7 @@
 </div>
 
 <section class="baris-ringkas ringkas-beranda" aria-label="Ringkasan">
-  <a class="kartu kartu-ringkas kartu-tautan kat-ujian" href="{{if .Admin}}/admin/pemantauan{{else}}{{.Awal}}/ujian{{end}}">
+  <a class="kartu kartu-ringkas kartu-tautan kat-ujian" href="{{.Awal}}/pemantauan">
     <div class="kepala">
       <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-monitor-check"></use></svg></span>
       <span>Ujian berlangsung</span>
@@ -40,14 +40,14 @@
     <div class="nilai" data-angka="online">{{if .Online.Ada}}{{.Online.Nilai}}{{else}}–{{end}}</div>
     <p class="meta">{{if .Online.Ada}}<span class="angka">{{.Mengerjakan}}</span> sedang mengerjakan{{else}}status peserta belum tersedia{{end}}</p>
   </div>
-  {{if .Admin}}<a class="kartu kartu-ringkas kartu-tautan kat-pelanggaran" href="/admin/pelanggaran">{{else}}<div class="kartu kartu-ringkas kat-pelanggaran">{{end}}
+  <a class="kartu kartu-ringkas kartu-tautan kat-pelanggaran" href="{{.Awal}}/pelanggaran">
     <div class="kepala">
       <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-shield-alert"></use></svg></span>
       <span>Pelanggaran</span>
     </div>
     <div class="nilai" data-angka="pelanggaran">{{if .AdaDasbor}}{{.PelanggaranLive}}{{else}}–{{end}}</div>
     <p class="meta">{{if .TerkunciLive}}<span class="teks-bahaya"><span class="angka" data-angka="terkunci">{{.TerkunciLive}}</span> siswa terkunci</span>{{else}}di ujian yang berlangsung{{end}}</p>
-  {{if .Admin}}</a>{{else}}</div>{{end}}
+  </a>
   <div class="kartu kartu-ringkas kat-essay">
     <div class="kepala">
       <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-pen-line"></use></svg></span>
@@ -66,7 +66,7 @@
         <span class="lencana-ikon kat-ujian" aria-hidden="true"><svg class="ikon"><use href="{{$ikon}}#i-monitor-check"></use></svg></span>
         <span>Ujian berlangsung</span>
       </h2>
-      <a class="tombol tombol-kecil tombol-hantu" href="{{if .Admin}}/admin/pemantauan{{else}}{{.Awal}}/ujian{{end}}">{{if .Admin}}Pantau semua{{else}}Semua ujian{{end}}</a>
+      <a class="tombol tombol-kecil tombol-hantu" href="{{.Awal}}/pemantauan">Monitor ujian</a>
     </div>
     {{if .Berlangsung}}
     {{if .PesertaLive}}
@@ -93,7 +93,7 @@
             <span class="badge {{if .Segera}}st-menunggu{{else}}st-berlangsung{{end}}">{{.SisaTeks}}</span>
             <a class="tombol tombol-kecil" href="{{.URLPantau}}">
               <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-monitor-check"></use></svg>
-              <span>Pantau</span>
+              <span>Monitor</span>
             </a>
           </div>
         </div>
@@ -165,7 +165,7 @@
         <span class="lencana-ikon kat-nilai" aria-hidden="true"><svg class="ikon"><use href="{{$ikon}}#i-chart-column"></use></svg></span>
         <span>Baru selesai</span>
       </h2>
-      {{if .Admin}}<a class="tombol tombol-kecil tombol-hantu" href="/admin/laporan">Laporan</a>{{end}}
+      <a class="tombol tombol-kecil tombol-hantu" href="{{.Awal}}/laporan">Laporan</a>
     </div>
     {{if .Selesai}}
     <ul class="daftar-ujian">

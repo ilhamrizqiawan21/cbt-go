@@ -13010,3 +13010,30 @@ Bukti: `go build ./...` dan `go vet ./internal/...` bersih; `gofmt -l internal` 
 Belum diverifikasi: `CBT_WAJIB_DB=1 make check` penuh; tema gelap dan 768 px; console browser; tampilan dengan angka terisi (fixture bank kosong, hanya diuji lewat tes); skill antislop-ui belum dijalankan; review terpisah.
 Keputusan terkait: G-114
 Lanjutan: review terpisah; BS-12.
+
+### HO-318 | 2026-12-12 | Codex | BS-11: label dan indikator warna kartu tipe soal
+Status: [r] menunggu review
+File diubah: `internal/halaman/bank_soal.go`, `web/templates/halaman/bank-soal.html`, `web/static/css/app.css`. Label menjadi “Essay”. Lima kotak ringkasan diberi garis atas 3 px dengan warna berbeda berdasarkan tipe.
+Bukti: `GOCACHE=/tmp/cbt-fixture-go-cache go test -v ./internal/halaman -run BankSoal` lulus (6 tes). `git diff --check` bersih dan `gofmt -l internal/halaman/bank_soal.go` kosong. Playwright dengan Chrome dan akun guru fixture memeriksa label, lima warna berbeda, tebal garis, dan lebar halaman pada 360, 390, 1280 px dalam tema terang dan gelap. Screenshot: `/tmp/cbt-bank-ui/.playwright-cli/bank-*.png`.
+Design Gate: acuan README Admin Panel Standards, aturan 07 dan 11, serta theme.md CBT Sekolah. Ringkasan memakai ulang strip-ringkas dan token chart yang sudah ada. PASS untuk label dan indikator pada cakupan perubahan. Ikon tidak ditambah karena permintaan hanya indikator warna. State kosong terlihat pada fixture. State lain dan Delivery Gate seluruh halaman belum diverifikasi.
+Mutasi: tidak ada perubahan skema atau tipe data soal.
+Belum diverifikasi: suite penuh dan review terpisah.
+
+### HO-319 | 2026-12-12 | Codex | Penggunaan skill parallel-exec lintas agen
+Status: parsial. Aktivasi global Gemini dan Antigravity terblokir oleh izin tulis konfigurasi di luar repo.
+File diubah: `AGENTS.md` mewajibkan Claude, Gemini, dan Antigravity memakai skill parallel-exec untuk dua atau lebih perintah shell independen. Claude sudah memiliki skill dan aturan globalnya. Konfigurasi Codex tetap.
+Bukti: `bash -n /tmp/install-parallel-exec-agents.sh` lulus. Skrip dijalankan dua kali pada direktori konfigurasi sementara, menghasilkan satu tautan skill dan satu blok aturan. `par.mjs` menjalankan dua perintah uji dengan hasil 2/2 sukses. `git diff --check` bersih. Tes aplikasi tidak dijalankan karena hanya instruksi agen yang berubah.
+Lanjutan: jalankan `bash /tmp/install-parallel-exec-agents.sh` dari terminal biasa untuk mengaktifkan skill pada konfigurasi pengguna bersama Gemini dan Antigravity. Pemuatan skill dari klien belum diverifikasi.
+
+### HO-320 | 2026-12-12 | Codex | Verifikasi pemasangan global parallel-exec
+Status: konfigurasi global terpasang setelah owner menjalankan skrip. Tautan Gemini/Antigravity mengarah ke skill Claude yang sudah ada dan aturan global muncul satu kali.
+Bukti: `bash -n /tmp/install-parallel-exec-agents.sh` lulus. Skrip kini memakai grep dan diuji dua kali pada konfigurasi sementara dengan PATH terbatas. Skill dari tautan global menjalankan dua perintah uji dengan hasil 2/2 sukses.
+Belum diverifikasi: pemuatan otomatis di sesi baru Gemini atau Antigravity.
+
+### HO-321 | 2026-12-12 | Claude | G-116 menu guru: tiap halaman anak ujian menyorot menunya sendiri
+Status: [r] menunggu review
+File diubah: `internal/halaman/hub_ujian.go` (helper `indukHub`; tab "Pantau" menjadi "Monitor"), `monitor.go`, `susulan.go`, `nilai_essay.go`, `nilai_essay_impor.go`, `rekap.go`, `soal.go`, `web/templates/partial/beranda.html`, `halaman/pantau.html`, `halaman/soal.html`, `halaman/nilai-essay.html`, tes `halaman_test.go`, `hub_ujian_test.go`, `soal_test.go`. Monitor/Susulan menyorot "Monitor ujian", Nilai essay (+Impor) "Perlu dinilai" (guru), Rekap "Laporan"; breadcrumb induk mengikuti. "Soal" per ujian dinamai "Soal ujian" agar tak bentrok dengan menu "Bank soal". Beranda guru: kartu/tautan Ujian berlangsung ke Monitor ujian, kartu Pelanggaran dan panel Baru selesai (Laporan) bertaut untuk guru. Breadcrumb Impor nilai essay memakai judul ujian.
+Bukti: `gofmt -l`, `go vet ./internal/halaman/`, `go test ./internal/halaman/` lulus. Playwright guru fixture 1280 terang: menu aktif, breadcrumb, tab, konsol 0 galat.
+Belum diverifikasi: `make check` penuh; tema gelap dan 768 px; antislop; review terpisah. Admin ikut berubah lewat template dan helper bersama (tanpa menu "Perlu dinilai", Nilai essay admin tetap menyorot Daftar ujian).
+Keputusan terkait: G-115
+Lanjutan: usulan membuka satu jalur ganti sandi (ikon header vs tombol Profil) dan memindah "Susulan dan reset" dari tab ke tautan di Monitor.
