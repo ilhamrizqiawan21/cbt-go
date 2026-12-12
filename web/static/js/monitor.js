@@ -142,6 +142,23 @@
     return Math.floor(menit / 60) + " jam " + (menit % 60) + " menit lalu";
   }
 
+  function formatDurasi(detik) {
+    if (detik < 60) return detik + " dtk";
+    var menit = Math.floor(detik / 60);
+    if (menit < 60) return menit + " mnt";
+    return Math.floor(menit / 60) + " jam " + (menit % 60) + " mnt";
+  }
+
+  // Jejak yang dicatat server: ujian dipindah ke perangkat lain dan detak yang putus.
+  function teksJejak(s) {
+    var bagian = [];
+    if (s.pindah_perangkat > 0) bagian.push("Pindah perangkat " + s.pindah_perangkat + "x");
+    if (s.putus_jumlah > 0) {
+      bagian.push("Terputus " + s.putus_jumlah + "x, terlama " + formatDurasi(s.putus_terlama_detik || 0));
+    }
+    return bagian.join(" · ");
+  }
+
   function teksCaraSelesai(cara) {
     if (cara === "siswa") return "Dikumpulkan siswa";
     if (cara === "waktu_habis") return "Waktu habis, dikumpulkan otomatis";
@@ -291,6 +308,7 @@
     var dijawab = document.createElement("span");
     var pelanggaran = document.createElement("span");
     var waktu = document.createElement("span");
+    var jejak = document.createElement("span");
 
     var aksiBtn = document.createElement("button");
     aksiBtn.type = "button";
@@ -303,6 +321,7 @@
 
     kanan.appendChild(dijawab);
     kanan.appendChild(pelanggaran);
+    kanan.appendChild(jejak);
     kanan.appendChild(waktu);
     bawah.appendChild(kanan);
     bawah.appendChild(aksiBtn);
@@ -321,6 +340,7 @@
       bawah: bawah,
       dijawab: dijawab,
       pelanggaran: pelanggaran,
+      jejak: jejak,
       waktu: waktu,
       aksiBtn: aksiBtn,
       statusKunci: "",
@@ -537,6 +557,8 @@
         setTeks(entri.pelanggaran, "Pelanggaran " + (s.pelanggaran || 0) + "/" + batasPel);
       }
       setKelas(entri.pelanggaran, s.pelanggaran > 0 && cls.kunci !== "belum" ? "status-peringatan" : "");
+      setTeks(entri.jejak, cls.kunci === "belum" ? "" : teksJejak(s));
+      setKelas(entri.jejak, "status-peringatan");
       setTeks(entri.waktu, sesiAktif(cls.kunci) ? "Sisa " + formatSisa(s.sisa_detik || 0) : "");
       entri.bawah.hidden = cls.kunci === "belum";
 

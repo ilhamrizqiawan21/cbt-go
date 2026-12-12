@@ -43,8 +43,10 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 				return fmt.Errorf("auth: kunci siswa: %w", err)
 			}
 		}
+		var perangkatLama sql.NullString
 		if s.SiswaID != 0 {
-			if err := tolakAmbilAlihAktif(ctx, tx, s); err != nil {
+			var err error
+			if perangkatLama, err = tolakAmbilAlihAktif(ctx, tx, s); err != nil {
 				return err
 			}
 		}
@@ -107,7 +109,9 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 			if err := rows.Close(); err != nil {
 				return fmt.Errorf("auth: tutup sesi ujian: %w", err)
 			}
-			if _, err := tx.ExecContext(ctx, "UPDATE sesi_ujian SET device_token=?, device_type=? WHERE siswa_id=? AND status IN ('sedang_ujian','keluar_paksa')", device, perangkat.Jenis(string(ua)), s.SiswaID); err != nil {
+			// pindah_perangkat dihitung sebelum device_token diganti (MySQL mengevaluasi assignment dari kiri):
+			// login ulang dari perangkat yang sama (cookie lama membawa token yang sama) tidak dihitung.
+			if _, err := tx.ExecContext(ctx, "UPDATE sesi_ujian SET pindah_perangkat=pindah_perangkat+IF(device_token<=>?,0,1), device_token=?, device_type=? WHERE siswa_id=? AND status IN ('sedang_ujian','keluar_paksa')", perangkatLama, device, perangkat.Jenis(string(ua)), s.SiswaID); err != nil {
 				return fmt.Errorf("auth: ambil alih perangkat: %w", err)
 			}
 		}
@@ -126,12 +130,13 @@ func (p *penyimpanDB) Buat(ctx context.Context, s SesiBaru) (SesiTerbit, error) 
 // yang detaknya masih segar di perangkat lain. Login ulang dari perangkat yang sama (cookie lama
 // membawa device token yang sama dengan sesi ujian) tetap boleh. Baris siswa sudah terkunci
 // FOR UPDATE oleh pemanggil, sehingga pemeriksaan ini tidak berlomba dengan login lain.
-func tolakAmbilAlihAktif(ctx context.Context, tx *sql.Tx, s SesiBaru) error {
+// Mengembalikan hash perangkat dari cookie lama (NULL bila tidak ada) untuk menghitung pindah perangkat.
+func tolakAmbilAlihAktif(ctx context.Context, tx *sql.Tx, s SesiBaru) (sql.NullString, error) {
 	var perangkatLama sql.NullString
 	if s.TokenLama != "" {
 		err := tx.QueryRowContext(ctx, "SELECT device_token_hash FROM sesi_login WHERE token_hash=? AND siswa_id=?", hashToken(s.TokenLama), s.SiswaID).Scan(&perangkatLama)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return fmt.Errorf("auth: baca perangkat lama: %w", err)
+			return sql.NullString{}, fmt.Errorf("auth: baca perangkat lama: %w", err)
 		}
 	}
 	var aktifDiLain bool
@@ -141,12 +146,12 @@ func tolakAmbilAlihAktif(ctx context.Context, tx *sql.Tx, s SesiBaru) error {
  AND (? IS NULL OR device_token IS NULL OR device_token <> ?))`,
 		s.SiswaID, int(MasaAktifSesiUjian.Seconds()), perangkatLama, perangkatLama).Scan(&aktifDiLain)
 	if err != nil {
-		return fmt.Errorf("auth: cek sesi aktif: %w", err)
+		return sql.NullString{}, fmt.Errorf("auth: cek sesi aktif: %w", err)
 	}
 	if aktifDiLain {
-		return ErrSesiAktifDiPerangkatLain
+		return sql.NullString{}, ErrSesiAktifDiPerangkatLain
 	}
-	return nil
+	return perangkatLama, nil
 }
 
 func (p *penyimpanDB) Cari(ctx context.Context, token string) (Pelaku, error) {

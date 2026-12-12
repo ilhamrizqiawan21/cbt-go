@@ -74,6 +74,8 @@ Satu baris per (ujian, siswa). Inilah inti integritas ujian.
 | `seed_acak` | dibuat sekali saat sesi dibuat. Urutan soal/opsi = f(seed), stabil setelah reload |
 | `batas_waktu` | `LEAST(mulai_pada + durasi_menit + tambahan_menit, COALESCE(susulan_selesai, ujian.selesai))` saat Mulai (G-036). TambahWaktu menambah nilai yang ada tanpa dipotong jadwal (G-037) |
 | `terakhir_aktif` | diperbarui oleh heartbeat/sinkron untuk status online/offline di monitor |
+| `pindah_perangkat` | jumlah login yang mengambil alih sesi dari perangkat lain (migrasi 00014, G-117) |
+| `putus_jumlah`, `putus_terlama_detik` | jumlah detak yang datang setelah jeda > 45 detik dan jeda terlamanya (migrasi 00014, G-117) |
 | `cara_selesai` | alasan sesi berakhir, untuk berita acara |
 | `skor_otomatis` | total poin PG + menjodohkan |
 | `skor_essay` | total `nilai_essay.skor`, NULL bila belum ada yang dinilai |

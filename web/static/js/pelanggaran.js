@@ -294,11 +294,11 @@
       }
     });
 
-    // AC-06 (G-088): layar penuh hanya laptop dengan Fullscreen API. Keadaan ke
+    // AC-06 (G-088, diperketat G-116): layar penuh untuk semua perangkat dengan Fullscreen API. Keadaan ke
     // opsi.layarPenuh: minta, keluar (sisa detik), tercatat, ok.
     var de = document.documentElement;
     var mintaPenuh = de.requestFullscreen || de.webkitRequestFullscreen;
-    var fsBisa = !!(opsi.laptop && opsi.layarPenuh && mintaPenuh &&
+    var fsBisa = !!(opsi.layarPenuh && mintaPenuh &&
       (document.fullscreenEnabled || document.webkitFullscreenEnabled));
     var pernahPenuh = false;
     var keadaanFs = "";

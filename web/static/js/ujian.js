@@ -195,7 +195,7 @@
 
   var layarPenuh = document.getElementById("layar-penuh");
   var TEKS_LAYAR_PENUH = {
-    minta: "Ujian di laptop dikerjakan dalam layar penuh. Keluar dari layar penuh atau pindah jendela dihitung pelanggaran.",
+    minta: "Ujian dikerjakan dalam layar penuh. Keluar dari layar penuh atau pindah jendela dihitung pelanggaran.",
     tercatat: "Keluar dari layar penuh tercatat sebagai pelanggaran. Kembali ke layar penuh untuk melanjutkan."
   };
 
@@ -227,7 +227,6 @@
   }
 
   var pemicu = window.CBT_PEMICU_PELANGGARAN(pelapor.lapor, {
-    laptop: akar.dataset.perangkat === "laptop",
     layarPenuh: tampilLayarPenuh,
     aktif: ujianAktif,
     beriTahu: function (pesan) {

@@ -55,8 +55,8 @@ func TestPelanggaranJS_TanpaFungsiGlobal(t *testing.T) {
 	}
 }
 
-// AC-06 (G-088): gerbang layar penuh laptop ada di halaman, tersembunyi sampai
-// ujian.js memutuskan perlu (laptop + Fullscreen API), dengan tombol masuk.
+// AC-06 (G-088): gerbang layar penuh ada di halaman, tersembunyi sampai
+// ujian.js memutuskan perlu (semua perangkat dengan Fullscreen API), dengan tombol masuk.
 func TestTemplateSiswaSesi_GerbangLayarPenuh(t *testing.T) {
 	isi, err := fs.ReadFile(web.Templates(), "halaman/siswa-sesi.html")
 	if err != nil {

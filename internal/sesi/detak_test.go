@@ -107,3 +107,50 @@ func TestDetak_Paralel(t *testing.T) {
 		t.Fatal("detak kosong")
 	}
 }
+
+func jejakBaca(t *testing.T, f *mulaiFixture, id uint64) (jumlah, terlama int) {
+	t.Helper()
+	if err := f.c.QueryRow("SELECT putus_jumlah,putus_terlama_detik FROM sesi_ujian WHERE id=?", id).Scan(&jumlah, &terlama); err != nil {
+		t.Fatal(err)
+	}
+	return
+}
+
+// Detak sesudah jeda lebih dari 3*JedaDetak dicatat sebagai putus; jeda normal tidak.
+func TestDetak_CatatPutus(t *testing.T) {
+	t.Parallel()
+	f := mulaiBaru(t)
+	id := f.mulai(t).SesiID
+	ctx := context.Background()
+
+	mulaiExec(t, f.c, "UPDATE sesi_ujian SET terakhir_aktif=NULL WHERE id=?", id)
+	if err := f.l.Detak(ctx, f.p, id); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := jejakBaca(t, f, id); n != 0 {
+		t.Fatalf("detak pertama dihitung putus: %d", n)
+	}
+	mulaiExec(t, f.c, "UPDATE sesi_ujian SET terakhir_aktif=NOW()-INTERVAL 30 SECOND WHERE id=?", id)
+	if err := f.l.Detak(ctx, f.p, id); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := jejakBaca(t, f, id); n != 0 {
+		t.Fatalf("jeda 30 detik dihitung putus: %d", n)
+	}
+	mulaiExec(t, f.c, "UPDATE sesi_ujian SET terakhir_aktif=NOW()-INTERVAL 200 SECOND WHERE id=?", id)
+	if err := f.l.Detak(ctx, f.p, id); err != nil {
+		t.Fatal(err)
+	}
+	n, lama := jejakBaca(t, f, id)
+	if n != 1 || lama < 199 || lama > 205 {
+		t.Fatalf("putus=%d terlama=%d, ingin 1 dan sekitar 200", n, lama)
+	}
+	mulaiExec(t, f.c, "UPDATE sesi_ujian SET terakhir_aktif=NOW()-INTERVAL 90 SECOND WHERE id=?", id)
+	if err := f.l.Detak(ctx, f.p, id); err != nil {
+		t.Fatal(err)
+	}
+	n, lama = jejakBaca(t, f, id)
+	if n != 2 || lama < 199 || lama > 205 {
+		t.Fatalf("putus=%d terlama=%d, ingin 2 dan terlama tetap sekitar 200", n, lama)
+	}
+}

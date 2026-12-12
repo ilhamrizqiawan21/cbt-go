@@ -231,7 +231,7 @@ func TestPelanggaran_ParalelHanyaSekaliPerJeda(t *testing.T) {
 	}
 	pelJumlah(t, f, 2)
 }
-func TestPelanggaran_HPAbaikanFullscreen(t *testing.T) {
+func TestPelanggaran_FullscreenDihitungSemuaPerangkat(t *testing.T) {
 	t.Parallel()
 	for _, kind := range []any{"hp", "laptop", nil} {
 		t.Run(fmt.Sprint(kind), func(t *testing.T) {
@@ -240,20 +240,10 @@ func TestPelanggaran_HPAbaikanFullscreen(t *testing.T) {
 			p := f.p
 			p.Jenis = "hp"
 			out, err := f.l.Catat(context.Background(), p, f.id, sesi.JenisKeluarFullscreen)
-			if err != nil || out.Diabaikan != (kind == "hp") {
+			if err != nil || out.Diabaikan {
 				t.Fatalf("%+v %v", out, err)
 			}
-			n := 1
-			if kind == "hp" {
-				n = 0
-			}
-			pelJumlah(t, f, n)
-			if kind == "hp" {
-				if pelCatat(t, f, sesi.JenisPindahTab).Diabaikan {
-					t.Fatal("pindah tab HP diabaikan")
-				}
-				pelJumlah(t, f, 1)
-			}
+			pelJumlah(t, f, 1)
 		})
 	}
 }

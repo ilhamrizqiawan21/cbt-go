@@ -137,7 +137,7 @@ Jenis yang sah: `pindah_tab`, `blur`, `keluar_fullscreen`, `copy_paste`. Respons
 {"diabaikan":false,"sesi_id":5,"ujian_id":2,"status":"keluar_paksa","batas_waktu":"2026-12-08T10:00:00+07:00","sisa_detik":120,"pelanggaran":3,"batas_pelanggaran":3}
 ```
 
-`diabaikan:true` berarti tidak ada baris baru, misalnya dedup jenis yang sama dalam 3 detik, fullscreen pada HP, atau waktu ujian sudah habis. `status:keluar_paksa` mengarahkan klien ke layar terkunci. Aturan A1/A2/A5 tetap melalui Catat; wire format Node diganti sesuai G-062, dengan sesi dari path.
+`diabaikan:true` berarti tidak ada baris baru, misalnya dedup jenis yang sama dalam 3 detik, atau waktu ujian sudah habis. `status:keluar_paksa` mengarahkan klien ke layar terkunci. Aturan A1/A2/A5 tetap melalui Catat; wire format Node diganti sesuai G-062, dengan sesi dari path.
 
 | HTTP | Kode | Kapan |
 |---|---|---|
@@ -187,7 +187,7 @@ Reaksi klien terhadap respons (berlaku untuk semua rute di atas):
 Hanya admin dan guru pengampu mapel ujian. Request tanpa body. Respons 200 `sesi.Monitor`, header `Cache-Control: no-store`. Halaman monitor (PW-01) memanggil setiap 2 detik (`sesi.JedaMonitorKlien`).
 
 ```json
-{"ujian_id":2,"judul":"Matematika PAS Ganjil","token_ujian":"KX7P2","jumlah_soal":40,"batas_pelanggaran":3,"kini":"2026-12-08T08:15:02+07:00","selesai":"2026-12-08T09:30:00+07:00","baris":[{"siswa_id":7,"nis":"3029","nama":"Nama Siswa","kelas":"IX-A","sesi_id":15,"status":"sedang_ujian","perangkat":"laptop","dijawab":11,"sisa_detik":4360,"pelanggaran":1,"online":true,"detik_tak_aktif":4},{"siswa_id":8,"nis":"3030","nama":"Nama Siswa","kelas":"IX-A","sesi_id":0,"status":"belum_mulai","perangkat":"","dijawab":0,"sisa_detik":0,"pelanggaran":0,"online":false,"detik_tak_aktif":-1}]}
+{"ujian_id":2,"judul":"Matematika PAS Ganjil","token_ujian":"KX7P2","jumlah_soal":40,"batas_pelanggaran":3,"kini":"2026-12-08T08:15:02+07:00","selesai":"2026-12-08T09:30:00+07:00","baris":[{"siswa_id":7,"nis":"3029","nama":"Nama Siswa","kelas":"IX-A","sesi_id":15,"status":"sedang_ujian","perangkat":"laptop","dijawab":11,"sisa_detik":4360,"pelanggaran":1,"online":true,"detik_tak_aktif":4,"pindah_perangkat":0,"putus_jumlah":1,"putus_terlama_detik":95},{"siswa_id":8,"nis":"3030","nama":"Nama Siswa","kelas":"IX-A","sesi_id":0,"status":"belum_mulai","perangkat":"","dijawab":0,"sisa_detik":0,"pelanggaran":0,"online":false,"detik_tak_aktif":-1,"pindah_perangkat":0,"putus_jumlah":0,"putus_terlama_detik":0}]}
 ```
 
 `online` benar bila status `sedang_ujian`/`keluar_paksa` dan `terakhir_aktif` lebih baru dari 45 detik (3 x JedaDetak, PW-01). `selesai` = `ujian.selesai` untuk hitung mundur halaman monitor.

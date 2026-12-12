@@ -13100,3 +13100,11 @@ Commit ini juga memuat hunk pekerjaan lain di tree: HO-323/324 (UI), profil guru
 Bukti: `go test` auth, sesi, halaman, apisiswa lulus; gofmt dan vet bersih.
 Belum diverifikasi: `make check` penuh, `make test-race`, uji browser (UI Arab, dialog selesai, pesan 409), batas laju dengan klien sungguhan. Risiko sisa: siswa terputus > 45 dtk bisa diambil alih teman.
 Keputusan terkait: G-054, G-057
+
+### HO-326 | 2026-12-12 | Claude | Jejak perangkat untuk pengawas dan form login siswa
+Status: selesai kode dan tes paket; belum review terpisah; belum diverifikasi di browser.
+Arahan owner: ujian hanya di LAN sekolah, siswa boleh meminjam perangkat teman; kerjakan usulan audit (autocomplete login, peristiwa pindah perangkat dan terputus di monitor).
+File diubah: `migrations/00014_sesi_jejak_perangkat.sql` (baru), `internal/auth/sesi.go` (`tolakAmbilAlihAktif` mengembalikan hash perangkat lama; UPDATE ambil alih menambah `pindah_perangkat`), `internal/sesi/detak.go` (catat putus), `internal/sesi/monitor.go` + `monitor_kontrak.go` (`BatasPutus`, tiga field), `web/static/js/monitor.js` (`teksJejak`), `web/templates/halaman/siswa-login.html`, tes `internal/auth/sesi_test.go` (`TestBuat_HitungPindahPerangkat`), `internal/sesi/detak_test.go` (`TestDetak_CatatPutus`), docs `DECISION.md` G-117, `SCHEMA.md`, `API.md`.
+Bukti: gofmt bersih, vet auth+sesi bersih, `CBT_WAJIB_DB=1 go test ./internal/auth ./internal/sesi ./internal/tampilan ./internal/halaman` lulus.
+Belum diverifikasi: `make check` penuh, `make test-race`, tampilan kartu monitor di browser (butuh build ulang dan restart server :8080, migrasi 00014 ke `cbt_go`), apakah Chrome Android masih menawarkan simpan sandi pada PIN.
+Keputusan terkait: G-117, G-116
