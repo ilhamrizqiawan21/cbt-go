@@ -35,12 +35,26 @@ func muatZonaWIB() *time.Location {
 }
 
 // VersiAset mengembalikan hash revisi git 8 karakter atau timestamp start sebagai fallback.
+// Build dari working tree yang belum di-commit (vcs.modified=true) menambahkan timestamp start
+// agar aset yang berubah tidak tertahan cache immutable milik revisi yang sama.
 func VersiAset() string {
 	if info, ok := debug.ReadBuildInfo(); ok {
+		rev, kotor := "", false
 		for _, s := range info.Settings {
-			if s.Key == "vcs.revision" && len(s.Value) >= 8 {
-				return s.Value[:8]
+			switch s.Key {
+			case "vcs.revision":
+				if len(s.Value) >= 8 {
+					rev = s.Value[:8]
+				}
+			case "vcs.modified":
+				kotor = s.Value == "true"
 			}
+		}
+		if rev != "" {
+			if kotor {
+				return rev + "-" + strconv.FormatInt(time.Now().Unix(), 36)
+			}
+			return rev
 		}
 	}
 	return strconv.FormatInt(time.Now().Unix(), 10)
@@ -48,13 +62,25 @@ func VersiAset() string {
 
 // Renderer mengelola parsing dan eksekusi template html/template.
 type Renderer struct {
-	fsys       fs.FS
-	dev        bool
-	versiAset  string
-	funcMap    template.FuncMap
-	halaman    map[string]*template.Template
-	galat      *template.Template
-	sumberNama atomic.Pointer[func() string]
+	fsys        fs.FS
+	dev         bool
+	versiAset   string
+	funcMap     template.FuncMap
+	halaman     map[string]*template.Template
+	galat       *template.Template
+	sumberNama  atomic.Pointer[func() string]
+	sumberWarna atomic.Pointer[func() string]
+	logoAda     atomic.Bool
+	latarURL    atomic.Pointer[string]
+}
+
+// VersiAset mengembalikan versi yang dipakai template saat membentuk URL aset.
+// Handler aset statis memakai nilai yang sama agar cache immutable konsisten.
+func (r *Renderer) VersiAset() string {
+	if r == nil {
+		return ""
+	}
+	return r.versiAset
 }
 
 // namaSekolahBawaan sama dengan master.NamaSekolahBawaan; ditulis ulang agar tampilan tidak
@@ -69,6 +95,33 @@ func (r *Renderer) AturSumberNamaSekolah(f func() string) {
 		return
 	}
 	r.sumberNama.Store(&f)
+}
+
+func (r *Renderer) AturSumberWarnaDasar(f func() string) {
+	if f == nil {
+		r.sumberWarna.Store(nil)
+		return
+	}
+	r.sumberWarna.Store(&f)
+}
+
+func (r *Renderer) warnaDasar() string {
+	if f := r.sumberWarna.Load(); f != nil {
+		return (*f)()
+	}
+	return ""
+}
+
+func (r *Renderer) AturLogoAda(ada bool) { r.logoAda.Store(ada) }
+
+// AturLatar memasang URL foto latar halaman depan; "" berarti tanpa foto.
+func (r *Renderer) AturLatar(url string) { r.latarURL.Store(&url) }
+
+func (r *Renderer) latar() string {
+	if p := r.latarURL.Load(); p != nil {
+		return *p
+	}
+	return ""
 }
 
 func (r *Renderer) namaSekolah() string {
@@ -90,6 +143,9 @@ func Baru(fsys fs.FS, dev bool, versiAset string) (*Renderer, error) {
 	}
 	r.funcMap = buatFuncMap(versiAset)
 	r.funcMap["namaSekolah"] = r.namaSekolah
+	r.funcMap["warnaDasar"] = r.warnaDasar
+	r.funcMap["logoSekolahAda"] = r.logoAda.Load
+	r.funcMap["latarSekolah"] = r.latar
 	halaman, galat, err := r.parseSemua()
 	if err != nil {
 		return nil, err
@@ -181,12 +237,12 @@ func (r *Renderer) Galat(w http.ResponseWriter, status int) {
 		}
 	}
 
-	pesan := "Terjadi kesalahan pada server"
-	judul := "Kesalahan Server"
+	pesan := "Muat ulang halaman. Jika masalah berlanjut, hubungi pengelola aplikasi."
+	judul := "Terjadi kesalahan"
 	switch status {
 	case http.StatusNotFound:
-		judul = "Halaman Tidak Ditemukan"
-		pesan = "Halaman yang Anda cari tidak tersedia."
+		judul = "Halaman tidak ditemukan"
+		pesan = "Periksa alamat halaman atau kembali ke beranda untuk melanjutkan."
 	case http.StatusForbidden:
 		judul = "Akses ditolak"
 		pesan = "Halaman ini tidak tersedia untuk akun Anda."
@@ -231,12 +287,16 @@ func eksekusiDenganLayout(tmpl *template.Template, buf *bytes.Buffer, data any) 
 
 func buatFuncMap(versiAset string) template.FuncMap {
 	return template.FuncMap{
-		"tanggal": formatTanggal,
-		"jam":     formatJam,
+		"tanggal":        formatTanggal,
+		"tanggalRingkas": formatTanggalRingkas,
+		"hari":           func(t time.Time) string { return namaHari[t.In(zonaWIB).Weekday()] },
+		"jam":            formatJam,
+		"desimal":        formatDesimal,
 		"aset": func(p string) string {
 			bersih := strings.TrimPrefix(p, "/")
 			return "/static/" + bersih + "?v=" + versiAset
 		},
+		"dict": dict,
 		"dir": func(kode string) string {
 			if strings.EqualFold(kode, "ar") {
 				return "rtl"
@@ -244,6 +304,49 @@ func buatFuncMap(versiAset string) template.FuncMap {
 			return "ltr"
 		},
 	}
+}
+
+// formatDesimal menampilkan angka dengan dua tempat desimal dan koma Indonesia.
+// String kosong/nilai yang tidak tersedia memakai tanda pisah agar tabel konsisten.
+func formatDesimal(v any) string {
+	switch p := v.(type) {
+	case *int:
+		if p == nil {
+			return "–"
+		}
+		return formatDesimal(*p)
+	case *string:
+		if p == nil {
+			return "–"
+		}
+		return formatDesimal(*p)
+	}
+	s := strings.TrimSpace(fmt.Sprint(v))
+	if s == "" || s == "<nil>" || s == "–" || s == "-" {
+		return "–"
+	}
+	s = strings.ReplaceAll(s, ",", ".")
+	n, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return fmt.Sprint(v)
+	}
+	return strings.ReplaceAll(strconv.FormatFloat(n, 'f', 2, 64), ".", ",")
+}
+
+// dict merangkai pasangan kunci-nilai menjadi map agar partial bisa menerima beberapa parameter.
+func dict(pasangan ...any) (map[string]any, error) {
+	if len(pasangan)%2 != 0 {
+		return nil, fmt.Errorf("dict: jumlah argumen harus genap, dapat %d", len(pasangan))
+	}
+	m := make(map[string]any, len(pasangan)/2)
+	for i := 0; i < len(pasangan); i += 2 {
+		k, ok := pasangan[i].(string)
+		if !ok {
+			return nil, fmt.Errorf("dict: kunci ke-%d bukan string", i/2)
+		}
+		m[k] = pasangan[i+1]
+	}
+	return m, nil
 }
 
 func formatTanggal(t time.Time) string {
@@ -254,6 +357,11 @@ func formatTanggal(t time.Time) string {
 		namaBulan[wib.Month()],
 		wib.Year(),
 	)
+}
+
+func formatTanggalRingkas(t time.Time) string {
+	wib := t.In(zonaWIB)
+	return fmt.Sprintf("%d %.3s %d", wib.Day(), namaBulan[wib.Month()], wib.Year())
 }
 
 func formatJam(t time.Time) string {

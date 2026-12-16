@@ -158,8 +158,8 @@ func TestKelas_DaftarKosong(t *testing.T) {
 	if !strings.Contains(body, "Belum ada kelas. Tambahkan kelas sebelum menambah siswa.") {
 		t.Fatalf("teks state kosong tidak ditemukan")
 	}
-	if !strings.Contains(body, `href="/admin/kelas?tambah=1"`) && !strings.Contains(body, `href="?tambah=1"`) {
-		t.Fatalf("tautan ?tambah=1 tidak ditemukan")
+	if !strings.Contains(body, `data-buka-dialog="dlg-kelas-form"`) || !strings.Contains(body, `data-mode="tambah"`) {
+		t.Fatalf("pemicu tambah kelas tidak ditemukan")
 	}
 }
 
@@ -181,8 +181,8 @@ func TestKelas_DialogQuery(t *testing.T) {
 		if !strings.Contains(body, `open data-buka-otomatis`) {
 			t.Fatalf("dialog form tidak punya atribut open dan data-buka-otomatis")
 		}
-		if !strings.Contains(body, `<li><span>Data master</span></li>`) {
-			t.Fatalf("remah grup Data master harus berupa span tanpa tautan/aria-current")
+		if !strings.Contains(body, `href="/admin"`) || !strings.Contains(body, `<span aria-current="page">Kelas</span>`) {
+			t.Fatalf("remah harus memuat Beranda bertaut dan Kelas aktif")
 		}
 	})
 

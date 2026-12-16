@@ -56,10 +56,16 @@ func Hitung(butir []Butir) (Hasil, error) {
 					}
 				}
 			}
-		case bank.TipeEssayKertas:
+		case bank.TipeBenarSalah:
+			var kunci, jawaban *string
+			if err := json.Unmarshal(b.Kunci, &kunci); err != nil || kunci == nil || (*kunci != bank.KunciBenar && *kunci != bank.KunciSalah) {
+				return Hasil{}, fmt.Errorf("%w: soal %d: kunci benar/salah tidak sah", ErrKunciRusak, b.SoalID)
+			}
+			benar = json.Unmarshal(b.Jawaban, &jawaban) == nil && jawaban != nil && *jawaban == *kunci
+		case bank.TipeEssayKertas, bank.TipeEssayKetik:
 			kunci := bytes.TrimSpace(b.Kunci)
 			if len(kunci) != 0 && !bytes.Equal(kunci, []byte("null")) {
-				return Hasil{}, fmt.Errorf("%w: soal %d: kunci essay kertas harus null", ErrKunciRusak, b.SoalID)
+				return Hasil{}, fmt.Errorf("%w: soal %d: kunci essay harus null", ErrKunciRusak, b.SoalID)
 			}
 			hasil.AdaEssay = true
 		default:

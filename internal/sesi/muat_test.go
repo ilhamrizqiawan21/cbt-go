@@ -150,7 +150,7 @@ func TestMuat_SeedBeda(t *testing.T) {
 
 	info1 := f.mulai(t)
 	// Siswa 2 di kelas yang sama.
-	s2 := mulaiExec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES (?,?,?,?)", "mulai-002", "Siswa Dua", f.k, "tidak-dipakai")
+	s2 := mulaiExec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", "mulai-002", "Siswa Dua", f.k)
 	login2, err := auth.BaruPenyimpanDB(f.c).Buat(ctx, auth.SesiBaru{SiswaID: s2})
 	if err != nil {
 		t.Fatal(err)

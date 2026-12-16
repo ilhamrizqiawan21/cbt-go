@@ -1,12 +1,19 @@
-// Perilaku dasar UI tanpa framework: tema, dialog, menu ponsel, sandi, tab.
+// UI dasar.
 (function () {
   "use strict";
   var akar = document.documentElement;
-  // Tema awal dipasang oleh tema-awal.js di <head>.
+
+  window.CBT_TUTUP_TOAST = function (toast) {
+    if (!toast || toast.classList.contains("is-keluar")) return;
+    toast.classList.add("is-keluar");
+    var hapus = function () { toast.remove(); };
+    toast.addEventListener("transitionend", hapus, { once: true });
+    window.setTimeout(hapus, 300);
+  };
 
   function setTema(t) {
     akar.dataset.tema = t;
-    try { localStorage.setItem("tema", t); } catch (e) { /* abaikan */ }
+    try { localStorage.setItem("tema", t); } catch (e) { /* penyimpanan tema tidak wajib */ }
     document.querySelectorAll("[data-ganti-tema]").forEach(function (b) {
       b.setAttribute("aria-label", t === "gelap" ? "Pakai tema terang" : "Pakai tema gelap");
       b.setAttribute("aria-pressed", String(t === "gelap"));
@@ -15,74 +22,62 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     setTema(akar.dataset.tema);
-    document.querySelectorAll("dialog[data-buka-otomatis]").forEach(function (d) {
-      if (d.open) d.close();
-      d.showModal();
-      d.addEventListener("close", function () {
-        if (!location.search) return;
-        var p = new URLSearchParams(location.search);
-        ["tambah", "ubah", "reset", "hapus", "pesan"].forEach(function (k) { p.delete(k); });
-        var qs = p.toString();
-        history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
-      });
-    });
+    document.querySelectorAll("[data-tab-aktif]").forEach(function (tab) { tab.scrollIntoView({ inline: "center", block: "nearest" }); });
+  });
+
+  function cariPemicu() { return null; }
+
+  window.addEventListener("pageshow", function (ev) {
+    if (!ev.persisted) return;
+    document.querySelectorAll(".wilayah-toast .toast, .wadah-toast .toast").forEach(window.CBT_TUTUP_TOAST);
   });
 
   document.addEventListener("submit", function (ev) {
-    var form = ev.target;
-    if (!form || form.tagName !== "FORM") return;
-    var btn = ev.submitter || form.querySelector("[data-kirim]");
-    if (!btn || !btn.hasAttribute("data-kirim")) return;
+    var form = ev.target, btn = ev.submitter || form.querySelector("[data-kirim]");
+    if (!form || form.tagName !== "FORM" || !btn || !btn.hasAttribute("data-kirim")) return;
     btn.disabled = true;
     btn.setAttribute("aria-busy", "true");
   });
 
   document.addEventListener("click", function (ev) {
-    var el = ev.target.closest("[data-ganti-tema],[data-buka-dialog],[data-tutup-dialog],[data-menu],[data-lihat-sandi],[data-tutup-toast],[role=tab]");
+    var el = ev.target.closest("[data-ganti-tema],[data-buka-dialog],[data-tutup-dialog],[data-lihat-sandi],[data-tutup-toast],[data-muat-ulang],[role=tab]");
     if (!el) return;
-    if (el.hasAttribute("data-ganti-tema")) {
-      setTema(akar.dataset.tema === "gelap" ? "terang" : "gelap");
-    } else if (el.hasAttribute("data-buka-dialog")) {
+    if (el.hasAttribute("data-ganti-tema")) setTema(akar.dataset.tema === "gelap" ? "terang" : "gelap");
+    else if (el.hasAttribute("data-buka-dialog")) {
       var d = document.getElementById(el.getAttribute("data-buka-dialog"));
-      if (d) d.showModal();
+      if (d) { d._cbtPemicu = el; d.showModal(); }
     } else if (el.hasAttribute("data-tutup-dialog")) {
-      el.closest("dialog").close();
-    } else if (el.hasAttribute("data-menu")) {
-      var id = el.getAttribute("data-menu");
-      var s = document.getElementById(id);
-      if (!s) return;
-      var pembuka = document.querySelector('[aria-controls="' + id + '"]');
-      var buka = !s.hasAttribute("data-buka");
-      s.toggleAttribute("data-buka", buka);
-      if (pembuka) pembuka.setAttribute("aria-expanded", String(buka));
-      if (buka) {
-        var a = s.querySelector("a,button");
-        if (a) a.focus();
-      } else if (pembuka) {
-        pembuka.focus();
-      }
+      var dialog = el.closest("dialog");
+      if (dialog) dialog.close();
     } else if (el.hasAttribute("data-lihat-sandi")) {
       var inp = document.getElementById(el.getAttribute("data-lihat-sandi"));
+      if (!inp) return;
       var lihat = inp.type === "password";
       inp.type = lihat ? "text" : "password";
       el.setAttribute("aria-pressed", String(lihat));
       el.setAttribute("aria-label", lihat ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
-    } else if (el.hasAttribute("data-tutup-toast")) {
-      el.closest(".toast").remove();
-    } else if (el.getAttribute("role") === "tab") {
-      el.parentElement.querySelectorAll("[role=tab]").forEach(function (t) {
-        t.setAttribute("aria-selected", String(t === el));
-        t.tabIndex = t === el ? 0 : -1;
-      });
-    }
+    } else if (el.hasAttribute("data-tutup-toast")) window.CBT_TUTUP_TOAST(el.closest(".toast"));
+    else if (el.hasAttribute("data-muat-ulang")) location.reload();
+    else if (el.getAttribute("role") === "tab") el.parentElement.querySelectorAll("[role=tab]").forEach(function (t) {
+      t.setAttribute("aria-selected", String(t === el)); t.tabIndex = t === el ? 0 : -1;
+    });
   });
 
-  document.addEventListener("keydown", function (ev) {
-    if (ev.key !== "Escape") return;
-    var s = document.querySelector(".sidebar[data-buka]");
-    if (!s) return;
-    s.removeAttribute("data-buka");
-    var pembuka = document.querySelector('[aria-controls="' + s.id + '"]');
-    if (pembuka) { pembuka.setAttribute("aria-expanded", "false"); pembuka.focus(); }
+  // Kepala kolom tabel mengikuti rata isi kolomnya (kiri/kanan), bukan selalu di tengah.
+  document.querySelectorAll("table.tabel").forEach(function (tb) {
+    var baris = tb.querySelector("tbody tr");
+    if (!baris) return;
+    tb.querySelectorAll("thead tr:last-child th").forEach(function (th, i) {
+      var sel = baris.children[i];
+      if (!sel) return;
+      var rata = getComputedStyle(sel).textAlign;
+      if (rata === "left" || rata === "start") th.classList.add("rata-kiri");
+      else if (rata === "right" || rata === "end") th.classList.add("rata-kanan");
+    });
   });
+
+  document.addEventListener("close", function (ev) {
+    var d = ev.target, pemicu = d._cbtPemicu;
+    if (d instanceof HTMLDialogElement && pemicu && pemicu.isConnected) pemicu.focus();
+  }, true);
 })();

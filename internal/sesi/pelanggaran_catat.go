@@ -37,7 +37,7 @@ func (l *LayananDB) Catat(ctx context.Context, p Perangkat, sesiID uint64, jenis
 		if status != StatusSedangUjian {
 			return ErrSesiTidakAktif
 		}
-		out.Diabaikan = habis.Bool || (jenis == JenisKeluarFullscreen && kind.String == "hp")
+		out.Diabaikan = habis.Bool
 		if !out.Diabaikan {
 			var duplikat bool
 			if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM pelanggaran WHERE sesi_id=? AND jenis=? AND dicatat_pada > NOW(3) - INTERVAL 3 SECOND)`, sesiID, jenis).Scan(&duplikat); err != nil {

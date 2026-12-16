@@ -122,7 +122,7 @@ func tanganiSiswaBeranda(d Deps) http.HandlerFunc {
 
 func teksPerangkatSiswa(jenis string, batas int) string {
 	if jenis == "hp" {
-		return fmt.Sprintf("Perangkat terdeteksi: HP. Jangan berpindah aplikasi selama ujian. Pindah aplikasi %d kali mengunci ujian sampai pengawas membukanya.", batas)
+		return fmt.Sprintf("Perangkat terdeteksi: HP. Ujian berjalan dalam layar penuh. Keluar dari layar penuh atau berpindah aplikasi dihitung pelanggaran. Pindah aplikasi %d kali mengunci ujian sampai pengawas membukanya.", batas)
 	}
 	return fmt.Sprintf("Perangkat terdeteksi: laptop. Ujian berjalan dalam layar penuh. Keluar dari layar penuh atau pindah jendela %d kali mengunci ujian sampai pengawas membukanya.", batas)
 }

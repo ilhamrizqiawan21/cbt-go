@@ -53,8 +53,8 @@ type HasilPelanggaran struct {
 //     keluar_paksa). Urutan cek persis seperti ini (sama dengan Detak).
 //  4. Waktu habis (batas_waktu <= NOW(), termasuk masa grace) -> Diabaikan. Pelanggaran
 //     sesudah waktu habis tidak boleh mengubah cara selesai menjadi autofinalize_kunci.
-//  5. jenis keluar_fullscreen dan sesi_ujian.device_type 'hp' -> Diabaikan (G-024).
-//     device_type NULL dihitung seperti laptop. Jenis perangkat dari DB, bukan dari klien.
+//  5. keluar_fullscreen dihitung untuk semua perangkat (hp, laptop, NULL); skema HP longgar
+//     G-024 dibatalkan (G-116). device_type hanya dicatat pada baris pelanggaran.
 //  6. Dedup A5: ada baris jenis sama untuk sesi ini dengan
 //     `dicatat_pada > NOW(3) - INTERVAL 3 SECOND` (JedaDedup, jam DB) -> Diabaikan.
 //     Aman paralel karena baris sesi terkunci (langkah 2).

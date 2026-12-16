@@ -1,0 +1,113 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <div>
+    <h1 class="judul-halaman">Impor soal ke bank</h1>
+    <p class="meta">Unggah XLSX atau CSV, periksa pratinjau, lalu simpan. Soal baru masuk ke bank hanya bila semua baris sah.</p>
+  </div>
+  <a class="tombol" href="{{.Dasar}}">Kembali ke bank soal</a>
+</div>
+
+{{if eq .Keadaan "pratinjau"}}
+<section class="kartu" aria-labelledby="ip-ringkas">
+  <h2 class="judul-kartu" id="ip-ringkas">Pratinjau impor</h2>
+  <p class="meta">Berkas <strong>{{.NamaFile}}</strong> · mapel <strong>{{.NamaMapel}}</strong> · <span class="angka">{{.JumlahSah}}</span> soal sah. Belum ada yang disimpan.</p>
+</section>
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel">
+    <caption class="sr-only">Soal yang akan diimpor</caption>
+    <thead><tr><th scope="col">Baris</th><th scope="col">Tipe</th><th scope="col">Pertanyaan</th></tr></thead>
+    <tbody>
+      {{range .Baris}}
+      <tr>
+        <td class="angka" data-label="Baris">{{.Nomor}}</td>
+        <td data-label="Tipe">{{.Tipe}}</td>
+        <td class="kiri" data-label="Pertanyaan" data-utama>{{.Pertanyaan}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{if .Sisa}}<p class="meta">Dan {{.Sisa}} soal lain yang tidak ditampilkan di pratinjau.</p>{{end}}
+<div class="bilah-alat">
+  <a class="tombol" href="{{.Dasar}}/impor?mapel={{.FMapel}}">Batal, unggah berkas lain</a>
+  <form method="post" action="{{.Dasar}}/impor/simpan">
+    <input type="hidden" name="token" value="{{.Token}}">
+    <button class="tombol tombol-utama" type="submit" data-kirim>Simpan {{.JumlahSah}} soal ke bank</button>
+  </form>
+</div>
+
+{{else if eq .Keadaan "galat-baris"}}
+<div class="peringatan-galat" role="alert">
+  <p><strong>{{.JumlahGalat}} dari {{.Total}} baris bermasalah. Tidak ada yang disimpan.</strong></p>
+  <p class="meta">Perbaiki baris di bawah pada berkas Anda, lalu unggah lagi. Nomor baris mengikuti berkas (baris 1 adalah judul kolom).</p>
+</div>
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel">
+    <caption class="sr-only">Baris yang perlu diperbaiki</caption>
+    <thead><tr><th scope="col">Baris</th><th scope="col">Kolom</th><th scope="col">Masalah</th></tr></thead>
+    <tbody>
+      {{range .Baris}}
+      <tr>
+        <td class="angka" data-label="Baris">{{.Nomor}}</td>
+        <td data-label="Kolom">{{if .Kolom}}{{.Kolom}}{{else}}-{{end}}</td>
+        <td class="kiri" data-label="Masalah" data-utama>{{.Galat}}<p class="meta">{{.Pertanyaan}}</p></td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{if .Sisa}}<p class="meta">Dan {{.Sisa}} baris bermasalah lain.</p>{{end}}
+<section class="kartu" aria-labelledby="ip-ulang">
+  <h2 class="judul-kartu" id="ip-ulang">Unggah berkas yang sudah diperbaiki</h2>
+  {{template "form-impor-bank" .}}
+</section>
+
+{{else}}
+{{if .GalatUnggah}}<div class="peringatan-galat" role="alert"><p><strong>{{.GalatUnggah}}</strong></p></div>{{end}}
+<div class="grid-impor-bank">
+  <section class="kartu" aria-labelledby="ip-unggah">
+    <h2 class="judul-kartu" id="ip-unggah">Unggah berkas</h2>
+    {{template "form-impor-bank" .}}
+  </section>
+  <section class="kartu" aria-labelledby="ip-format">
+    <h2 class="judul-kartu" id="ip-format">Format berkas</h2>
+    <p class="meta">Satu baris satu soal, maksimal {{.MaksBaris}} baris dan {{.MaksMB}} MB. Unduh template yang sudah berisi contoh tiap tipe.</p>
+    <div class="bilah-alat">
+      <a class="tombol tombol-excel" href="{{.TemplateXLSX}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg><span>Template Excel</span></a>
+      <a class="tombol" href="{{.TemplateCSV}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg><span>Template CSV</span></a>
+    </div>
+    <dl class="daftar-format">
+      <dt>tipe</dt><dd><code>pg</code>, <code>menjodohkan</code>, atau <code>essay_kertas</code></dd>
+      <dt>pertanyaan</dt><dd>Teks soal. Wajib.</dd>
+      <dt>a sampai e</dt><dd>Pilihan jawaban. A sampai D wajib untuk <code>pg</code>; E opsional.</dd>
+      <dt>kunci</dt><dd>Huruf kunci untuk <code>pg</code>.</dd>
+      <dt>pasangan</dt><dd>Untuk <code>menjodohkan</code>, satu pasangan per baris sel: <code>kiri =&gt; kanan</code>.</dd>
+      <dt>pengecoh</dt><dd>Pilihan kanan tambahan, satu per baris sel.</dd>
+      <dt>bobot</dt><dd>Poin soal. Kosong berarti 2.</dd>
+      <dt>arah</dt><dd><code>ltr</code> atau <code>rtl</code> untuk teks Arab.</dd>
+      <dt>tingkat, level, tag, sumber, pembahasan</dt><dd>Data soal. Boleh kosong. Level C1 sampai C6, tag dipisah koma.</dd>
+    </dl>
+    <p class="meta">Gambar tidak ikut diimpor. Tambahkan gambar lewat editor soal.</p>
+  </section>
+</div>
+{{end}}
+{{end}}
+
+{{define "form-impor-bank"}}
+<form method="post" action="{{.Dasar}}/impor" enctype="multipart/form-data" class="form-halaman">
+  <div class="field"{{if .GalatMapel}} data-galat{{end}}>
+    <label class="label wajib" for="ib-mapel">Mata pelajaran tujuan</label>
+    <select class="select" id="ib-mapel" name="mapel_id" required{{if .GalatMapel}} aria-invalid="true" aria-describedby="g-ib-mapel"{{end}}>
+      <option value="">Pilih mapel</option>
+      {{range .PilihanMapel}}<option value="{{.ID}}"{{if eq (print .ID) $.FMapel}} selected{{end}}>{{.Nama}}</option>{{end}}
+    </select>
+    {{if .GalatMapel}}<p class="galat" id="g-ib-mapel">{{.GalatMapel}}</p>{{end}}
+  </div>
+  <div class="field">
+    <label class="label wajib" for="ib-berkas">Berkas soal (.xlsx atau .csv)</label>
+    <input class="input" id="ib-berkas" type="file" name="berkas" accept=".xlsx,.csv" required>
+  </div>
+  <div class="kaki-form"><button class="tombol tombol-utama" type="submit" data-kirim>Periksa berkas</button></div>
+</form>
+{{end}}

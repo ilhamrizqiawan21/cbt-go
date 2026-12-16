@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 
@@ -23,8 +24,8 @@ func (l *LayananDB) Sinkron(ctx context.Context, p Perangkat, sesiID uint64, ite
 		var status Status
 		var device sql.NullString
 		var dalamGrace sql.NullBool
-		err := tx.QueryRowContext(ctx, `SELECT siswa_id, status, device_token, NOW() <= batas_waktu + INTERVAL 30 SECOND
-   FROM sesi_ujian WHERE id = ? FOR UPDATE`, sesiID).Scan(&siswaID, &status, &device, &dalamGrace)
+		err := tx.QueryRowContext(ctx, `SELECT siswa_id, status, device_token, NOW() < batas_waktu + INTERVAL ? SECOND
+   FROM sesi_ujian WHERE id = ? FOR UPDATE`, int(MasaTenggangSinkron.Seconds()), sesiID).Scan(&siswaID, &status, &device, &dalamGrace)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && siswaID != p.SiswaID) {
 			return ErrSesiTidakAda
 		}
@@ -84,7 +85,7 @@ func (l *LayananDB) Sinkron(ctx context.Context, p Perangkat, sesiID uint64, ite
 			ids = append(ids, id)
 		}
 		slices.Sort(ids)
-		versi, err := versiSinkron(ctx, tx, sesiID, ids)
+		tersimpan, err := jawabanSinkron(ctx, tx, sesiID, ids)
 		if err != nil {
 			return err
 		}
@@ -93,11 +94,15 @@ func (l *LayananDB) Sinkron(ctx context.Context, p Perangkat, sesiID uint64, ite
 		for _, id := range ids {
 			i := pemenang[id]
 			it := item[i]
-			if v, ada := versi[id]; ada {
-				if it.Versi < v {
+			if lama, ada := tersimpan[id]; ada {
+				switch {
+				case it.Versi < lama.versi:
 					out.Ack[i].Status = AckBasi
-				}
-				if it.Versi <= v {
+					continue
+				case it.Versi == lama.versi:
+					if !isiJawabanSetara(it.Isi, lama.isi) {
+						out.Ack[i].Status = AckKonflik
+					}
 					continue
 				}
 			}
@@ -160,32 +165,40 @@ func soalSinkron(ctx context.Context, tx *sql.Tx, sesiID uint64, ids []uint64) (
 	return out, nil
 }
 
-func versiSinkron(ctx context.Context, tx *sql.Tx, sesiID uint64, ids []uint64) (map[uint64]uint32, error) {
-	out := make(map[uint64]uint32, len(ids))
+func jawabanSinkron(ctx context.Context, tx *sql.Tx, sesiID uint64, ids []uint64) (map[uint64]jawabanTersimpan, error) {
+	out := make(map[uint64]jawabanTersimpan, len(ids))
 	if len(ids) == 0 {
 		return out, nil
 	}
 	args := append([]any{sesiID}, argIDSesi(ids)...)
-	rows, err := tx.QueryContext(ctx, `SELECT soal_id, versi FROM jawaban WHERE sesi_id = ? AND soal_id IN (`+tandaIDSesi(ids)+`)`, args...)
+	rows, err := tx.QueryContext(ctx, `SELECT soal_id, versi, isi FROM jawaban WHERE sesi_id = ? AND soal_id IN (`+tandaIDSesi(ids)+`)`, args...)
 	if err != nil {
-		return nil, fmt.Errorf("baca versi sinkron: %w", err)
+		return nil, fmt.Errorf("baca jawaban sinkron: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var id uint64
-		var v uint32
-		if err := rows.Scan(&id, &v); err != nil {
-			return nil, fmt.Errorf("scan versi sinkron: %w", err)
+		var v jawabanTersimpan
+		var isi []byte
+		if err := rows.Scan(&id, &v.versi, &isi); err != nil {
+			return nil, fmt.Errorf("scan jawaban sinkron: %w", err)
 		}
+		v.isi = isi
 		out[id] = v
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterasi versi sinkron: %w", err)
+		return nil, fmt.Errorf("iterasi jawaban sinkron: %w", err)
 	}
 	if err := rows.Close(); err != nil {
-		return nil, fmt.Errorf("tutup versi sinkron: %w", err)
+		return nil, fmt.Errorf("tutup jawaban sinkron: %w", err)
 	}
 	return out, nil
+}
+
+// JSON MySQL dapat menata ulang kunci objek, sehingga perbandingan memakai isi.
+func isiJawabanSetara(a, b json.RawMessage) bool {
+	var kiri, kanan any
+	return json.Unmarshal(a, &kiri) == nil && json.Unmarshal(b, &kanan) == nil && reflect.DeepEqual(kiri, kanan)
 }
 
 func itemDasarSah(it ItemJawaban) bool {

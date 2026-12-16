@@ -16,6 +16,10 @@ type dataSiswaSesi struct {
 	Perangkat   string
 	JedaSinkron int
 	JedaDetak   int
+	// UJ-03: mode pratinjau guru/admin. URLSoal menggantikan API sesi, URLKeluar tujuan tombol selesai.
+	Pratinjau bool
+	URLSoal   string
+	URLKeluar string
 }
 
 func tanganiSiswaSesi(d Deps) http.HandlerFunc {

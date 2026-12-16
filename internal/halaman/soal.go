@@ -1,138 +1,138 @@
 package halaman
 
 import (
+	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
 	"cbt-go/internal/galat"
+	"cbt-go/internal/gambar"
 	"cbt-go/internal/ujian"
 )
 
 var pesanSoalMap = map[string]string{
-	"soal-dibuat":  "Soal ditambahkan",
-	"soal-diubah":  "Soal diperbarui",
-	"soal-dihapus": "Soal dihapus",
-	"soal-urutan":  "Urutan soal disimpan",
-}
-
-const pesanSoalTerkunci = "Ada siswa yang sedang mengerjakan ujian ini. Soal tidak bisa diubah sampai ujian selesai."
-
-type opsiTampil struct {
-	ID    string
-	Teks  string
-	Kunci bool
+	"soal-dibuat":      "Soal ditambahkan",
+	"soal-diubah":      "Soal diperbarui",
+	"soal-dihapus":     "Soal dihapus",
+	"soal-urutan":      "Urutan soal diperbarui",
+	"dari-bank":        "Soal dari bank ditambahkan ke ujian",
+	"ke-bank":          "Soal terpilih disimpan ke bank soal",
+	"pratinjau-kosong": "Tambahkan soal dulu sebelum melihat pratinjau",
 }
 
 type barisSoal struct {
-	ID         uint64
-	Nomor      int
-	TipeTeks   string
-	Pertanyaan string
-	ArahTeks   string
-	Bobot      string
-	Opsi       []opsiTampil
-	BisaUbah   bool
-	BisaNaik   bool
-	BisaTurun  bool
-	URLUbah    string
-	URLHapus   string
-	URLNaik    string
-	URLTurun   string
+	bank.Soal
+	Opsi      []bank.OpsiPG
+	Pasangan  []pasanganRingkas
+	Pengecoh  []string
+	KunciPG   string
+	BobotTeks string
+	TipeLabel string
+	BisaEdit  bool
+	BisaNaik  bool
+	BisaTurun bool
+}
+
+type pasanganRingkas struct {
+	Kiri  string
+	Kanan string
+}
+
+type itemJodohForm struct {
+	ID        string
+	Teks      string
+	GalatID   string
+	GalatTeks string
 }
 
 type dataSoal struct {
 	Layout
-	Awal        string
-	UjianID     uint64
-	UjianJudul  string
+	dataTabUjian
 	Daftar      []barisSoal
 	PesanSukses string
-	URLTambah   string
-	URLKembali  string
 
-	DialogFormBuka bool
-	FormTambah     bool
-	FormAction     string
-	FormPertanyaan string
-	FormArah       string
-	FormBobot      string
-	FormOpsi       [4]opsiTampil
-	FormKunci      string
-	GalatUmum      string
-	GalatTanya     string
-	GalatOpsi      string
-	GalatKunci     string
-	GalatBobot     string
+	GalatBank       string // aksi "Simpan ke bank" ditolak (mis. tidak ada soal dicentang)
+	BisaKeBank      bool
+	BisaPratinjau   bool
+	TautBankUjian   string
+	DialogFormBuka  bool
+	FormTambah      bool
+	FormAction      string
+	FormTipe        bank.Tipe
+	FormPertanyaan  string
+	FormArah        string
+	FormBobot       string
+	FormGambar      string
+	BisaGambar      bool
+	HapusGambar     bool
+	GalatGambar     string
+	FormOpsi        [4]string
+	FormKunci       string
+	GalatUmum       string
+	GalatPertanyaan string
+	GalatArah       string
+	GalatBobot      string
+	GalatOpsi       [4]string
+	GalatKunci      string
+	HurufOpsi       [4]string
+	FormKiri        []itemJodohForm
+	FormKanan       []itemJodohForm
+	FormKunciJodoh  []string
+	GalatKunciJodoh []string
 
 	DialogHapusBuka bool
 	HapusID         uint64
-	HapusRingkas    string
+	HapusPertanyaan string
 	GalatHapus      string
 }
 
-func formatBobotSeratus(n int) string {
-	s := fmt.Sprintf("%d,%02d", n/100, n%100)
-	s = strings.TrimSuffix(s, "0")
-	return strings.TrimSuffix(s, ",0")
+func renderSoal(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataSoal) {
+	data.BisaGambar = d.GambarSoal != nil
+	data.HurufOpsi = [4]string{"A", "B", "C", "D"}
+	if data.FormTipe == "" {
+		data.FormTipe = bank.TipePG
+	}
+	if _, ok := d.BankSoal.(pengelolaBankMassal); ok {
+		data.BisaKeBank = true
+		data.TautBankUjian = fmt.Sprintf("%s/bank-soal?untuk=%d&mapel=%d", awal, data.Ujian.ID, data.Ujian.MapelID)
+	}
+	if tab, err := muatTabUjian(context.Background(), d, pelaku, awal, data.Ujian, "Soal", ""); err == nil {
+		data.dataTabUjian = tab
+	} else if d.Log != nil {
+		d.Log.Error("muat tab bank soal", "err", err)
+	}
+	data.Layout = Layout{
+		Judul:  "Soal ujian",
+		Pelaku: pelaku,
+		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
+		Remah:  remahStaf(awal, Remah{Label: "Daftar ujian", Href: awal + "/ujian"}, Remah{Label: data.Ujian.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, data.Ujian.ID)}, Remah{Label: "Soal ujian"}),
+	}
+	if err := d.Renderer.Render(w, status, "soal", data); err != nil && d.Log != nil {
+		d.Log.Error("render bank soal", "err", err)
+	}
 }
 
-// parseBobotSeratus menerima "2", "2,5", "2.25" (maks 2 desimal) dan mengembalikan bobot x 100.
-func parseBobotSeratus(raw string) (int, bool) {
-	raw = strings.ReplaceAll(strings.TrimSpace(raw), ",", ".")
-	if raw == "" {
-		return 0, false
-	}
-	bulat, pecah, ada := strings.Cut(raw, ".")
-	if bulat == "" || len(bulat) > 3 || len(pecah) > 2 || (ada && pecah == "") {
-		return 0, false
-	}
-	for _, c := range bulat + pecah {
-		if c < '0' || c > '9' {
-			return 0, false
-		}
-	}
-	b, _ := strconv.Atoi(bulat)
-	f := 0
-	if pecah != "" {
-		f, _ = strconv.Atoi((pecah + "0")[:2])
-	}
-	n := b*100 + f
-	if n < 1 || n > bank.MaksBobotSeratus {
-		return 0, false
-	}
-	return n, true
-}
-
-func labelTipe(t bank.Tipe) string {
-	switch t {
-	case bank.TipePG:
-		return "Pilihan ganda"
-	case bank.TipeMenjodohkan:
-		return "Menjodohkan"
-	case bank.TipeEssayKertas:
-		return "Essay kertas"
-	}
-	return string(t)
-}
-
-func (d Deps) jawabGalatSoal(w http.ResponseWriter, err error, konteks string) (int, bool) {
+func jawabGalatSoal(w http.ResponseWriter, d Deps, err error, konteks string) (int, bool) {
 	switch {
-	case errors.Is(err, galat.ErrTerlarang) || errors.Is(err, akses.ErrTidakBerwenang):
+	case errors.Is(err, akses.ErrTidakBerwenang) || errors.Is(err, galat.ErrTerlarang):
 		d.Renderer.Galat(w, http.StatusForbidden)
 	case errors.Is(err, bank.ErrSoalTidakAda) || errors.Is(err, ujian.ErrUjianTidakAda):
 		d.Renderer.Galat(w, http.StatusNotFound)
-	case errors.Is(err, bank.ErrSoalTerkunci):
-		return http.StatusConflict, true
 	case errors.Is(err, bank.ErrInputSoal):
 		return http.StatusBadRequest, true
+	case errors.Is(err, bank.ErrSoalTerkunci):
+		return http.StatusConflict, true
 	default:
 		if d.Log != nil {
 			d.Log.Error(konteks, "err", err)
@@ -142,253 +142,704 @@ func (d Deps) jawabGalatSoal(w http.ResponseWriter, err error, konteks string) (
 	return 0, false
 }
 
-// siapSoal memastikan pelaku, dependensi, dan ujian valid. Menjawab sendiri bila gagal.
-func siapSoal(w http.ResponseWriter, r *http.Request, d Deps) (auth.Pelaku, ujian.Ujian, bool) {
-	pelaku, ok := auth.PelakuDari(r.Context())
-	if !ok {
-		http.Redirect(w, r, "/login", http.StatusSeeOther)
-		return pelaku, ujian.Ujian{}, false
-	}
-	if d.Soal == nil || d.KelolaUjian == nil {
-		d.Renderer.Galat(w, http.StatusInternalServerError)
-		return pelaku, ujian.Ujian{}, false
-	}
-	id, ok := parseIDKelas(r.PathValue("id"))
-	if !ok {
-		d.Renderer.Galat(w, http.StatusNotFound)
-		return pelaku, ujian.Ujian{}, false
-	}
-	u, err := d.KelolaUjian.Ambil(r.Context(), pelaku, id)
-	if err != nil {
-		if st, _ := d.jawabGalatUjian(w, err, "ambil ujian untuk soal"); st != 0 {
-			d.Renderer.Galat(w, http.StatusInternalServerError)
+func soalDiDaftar(daftar []barisSoal, id uint64) (bank.Soal, bool) {
+	for _, s := range daftar {
+		if s.ID == id {
+			return s.Soal, true
 		}
-		return pelaku, ujian.Ujian{}, false
 	}
-	return pelaku, u, true
+	return bank.Soal{}, false
 }
 
-func muatSoal(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, u ujian.Ujian, data *dataSoal) ([]bank.Soal, error) {
-	daftar, err := d.Soal.Daftar(r.Context(), pelaku, u.ID)
-	if err != nil {
-		return nil, err
-	}
-	data.Awal, data.UjianID, data.UjianJudul = awal, u.ID, u.Judul
-	data.URLTambah = fmt.Sprintf("%s/ujian/%d/soal?tambah=1", awal, u.ID)
-	data.URLKembali = awal + "/ujian"
-	data.Daftar = make([]barisSoal, len(daftar))
-	for i, s := range daftar {
-		dasar := fmt.Sprintf("%s/ujian/%d/soal/%d", awal, u.ID, s.ID)
-		b := barisSoal{
-			ID: s.ID, Nomor: i + 1, TipeTeks: labelTipe(s.Tipe), Pertanyaan: s.Pertanyaan,
-			ArahTeks: s.ArahTeks, Bobot: formatBobotSeratus(s.BobotSeratus),
-			BisaUbah: s.Tipe == bank.TipePG, BisaNaik: i > 0, BisaTurun: i < len(daftar)-1,
-			URLUbah:  fmt.Sprintf("%s/ujian/%d/soal?ubah=%d", awal, u.ID, s.ID),
-			URLHapus: fmt.Sprintf("%s/ujian/%d/soal?hapus=%d", awal, u.ID, s.ID),
-			URLNaik:  dasar + "/urutan", URLTurun: dasar + "/urutan",
-		}
+func susunBarisSoal(soal []bank.Soal) ([]barisSoal, error) {
+	baris := make([]barisSoal, len(soal))
+	for i, s := range soal {
+		b := barisSoal{Soal: s, BobotTeks: formatBobotForm(s.BobotSeratus), TipeLabel: labelTipeSoal(s.Tipe), BisaNaik: i > 0, BisaTurun: i < len(soal)-1}
 		if s.Tipe == bank.TipePG {
-			var opsi []bank.OpsiPG
-			var kunci string
-			if json.Unmarshal(s.Opsi, &opsi) == nil && json.Unmarshal(s.Kunci, &kunci) == nil {
-				for _, o := range opsi {
-					b.Opsi = append(b.Opsi, opsiTampil{ID: o.ID, Teks: o.Teks, Kunci: o.ID == kunci})
+			b.BisaEdit = true
+			if err := json.Unmarshal(s.Opsi, &b.Opsi); err != nil {
+				return nil, fmt.Errorf("decode opsi soal %d: %w", s.ID, err)
+			}
+			if err := json.Unmarshal(s.Kunci, &b.KunciPG); err != nil {
+				return nil, fmt.Errorf("decode kunci soal %d: %w", s.ID, err)
+			}
+		} else if s.Tipe == bank.TipeMenjodohkan {
+			b.BisaEdit = true
+			var opsi bank.OpsiJodoh
+			var kunci bank.KunciJodoh
+			if err := json.Unmarshal(s.Opsi, &opsi); err != nil {
+				return nil, fmt.Errorf("decode opsi menjodohkan %d: %w", s.ID, err)
+			}
+			if err := json.Unmarshal(s.Kunci, &kunci); err != nil {
+				return nil, fmt.Errorf("decode kunci menjodohkan %d: %w", s.ID, err)
+			}
+			kanan := make(map[string]string, len(opsi.Kanan))
+			terpakai := make(map[string]bool, len(opsi.Kiri))
+			for _, item := range opsi.Kanan {
+				kanan[item.ID] = item.Teks
+			}
+			for _, item := range opsi.Kiri {
+				terpakai[kunci[item.ID]] = true
+				b.Pasangan = append(b.Pasangan, pasanganRingkas{Kiri: item.Teks, Kanan: kanan[kunci[item.ID]]})
+			}
+			for _, item := range opsi.Kanan {
+				if !terpakai[item.ID] {
+					b.Pengecoh = append(b.Pengecoh, item.Teks)
 				}
 			}
+		} else if s.Tipe == bank.TipeEssayKertas {
+			b.BisaEdit = true
 		}
-		data.Daftar[i] = b
+		baris[i] = b
 	}
-	return daftar, nil
+	return baris, nil
 }
 
-func renderSoal(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataSoal) {
-	data.Layout = Layout{
-		Judul:  "Soal",
-		Pelaku: pelaku,
-		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-		Remah:  []Remah{{Label: "Ujian", Href: awal + "/ujian"}, {Label: "Soal"}},
-	}
-	if err := d.Renderer.Render(w, status, "soal", data); err != nil && d.Log != nil {
-		d.Log.Error("render soal", "err", err)
+func labelTipeSoal(t bank.Tipe) string {
+	switch t {
+	case bank.TipePG:
+		return "Pilihan ganda"
+	case bank.TipeMenjodohkan:
+		return "Menjodohkan"
+	case bank.TipeEssayKertas:
+		return "Essay kertas"
+	default:
+		return string(t)
 	}
 }
 
-func isiFormDariSoal(data *dataSoal, s bank.Soal) {
-	data.FormPertanyaan, data.FormArah = s.Pertanyaan, s.ArahTeks
-	data.FormBobot = formatBobotSeratus(s.BobotSeratus)
+func tipeFormSoal(raw string) (bank.Tipe, bool) {
+	if raw == "" || raw == string(bank.TipePG) {
+		return bank.TipePG, true
+	}
+	if raw == string(bank.TipeMenjodohkan) {
+		return bank.TipeMenjodohkan, true
+	}
+	if raw == string(bank.TipeEssayKertas) {
+		return bank.TipeEssayKertas, true
+	}
+	return "", false
+}
+
+func inisialisasiFormSoal(data *dataSoal, awal string, tambah bool, tipe bank.Tipe) {
+	data.DialogFormBuka = true
+	data.FormTambah = tambah
+	data.FormTipe = tipe
+	data.FormAction = fmt.Sprintf("%s/ujian/%d/soal", awal, data.Ujian.ID)
+	data.FormArah = "ltr"
+	data.FormBobot = "2.00"
+	if tipe == bank.TipeMenjodohkan {
+		data.FormKiri = []itemJodohForm{{ID: "k1"}}
+		data.FormKanan = []itemJodohForm{{ID: "n1"}}
+		data.FormKunciJodoh = []string{""}
+		data.GalatKunciJodoh = []string{""}
+	}
+}
+
+func isiFormSoal(data *dataSoal, s bank.Soal) bool {
+	if s.Tipe != bank.TipePG && s.Tipe != bank.TipeMenjodohkan && s.Tipe != bank.TipeEssayKertas {
+		return false
+	}
+	data.FormTipe = s.Tipe
+	data.FormPertanyaan = s.Pertanyaan
+	if gambar.NamaSah(s.Gambar) {
+		data.FormGambar = s.Gambar
+	}
+	data.FormArah = s.ArahTeks
+	data.FormBobot = formatBobotForm(s.BobotSeratus)
+	if s.Tipe == bank.TipeEssayKertas {
+		return true
+	}
+	if s.Tipe == bank.TipeMenjodohkan {
+		var opsi bank.OpsiJodoh
+		var kunci bank.KunciJodoh
+		if err := json.Unmarshal(s.Opsi, &opsi); err != nil {
+			return false
+		}
+		if err := json.Unmarshal(s.Kunci, &kunci); err != nil {
+			return false
+		}
+		for _, item := range opsi.Kiri {
+			data.FormKiri = append(data.FormKiri, itemJodohForm{ID: item.ID, Teks: item.Teks})
+			data.FormKunciJodoh = append(data.FormKunciJodoh, kunci[item.ID])
+		}
+		for _, item := range opsi.Kanan {
+			data.FormKanan = append(data.FormKanan, itemJodohForm{ID: item.ID, Teks: item.Teks})
+		}
+		data.GalatKunciJodoh = make([]string, len(data.FormKiri))
+		return true
+	}
+	if err := json.Unmarshal(s.Kunci, &data.FormKunci); err != nil {
+		return false
+	}
 	var opsi []bank.OpsiPG
-	var kunci string
-	_ = json.Unmarshal(s.Opsi, &opsi)
-	_ = json.Unmarshal(s.Kunci, &kunci)
-	for i := range data.FormOpsi {
-		data.FormOpsi[i].ID = bank.IDOpsiPG[i]
+	if json.Unmarshal(s.Opsi, &opsi) != nil || len(opsi) != 4 {
+		return false
 	}
-	for _, o := range opsi {
-		for i := range data.FormOpsi {
-			if data.FormOpsi[i].ID == o.ID {
-				data.FormOpsi[i].Teks = o.Teks
-			}
+	for i := range opsi {
+		data.FormOpsi[i] = opsi[i].Teks
+	}
+	return true
+}
+
+func formatBobotForm(v int) string {
+	return strconv.FormatFloat(float64(v)/100, 'f', 2, 64)
+}
+
+func parseBobotForm(raw string) (int, error) {
+	raw = strings.TrimSpace(strings.ReplaceAll(raw, ",", "."))
+	if raw == "" {
+		return bank.BawaanBobotSeratus, nil
+	}
+	bagian := strings.Split(raw, ".")
+	if len(bagian) > 2 || bagian[0] == "" || len(bagian) == 2 && len(bagian[1]) > 2 {
+		return 0, errors.New("format bobot tidak sah")
+	}
+	bilangan, err := strconv.Atoi(bagian[0])
+	if err != nil {
+		return 0, errors.New("format bobot tidak sah")
+	}
+	pecahan := 0
+	if len(bagian) == 2 {
+		pecahan, err = strconv.Atoi(bagian[1])
+		if err != nil {
+			return 0, errors.New("format bobot tidak sah")
+		}
+		if len(bagian[1]) == 1 {
+			pecahan *= 10
 		}
 	}
-	data.FormKunci = kunci
+	v := bilangan*100 + pecahan
+	if v < 1 || v > bank.MaksBobotSeratus {
+		return 0, errors.New("bobot di luar batas")
+	}
+	return v, nil
+}
+
+func bacaDasarFormSoal(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
+	data.FormPertanyaan = r.PostForm.Get("pertanyaan")
+	data.FormArah = r.PostForm.Get("arah_teks")
+	if data.FormArah == "" {
+		data.FormArah = "ltr"
+	}
+	data.FormBobot = strings.TrimSpace(r.PostForm.Get("bobot"))
+	if data.FormBobot == "" {
+		data.FormBobot = "2.00"
+	}
+	for i, id := range bank.IDOpsiPG {
+		data.FormOpsi[i] = r.PostForm.Get("opsi_" + id)
+	}
+	masukan := bank.MasukanSoal{Tipe: data.FormTipe, Pertanyaan: data.FormPertanyaan, ArahTeks: data.FormArah}
+	if n := utf8.RuneCountInString(strings.TrimSpace(data.FormPertanyaan)); n < 1 || n > bank.MaksRunePertanyaan {
+		data.GalatPertanyaan = fmt.Sprintf("Pertanyaan wajib diisi, maksimal %d karakter.", bank.MaksRunePertanyaan)
+	}
+	if data.FormArah != "ltr" && data.FormArah != "rtl" {
+		data.GalatArah = "Pilih arah teks yang tersedia."
+	}
+	bobot, err := parseBobotForm(data.FormBobot)
+	if err != nil {
+		data.GalatBobot = "Bobot harus 0,01 sampai 100,00."
+	} else {
+		masukan.BobotSeratus = bobot
+	}
+	return masukan, data.GalatPertanyaan == "" && data.GalatArah == "" && data.GalatBobot == ""
+}
+
+func bacaFormPG(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
+	masukan, validDasar := bacaDasarFormSoal(r, data)
+	data.FormKunci = r.PostForm.Get("kunci")
+	masukan.Tipe = bank.TipePG
+	masukan.Kunci = json.RawMessage(strconv.Quote(data.FormKunci))
+	opsi := make([]bank.OpsiPG, 4)
+	for i, id := range bank.IDOpsiPG {
+		opsi[i] = bank.OpsiPG{ID: id, Teks: data.FormOpsi[i]}
+		if utf8.RuneCountInString(strings.TrimSpace(data.FormOpsi[i])) < 1 {
+			data.GalatOpsi[i] = "Opsi wajib diisi."
+		}
+	}
+	var errJSON error
+	masukan.Opsi, errJSON = json.Marshal(opsi)
+	if errJSON != nil {
+		data.GalatUmum = "Form soal tidak dapat diproses."
+		return masukan, false
+	}
+	if data.FormKunci != "A" && data.FormKunci != "B" && data.FormKunci != "C" && data.FormKunci != "D" {
+		data.GalatKunci = "Pilih kunci jawaban A sampai D."
+	}
+	if !validDasar || data.GalatKunci != "" {
+		data.GalatUmum = "Periksa isian soal dan opsi."
+		return masukan, false
+	}
+	for _, err := range data.GalatOpsi {
+		if err != "" {
+			data.GalatUmum = "Periksa isian soal dan opsi."
+			return masukan, false
+		}
+	}
+	return masukan, true
+}
+
+func idJodohSah(id string) bool {
+	if len(id) < 1 || len(id) > bank.MaksPanjangIDItem {
+		return false
+	}
+	for _, r := range id {
+		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9') {
+			return false
+		}
+	}
+	return true
+}
+
+func formItems(ids, teks []string) []itemJodohForm {
+	n := len(ids)
+	if len(teks) > n {
+		n = len(teks)
+	}
+	if n == 0 {
+		n = 1
+	}
+	if n > bank.MaksPasangan+1 {
+		n = bank.MaksPasangan + 1
+	}
+	items := make([]itemJodohForm, n)
+	for i := range items {
+		if i < len(ids) {
+			items[i].ID = ids[i]
+		}
+		if i < len(teks) {
+			items[i].Teks = teks[i]
+		}
+	}
+	return items
+}
+
+func bacaFormJodoh(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
+	masukan, validDasar := bacaDasarFormSoal(r, data)
+	masukan.Tipe = bank.TipeMenjodohkan
+	data.FormKiri = formItems(r.PostForm["kiri_id"], r.PostForm["kiri_teks"])
+	data.FormKanan = formItems(r.PostForm["kanan_id"], r.PostForm["kanan_teks"])
+	data.FormKunciJodoh = append([]string(nil), r.PostForm["kunci"]...)
+	for len(data.FormKunciJodoh) < len(data.FormKiri) {
+		data.FormKunciJodoh = append(data.FormKunciJodoh, "")
+	}
+	if len(data.FormKunciJodoh) > len(data.FormKiri) {
+		data.FormKunciJodoh = data.FormKunciJodoh[:len(data.FormKiri)]
+	}
+	data.GalatKunciJodoh = make([]string, len(data.FormKiri))
+
+	if len(r.PostForm["kiri_id"]) < 1 || len(r.PostForm["kiri_id"]) > bank.MaksPasangan {
+		validDasar = false
+		data.GalatUmum = "Jumlah baris kiri harus 1 sampai 50."
+	}
+	if len(r.PostForm["kanan_id"]) < 1 || len(r.PostForm["kanan_id"]) > bank.MaksPasangan {
+		validDasar = false
+		data.GalatUmum = "Jumlah baris kanan harus 1 sampai 50."
+	}
+	seen := map[string]bool{}
+	for i := range data.FormKiri {
+		if !idJodohSah(data.FormKiri[i].ID) {
+			data.FormKiri[i].GalatID = "ID 1 sampai 8 karakter: huruf kecil atau angka."
+			validDasar = false
+		} else if seen[data.FormKiri[i].ID] {
+			data.FormKiri[i].GalatID = "ID harus unik."
+			validDasar = false
+		} else {
+			seen[data.FormKiri[i].ID] = true
+		}
+		if n := utf8.RuneCountInString(strings.TrimSpace(data.FormKiri[i].Teks)); n < 1 || n > bank.MaksTeksJodoh {
+			data.FormKiri[i].GalatTeks = "Teks wajib diisi, maksimal 500 karakter."
+			validDasar = false
+		}
+	}
+	kanan := map[string]bool{}
+	for i := range data.FormKanan {
+		if !idJodohSah(data.FormKanan[i].ID) {
+			data.FormKanan[i].GalatID = "ID 1 sampai 8 karakter: huruf kecil atau angka."
+			validDasar = false
+		} else if seen[data.FormKanan[i].ID] || kanan[data.FormKanan[i].ID] {
+			data.FormKanan[i].GalatID = "ID harus unik di kedua sisi."
+			validDasar = false
+		} else {
+			seen[data.FormKanan[i].ID] = true
+			kanan[data.FormKanan[i].ID] = true
+		}
+		if n := utf8.RuneCountInString(strings.TrimSpace(data.FormKanan[i].Teks)); n < 1 || n > bank.MaksTeksJodoh {
+			data.FormKanan[i].GalatTeks = "Teks wajib diisi, maksimal 500 karakter."
+			validDasar = false
+		}
+	}
+
+	opsi := bank.OpsiJodoh{Kiri: make([]bank.ItemJodoh, len(data.FormKiri)), Kanan: make([]bank.ItemJodoh, len(data.FormKanan))}
+	for i, item := range data.FormKiri {
+		opsi.Kiri[i] = bank.ItemJodoh{ID: item.ID, Teks: item.Teks}
+		if i >= len(data.FormKunciJodoh) || data.FormKunciJodoh[i] == "" || !kanan[data.FormKunciJodoh[i]] {
+			data.GalatKunciJodoh[i] = "Pilih pasangan kanan yang tersedia."
+			validDasar = false
+		}
+	}
+	for i, item := range data.FormKanan {
+		opsi.Kanan[i] = bank.ItemJodoh{ID: item.ID, Teks: item.Teks}
+	}
+	kunci := make(bank.KunciJodoh, len(data.FormKiri))
+	for i, item := range data.FormKiri {
+		if i < len(data.FormKunciJodoh) && data.FormKunciJodoh[i] != "" {
+			kunci[item.ID] = data.FormKunciJodoh[i]
+		}
+	}
+	var err error
+	masukan.Opsi, err = json.Marshal(opsi)
+	if err != nil {
+		data.GalatUmum = "Form soal tidak dapat diproses."
+		return masukan, false
+	}
+	masukan.Kunci, err = json.Marshal(kunci)
+	if err != nil {
+		data.GalatUmum = "Form soal tidak dapat diproses."
+		return masukan, false
+	}
+	for _, item := range data.FormKiri {
+		if item.GalatID != "" || item.GalatTeks != "" {
+			data.GalatUmum = "Periksa pasangan kiri dan kanan."
+		}
+	}
+	for _, item := range data.FormKanan {
+		if item.GalatID != "" || item.GalatTeks != "" {
+			data.GalatUmum = "Periksa pasangan kiri dan kanan."
+		}
+	}
+	for _, item := range data.GalatKunciJodoh {
+		if item != "" {
+			data.GalatUmum = "Periksa kunci setiap baris kiri."
+		}
+	}
+	if !validDasar {
+		if data.GalatUmum == "" {
+			data.GalatUmum = "Periksa isian soal dan pasangan."
+		}
+		return masukan, false
+	}
+	return masukan, true
+}
+
+func bacaFormEssay(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
+	masukan, validDasar := bacaDasarFormSoal(r, data)
+	masukan.Tipe = bank.TipeEssayKertas
+	if !validDasar {
+		data.GalatUmum = "Periksa isian soal."
+		return masukan, false
+	}
+	return masukan, true
 }
 
 func tanganiSoalDaftar(d Deps, awal string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		pelaku, u, ok := siapSoal(w, r, d)
+		pelaku, ok := auth.PelakuDari(r.Context())
 		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		data := dataSoal{PesanSukses: pesanSoalMap[r.URL.Query().Get("pesan")]}
+		if !muatDataSoalDenganWriter(w, r, d, pelaku, awal, &data) {
 			return
 		}
 		q := r.URL.Query()
-		data := dataSoal{PesanSukses: pesanSoalMap[q.Get("pesan")]}
-		for i := range data.FormOpsi {
-			data.FormOpsi[i].ID = bank.IDOpsiPG[i]
-		}
-		daftar, err := muatSoal(r, d, pelaku, awal, u, &data)
-		if err != nil {
-			d.jawabGalatSoal(w, err, "daftar soal")
-			return
-		}
-		cari := func(raw string) (bank.Soal, bool) {
-			id, ok := parseIDKelas(raw)
-			if ok {
-				for _, s := range daftar {
-					if s.ID == id {
-						return s, true
-					}
-				}
-			}
-			d.Renderer.Galat(w, http.StatusNotFound)
-			return bank.Soal{}, false
-		}
 		switch {
 		case q.Get("tambah") == "1":
-			data.DialogFormBuka, data.FormTambah = true, true
-			data.FormAction = fmt.Sprintf("%s/ujian/%d/soal", awal, u.ID)
-			data.FormArah, data.FormBobot = "ltr", formatBobotSeratus(bank.BawaanBobotSeratus)
-		case q.Get("ubah") != "":
-			s, ok := cari(q.Get("ubah"))
+			tipe, ok := tipeFormSoal(q.Get("tipe"))
 			if !ok {
-				return
-			}
-			if s.Tipe != bank.TipePG {
 				d.Renderer.Galat(w, http.StatusNotFound)
 				return
 			}
-			data.DialogFormBuka = true
-			data.FormAction = fmt.Sprintf("%s/ujian/%d/soal/%d", awal, u.ID, s.ID)
-			isiFormDariSoal(&data, s)
-		case q.Get("hapus") != "":
-			s, ok := cari(q.Get("hapus"))
+			inisialisasiFormSoal(&data, awal, true, tipe)
+		case q.Get("ubah") != "":
+			id, ok := parseIDKelas(q.Get("ubah"))
 			if !ok {
+				d.Renderer.Galat(w, http.StatusNotFound)
 				return
 			}
-			data.DialogHapusBuka, data.HapusID = true, s.ID
-			data.HapusRingkas = ringkas(s.Pertanyaan)
+			found := false
+			for _, s := range data.Daftar {
+				if s.ID == id && isiFormSoal(&data, s.Soal) {
+					data.DialogFormBuka = true
+					data.FormAction = fmt.Sprintf("%s/ujian/%d/soal/%d", awal, data.Ujian.ID, id)
+					found = true
+					break
+				}
+			}
+			if !found {
+				d.Renderer.Galat(w, http.StatusNotFound)
+				return
+			}
+		case q.Get("hapus") != "":
+			id, ok := parseIDKelas(q.Get("hapus"))
+			if !ok {
+				d.Renderer.Galat(w, http.StatusNotFound)
+				return
+			}
+			for _, s := range data.Daftar {
+				if s.ID == id {
+					data.DialogHapusBuka, data.HapusID, data.HapusPertanyaan = true, id, s.Pertanyaan
+					break
+				}
+			}
+			if !data.DialogHapusBuka {
+				d.Renderer.Galat(w, http.StatusNotFound)
+				return
+			}
 		}
 		renderSoal(w, d, pelaku, awal, http.StatusOK, &data)
 	}
 }
 
-func ringkas(s string) string {
-	if utf8.RuneCountInString(s) <= 80 {
-		return s
+func muatDataSoalDenganWriter(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pelaku, awal string, data *dataSoal) bool {
+	if d.KelolaUjian == nil || d.Soal == nil {
+		d.Renderer.Galat(w, http.StatusInternalServerError)
+		return false
 	}
-	return string([]rune(s)[:80]) + "…"
+	id, ok := parseIDKelas(r.PathValue("id"))
+	if !ok {
+		d.Renderer.Galat(w, http.StatusNotFound)
+		return false
+	}
+	u, err := d.KelolaUjian.Ambil(r.Context(), pelaku, id)
+	if err != nil {
+		_, _ = jawabGalatSoal(w, d, err, "ambil ujian bank soal")
+		return false
+	}
+	soal, err := d.Soal.Daftar(r.Context(), pelaku, id)
+	if err != nil {
+		_, _ = jawabGalatSoal(w, d, err, "daftar bank soal")
+		return false
+	}
+	baris, err := susunBarisSoal(soal)
+	if err != nil {
+		if d.Log != nil {
+			d.Log.Error("susun data bank soal", "err", err)
+		}
+		d.Renderer.Galat(w, http.StatusInternalServerError)
+		return false
+	}
+	data.Ujian, data.Daftar, data.Awal = u, baris, awal
+	return true
 }
 
-// bacaFormSoal membaca isian PG dan mengisi galat per kolom.
-func bacaFormSoal(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
-	data.FormPertanyaan = r.FormValue("pertanyaan")
-	data.FormArah = r.FormValue("arah_teks")
-	data.FormBobot = strings.TrimSpace(r.FormValue("bobot"))
-	data.FormKunci = r.FormValue("kunci")
-	opsi := make([]bank.OpsiPG, 4)
-	for i, id := range bank.IDOpsiPG {
-		teks := strings.TrimSpace(r.FormValue("opsi_" + id))
-		data.FormOpsi[i] = opsiTampil{ID: id, Teks: teks}
-		opsi[i] = bank.OpsiPG{ID: id, Teks: teks}
-		if n := utf8.RuneCountInString(teks); n < 1 || n > bank.MaksTeksOpsiPG {
-			data.GalatOpsi = fmt.Sprintf("Keempat pilihan wajib diisi, maksimal %d karakter.", bank.MaksTeksOpsiPG)
+func tanganiSoalBuat(d Deps, awal string) http.HandlerFunc {
+	return tanganiSoalSimpan(d, awal, true)
+}
+
+func tanganiSoalUbah(d Deps, awal string) http.HandlerFunc {
+	return tanganiSoalSimpan(d, awal, false)
+}
+
+// pembacaBaris dipenuhi *sql.DB (diisi cmd/server lewat Deps.Aktivitas).
+type pembacaBaris interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}
+
+// siswaBerhakGambar benar bila nama gambar dipakai soal pada ujian yang siswa itu
+// punya sesi_ujian-nya yang sudah dimulai. Nama divalidasi lebih dulu (hex + ekstensi,
+// tanpa wildcard LIKE) dan semua nilai diikat sebagai parameter. Gagal tertutup:
+// tanpa handle DB, siswa tidak berhak.
+func siswaBerhakGambar(ctx context.Context, d Deps, siswaID uint64, nama string) (bool, error) {
+	q, ok := d.Aktivitas.(pembacaBaris)
+	if !ok || !gambar.NamaSah(nama) {
+		return false, nil
+	}
+	var ada bool
+	err := q.QueryRowContext(ctx, `SELECT EXISTS (
+SELECT 1 FROM soal s JOIN sesi_ujian su ON su.ujian_id = s.ujian_id
+WHERE su.siswa_id = ? AND su.status IN ('sedang_ujian','keluar_paksa','selesai')
+AND (s.gambar = ? OR CAST(s.opsi AS CHAR) LIKE ?))`,
+		siswaID, nama, `%"`+nama+`"%`).Scan(&ada)
+	return ada, err
+}
+
+func tanganiGambarSoal(d Deps) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
+			http.Error(w, "Masuk untuk melihat gambar", http.StatusUnauthorized)
+			return
 		}
+		nama := r.PathValue("nama")
+		if pelaku.Peran == auth.PeranSiswa {
+			berhak, err := siswaBerhakGambar(r.Context(), d, pelaku.ID, nama)
+			if err != nil {
+				if d.Log != nil {
+					d.Log.Error("cek hak gambar soal", "err", err)
+				}
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			if !berhak {
+				http.NotFound(w, r)
+				return
+			}
+		}
+		f, err := d.GambarSoal.Buka(nama)
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) || errors.Is(err, gambar.ErrInput) {
+				http.NotFound(w, r)
+				return
+			}
+			if d.Log != nil {
+				d.Log.Error("buka gambar soal", "err", err)
+			}
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		defer f.Close()
+		jenis := "image/png"
+		if strings.HasSuffix(nama, ".jpg") {
+			jenis = "image/jpeg"
+		}
+		w.Header().Set("Content-Type", jenis)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "private, max-age=3600")
+		w.Header().Add("Vary", "Cookie")
+		http.ServeContent(w, r, nama, time.Time{}, f)
 	}
-	tanya := strings.TrimSpace(data.FormPertanyaan)
-	if n := utf8.RuneCountInString(tanya); n < 1 || n > bank.MaksRunePertanyaan {
-		data.GalatTanya = fmt.Sprintf("Pertanyaan wajib diisi, maksimal %d karakter.", bank.MaksRunePertanyaan)
+}
+
+func simpanGambarSoal(r *http.Request, d Deps, m *bank.MasukanSoal) error {
+	m.HapusGambar = r.PostForm.Get("hapus_gambar") == "1"
+	if r.MultipartForm == nil || len(r.MultipartForm.File["gambar"]) == 0 {
+		return nil
 	}
-	if data.FormArah != "ltr" && data.FormArah != "rtl" {
-		data.FormArah = "ltr"
+	if d.GambarSoal == nil || len(r.MultipartForm.File["gambar"]) != 1 {
+		return gambar.ErrInput
 	}
-	if data.FormKunci != "A" && data.FormKunci != "B" && data.FormKunci != "C" && data.FormKunci != "D" {
-		data.GalatKunci = "Pilih jawaban yang benar."
+	f, _, err := r.FormFile("gambar")
+	if err != nil {
+		return fmt.Errorf("buka unggahan soal: %w", err)
 	}
-	bobot, okBobot := parseBobotSeratus(data.FormBobot)
-	if !okBobot {
-		data.GalatBobot = "Bobot 0,01 sampai 100, maksimal dua angka desimal."
-	}
-	ok := data.GalatTanya == "" && data.GalatOpsi == "" && data.GalatKunci == "" && data.GalatBobot == ""
-	if !ok {
-		return bank.MasukanSoal{}, false
-	}
-	opsiJSON, _ := json.Marshal(opsi)
-	kunciJSON, _ := json.Marshal(data.FormKunci)
-	return bank.MasukanSoal{
-		Tipe: bank.TipePG, Pertanyaan: tanya, ArahTeks: data.FormArah,
-		Opsi: opsiJSON, Kunci: kunciJSON, BobotSeratus: bobot,
-	}, true
+	defer f.Close()
+	m.Gambar, err = d.GambarSoal.Simpan(r.Context(), f)
+	m.HapusGambar = false
+	return err
 }
 
 func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		pelaku, u, ok := siapSoal(w, r, d)
+		pelaku, ok := auth.PelakuDari(r.Context())
 		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
-		if err := r.ParseForm(); err != nil {
+		id, ok := parseIDKelas(r.PathValue("id"))
+		if !ok {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		data := dataSoal{dataTabUjian: dataTabUjian{Ujian: ujian.Ujian{ID: id}}, FormTambah: tambah, FormTipe: bank.TipePG}
+		if !muatDataSoalDenganWriter(w, r, d, pelaku, awal, &data) {
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, gambar.MaksByte+(1<<20))
+		var errForm error
+		if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+			errForm = r.ParseMultipartForm(gambar.MaksByte)
+			if r.MultipartForm != nil {
+				defer r.MultipartForm.RemoveAll()
+			}
+		} else {
+			errForm = r.ParseForm()
+		}
+		if errForm != nil {
 			d.Renderer.Galat(w, http.StatusBadRequest)
 			return
 		}
-		var sid uint64
-		action := fmt.Sprintf("%s/ujian/%d/soal", awal, u.ID)
-		if !tambah {
-			if sid, ok = parseIDKelas(r.PathValue("sid")); !ok {
+
+		data.FormAction = fmt.Sprintf("%s/ujian/%d/soal", awal, id)
+		if tambah {
+			tipe, validTipe := tipeFormSoal(r.PostForm.Get("tipe"))
+			if !validTipe {
+				d.Renderer.Galat(w, http.StatusBadRequest)
+				return
+			}
+			data.FormTipe = tipe
+		} else {
+			soalID, valid := parseIDKelas(r.PathValue("soalID"))
+			soal, ada := soalDiDaftar(data.Daftar, soalID)
+			tipe := soal.Tipe
+			if !valid || !ada || (tipe != bank.TipePG && tipe != bank.TipeMenjodohkan && tipe != bank.TipeEssayKertas) {
+				// Domain Ubah mengganti tipe tanpa syarat; hanya tipe editor yang didukung boleh diubah.
 				d.Renderer.Galat(w, http.StatusNotFound)
 				return
 			}
-			action = fmt.Sprintf("%s/%d", action, sid)
+			data.FormTipe = tipe
+			if gambar.NamaSah(soal.Gambar) {
+				data.FormGambar = soal.Gambar
+			}
+			data.FormAction = fmt.Sprintf("%s/ujian/%d/soal/%d", awal, id, soalID)
 		}
-		data := dataSoal{DialogFormBuka: true, FormTambah: tambah, FormAction: action}
-		m, sah := bacaFormSoal(r, &data)
-		status := http.StatusBadRequest
-		if sah {
-			var err error
-			if tambah {
-				_, err = d.Soal.Buat(r.Context(), pelaku, u.ID, m)
-			} else {
-				_, err = d.Soal.Ubah(r.Context(), pelaku, sid, m)
-			}
-			if err == nil {
-				pesan := "soal-diubah"
-				if tambah {
-					pesan = "soal-dibuat"
-				}
-				http.Redirect(w, r, fmt.Sprintf("%s/ujian/%d/soal?pesan=%s", awal, u.ID, pesan), http.StatusSeeOther)
-				return
-			}
-			st, lanjut := d.jawabGalatSoal(w, err, "simpan soal")
-			if !lanjut {
-				return
-			}
-			status = st
-			if errors.Is(err, bank.ErrSoalTerkunci) {
-				data.GalatUmum = pesanSoalTerkunci
-			} else {
-				data.GalatUmum = "Periksa kembali isian soal."
-			}
+		data.DialogFormBuka = true
+		var m bank.MasukanSoal
+		var valid bool
+		if data.FormTipe == bank.TipeMenjodohkan {
+			m, valid = bacaFormJodoh(r, &data)
+		} else if data.FormTipe == bank.TipeEssayKertas {
+			m, valid = bacaFormEssay(r, &data)
+		} else {
+			m, valid = bacaFormPG(r, &data)
 		}
-		if _, err := muatSoal(r, d, pelaku, awal, u, &data); err != nil {
-			d.jawabGalatSoal(w, err, "daftar soal")
+		data.HapusGambar = r.PostForm.Get("hapus_gambar") == "1"
+		if !valid {
+			renderSoal(w, d, pelaku, awal, http.StatusBadRequest, &data)
 			return
+		}
+		if err := simpanGambarSoal(r, d, &m); err != nil {
+			if errors.Is(err, gambar.ErrInput) {
+				data.GalatGambar = "Gunakan gambar JPEG atau PNG yang valid, maksimal 2 MiB."
+				renderSoal(w, d, pelaku, awal, http.StatusBadRequest, &data)
+			} else {
+				jawabGalatSoal(w, d, err, "simpan gambar soal")
+			}
+			return
+		}
+
+		var err error
+		if tambah {
+			_, err = d.Soal.Buat(r.Context(), pelaku, id, m)
+		} else {
+			soalID, _ := parseIDKelas(r.PathValue("soalID"))
+			_, err = d.Soal.Ubah(r.Context(), pelaku, soalID, m)
+		}
+		if err == nil {
+			pesan := "soal-diubah"
+			if tambah {
+				pesan = "soal-dibuat"
+			}
+			http.Redirect(w, r, fmt.Sprintf("%s/ujian/%d/soal?pesan=%s", awal, id, pesan), http.StatusSeeOther)
+			return
+		}
+		if m.Gambar != "" {
+			switch {
+			case errors.Is(err, bank.ErrInputSoal), errors.Is(err, bank.ErrSoalTerkunci),
+				errors.Is(err, bank.ErrSoalTidakAda), errors.Is(err, akses.ErrTidakBerwenang):
+				if gagal := d.GambarSoal.Hapus(m.Gambar); gagal != nil && d.Log != nil {
+					d.Log.Error("bersihkan unggahan soal yang ditolak", "err", gagal)
+				}
+			default:
+				// Kegagalan commit bisa ambigu. Pertahankan berkas agar rujukan yang sudah tersimpan tetap dapat dibuka.
+				if d.Log != nil {
+					d.Log.Error("unggahan soal memerlukan pemeriksaan rujukan", "gambar", m.Gambar, "err", err)
+				}
+			}
+		}
+
+		status, lanjut := jawabGalatSoal(w, d, err, "simpan bank soal")
+		if !lanjut {
+			return
+		}
+		if errors.Is(err, bank.ErrSoalTerkunci) {
+			data.GalatUmum = "Ujian sedang berjalan. Soal belum dapat diubah."
+		} else {
+			data.GalatUmum = "Periksa isian soal dan opsi."
+			if data.FormTipe == bank.TipeEssayKertas {
+				data.GalatUmum = "Periksa isian soal."
+			}
 		}
 		renderSoal(w, d, pelaku, awal, status, &data)
 	}
@@ -396,28 +847,39 @@ func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 
 func tanganiSoalHapus(d Deps, awal string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		pelaku, u, ok := siapSoal(w, r, d)
+		pelaku, ok := auth.PelakuDari(r.Context())
 		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
-		sid, ok := parseIDKelas(r.PathValue("sid"))
-		if !ok {
+		id, valid := parseIDKelas(r.PathValue("id"))
+		soalID, validSoal := parseIDKelas(r.PathValue("soalID"))
+		if !valid || !validSoal {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
 		}
-		err := d.Soal.Hapus(r.Context(), pelaku, sid)
-		if err == nil {
-			http.Redirect(w, r, fmt.Sprintf("%s/ujian/%d/soal?pesan=soal-dihapus", awal, u.ID), http.StatusSeeOther)
+		if d.Soal == nil {
+			d.Renderer.Galat(w, http.StatusInternalServerError)
 			return
 		}
-		status, lanjut := d.jawabGalatSoal(w, err, "hapus soal")
+		err := d.Soal.Hapus(r.Context(), pelaku, soalID)
+		if err == nil {
+			http.Redirect(w, r, fmt.Sprintf("%s/ujian/%d/soal?pesan=soal-dihapus", awal, id), http.StatusSeeOther)
+			return
+		}
+		status, lanjut := jawabGalatSoal(w, d, err, "hapus bank soal")
 		if !lanjut {
 			return
 		}
-		data := dataSoal{DialogHapusBuka: true, HapusID: sid, GalatHapus: pesanSoalTerkunci}
-		if _, err := muatSoal(r, d, pelaku, awal, u, &data); err != nil {
-			d.jawabGalatSoal(w, err, "daftar soal")
+		data := dataSoal{DialogHapusBuka: true, HapusID: soalID, GalatHapus: "Soal belum dapat dihapus."}
+		if !muatDataSoalDenganWriter(w, r, d, pelaku, awal, &data) {
 			return
+		}
+		for _, s := range data.Daftar {
+			if s.ID == soalID {
+				data.HapusPertanyaan = s.Pertanyaan
+				break
+			}
 		}
 		renderSoal(w, d, pelaku, awal, status, &data)
 	}
@@ -425,61 +887,54 @@ func tanganiSoalHapus(d Deps, awal string) http.HandlerFunc {
 
 func tanganiSoalUrutan(d Deps, awal string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		pelaku, u, ok := siapSoal(w, r, d)
+		pelaku, ok := auth.PelakuDari(r.Context())
 		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
-		sid, ok := parseIDKelas(r.PathValue("sid"))
-		if !ok {
-			d.Renderer.Galat(w, http.StatusNotFound)
-			return
-		}
-		if err := r.ParseForm(); err != nil {
+		id, valid := parseIDKelas(r.PathValue("id"))
+		soalID, validSoal := parseIDKelas(r.FormValue("soal_id"))
+		if !valid || !validSoal || (r.FormValue("geser") != "naik" && r.FormValue("geser") != "turun") {
 			d.Renderer.Galat(w, http.StatusBadRequest)
 			return
 		}
-		arah := r.FormValue("arah")
-		if arah != "naik" && arah != "turun" {
-			d.Renderer.Galat(w, http.StatusBadRequest)
+		if d.Soal == nil {
+			d.Renderer.Galat(w, http.StatusInternalServerError)
 			return
 		}
-		daftar, err := d.Soal.Daftar(r.Context(), pelaku, u.ID)
+		soal, err := d.Soal.Daftar(r.Context(), pelaku, id)
 		if err != nil {
-			d.jawabGalatSoal(w, err, "daftar soal urutan")
+			status, lanjut := jawabGalatSoal(w, d, err, "daftar untuk urutkan soal")
+			if lanjut {
+				d.Renderer.Galat(w, status)
+			}
 			return
 		}
-		ids := make([]uint64, len(daftar))
 		idx := -1
-		for i, s := range daftar {
-			ids[i] = s.ID
-			if s.ID == sid {
+		for i, s := range soal {
+			if s.ID == soalID {
 				idx = i
+				break
 			}
 		}
-		if idx < 0 {
-			d.Renderer.Galat(w, http.StatusNotFound)
-			return
-		}
 		tujuan := idx - 1
-		if arah == "turun" {
+		if r.FormValue("geser") == "turun" {
 			tujuan = idx + 1
 		}
-		if tujuan >= 0 && tujuan < len(ids) {
-			ids[idx], ids[tujuan] = ids[tujuan], ids[idx]
-			if err := d.Soal.AturUrutan(r.Context(), pelaku, u.ID, ids); err != nil {
-				status, lanjut := d.jawabGalatSoal(w, err, "atur urutan soal")
-				if !lanjut {
-					return
+		if idx >= 0 && tujuan >= 0 && tujuan < len(soal) {
+			soal[idx], soal[tujuan] = soal[tujuan], soal[idx]
+			ids := make([]uint64, len(soal))
+			for i := range soal {
+				ids[i] = soal[i].ID
+			}
+			if err := d.Soal.AturUrutan(r.Context(), pelaku, id, ids); err != nil {
+				status, lanjut := jawabGalatSoal(w, d, err, "atur urutan soal")
+				if lanjut {
+					d.Renderer.Galat(w, status)
 				}
-				data := dataSoal{GalatUmum: pesanSoalTerkunci}
-				if _, err := muatSoal(r, d, pelaku, awal, u, &data); err != nil {
-					d.jawabGalatSoal(w, err, "daftar soal")
-					return
-				}
-				renderSoal(w, d, pelaku, awal, status, &data)
 				return
 			}
 		}
-		http.Redirect(w, r, fmt.Sprintf("%s/ujian/%d/soal?pesan=soal-urutan", awal, u.ID), http.StatusSeeOther)
+		http.Redirect(w, r, fmt.Sprintf("%s/ujian/%d/soal?pesan=soal-urutan", awal, id), http.StatusSeeOther)
 	}
 }

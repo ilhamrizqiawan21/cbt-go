@@ -1,0 +1,9 @@
+[Unit]
+Description=Pantau permintaan backup database dari panel CBT
+
+[Path]
+PathExists=/var/lib/cbt-backup-permintaan/jalankan
+Unit=cbt-backup.service
+
+[Install]
+WantedBy=multi-user.target

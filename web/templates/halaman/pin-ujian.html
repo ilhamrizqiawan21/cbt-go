@@ -1,0 +1,43 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<h1 class="judul-halaman">PIN ujian</h1>
+{{if .Pesan}}<template data-toast="sukses">{{.Pesan}}</template>{{end}}
+<p class="meta pin-intro">Siswa masuk dengan NIS dan PIN mapel sesuai tingkatnya. Satu PIN berlaku untuk semua siswa di tingkat itu, dan siswa hanya dapat mengerjakan ujian mapel tersebut. Bagikan PIN lewat TU; ganti PIN bila sudah bocor.</p>
+{{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
+{{if .Baris}}
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel">
+    <thead><tr><th scope="col">Mapel</th>{{range .Kolom}}<th scope="col">{{.Judul}}</th>{{end}}</tr></thead>
+    <tbody>
+    {{range $b := .Baris}}
+      <tr><th scope="row" data-utama data-label="Mapel">{{$b.Nama}}<span class="meta pin-kode">{{$b.Kode}}</span></th>
+      {{range $i, $k := $.Kolom}}{{$p := index $b.PIN $i}}
+        <td data-label="{{$k.Judul}}"><div class="pin-sel">
+          <code class="pin-nilai" aria-label="PIN {{$b.Nama}} kelas {{$k.Tingkat}}">{{$p.PIN}}</code>
+          <button class="tombol" type="button" data-ganti-pin data-mapel="{{$b.ID}}" data-tingkat="{{$k.Tingkat}}" data-nama="{{$b.Nama}}" aria-label="Ganti PIN {{$b.Nama}} kelas {{$k.Tingkat}}">Ganti</button>
+        </div></td>
+      {{end}}</tr>
+    {{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}
+<div class="kartu kosong"><p class="meta">Belum ada mapel. Tambahkan mapel di halaman <a href="/admin/mapel">Mapel</a>; PIN tiap tingkat dibuat otomatis.</p></div>
+{{end}}
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-pin-ganti" aria-labelledby="dlg-pin-judul">
+  <form method="post" action="/admin/pin-ujian">
+    <div class="isi">
+      <h2 class="judul-kartu" id="dlg-pin-judul">Ganti PIN?</h2>
+      <p data-pin-pesan>PIN lama langsung tidak berlaku dan siswa yang sudah masuk dengan PIN itu harus masuk lagi.</p>
+      <input type="hidden" name="mapel_id" data-pin-mapel>
+      <input type="hidden" name="tingkat" data-pin-tingkat>
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Ya, ganti PIN</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+{{define "skrip"}}<script src="{{aset "js/pin-ujian.js"}}" defer></script>{{end}}

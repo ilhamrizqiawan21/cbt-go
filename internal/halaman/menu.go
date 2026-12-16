@@ -2,23 +2,45 @@ package halaman
 
 import (
 	"strings"
+	"sync/atomic"
 
 	"cbt-go/internal/auth"
 )
 
+// menuBackup true bila unduh backup terpasang (CBT_BACKUP_UNDUH_DIR terisi); tanpa itu
+// rute /admin/backup tidak ada dan menunya disembunyikan (R-24).
+var menuBackup atomic.Bool
+
 var menuPerPeran = map[auth.Peran][]ItemMenu{
 	auth.PeranAdmin: {
 		{Label: "Beranda", Href: "/admin", Ikon: "i-house"},
-		{Label: "Kelas", Href: "/admin/kelas", Ikon: "i-school"},
-		{Label: "Siswa", Href: "/admin/siswa", Ikon: "i-users"},
-		{Label: "Guru", Href: "/admin/guru", Ikon: "i-users"},
-		{Label: "Mapel", Href: "/admin/mapel", Ikon: "i-file-text"},
-		{Label: "Ujian", Href: "/admin/ujian", Ikon: "i-file-text"},
-		{Label: "Pengaturan", Href: "/admin/pengaturan", Ikon: "i-settings"},
+		{Grup: "Pemantauan", Label: "Monitor ujian", Href: "/admin/pemantauan", Ikon: "i-monitor-check"},
+		{Grup: "Pemantauan", Label: "Pelanggaran", Href: "/admin/pelanggaran", Ikon: "i-shield-alert"},
+		{Grup: "Pemantauan", Label: "Log aktivitas", Href: "/admin/log", Ikon: "i-history"},
+		{Grup: "Data master", Label: "Kelas", Href: "/admin/kelas", Ikon: "i-school"},
+		{Grup: "Data master", Label: "Siswa", Href: "/admin/siswa", Ikon: "i-users"},
+		{Grup: "Data master", Label: "Guru", Href: "/admin/guru", Ikon: "i-graduation-cap"},
+		{Grup: "Data master", Label: "Mapel", Href: "/admin/mapel", Ikon: "i-book-open"},
+		{Grup: "Data master", Label: "Pemetaan rombel", Href: "/admin/pemetaan-rombel", Ikon: "i-layers"},
+		{Grup: "Data master", Label: "PIN ujian", Href: "/admin/pin-ujian", Ikon: "i-id-card"},
+		{Grup: "Ujian", Label: "Daftar ujian", Href: "/admin/ujian", Ikon: "i-clipboard-list"},
+		{Grup: "Ujian", Label: "Bank soal", Href: "/admin/bank-soal", Ikon: "i-library"},
+		{Grup: "Ujian", Label: "Laporan", Href: "/admin/laporan", Ikon: "i-file-text"},
+		{Grup: "Ujian", Label: "Analisis butir soal", Href: "/admin/analisis", Ikon: "i-activity"},
+		{Grup: "Sistem", Label: "Backup", Href: "/admin/backup", Ikon: "i-file-down"},
+		{Grup: "Sistem", Label: "Akun admin", Href: "/admin/akun", Ikon: "i-lock"},
+		{Grup: "Sistem", Label: "Pengaturan", Href: "/admin/pengaturan", Ikon: "i-settings"},
 	},
 	auth.PeranGuru: {
 		{Label: "Beranda", Href: "/guru", Ikon: "i-house"},
-		{Label: "Ujian", Href: "/guru/ujian", Ikon: "i-file-text"},
+		{Grup: "Ujian", Label: "Daftar ujian", Href: "/guru/ujian", Ikon: "i-clipboard-list"},
+		{Grup: "Ujian", Label: "Bank soal", Href: "/guru/bank-soal", Ikon: "i-library"},
+		{Grup: "Ujian", Label: "Perlu dinilai", Href: "/guru/perlu-dinilai", Ikon: "i-pen-line"},
+		{Grup: "Ujian", Label: "Laporan", Href: "/guru/laporan", Ikon: "i-file-text"},
+		{Grup: "Ujian", Label: "Analisis butir soal", Href: "/guru/analisis", Ikon: "i-activity"},
+		{Grup: "Pemantauan", Label: "Monitor ujian", Href: "/guru/pemantauan", Ikon: "i-monitor-check"},
+		{Grup: "Pemantauan", Label: "Pelanggaran", Href: "/guru/pelanggaran", Ikon: "i-shield-alert"},
+		{Grup: "Akun", Label: "Profil", Href: "/guru/profil", Ikon: "i-id-card"},
 	},
 }
 
@@ -27,6 +49,15 @@ func MenuUntuk(peran auth.Peran, path string) []ItemMenu {
 	sumber, ok := menuPerPeran[peran]
 	if !ok {
 		return nil
+	}
+	if !menuBackup.Load() {
+		saring := make([]ItemMenu, 0, len(sumber))
+		for _, item := range sumber {
+			if item.Href != "/admin/backup" {
+				saring = append(saring, item)
+			}
+		}
+		sumber = saring
 	}
 	return PilihMenuUntuk(sumber, path)
 }
@@ -39,6 +70,9 @@ func PilihMenuUntuk(sumber []ItemMenu, path string) []ItemMenu {
 	for i, item := range sumber {
 		hasil[i] = item
 		hasil[i].Aktif = false
+		if item.Segera {
+			continue
+		}
 		if path == item.Href || strings.HasPrefix(path, item.Href+"/") {
 			if len(item.Href) > lenTerpanjang {
 				lenTerpanjang = len(item.Href)

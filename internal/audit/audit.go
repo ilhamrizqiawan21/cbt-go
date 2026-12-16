@@ -24,22 +24,39 @@ const (
 	AksiSoalUbah         Aksi = "soal.ubah"
 	AksiSoalHapus        Aksi = "soal.hapus"
 	AksiSoalAturUrutan   Aksi = "soal.atur_urutan"
-	AksiSoalSalin        Aksi = "soal.salin" // BS-06a: satu baris per salin, objek ujian tujuan, detail {asal_id, jumlah}
+	AksiSoalSalin        Aksi = "soal.salin"       // BS-06a: satu baris per salin, objek ujian tujuan, detail {asal_id, jumlah}
+	AksiBankSoalBuat     Aksi = "bank_soal.buat"   // BS-11: objek bank_soal, detail {mapel_id, tipe}; tanpa isi soal
+	AksiBankSoalUbah     Aksi = "bank_soal.ubah"   // BS-11: detail {mapel_id, tipe}
+	AksiBankSoalHapus    Aksi = "bank_soal.hapus"  // BS-11: detail {mapel_id, tipe}
+	AksiBankSoalAmbil    Aksi = "bank_soal.ambil"  // BS-12: objek ujian tujuan, detail {jumlah}; tanpa isi soal
+	AksiBankSoalSimpan   Aksi = "bank_soal.simpan" // BS-12: objek ujian asal, detail {jumlah}
+	AksiBankSoalMassal   Aksi = "bank_soal.massal" // BS-13: detail {aksi: ubah|hapus, jumlah}
+	AksiBankSoalImpor    Aksi = "bank_soal.impor"  // BS-14: detail {jumlah, format}
 	AksiSesiBukaKunci    Aksi = "sesi.buka_kunci"
+	AksiNilaiEssay       Aksi = "nilai.essay"        // NL-04: satu baris per simpan, objek ujian, detail {jumlah, dikosongkan, sesi}; tanpa NIS/nama
 	AksiSesiTambahWaktu  Aksi = "sesi.tambah_waktu"  // SE-10: satu baris per panggilan, objek ujian, detail {sesi_id (0 = semua), menit, jumlah}
+	AksiSesiSusulan      Aksi = "sesi.susulan"       // UJ-05: objek ujian, detail {jumlah, mulai, selesai}; tanpa NIS/nama
+	AksiSesiSusulanBatal Aksi = "sesi.susulan_batal" // UJ-05: objek ujian, detail {siswa_id}
+	AksiSesiReset        Aksi = "sesi.reset"         // UJ-09: objek ujian, detail {siswa_id (0 = semua), jumlah}
+	AksiPengumumanKirim  Aksi = "pengumuman.kirim"   // objek ujian (kosong = semua), detail {pengumuman_id, panjang}; isi pesan tidak dicatat
 	AksiSesiPaksaSelesai Aksi = "sesi.paksa_selesai" // SE-10: objek sesi, detail {ujian_id, status_asal}
 	AksiSiswaResetPIN    Aksi = "siswa.reset_pin"
 	AksiGuruBuat         Aksi = "guru.buat"        // MS-06: objek pengguna, detail {username, nama}; tanpa sandi/hash
 	AksiGuruUbah         Aksi = "guru.ubah"        // MS-06: detail {username, nama, aktif}
 	AksiGuruResetSandi   Aksi = "guru.reset_sandi" // MS-06: detail {username}
-	AksiGuruHapus        Aksi = "guru.hapus"       // MS-06: detail {username}
-	AksiPengaturanUbah   Aksi = "pengaturan.ubah"  // MS-09: objek pengaturan, detail {nama_sekolah, panjang_kop}
+	AksiAdminUbah        Aksi = "admin.ubah"
+	AksiAdminBuat        Aksi = "admin.buat"        // AU-15: objek pengguna, detail {username, nama}; tanpa sandi/hash
+	AksiAdminAturAktif   Aksi = "admin.atur_aktif"  // AU-15: detail {username, aktif}
+	AksiAdminResetSandi  Aksi = "admin.reset_sandi" // AU-15: detail {username}
+	AksiGuruHapus        Aksi = "guru.hapus"        // MS-06: detail {username}
+	AksiPengaturanUbah   Aksi = "pengaturan.ubah"   // MS-09: objek pengaturan, detail {nama_sekolah, panjang_kop}
 	AksiPenggunaMasuk    Aksi = "pengguna.masuk"
 	AksiAdminDibuat      Aksi = "admin.dibuat"
 	AksiMapelBuat        Aksi = "mapel.buat"
 	AksiMapelUbah        Aksi = "mapel.ubah"
 	AksiMapelHapus       Aksi = "mapel.hapus"
 	AksiMapelAturGuru    Aksi = "mapel.atur_guru"
+	AksiMapelAturKKM     Aksi = "mapel.atur_kkm"
 	AksiUjianBuat        Aksi = "ujian.buat"
 	AksiUjianUbah        Aksi = "ujian.ubah"
 	AksiUjianHapus       Aksi = "ujian.hapus"
@@ -51,9 +68,22 @@ const (
 	AksiSiswaBuat        Aksi = "siswa.buat"
 	AksiSiswaUbah        Aksi = "siswa.ubah"
 	AksiSiswaHapus       Aksi = "siswa.hapus"
-	AksiSiswaMassal      Aksi = "siswa.massal"      // MS-04: detail {aksi, jumlah, ids}; tanpa PIN
-	AksiSiswaKartuUlang  Aksi = "siswa.kartu_ulang" // MS-05: objek kelas, detail {jumlah}; tanpa PIN/NIS
-	AksiSiswaImpor       Aksi = "siswa.impor"       // MS-03a: satu baris per impor, detail {jumlah, format}; tanpa NIS/PIN per siswa
+	AksiSiswaMassal      Aksi = "siswa.massal"       // MS-04: detail {aksi, jumlah, ids}; tanpa PIN
+	AksiSiswaKartuUlang  Aksi = "siswa.kartu_ulang"  // MS-05: objek kelas, detail {jumlah}; tanpa PIN/NIS
+	AksiSiswaImpor       Aksi = "siswa.impor"        // MS-03a: satu baris per impor, detail {jumlah, format}; tanpa NIS/PIN per siswa
+	AksiTahunAjaranBuat  Aksi = "tahun_ajaran.buat"  // TA-01: objek tahun_ajaran, detail {nama, semester}
+	AksiTahunAjaranAktif Aksi = "tahun_ajaran.aktif" // TA-01: detail {nama, semester, sebelumnya_id (0 = tidak ada)}
+	AksiTahunAjaranHapus Aksi = "tahun_ajaran.hapus" // TA-01: detail {nama, semester}
+	AksiPINMapelGanti    Aksi = "pin_mapel.ganti"    // objek mapel, detail {tingkat, sesi_dicabut}; tanpa PIN
+	AksiSiswaPetaRombel  Aksi = "siswa.peta_rombel"  // TA-02: objek tahun_ajaran, detail {jumlah, pasangan}; tanpa NIS/nama
+)
+
+// Kejadian masuk dan keluar (AU-14). Login gagal tidak menyimpan username/NIS/PIN yang diketik.
+const (
+	AksiLoginBerhasil Aksi = "login.berhasil" // objek pengguna|siswa + id, detail {peran}
+	AksiLoginGagal    Aksi = "login.gagal"    // tanpa id akun; detail {peran: staf|siswa, alasan: kredensial|nonaktif}
+	AksiLoginTerkunci Aksi = "login.terkunci" // dicatat sekali, pada kegagalan yang memicu penguncian AU-13
+	AksiLogout        Aksi = "logout"         // objek pengguna|siswa + id
 )
 
 const (
@@ -154,3 +184,7 @@ func adalahKunciRahasia(kunci string) bool {
 		strings.Contains(k, "pin") ||
 		strings.Contains(k, "token")
 }
+
+// KunciRahasia melaporkan apakah nama kunci detail tergolong rahasia (password, pin, token).
+// Dipakai layar log agar baris lama yang kebetulan memuat rahasia tidak ikut tampil.
+func KunciRahasia(kunci string) bool { return adalahKunciRahasia(kunci) }

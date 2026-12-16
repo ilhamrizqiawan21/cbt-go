@@ -70,7 +70,7 @@ Sama dengan CBT-Sekolah, disetujui owner (G-018).
 | FR-10 | Guru menginput nilai essay per soal (form dan impor Excel) | Must | NL-04 |
 | FR-11 | Monitor: online/offline/selesai/terkunci, progres, pelanggaran, perangkat | Must | PW-01 |
 | FR-12 | Buka kunci tanpa menghapus data, tambah waktu, paksa selesai | Must | PW-02, SE-06 |
-| FR-13 | Anti-cheat per perangkat: laptop wajib fullscreen, HP lebih longgar | Must | AC-01..06 |
+| FR-13 | Anti-cheat: laptop dan HP sama ketat, keduanya wajib fullscreen bila browser mendukung (G-116) | Must | AC-01..06 |
 | FR-14 | Pelanggaran dicatat hanya saat `sedang_ujian` dan dari token aktif, dedup 3 detik | Must | AC-01 |
 | FR-15 | Soal terkunci selama ada sesi berjalan | Must | BS-07 |
 | FR-16 | Token ujian opsional per ujian | Should | UJ-04 |

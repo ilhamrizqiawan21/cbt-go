@@ -1,9 +1,11 @@
 package halaman
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -19,11 +21,13 @@ var pesanMapelMap = map[string]string{
 	"mapel-diubah":      "Mapel diperbarui",
 	"mapel-dihapus":     "Mapel dihapus",
 	"mapel-guru-diatur": "Guru pengampu disimpan",
+	"mapel-kkm-diatur":  "KKM disimpan",
 }
 
 type barisMapel struct {
 	Nomor        int
 	PengampuTeks string
+	AdaPengampu  bool
 	URLUbah      string
 	URLGuru      string
 	URLHapus     string
@@ -35,12 +39,21 @@ type opsiGuruMapel struct {
 	Nama       string
 	Username   string
 	Tercentang bool
+	Rombel     map[uint64]bool
+}
+
+type pengelolaRombelGuru interface {
+	RombelGuruMapel(context.Context, uint64) (map[uint64][]uint64, error)
+	AturGuruRombel(context.Context, uint64, uint64, []uint64, map[uint64][]uint64) error
 }
 
 type dataMapel struct {
 	Layout
 	Daftar          []barisMapel
 	Total           int
+	Tabel           tampilanKueri
+	KepalaKode      kepalaUrut
+	KepalaNama      kepalaUrut
 	PesanSukses     string
 	URLTambah       string
 	DialogFormBuka  bool
@@ -55,6 +68,7 @@ type dataMapel struct {
 	GuruMapelID     uint64
 	GuruMapelNama   string
 	DaftarGuruAktif []opsiGuruMapel
+	KelasPengampu   []master.Kelas
 	NonaktifTeks    string
 	GalatGuru       string
 	DialogHapusBuka bool
@@ -213,7 +227,7 @@ func tanganiMapelBuat(d Deps) http.HandlerFunc {
 			return
 		}
 
-		http.Redirect(w, r, "/admin/mapel?pesan=mapel-dibuat", http.StatusSeeOther)
+		http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-dibuat"), http.StatusSeeOther)
 	}
 }
 
@@ -287,7 +301,7 @@ func tanganiMapelUbah(d Deps) http.HandlerFunc {
 			return
 		}
 
-		http.Redirect(w, r, "/admin/mapel?pesan=mapel-diubah", http.StatusSeeOther)
+		http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-diubah"), http.StatusSeeOther)
 	}
 }
 
@@ -327,16 +341,32 @@ func tanganiMapelGuru(d Deps) http.HandlerFunc {
 			guruIDs = append(guruIDs, gid)
 		}
 
-		err := d.Mapel.AturGuru(r.Context(), pelaku.ID, id, guruIDs)
+		var err error
+		if layanan, ok := d.Mapel.(pengelolaRombelGuru); ok && r.PostForm.Get("atur_rombel") == "1" {
+			rombel := make(map[uint64][]uint64)
+			for _, guruID := range guruIDs {
+				for _, raw := range r.PostForm["rombel_"+strconv.FormatUint(guruID, 10)] {
+					kelasID, sah := parseIDKelas(raw)
+					if !sah {
+						d.Renderer.Galat(w, http.StatusBadRequest)
+						return
+					}
+					rombel[guruID] = append(rombel[guruID], kelasID)
+				}
+			}
+			err = layanan.AturGuruRombel(r.Context(), pelaku.ID, id, guruIDs, rombel)
+		} else {
+			err = d.Mapel.AturGuru(r.Context(), pelaku.ID, id, guruIDs)
+		}
 		if err == nil {
-			http.Redirect(w, r, "/admin/mapel?pesan=mapel-guru-diatur", http.StatusSeeOther)
+			http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-guru-diatur"), http.StatusSeeOther)
 			return
 		}
 		if errors.Is(err, master.ErrMapelTidakAda) {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
 		}
-		if !errors.Is(err, master.ErrBukanGuru) {
+		if !errors.Is(err, master.ErrBukanGuru) && !errors.Is(err, master.ErrKelasTidakAda) {
 			if d.Log != nil {
 				d.Log.Error("atur guru mapel", "id", id, "err", err)
 			}
@@ -348,6 +378,10 @@ func tanganiMapelGuru(d Deps) http.HandlerFunc {
 			URLTambah: "/admin/mapel?tambah=1",
 			GalatGuru: "Daftar guru berubah. Periksa lagi lalu simpan.",
 		}
+		if errors.Is(err, master.ErrKelasTidakAda) {
+			data.GalatGuru = "Daftar rombel berubah. Periksa lagi lalu simpan."
+		}
+
 		status, okMuat := muatDialogGuruMapel(r, d, id, &data)
 		if !okMuat {
 			d.Renderer.Galat(w, status)
@@ -380,7 +414,7 @@ func tanganiMapelHapus(d Deps) http.HandlerFunc {
 
 		err := d.Mapel.Hapus(r.Context(), pelaku.ID, id)
 		if err == nil {
-			http.Redirect(w, r, "/admin/mapel?pesan=mapel-dihapus", http.StatusSeeOther)
+			http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-dihapus"), http.StatusSeeOther)
 			return
 		}
 		if errors.Is(err, master.ErrMapelTidakAda) {
@@ -453,11 +487,29 @@ func muatDialogGuruMapel(r *http.Request, d Deps, mapelID uint64, data *dataMape
 		terpilih[gid] = true
 	}
 
+	var rombel map[uint64][]uint64
+	if layanan, ok := d.Mapel.(pengelolaRombelGuru); ok && d.Kelas != nil {
+		rombel, err = layanan.RombelGuruMapel(r.Context(), mapelID)
+		if err == nil {
+			data.KelasPengampu, err = d.Kelas.DaftarKelas(r.Context())
+		}
+		if err != nil {
+			if d.Log != nil {
+				d.Log.Error("muat rombel guru mapel", "err", err)
+			}
+			return http.StatusInternalServerError, false
+		}
+	}
 	var aktif []opsiGuruMapel
 	var nonaktif []string
 	for _, g := range semuaGuru {
 		if g.Aktif {
+			kelasDipilih := make(map[uint64]bool, len(rombel[g.ID]))
+			for _, kelasID := range rombel[g.ID] {
+				kelasDipilih[kelasID] = true
+			}
 			aktif = append(aktif, opsiGuruMapel{
+				Rombel:     kelasDipilih,
 				ID:         g.ID,
 				Nama:       g.Nama,
 				Username:   g.Username,
@@ -476,8 +528,39 @@ func muatDialogGuruMapel(r *http.Request, d Deps, mapelID uint64, data *dataMape
 	return http.StatusOK, true
 }
 
+var spesMapel = spesKueri{Urut: []string{"kode", "nama"}}
+
+// terapkanKueriMapel menyaring (kode atau nama) lalu mengurutkan; id sebagai pengurut sekunder.
+func terapkanKueriMapel(daftar []master.Mapel, k kueriTabel) []master.Mapel {
+	hasil := make([]master.Mapel, 0, len(daftar))
+	for _, m := range daftar {
+		if cocokCari(k.Cari, m.Kode, m.Nama) {
+			hasil = append(hasil, m)
+		}
+	}
+	sort.SliceStable(hasil, func(i, j int) bool {
+		a, b := hasil[i], hasil[j]
+		utama, kedua := [2]string{a.Kode, b.Kode}, [2]string{a.Nama, b.Nama}
+		if k.Urut == "nama" {
+			utama, kedua = kedua, utama
+		}
+		cmp := strings.Compare(strings.ToLower(utama[0]), strings.ToLower(utama[1]))
+		if cmp == 0 {
+			cmp = strings.Compare(strings.ToLower(kedua[0]), strings.ToLower(kedua[1]))
+		}
+		if cmp == 0 {
+			return a.ID < b.ID
+		}
+		if k.Turun {
+			return cmp > 0
+		}
+		return cmp < 0
+	})
+	return hasil
+}
+
 func muatDaftarMapel(r *http.Request, d Deps, data *dataMapel) bool {
-	daftar, err := d.Mapel.Daftar(r.Context())
+	semua, err := d.Mapel.Daftar(r.Context())
 	if err != nil {
 		if d.Log != nil {
 			d.Log.Error("muat daftar mapel", "err", err)
@@ -492,7 +575,15 @@ func muatDaftarMapel(r *http.Request, d Deps, data *dataMapel) bool {
 		return false
 	}
 
-	data.Total = len(daftar)
+	k, galatKueri := bacaKueri(kueriAsal(r), spesMapel)
+	hasil := terapkanKueriMapel(semua, k)
+	info := k.Halamani("/admin/mapel", len(hasil), master.UkuranHalaman)
+	daftar := potongHalaman(hasil, info)
+	data.Tabel = tampilanKueri{Kueri: k, Info: info, Galat: galatKueri, AdaFilter: k.AdaFilter(), TotalSemua: len(semua),
+		Bilah: k.Bilah("/admin/mapel", "f-cari-mapel", "Cari kode atau nama mapel", nil, galatKueri)}
+	data.KepalaKode = k.Kepala("/admin/mapel", "kode", "Kode")
+	data.KepalaNama = k.Kepala("/admin/mapel", "nama", "Nama mapel")
+	data.Total = len(hasil)
 	data.Daftar = make([]barisMapel, len(daftar))
 	for i, m := range daftar {
 		pengampuTeks := "Belum ada"
@@ -508,11 +599,12 @@ func muatDaftarMapel(r *http.Request, d Deps, data *dataMapel) bool {
 			pengampuTeks = strings.Join(bagian, ", ")
 		}
 		data.Daftar[i] = barisMapel{
-			Nomor:        i + 1,
+			Nomor:        info.Awal + i + 1,
 			PengampuTeks: pengampuTeks,
-			URLUbah:      fmt.Sprintf("/admin/mapel?ubah=%d", m.ID),
-			URLGuru:      fmt.Sprintf("/admin/mapel?guru=%d", m.ID),
-			URLHapus:     fmt.Sprintf("/admin/mapel?hapus=%d", m.ID),
+			AdaPengampu:  len(pengampuMap[m.ID]) > 0,
+			URLUbah:      k.Aksi("/admin/mapel", "ubah", strconv.FormatUint(m.ID, 10)),
+			URLGuru:      k.Aksi("/admin/mapel", "guru", strconv.FormatUint(m.ID, 10)),
+			URLHapus:     k.Aksi("/admin/mapel", "hapus", strconv.FormatUint(m.ID, 10)),
 			Mapel:        m,
 		}
 	}
@@ -524,12 +616,37 @@ func renderHalamanMapel(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, statu
 		Judul:  "Mapel",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, "/admin/mapel"),
-		Remah: []Remah{
-			{Label: "Data master", Grup: true},
-			{Label: "Mapel"},
-		},
+		Remah:  remahStaf("/admin", Remah{Label: "Mapel"}),
+	}
+	if data.Tabel.Galat != "" && status == http.StatusOK {
+		status = http.StatusBadRequest
 	}
 	if err := d.Renderer.Render(w, status, "mapel", data); err != nil && d.Log != nil {
 		d.Log.Error("render mapel", "err", err)
+	}
+}
+
+type pengaturKKM interface {
+	AturKKM(context.Context, uint64, uint64, int) error
+}
+
+func tanganiKKM(d Deps, pengatur pengaturKKM) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		p, ada := auth.PelakuDari(r.Context())
+		id, sah := parseIDKelas(r.PathValue("id"))
+		if !ada || !sah {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		kkm, err := strconv.Atoi(r.FormValue("kkm"))
+		if err != nil || kkm < 0 || kkm > 100 {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+		if err := pengatur.AturKKM(r.Context(), p.ID, id, kkm); err != nil {
+			jawabGalatEssay(w, d, err, "simpan KKM")
+			return
+		}
+		http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-kkm-diatur"), http.StatusSeeOther)
 	}
 }

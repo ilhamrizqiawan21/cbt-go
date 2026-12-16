@@ -48,7 +48,7 @@ func mulaiBaruDari(t *testing.T, c *sql.DB) *mulaiFixture {
 	g := mulaiExec(t, c, "INSERT INTO pengguna(username,password_hash,nama,peran) VALUES (?,?,?,?)", "guru-mulai", "tidak-dipakai", "Guru Uji", "guru")
 	k := mulaiExec(t, c, "INSERT INTO kelas(nama,tingkat) VALUES (?,?)", "Kelas Mulai", 1)
 	m := mulaiExec(t, c, "INSERT INTO mapel(kode,nama) VALUES (?,?)", "MUL", "Mapel Mulai")
-	s := mulaiExec(t, c, "INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES (?,?,?,?)", "mulai-001", "Siswa Uji", k, "tidak-dipakai")
+	s := mulaiExec(t, c, "INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", "mulai-001", "Siswa Uji", k)
 	u := mulaiExec(t, c, "INSERT INTO ujian(judul,mapel_id,guru_id,durasi_menit,mulai,selesai,batas_pelanggaran) VALUES (?,?,?,60,NOW()-INTERVAL 10 MINUTE,NOW()+INTERVAL 2 HOUR,5)", "Ujian Mulai", m, g)
 	mulaiExec(t, c, "INSERT INTO ujian_kelas(ujian_id,kelas_id) VALUES (?,?)", u, k)
 	p, err := auth.BaruPenyimpanDB(c).Buat(context.Background(), auth.SesiBaru{SiswaID: s})
@@ -162,11 +162,7 @@ func TestMulai_ParalelSatuSesi(t *testing.T) {
 func TestMulai_ParalelDenganLogin(t *testing.T) {
 	t.Parallel()
 	f := mulaiBaru(t)
-	h, err := auth.Hash("731902")
-	if err != nil {
-		t.Fatal(err)
-	}
-	mulaiExec(t, f.c, "UPDATE siswa SET pin_hash=? WHERE id=?", h, f.p.SiswaID)
+	mulaiExec(t, f.c, "INSERT INTO pin_mapel(mapel_id,tingkat,pin) SELECT u.mapel_id,1,'731902' FROM ujian u WHERE u.id=?", f.u)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	p := auth.BaruPenyimpanDB(f.c)
@@ -200,8 +196,16 @@ func TestMulai_ParalelDenganLogin(t *testing.T) {
 		<-ready
 		close(start)
 		m, b := <-mo, <-lo
-		if b.err != nil {
+		if b.err != nil && !errors.Is(b.err, auth.ErrSesiAktifDiPerangkatLain) {
 			t.Fatalf("iterasi %d login: %v", i, b.err)
+		}
+		if b.err != nil {
+			// Mulai menang: sesi ujian aktif di perangkat lama, login baru ditolak (tanpa ambil alih).
+			if m.err != nil {
+				t.Fatalf("iterasi %d: login ditolak karena sesi aktif, tetapi Mulai gagal: %v", i, m.err)
+			}
+			mulaiExec(t, f.c, "DELETE FROM sesi_ujian WHERE id=?", m.v.SesiID)
+			continue
 		}
 		if m.err == nil {
 			stored := mulaiBaca(t, f, m.v.SesiID)

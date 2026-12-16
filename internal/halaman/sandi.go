@@ -28,7 +28,11 @@ func tanganiSandi(d Deps, reset bool) http.HandlerFunc {
 		if p.Peran == auth.PeranAdmin {
 			kembali = "/admin"
 		}
-		data := dataSandi{Layout: Layout{Judul: judul, Pelaku: p, Menu: MenuUntuk(p.Peran, path), Remah: []Remah{{Label: "Akun"}}}, Kembali: kembali, DialogBuka: true}
+		awal := "/guru"
+		if p.Peran == auth.PeranAdmin {
+			awal = "/admin"
+		}
+		data := dataSandi{Layout: Layout{Judul: judul, Pelaku: p, Menu: MenuUntuk(p.Peran, path), Remah: remahStaf(awal, Remah{Label: judul})}, Kembali: kembali, DialogBuka: true}
 		status := http.StatusOK
 		render := func() {
 			if err := d.Renderer.Render(w, status, template, &data); err != nil && d.Log != nil {

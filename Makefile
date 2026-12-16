@@ -1,8 +1,9 @@
 GO ?= go
 BIN := bin/cbt-go
+VERSI ?= $(shell git describe --tags --always --dirty)
 GOVULNCHECK_VERSI ?= v1.10.0
 
-.PHONY: check fmt vet test test-race test-db build vuln run db-up db-down
+.PHONY: check fmt vet test test-race test-db build release vuln run db-up db-down
 
 ## check: gerbang wajib sebelum laporan selesai
 check: fmt vet test
@@ -23,7 +24,12 @@ test-db:
 	CBT_WAJIB_DB=1 $(GO) test -count=1 -p 4 ./...
 
 build:
-	CGO_ENABLED=0 $(GO) build -trimpath -o $(BIN) ./cmd/server
+	CGO_ENABLED=0 $(GO) build -trimpath -ldflags "-X main.versi=$(VERSI)" -o $(BIN) ./cmd/server
+
+release:
+	mkdir -p dist
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 $(GO) build -trimpath -ldflags "-s -w -X main.versi=$(VERSI)" -o "dist/cbt-go-$(VERSI)-linux-amd64" ./cmd/server
+	cd dist && sha256sum "cbt-go-$(VERSI)-linux-amd64" > SHA256SUMS
 
 vuln:
 	$(GO) run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSI) ./...

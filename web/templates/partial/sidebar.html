@@ -2,26 +2,40 @@
 <aside id="sidebar-utama" class="sidebar" aria-label="Navigasi utama">
   <div class="sidebar-kepala">
     <div class="merek">
-      <span class="merek-kotak" aria-hidden="true">CBT</span>
-      <span>{{namaSekolah}}</span>
+      <span class="merek-kotak sidebar-logo" aria-hidden="true">
+        {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="32" height="32" alt="">
+        {{else}}<svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-school"></use></svg>{{end}}
+      </span>
+      <span class="sidebar-teks">{{namaSekolah}}</span>
     </div>
     <button type="button" class="tombol tombol-ikon tombol-tutup-menu" data-menu="sidebar-utama" aria-label="Tutup menu">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
     </button>
   </div>
-  <nav class="sidebar-nav" aria-label="Menu utama">
+  <label class="cari-menu" hidden>
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
+    <input type="search" aria-label="Cari menu" placeholder="Cari menu" autocomplete="off" aria-controls="daftar-menu">
+  </label>
+  <p class="hasil-menu" aria-live="polite"></p>
+  <nav id="daftar-menu" class="sidebar-nav" aria-label="Menu utama">
+    {{$grup := ""}}
     {{range .Menu}}
-    <a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>
+    {{if ne .Grup $grup}}{{$grup = .Grup}}<div class="grup-label"><span class="sidebar-teks">{{.Grup}}</span></div>{{end}}
+    {{if .Segera}}<span class="menu-segera" aria-disabled="true" title="{{.Label}} (segera hadir)">
       <svg class="ikon ikon-20" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#{{.Ikon}}"></use></svg>
-      <span>{{.Label}}</span>
-    </a>
+      <span class="sidebar-teks">{{.Label}}</span><span class="lencana-segera sidebar-teks">Segera</span>
+    </span>{{else}}<a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}} title="{{.Label}}">
+      <svg class="ikon ikon-20" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#{{.Ikon}}"></use></svg>
+      <span class="sidebar-teks">{{.Label}}</span>
+    </a>{{end}}
     {{end}}
   </nav>
   {{if .Pelaku.Nama}}
   <div class="sidebar-bawah">
-    <div class="sidebar-pengguna">{{.Pelaku.Nama}}</div>
-    <div class="sidebar-peran">{{.Pelaku.Peran}}</div>
+    <div class="sidebar-pengguna sidebar-teks">{{.Pelaku.Nama}}</div>
+    <div class="sidebar-peran sidebar-teks">{{.Pelaku.Peran}}</div>
   </div>
   {{end}}
 </aside>
+<div class="tirai-sidebar" data-menu="sidebar-utama" aria-hidden="true"></div>
 {{end}}

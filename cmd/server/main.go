@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -21,28 +22,47 @@ import (
 	"cbt-go/internal/batas"
 	"cbt-go/internal/config"
 	"cbt-go/internal/db"
+	"cbt-go/internal/gambar"
 	"cbt-go/internal/halaman"
 	"cbt-go/internal/httpx"
+	"cbt-go/internal/laporan"
 	"cbt-go/internal/master"
+	"cbt-go/internal/penilaian"
 	"cbt-go/internal/sesi"
 	"cbt-go/internal/tampilan"
 	"cbt-go/internal/ujian"
 	"cbt-go/web"
 )
 
+var versi = "dev"
+
 func main() {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	if len(os.Args) > 1 && os.Args[1] == "admin" {
-		if err := runAdmin(os.Args[2:]); err != nil {
-			log.Error("perintah admin gagal", "err", err)
-			os.Exit(1)
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "versi":
+			if err := tulisVersi(os.Stdout); err != nil {
+				log.Error("perintah versi gagal", "err", err)
+				os.Exit(1)
+			}
+			return
+		case "admin":
+			if err := runAdmin(os.Args[2:]); err != nil {
+				log.Error("perintah admin gagal", "err", err)
+				os.Exit(1)
+			}
+			return
 		}
-		return
 	}
 	if err := run(log); err != nil {
 		log.Error("server berhenti", "err", err)
 		os.Exit(1)
 	}
+}
+
+func tulisVersi(w io.Writer) error {
+	_, err := fmt.Fprintln(w, versi)
+	return err
 }
 
 func run(log *slog.Logger) error {
@@ -78,6 +98,11 @@ func run(log *slog.Logger) error {
 	penyimpan := auth.BaruPenyimpanDB(conn)
 	pembatas := auth.BaruPembatasMasuk(time.Now)
 	ujianLayanan := ujian.BaruLayanan(conn, akses.Baru(conn))
+	gambarSoal := gambar.Baru(cfg.UploadDir)
+	layananSoal := bank.BaruLayananSoal(conn, akses.Baru(conn)).DenganGambar(gambarSoal).DenganPenghitungUlang(func(ctx context.Context, tx *sql.Tx, ujianID uint64) error {
+		_, err := penilaian.HitungUlangUjianTx(ctx, tx, ujianID)
+		return err
+	})
 	masterLayanan := master.BaruLayanan(conn)
 	layananSesi := sesi.BaruLayananDB(conn, akses.Baru(conn))
 	pemulai := sesi.BaruMulaiTerbatas(layananSesi, batas.Baru(sesi.MaksSalahToken, sesi.JedaSalahToken, time.Now))
@@ -87,12 +112,31 @@ func run(log *slog.Logger) error {
 	}
 	sekolah := halaman.BaruSumberSekolah(pengaturanAwal)
 	rend.AturSumberNamaSekolah(sekolah.Nama)
+	rend.AturSumberWarnaDasar(func() string { return sekolah.Ambil().WarnaDasar })
+	logo, err := masterLayanan.AmbilLogo(ctx)
+	if err != nil {
+		return fmt.Errorf("muat logo sekolah: %w", err)
+	}
+	if len(logo) != 0 {
+		rend.AturLogoAda(true)
+	}
+	latar, err := masterLayanan.AmbilLatar(ctx)
+	if err != nil {
+		return fmt.Errorf("muat foto latar sekolah: %w", err)
+	}
+	if latar != "" {
+		rend.AturLatar(halaman.URLLatar(latar))
+	}
+	layananLaporan := laporan.Baru(conn, akses.Baru(conn))
 	halamanDeps := halaman.Deps{
+		DirektoriBackup: os.Getenv("CBT_BACKUP_UNDUH_DIR"),
+
 		Sandi:      auth.BaruLayananSandi(conn),
 		Log:        log,
 		Renderer:   rend,
 		Penyimpan:  penyimpan,
 		Pembatas:   pembatas,
+		Aktivitas:  conn,
 		CookieAman: cfg.CookieSecure,
 		Ujian:      ujianLayanan,
 		Jam:        time.Now,
@@ -104,13 +148,21 @@ func run(log *slog.Logger) error {
 		Impor:     masterLayanan,
 		Pratinjau: halaman.BaruPratinjauMemori(halaman.UmurPratinjauImpor, halaman.MaksPratinjauImpor, time.Now),
 		Guru:      masterLayanan,
+		Profil:    masterLayanan,
 		Mapel:     masterLayanan,
 
-		Kartu:       masterLayanan,
-		KelolaUjian: ujianLayanan,
-		Soal:        bank.BaruLayananSoal(conn, akses.Baru(conn)),
-		Pengaturan:  masterLayanan,
-		Sekolah:     sekolah,
+		PINMapel:     masterLayanan,
+		KelolaUjian:  ujianLayanan,
+		Soal:         layananSoal,
+		BankSoal:     layananSoal.Bank(),
+		GambarSoal:   gambarSoal,
+		Essay:        penilaian.BaruLayananEssay(conn, akses.Baru(conn)),
+		Rekap:        layananLaporan,
+		Dasbor:       layananLaporan,
+		LogAktivitas: layananLaporan,
+		Pantau:       layananLaporan,
+		Pengaturan:   masterLayanan,
+		Sekolah:      sekolah,
 		MasukSiswa: func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error) {
 			return auth.MasukSiswaTerbatas(ctx, conn, penyimpan, pembatas, in)
 		},
@@ -118,6 +170,9 @@ func run(log *slog.Logger) error {
 		SesiSiswa:  layananSesi,
 		Monitor:    layananSesi,
 		Pemulai:    pemulai,
+	}
+	if os.Getenv("CBT_BACKUP_MANUAL") == "1" {
+		halamanDeps.PermintaanBackup = "/var/lib/cbt-backup-permintaan/jalankan"
 	}
 
 	srv := &http.Server{
@@ -137,7 +192,7 @@ func run(log *slog.Logger) error {
 
 	errc := make(chan error, 1)
 	go func() {
-		log.Info("server jalan", "addr", cfg.Addr)
+		log.Info("server mulai", "addr", cfg.Addr, "versi", versi)
 		errc <- srv.ListenAndServe()
 	}()
 

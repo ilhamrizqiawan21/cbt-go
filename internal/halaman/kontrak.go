@@ -11,9 +11,13 @@ import (
 	"sync/atomic"
 	"time"
 
+	"cbt-go/internal/audit"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
+	"cbt-go/internal/gambar"
+	"cbt-go/internal/laporan"
 	"cbt-go/internal/master"
+	"cbt-go/internal/penilaian"
 	"cbt-go/internal/sesi"
 	"cbt-go/internal/tampilan"
 	"cbt-go/internal/ujian"
@@ -40,14 +44,72 @@ type PengelolaSandi interface {
 	ResetSandiAdmin(context.Context, auth.Pelaku, string) (auth.SandiAdmin, error)
 }
 
+// PengelolaBankSoal adalah bagian bank.LayananBank untuk halaman /bank-soal (BS-11).
+type PengelolaBankSoal interface {
+	Daftar(ctx context.Context, p auth.Pelaku, f bank.SaringBank) (bank.HasilBank, error)
+	HitungPerTipe(ctx context.Context, p auth.Pelaku, f bank.SaringBank) (map[bank.Tipe]int, error)
+	Ambil(ctx context.Context, p auth.Pelaku, id uint64) (bank.ButirBank, error)
+	Buat(ctx context.Context, p auth.Pelaku, m bank.MasukanButir) (bank.ButirBank, error)
+	Ubah(ctx context.Context, p auth.Pelaku, id uint64, m bank.MasukanButir) (bank.ButirBank, error)
+	Hapus(ctx context.Context, p auth.Pelaku, id uint64) error
+	Tag(ctx context.Context, p auth.Pelaku) ([]string, error)
+	Mapel(ctx context.Context, p auth.Pelaku) ([]bank.PilihanMapel, error)
+	Tingkat(ctx context.Context) ([]int, error)
+}
+
+// PengelolaSoal adalah bagian bank.LayananSoal untuk halaman bank soal.
+// Otorisasi ujian tetap dijalankan di domain bank, bukan di handler.
+type PengelolaSoal interface {
+	Daftar(ctx context.Context, p auth.Pelaku, ujianID uint64) ([]bank.Soal, error)
+	Buat(ctx context.Context, p auth.Pelaku, ujianID uint64, m bank.MasukanSoal) (bank.Soal, error)
+	Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m bank.MasukanSoal) (bank.Soal, error)
+	Hapus(ctx context.Context, p auth.Pelaku, soalID uint64) error
+	AturUrutan(ctx context.Context, p auth.Pelaku, ujianID uint64, urutanID []uint64) error
+}
+
+// PengelolaEssay adalah bagian penilaian.LayananEssay untuk halaman nilai essay (NL-04b).
+// Otorisasi ujian tetap di domain, bukan di handler.
+type PengelolaEssay interface {
+	Papan(ctx context.Context, p auth.Pelaku, ujianID uint64) (penilaian.PapanEssay, error)
+	Simpan(ctx context.Context, p auth.Pelaku, ujianID uint64, masukan []penilaian.MasukanSkor) error
+	// PratinjauImpor (NL-04c) memvalidasi baris file terhadap papan tanpa menulis.
+	PratinjauImpor(ctx context.Context, p auth.Pelaku, ujianID uint64, baris []penilaian.BarisImporEssay) (penilaian.HasilImporEssay, error)
+}
+
+// PembacaRekap adalah bagian *laporan.Layanan untuk halaman rekap nilai (LP-01, G-089).
+// Otorisasi ujian dan validasi kelas ada di domain.
+type PembacaRekap interface {
+	Rekap(ctx context.Context, p auth.Pelaku, ujianID, kelasID uint64) (laporan.Rekap, error)
+}
+
+// PembacaLog adalah bagian *laporan.Layanan untuk layar log aktivitas (LP-04, G-095).
+// Hanya admin; otorisasi ada di domain.
+type PembacaLog interface {
+	DaftarLog(ctx context.Context, p auth.Pelaku, f laporan.FilterLog) (laporan.HalamanLog, error)
+	PelakuLog(ctx context.Context, p auth.Pelaku) ([]laporan.OpsiPelaku, error)
+	RingkasanLog(ctx context.Context, p auth.Pelaku, f laporan.FilterLog) ([]laporan.RingkasKelompok, error)
+}
+
+// PembacaDasbor adalah bagian *laporan.Layanan untuk beranda (G-094). StatusUjian
+// tidak memeriksa peran: beranda hanya mengirim ID dari PendaftarUjian.Daftar yang
+// sudah tersaring peran. AktivitasTerbaru hanya dipanggil untuk admin.
+type PembacaDasbor interface {
+	StatusUjian(ctx context.Context, ids []uint64) (map[uint64]laporan.StatusUjian, error)
+	AktivitasTerbaru(ctx context.Context, batas int) ([]laporan.Aktivitas, error)
+}
+
 // Deps dirakit di cmd/server/main.go (composition root, G-056). httpx TIDAK
 // mengimpor halaman maupun auth: auth sudah mengimpor httpx (siklus).
 type Deps struct {
-	Sandi      PengelolaSandi
-	Log        *slog.Logger
-	Renderer   *tampilan.Renderer
-	Penyimpan  auth.Penyimpan
-	Pembatas   *auth.PembatasMasuk
+	DirektoriBackup  string
+	PermintaanBackup string
+	Sandi            PengelolaSandi
+	Log              *slog.Logger
+	Renderer         *tampilan.Renderer
+	Penyimpan        auth.Penyimpan
+	Pembatas         *auth.PembatasMasuk
+	// Aktivitas menerima log logout (AU-14); nil = tidak dicatat. cmd/server mengisi *sql.DB.
+	Aktivitas  audit.Eksekutor
 	CookieAman bool // config.CookieSecure
 	Ujian      PendaftarUjian
 	Jam        func() time.Time // hanya untuk TAMPILAN (beranda); keputusan bisnis tetap NOW() DB
@@ -56,8 +118,10 @@ type Deps struct {
 	Kelas PengelolaKelas // MS-01b
 	Siswa PengelolaSiswa // MS-02b
 	Guru  PengelolaGuru  // MS-06 (G-071)
-	Mapel PengelolaMapel // MS-08b (G-072)
-	Impor PengimporSiswa // MS-03b (G-074)
+	// Profil: ubah nama dan NIP/NUPTK/NPK oleh guru sendiri. nil = formulir tidak tampil.
+	Profil PengelolaProfilGuru
+	Mapel  PengelolaMapel // MS-08b (G-072)
+	Impor  PengimporSiswa // MS-03b (G-074)
 	// Pratinjau menyimpan baris impor yang sudah lolos pratinjau sampai disimpan (MS-03b).
 	// cmd/server memakai BaruPratinjauMemori(UmurPratinjauImpor, MaksPratinjauImpor, time.Now).
 	Pratinjau PenyimpanPratinjau
@@ -65,12 +129,26 @@ type Deps struct {
 	// server gagal start) lalu dipasang ke Renderer.AturSumberNamaSekolah(Sekolah.Nama).
 	Pengaturan PengelolaPengaturan
 	Sekolah    *SumberSekolah
-	// MS-05 (G-079): cetak ulang kartu login per kelas.
-	Kartu PencetakKartu
+	// PINMapel: PIN login siswa per mapel dan tingkat (halaman /admin/pin-ujian).
+	PINMapel PengelolaPINMapel
 	// UJ-01b + UJ-02b (G-080): halaman ujian admin dan guru. *ujian.Layanan.
 	KelolaUjian PengelolaUjian
-	// BS-02b: halaman soal PG per ujian. *bank.LayananSoal memenuhinya.
-	Soal PengelolaSoal
+	// BS-02b: daftar dan CRUD soal pada satu ujian. *bank.LayananSoal.
+	Soal       PengelolaSoal
+	GambarSoal *gambar.Penyimpan
+	// BS-11 (G-114): bank soal mandiri. *bank.LayananBank. nil = rute 404.
+	BankSoal PengelolaBankSoal
+	// NL-04b: papan dan simpan nilai essay kertas. *penilaian.LayananEssay.
+	Essay PengelolaEssay
+	// LP-01: rekap nilai per ujian/kelas. *laporan.Layanan.
+	Rekap PembacaRekap
+	// Beranda (G-094): status peserta, kesiapan ujian, aktivitas. *laporan.Layanan.
+	// nil = beranda tampil tanpa angka peserta dan tanpa aktivitas.
+	Dasbor PembacaDasbor
+	// LP-04: log aktivitas admin. *laporan.Layanan. nil = rute 404.
+	LogAktivitas PembacaLog
+	// PW-05, PW-06, LP-05: pemantauan live, log kecurangan, hasil lintas ujian. *laporan.Layanan. nil = rute 404.
+	Pantau PembacaPantau
 
 	// AU-12b (G-063). MasukSiswa memanggil auth.MasukSiswaTerbatas (diinjeksi seperti Masuk).
 	MasukSiswa func(ctx context.Context, in auth.MasukSiswaInput) (auth.SesiTerbit, error)
@@ -167,21 +245,6 @@ type PengelolaUjian interface {
 	KelasUjian(ctx context.Context, p auth.Pelaku, ujianID uint64) ([]uint64, error)
 }
 
-// PengelolaSoal adalah bagian bank.LayananSoal untuk halaman soal (BS-02b).
-// Otorisasi, penguncian saat ujian berjalan, dan validasi bentuk ada di domain.
-type PengelolaSoal interface {
-	Daftar(ctx context.Context, p auth.Pelaku, ujianID uint64) ([]bank.Soal, error)
-	Buat(ctx context.Context, p auth.Pelaku, ujianID uint64, m bank.MasukanSoal) (bank.Soal, error)
-	Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m bank.MasukanSoal) (bank.Soal, error)
-	Hapus(ctx context.Context, p auth.Pelaku, soalID uint64) error
-	AturUrutan(ctx context.Context, p auth.Pelaku, ujianID uint64, urutanID []uint64) error
-}
-
-// PencetakKartu adalah bagian master.Layanan untuk cetak ulang kartu login (MS-05, G-079).
-type PencetakKartu interface {
-	BangkitkanPINKelas(ctx context.Context, pelakuID, kelasID uint64) ([]master.SiswaTerimpor, error)
-}
-
 // SumberSekolah menahan pengaturan sekolah terakhir di memori proses agar setiap render
 // tidak menanyai DB. Satu server, satu proses (G-032): pembaruan hanya lewat
 // /admin/pengaturan, yang memanggil Simpan sesudah UbahPengaturan sukses.
@@ -206,24 +269,33 @@ type PengelolaGuru interface {
 	HapusGuru(ctx context.Context, pelakuID, id uint64) error
 }
 
+// PengelolaProfilGuru adalah bagian master.Layanan untuk halaman Profil guru.
+type PengelolaProfilGuru interface {
+	AmbilGuru(ctx context.Context, id uint64) (master.Guru, error)
+	UbahProfilGuru(ctx context.Context, id uint64, nama, nip string) (master.Guru, error)
+}
+
 // PengelolaSiswa adalah bagian master.Layanan untuk halaman siswa (MS-02b, G-061).
-// PIN mentah dari BuatSiswa/ResetPIN hanya ditampilkan sekali di respons POST itu.
 type PengelolaSiswa interface {
 	DaftarSiswa(ctx context.Context, f master.FilterSiswa) (master.HalamanSiswa, error)
 	AmbilSiswa(ctx context.Context, id uint64) (master.Siswa, error)
-	BuatSiswa(ctx context.Context, pelakuID uint64, m master.MasukanSiswa) (master.Siswa, string, error)
+	BuatSiswa(ctx context.Context, pelakuID uint64, m master.MasukanSiswa) (master.Siswa, error)
 	UbahSiswa(ctx context.Context, pelakuID, id uint64, m master.MasukanSiswa, aktif bool) (master.Siswa, error)
-	ResetPIN(ctx context.Context, pelakuID, id uint64) (string, error)
 	HapusSiswa(ctx context.Context, pelakuID, id uint64) error
-	AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []uint64, aksi string, kelasID uint64) (master.HasilAksiMassal, error)
+	AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []uint64, aksi string, kelasID uint64) error
 }
 
 // ItemMenu satu tautan sidebar. Ikon = id simbol di web/static/icons/ikon.svg.
+// Grup = judul kelompok di sidebar; item bergrup sama harus berurutan, "" = tanpa judul.
 type ItemMenu struct {
+	Grup  string
 	Label string
 	Href  string
 	Ikon  string
 	Aktif bool
+	// Segera menandai halaman yang belum dibangun: tampil redup berlencana "Segera",
+	// bukan tautan, dan tidak pernah aktif.
+	Segera bool
 }
 
 // Remah satu langkah breadcrumb. Href kosong = halaman saat ini (aria-current="page").
@@ -232,7 +304,18 @@ type ItemMenu struct {
 type Remah struct {
 	Label string
 	Href  string
-	Grup  bool
+}
+
+// remahStaf membentuk breadcrumb staf dengan Beranda sebagai akar tunggal.
+// Langkah terakhir sengaja tidak diberi Href agar menjadi halaman aktif.
+func remahStaf(awal string, langkah ...Remah) []Remah {
+	if len(langkah) == 0 {
+		return []Remah{{Label: "Beranda"}}
+	}
+	out := make([]Remah, 0, len(langkah)+1)
+	out = append(out, Remah{Label: "Beranda", Href: awal})
+	out = append(out, langkah...)
+	return out
 }
 
 // Layout adalah data wajib setiap halaman staf (template layout_admin). Halaman
@@ -258,9 +341,8 @@ type Layout struct {
 //	func MenuUntuk(peran auth.Peran, path string) []ItemMenu
 //
 // Rute (semua POST dilindungi http.CrossOriginProtection yang sudah ada di router):
-//   - GET  /{$}     -> 303 menurut pelaku (G-064): tanpa pelaku -> /login; admin -> /admin;
-//     guru -> /guru; siswa -> /siswa; peran tak dikenal -> /login. Tanpa render, tanpa
-//     query DB tambahan (pelaku sudah dibaca auth.Sesi). Halaman statis index.html tidak dipakai.
+//   - GET  /{$}     -> portal masuk untuk pengunjung tanpa sesi (G-103). Admin, guru, dan
+//     siswa yang sudah masuk tetap diarahkan ke beranda peran masing-masing (G-064).
 //   - GET  /login   -> form (mockup P1). Sudah login sebagai staf -> 303 ke beranda perannya.
 //     Siswa yang login -> tetap tampilkan form (login siswa di AU-12).
 //   - POST /login   -> Deps.Masuk. Sukses: auth.TulisCookie lalu 303 ke /admin atau /guru.

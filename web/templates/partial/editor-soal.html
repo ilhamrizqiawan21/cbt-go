@@ -1,0 +1,111 @@
+{{/* Editor isi soal bersama halaman soal ujian (BS-02b) dan bank soal (BS-11). Parameter: data halaman yang
+     memuat field Form*, Galat*, HurufOpsi, BisaGambar (dataSoal). */}}
+{{define "editor-soal"}}
+      {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
+      <div class="field"{{if .GalatPertanyaan}} data-galat{{end}}>
+        <label class="label wajib" for="soal-pertanyaan">Pertanyaan</label>
+        <textarea class="textarea" id="soal-pertanyaan" name="pertanyaan" rows="4" maxlength="10000" dir="{{.FormArah}}" required{{if .GalatPertanyaan}} aria-invalid="true" aria-describedby="g-soal-pertanyaan"{{end}}>{{.FormPertanyaan}}</textarea>
+        {{if .GalatPertanyaan}}<p class="galat" id="g-soal-pertanyaan">{{.GalatPertanyaan}}</p>{{end}}
+      </div>
+      {{if .BisaGambar}}
+      <div class="field"{{if .GalatGambar}} data-galat{{end}}>
+        <label class="label" for="soal-gambar">Gambar soal</label>
+        <input class="input input-gambar-soal" id="soal-gambar" type="file" name="gambar" accept="image/jpeg,image/png" aria-describedby="b-soal-gambar{{if .GalatGambar}} g-soal-gambar{{end}}"{{if .GalatGambar}} aria-invalid="true" autofocus{{end}}>
+        <p class="meta" id="b-soal-gambar">JPEG atau PNG, maksimal 2 MiB.</p>
+        {{if .GalatGambar}}<p class="galat" id="g-soal-gambar" role="alert">{{.GalatGambar}}</p>{{end}}
+        <p class="galat" data-galat-pratinjau-gambar role="status" hidden>Gambar tidak dapat dipratinjau.</p>
+        {{if .FormGambar}}<label class="cek"><input type="checkbox" name="hapus_gambar" value="1"{{if .HapusGambar}} checked{{end}}> Hapus gambar saat soal disimpan</label>{{end}}
+      </div>
+      {{end}}
+      <div class="baris-field">
+        <div class="field"{{if .GalatArah}} data-galat{{end}}>
+          <label class="label" for="soal-arah">Arah teks</label>
+          <select class="select" id="soal-arah" name="arah_teks" data-arah-soal>
+            <option value="ltr"{{if eq .FormArah "ltr"}} selected{{end}}>Kiri ke kanan</option>
+            <option value="rtl"{{if eq .FormArah "rtl"}} selected{{end}}>Kanan ke kiri</option>
+          </select>
+          {{if .GalatArah}}<p class="galat" id="g-soal-arah">{{.GalatArah}}</p>{{end}}
+        </div>
+        <div class="field"{{if .GalatBobot}} data-galat{{end}}>
+          <label class="label wajib" for="soal-bobot">Bobot</label>
+          <input class="input" id="soal-bobot" name="bobot" type="number" min="0.01" max="100" step="0.01" value="{{.FormBobot}}" required{{if .GalatBobot}} aria-invalid="true" aria-describedby="g-soal-bobot"{{end}}>
+          {{if .GalatBobot}}<p class="galat" id="g-soal-bobot">{{.GalatBobot}}</p>{{end}}
+        </div>
+      </div>
+      {{if eq .FormTipe "menjodohkan"}}
+      <div class="editor-jodoh" data-editor-jodoh>
+        <div class="jodoh-sisi">
+          <div class="jodoh-sisi-kepala"><div><h3 class="judul-kartu">Sisi kiri</h3><p class="meta">Istilah atau pertanyaan yang harus dipasangkan.</p></div><button class="tombol" type="button" data-tambah-jodoh="kiri">Tambah baris</button></div>
+          <div class="jodoh-baris-editor" data-jodoh-daftar="kiri">
+            {{range $i, $item := .FormKiri}}
+            <div class="jodoh-item-editor" data-jodoh-baris>
+              <span class="penanda" data-jodoh-nomor>{{$i}}</span>
+              <div class="field"><label class="sr-only" for="jodoh-kiri-id-{{$i}}">ID kiri {{$i}}</label><input class="input" id="jodoh-kiri-id-{{$i}}" name="kiri_id" value="{{$item.ID}}" maxlength="8" placeholder="ID" required data-jodoh-id>{{if $item.GalatID}}<p class="galat">{{$item.GalatID}}</p>{{end}}</div>
+              <div class="field"><label class="sr-only" for="jodoh-kiri-teks-{{$i}}">Teks kiri {{$i}}</label><input class="input" id="jodoh-kiri-teks-{{$i}}" name="kiri_teks" value="{{$item.Teks}}" maxlength="500" placeholder="Teks kiri" required data-jodoh-teks>{{if $item.GalatTeks}}<p class="galat">{{$item.GalatTeks}}</p>{{end}}</div>
+              <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" data-hapus-jodoh aria-label="Hapus baris kiri {{$i}}" title="Hapus baris"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg></button>
+            </div>
+            {{end}}
+          </div>
+        </div>
+        <div class="jodoh-sisi">
+          <div class="jodoh-sisi-kepala"><div><h3 class="judul-kartu">Sisi kanan</h3><p class="meta">Jawaban pasangan, boleh ditambah sebagai pengecoh.</p></div><button class="tombol" type="button" data-tambah-jodoh="kanan">Tambah baris</button></div>
+          <div class="jodoh-baris-editor" data-jodoh-daftar="kanan">
+            {{range $i, $item := .FormKanan}}
+            <div class="jodoh-item-editor" data-jodoh-baris>
+              <span class="penanda" data-jodoh-nomor>{{$i}}</span>
+              <div class="field"><label class="sr-only" for="jodoh-kanan-id-{{$i}}">ID kanan {{$i}}</label><input class="input" id="jodoh-kanan-id-{{$i}}" name="kanan_id" value="{{$item.ID}}" maxlength="8" placeholder="ID" required data-jodoh-id>{{if $item.GalatID}}<p class="galat">{{$item.GalatID}}</p>{{end}}</div>
+              <div class="field"><label class="sr-only" for="jodoh-kanan-teks-{{$i}}">Teks kanan {{$i}}</label><input class="input" id="jodoh-kanan-teks-{{$i}}" name="kanan_teks" value="{{$item.Teks}}" maxlength="500" placeholder="Teks kanan" required data-jodoh-teks>{{if $item.GalatTeks}}<p class="galat">{{$item.GalatTeks}}</p>{{end}}</div>
+              <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" data-hapus-jodoh aria-label="Hapus baris kanan {{$i}}" title="Hapus baris"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg></button>
+            </div>
+            {{end}}
+          </div>
+        </div>
+        <fieldset class="field kunci-jodoh-editor">
+          <legend class="label wajib">Kunci pasangan</legend>
+          <p class="meta">Pilih satu jawaban kanan untuk setiap baris kiri.</p>
+          <div data-kunci-jodoh>
+            {{range $i, $kunci := .FormKunciJodoh}}
+            <div class="baris-kunci-jodoh" data-kunci-jodoh-baris><span class="penanda" data-jodoh-nomor>{{$i}}</span><span data-kunci-jodoh-kiri>{{with index $.FormKiri $i}}{{.ID}}{{end}}</span><select class="select" name="kunci" required data-kunci-jodoh-select><option value="">Pilih pasangan</option>{{range $.FormKanan}}<option value="{{.ID}}"{{if eq .ID $kunci}} selected{{end}}>{{.ID}} · {{.Teks}}</option>{{end}}</select>{{if index $.GalatKunciJodoh $i}}<p class="galat">{{index $.GalatKunciJodoh $i}}</p>{{end}}</div>
+            {{end}}
+          </div>
+        </fieldset>
+      </div>
+      {{else if eq .FormTipe "essay_kertas"}}
+      <div class="keterangan-editor">
+        <p class="meta">Jawaban soal ini ditulis siswa di lembar jawaban kertas. Tidak ada pilihan atau kunci jawaban di sistem.</p>
+      </div>
+      {{else}}
+      <fieldset class="field opsi-editor">
+        <legend class="label wajib">Pilihan jawaban</legend>
+        <p class="meta">Pilih satu kunci jawaban.</p>
+        {{range $i, $id := .FormOpsi}}{{$h := index $.HurufOpsi $i}}
+        <div class="opsi-baris"{{if index $.GalatOpsi $i}} data-galat{{end}}>
+          <label class="opsi-kunci" title="Jadikan {{$h}} sebagai kunci">
+            <input type="radio" name="kunci" value="{{$h}}"{{if eq $.FormKunci $h}} checked{{end}}>
+            <span class="penanda">{{$h}}</span>
+          </label>
+          <div class="field">
+            <label class="sr-only" for="soal-opsi-{{$i}}">Opsi {{$h}}</label>
+            <input class="input" id="soal-opsi-{{$i}}" name="opsi_{{$h}}" value="{{$id}}" maxlength="2000" required data-opsi-soal="{{$h}}">
+            {{if index $.GalatOpsi $i}}<p class="galat">{{index $.GalatOpsi $i}}</p>{{end}}
+          </div>
+        </div>
+        {{end}}
+      </fieldset>
+      {{end}}
+{{end}}
+
+{{define "pratinjau-soal"}}
+      <section class="pratinjau-soal" aria-labelledby="judul-pratinjau">
+        <div class="pratinjau-kepala"><h3 class="judul-kartu" id="judul-pratinjau">Pratinjau</h3><span class="meta">{{if eq .FormTipe "menjodohkan"}}Pasangan mengikuti kunci yang dipilih.{{else if eq .FormTipe "essay_kertas"}}Jawaban ditulis di lembar jawaban kertas.{{else}}Pilihan yang ditandai adalah kunci.{{end}}</span></div>
+        <div class="pertanyaan-soal" data-pratinjau-pertanyaan dir="{{.FormArah}}">{{if .FormPertanyaan}}{{.FormPertanyaan}}{{else}}Tulis pertanyaan untuk melihat pratinjau.{{end}}</div>
+        {{if .BisaGambar}}
+        <img class="gambar-soal" data-pratinjau-gambar alt=""{{if and .FormGambar (not .HapusGambar)}} src="/media/soal/{{.FormGambar}}"{{else}} hidden{{end}}{{if .FormGambar}} data-gambar-tersimpan="/media/soal/{{.FormGambar}}"{{end}}>
+        {{end}}
+        {{if eq .FormTipe "menjodohkan"}}<div class="pratinjau-jodoh" data-pratinjau-jodoh></div>{{else if eq .FormTipe "essay_kertas"}}<p class="meta">Jawab soal ini di lembar jawaban kertas.</p>{{else}}
+        <ul class="opsi pratinjau-opsi">
+          {{range $i, $id := .FormOpsi}}{{$h := index $.HurufOpsi $i}}<li><div class="opsi-pratinjau-baris{{if eq $.FormKunci $h}} terpilih{{end}}" data-pratinjau-opsi="{{$h}}"><span class="penanda">{{$h}}</span><span data-pratinjau-teks="{{$h}}">{{$id}}</span></div></li>{{end}}
+        </ul>
+        {{end}}
+      </section>
+{{end}}

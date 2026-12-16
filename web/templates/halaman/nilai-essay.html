@@ -1,0 +1,80 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <div>
+    <h1 class="judul-halaman">{{.Ujian.Judul}}</h1>
+    <p class="meta">{{.NamaMapel}} <span class="badge {{.KelasSt}}">{{.Status}}</span></p>
+  </div>
+</div>
+
+{{template "tab-ujian" .}}
+<p class="meta"><span class="angka">{{len .Baris}}</span> siswa selesai · <span class="angka">{{len .Kolom}}</span> soal essay kertas</p>
+
+<div class="bilah-alat">
+  <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal">Soal ujian</a>
+  <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/nilai-essay/ekspor.xlsx">Unduh XLSX</a>
+  <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/nilai-essay/impor">Impor dari file</a>
+</div>
+
+{{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
+
+{{if not .Kolom}}
+<div class="keadaan-kosong">
+  <p><strong>Belum ada soal essay kertas</strong></p>
+  <p class="meta">Tambahkan soal essay kertas di bank soal agar nilainya bisa diinput di sini.</p>
+</div>
+{{else if not .Baris}}
+<div class="keadaan-kosong">
+  <p><strong>Belum ada siswa yang selesai</strong></p>
+  <p class="meta">Nilai essay baru bisa diinput setelah siswa menyelesaikan ujian.</p>
+</div>
+{{else}}
+<form method="post" action="{{.Awal}}/ujian/{{.Ujian.ID}}/nilai-essay" class="form-nilai-essay">
+  <p class="meta">Isi skor dari lembar jawaban kertas. Kosongkan sel untuk menandai belum dinilai. Koma atau titik boleh dipakai untuk desimal.</p>
+  <div class="tabel-bungkus tabel-nilai-essay tabel-responsif">
+    <table class="tabel">
+      <thead>
+        <tr>
+          <th scope="col">Siswa</th>
+          {{range .Kolom}}
+          <th scope="col">
+            <span>Soal {{.Urutan}}</span>
+            <span class="meta">Maks {{desimal .BobotTeks}}</span>
+          </th>
+          {{end}}
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Baris}}{{$nama := .Nama}}
+        <tr>
+          <th scope="row" class="kiri" data-utama data-label="Siswa">
+            <span>{{.Nama}}</span>
+            <span class="meta">{{.NIS}} · {{.Kelas}}</span>
+          </th>
+          {{range $i, $sel := .Sel}}
+          <td data-label="Soal {{(index $.Kolom $i).Urutan}} · maks {{desimal (index $.Kolom $i).BobotTeks}}"{{if $sel.Galat}} data-galat{{end}}>
+            <input type="hidden" name="{{$sel.Awal}}" value="{{$sel.Nilai}}">
+            <label class="sr-only" for="{{$sel.Nama}}">Skor {{$nama}}</label>
+            <input class="input angka" id="{{$sel.Nama}}" name="{{$sel.Nama}}" inputmode="decimal" autocomplete="off" value="{{$sel.Nilai}}"{{if $sel.Galat}} aria-invalid="true" aria-describedby="g-{{$sel.Nama}}"{{end}}>
+            {{if $sel.Galat}}<p class="galat" id="g-{{$sel.Nama}}">{{$sel.Galat}}</p>{{end}}
+          </td>
+          {{end}}
+          <td data-label="Status">{{.StatusLabel}}{{if .NilaiAkhir}} <span class="meta">(nilai {{.NilaiAkhir}})</span>{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  <div class="bilah-alat">
+    <div class="dorong">
+      <button class="tombol tombol-utama" type="submit">Simpan nilai</button>
+    </div>
+  </div>
+</form>
+{{end}}
+
+{{if .PesanSukses}}
+<template data-toast="sukses">{{.PesanSukses}}</template>
+{{end}}
+{{end}}

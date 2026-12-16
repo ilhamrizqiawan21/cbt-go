@@ -137,7 +137,7 @@ func TestSiswaBeranda(t *testing.T) {
 		h := siapkanRouterSiswaUjian(t, &ujianSiswaPalsu{}, &pemulaiPalsu{}, "hp")
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, reqSiswa(http.MethodGet, "/siswa", ""))
-		if !strings.Contains(rec.Body.String(), "Belum ada ujian untuk kelasmu hari ini.") {
+		if !strings.Contains(rec.Body.String(), "Belum ada ujian untuk mapel ini di kelasmu hari ini.") {
 			t.Fatal("teks kosong tidak ditemukan")
 		}
 	})

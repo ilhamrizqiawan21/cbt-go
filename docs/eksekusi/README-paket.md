@@ -1,5 +1,7 @@
 # Paket Eksekusi CBT Go (6 Desember 2026)
 
+> **ARSIP, bukan alur kerja (sejak G-078).** Alur kerja aktif ada di `AGENTS.md` dan `docs/TODO.md` A.1. `03-TODO.md` hanya arsip persyaratan (lihat `00-ADAPTASI.md`). Hanya `04-PROMPT.md` yang masih dipakai.
+
 Menggantikan blueprint "CBT Next". Basisnya repo `cbt-go` yang sudah ada (commit f6215fb), dibandingkan dengan `CBT-Sekolah` (commit 64a9679).
 
 ## Cara pakai

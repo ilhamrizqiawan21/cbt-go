@@ -3,6 +3,7 @@ package halaman
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"sort"
 	"strconv"
@@ -11,15 +12,20 @@ import (
 	"cbt-go/internal/auth"
 	"cbt-go/internal/galat"
 	"cbt-go/internal/sesi"
+	"cbt-go/internal/ujian"
 )
 
 type dataMonitor struct {
 	Layout
-	Monitor     sesi.Monitor
-	Snapshot    string
-	DaftarKelas string
-	JedaMonitor int
-	AwalPeran   string
+	dataTabUjian
+	Monitor      sesi.Monitor
+	Snapshot     string
+	DaftarKelas  string
+	KelasList    []string
+	JedaMonitor  int
+	AwalPeran    string
+	BisaUmumkan  bool
+	SudahUmumkan bool
 }
 
 func tanganiMonitor(d Deps, awalPeran string) http.HandlerFunc {
@@ -75,21 +81,35 @@ func tanganiMonitor(d Deps, awalPeran string) http.HandlerFunc {
 		}
 
 		w.Header().Set("Cache-Control", "no-store")
+		u := ujian.Ujian{ID: mon.UjianID, Judul: mon.Judul}
+		tab := buatTabUjian(awalPeran, u, "", "", "", "Monitor")
+		if nav, err := muatTabUjian(r.Context(), d, pelaku, awalPeran, u, "Monitor", ""); err == nil {
+			tab = nav
+		} else if d.Log != nil {
+			d.Log.Error("muat tab monitor ujian", "err", err)
+		}
+		menuAktif, induk := indukHub(awalPeran, "monitor")
+		_, bisaUmumkan := d.Monitor.(pengirimPengumuman)
 		if err := d.Renderer.Render(w, http.StatusOK, "monitor", dataMonitor{
+			dataTabUjian: tab,
 			Layout: Layout{
 				Judul:  "Monitor " + mon.Judul,
 				Pelaku: pelaku,
-				Menu:   MenuUntuk(pelaku.Peran, awalPeran),
-				Remah: []Remah{
-					{Label: d.Sekolah.Nama(), Href: awalPeran},
-					{Label: mon.Judul},
-				},
+				Menu:   MenuUntuk(pelaku.Peran, menuAktif),
+				Remah: remahStaf(awalPeran,
+					induk,
+					Remah{Label: mon.Judul, Href: fmt.Sprintf("%s/ujian/%d", awalPeran, ujianID)},
+					Remah{Label: "Monitor"},
+				),
 			},
-			Monitor:     mon,
-			Snapshot:    string(snapBytes),
-			DaftarKelas: strings.Join(kelasList, ", "),
-			JedaMonitor: int(sesi.JedaMonitorKlien.Seconds()),
-			AwalPeran:   awalPeran,
+			Monitor:      mon,
+			Snapshot:     string(snapBytes),
+			DaftarKelas:  strings.Join(kelasList, ", "),
+			KelasList:    kelasList,
+			JedaMonitor:  int(sesi.JedaMonitorKlien.Seconds()),
+			AwalPeran:    awalPeran,
+			BisaUmumkan:  bisaUmumkan,
+			SudahUmumkan: r.URL.Query().Get("pengumuman") == "terkirim",
 		}); err != nil && d.Log != nil {
 			d.Log.Error("render monitor ujian", "ujian_id", ujianID, "err", err)
 		}

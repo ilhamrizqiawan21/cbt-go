@@ -382,3 +382,33 @@ func TestPasang_BersamaRouterLengkap(t *testing.T) {
 		t.Fatalf("fallback status=%d calls=%d", w.Code, l.calls)
 	}
 }
+
+func TestAPI_BatasLaju(t *testing.T) {
+	t.Parallel()
+	a := auth.Pelaku{ID: 101, Peran: auth.PeranSiswa, DeviceHash: "da", Jenis: "laptop"}
+	b := auth.Pelaku{ID: 102, Peran: auth.PeranSiswa, DeviceHash: "db", Jenis: "laptop"}
+	m := muxUji(&layananTiruan{})
+	tulis := func(p *auth.Pelaku) *httptest.ResponseRecorder {
+		return minta(m, "POST", "/api/sesi/5/detak", "", "", p)
+	}
+	for i := 0; i < apisiswa.BatasTulisPerMenit; i++ {
+		if w := tulis(&a); w.Code != 204 {
+			t.Fatalf("permintaan sah ke-%d ditolak: %d", i+1, w.Code)
+		}
+	}
+	w := tulis(&a)
+	galatUji(t, w, 429, httpx.KodeTerlaluBanyak)
+	if ra := w.Header().Get("Retry-After"); ra == "" || ra == "0" {
+		t.Fatalf("Retry-After=%q", ra)
+	}
+	// Endpoint tulis berbagi satu ember per siswa.
+	galatUji(t, minta(m, "POST", "/api/sesi/5/pelanggaran", `{"jenis":"pindah_tab"}`, "application/json", &a), 429, httpx.KodeTerlaluBanyak)
+	galatUji(t, minta(m, "POST", "/api/sesi/5/jawaban", `{"item":[]}`, "application/json", &a), 429, httpx.KodeTerlaluBanyak)
+	// Baca punya ember sendiri; siswa lain tidak terpengaruh.
+	if w := minta(m, "GET", "/api/sesi/5/soal", "", "", &a); w.Code != 200 {
+		t.Fatalf("baca ikut terblokir: %d", w.Code)
+	}
+	if w := tulis(&b); w.Code != 204 {
+		t.Fatalf("siswa B terkena batas siswa A: %d", w.Code)
+	}
+}

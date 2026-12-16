@@ -2,19 +2,17 @@ package master
 
 import (
 	"context"
-	"crypto/rand"
 	"database/sql"
 	"errors"
 	"fmt"
-	"math/big"
 	"regexp"
 	"strings"
 	"unicode/utf8"
 
 	"cbt-go/internal/audit"
-	"cbt-go/internal/auth"
 	"cbt-go/internal/db"
 	"cbt-go/internal/galat"
+	"cbt-go/internal/peserta"
 )
 
 var (
@@ -34,17 +32,11 @@ const (
 
 var (
 	polaNIS = regexp.MustCompile(`^[0-9A-Za-z./-]{1,32}$`) // setelah TrimSpace
-	polaPIN = regexp.MustCompile(`^[0-9]{6}$`)
 )
 
 // NISSah melaporkan apakah NIS (sesudah TrimSpace) cocok polaNIS.
 func NISSah(nis string) bool {
 	return polaNIS.MatchString(strings.TrimSpace(nis))
-}
-
-// PINSah melaporkan apakah PIN cocok polaPIN (6 angka).
-func PINSah(pin string) bool {
-	return polaPIN.MatchString(pin)
 }
 
 // Siswa adalah baris tabel siswa beserta nama kelasnya.
@@ -55,6 +47,7 @@ type Siswa struct {
 	KelasID   uint64
 	NamaKelas string // diisi DaftarSiswa/AmbilSiswa lewat JOIN
 	Aktif     bool
+	Lulus     bool
 }
 
 // MasukanSiswa adalah isian BuatSiswa dan UbahSiswa.
@@ -62,7 +55,6 @@ type MasukanSiswa struct {
 	NIS     string
 	Nama    string // TrimSpace, 1..150 rune
 	KelasID uint64 // kelas wajib ada -> selain itu ErrInputSiswa
-	PIN     string // "" -> dibangkitkan; selain itu wajib ^[0-9]{6}$
 }
 
 // FilterSiswa mengatur filter dan paginasi DaftarSiswa.
@@ -93,19 +85,11 @@ func normalisasiSiswa(m MasukanSiswa) (nis, nama string, err error) {
 	return nis, nama, nil
 }
 
-func bangkitkanPIN() (string, error) {
-	n, err := rand.Int(rand.Reader, big.NewInt(1000000))
-	if err != nil {
-		return "", fmt.Errorf("master: bangkitkan PIN: %w", err)
-	}
-	return fmt.Sprintf("%06d", n.Int64()), nil
-}
-
 func kunciSiswa(ctx context.Context, tx *sql.Tx, id uint64) (Siswa, error) {
 	var s Siswa
 	err := tx.QueryRowContext(ctx,
-		`SELECT id, nis, nama, kelas_id, aktif FROM siswa WHERE id = ? FOR UPDATE`, id,
-	).Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.Aktif)
+		`SELECT id, nis, nama, kelas_id, aktif, lulus_pada IS NOT NULL FROM siswa WHERE id = ? FOR UPDATE`, id,
+	).Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.Aktif, &s.Lulus)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Siswa{}, ErrSiswaTidakAda
 	}
@@ -128,27 +112,11 @@ func catatSiswa(ctx context.Context, tx *sql.Tx, pelakuID uint64, aksi audit.Aks
 	return nil
 }
 
-// BuatSiswa membuat siswa baru, menghitung hash PIN di luar transaksi, dan mengembalikan PIN mentah sekali.
-func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa) (Siswa, string, error) {
+// BuatSiswa membuat siswa baru. Siswa masuk ujian dengan NIS + PIN mapel (pin_mapel), bukan PIN sendiri.
+func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa) (Siswa, error) {
 	nis, nama, err := normalisasiSiswa(m)
 	if err != nil {
-		return Siswa{}, "", err
-	}
-
-	pin := m.PIN
-	if pin == "" {
-		pin, err = bangkitkanPIN()
-		if err != nil {
-			return Siswa{}, "", err
-		}
-	} else if !polaPIN.MatchString(pin) {
-		return Siswa{}, "", fmt.Errorf("%w: PIN harus 6 digit angka", ErrInputSiswa)
-	}
-
-	// Hash dihitung sebelum membuka transaksi agar argon2 tidak menahan kunci DB.
-	pinHash, err := auth.Hash(pin)
-	if err != nil {
-		return Siswa{}, "", fmt.Errorf("master: hash PIN siswa: %w", err)
+		return Siswa{}, err
 	}
 
 	var s Siswa
@@ -162,9 +130,12 @@ func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa
 			return fmt.Errorf("master: cek kelas siswa: %w", err)
 		}
 
+		if err := peserta.BekukanKelas(ctx, tx, []uint64{m.KelasID}); err != nil {
+			return err
+		}
 		res, err := tx.ExecContext(ctx,
-			`INSERT INTO siswa (nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, ?, TRUE)`,
-			nis, nama, m.KelasID, pinHash,
+			`INSERT INTO siswa (nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`,
+			nis, nama, m.KelasID,
 		)
 		switch nomorMySQL(err) {
 		case kodeDuplikat:
@@ -195,12 +166,12 @@ func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa
 		})
 	})
 	if err != nil {
-		return Siswa{}, "", err
+		return Siswa{}, err
 	}
-	return s, pin, nil
+	return s, nil
 }
 
-// UbahSiswa mengubah NIS, nama, kelas, dan status aktif siswa; PIN tidak berubah.
+// UbahSiswa mengubah NIS, nama, kelas, dan status aktif siswa.
 func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanSiswa, aktif bool) (Siswa, error) {
 	nis, nama, err := normalisasiSiswa(m)
 	if err != nil {
@@ -209,12 +180,16 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 
 	var hasil Siswa
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
-		if _, err := kunciSiswa(ctx, tx, id); err != nil {
+		lama, err := kunciSiswa(ctx, tx, id)
+		if err != nil {
 			return err
+		}
+		if lama.Lulus && (aktif || m.KelasID != lama.KelasID) {
+			return ErrSiswaSudahLulus
 		}
 
 		var namaKelas string
-		err := tx.QueryRowContext(ctx, `SELECT nama FROM kelas WHERE id = ? FOR SHARE`, m.KelasID).Scan(&namaKelas)
+		err = tx.QueryRowContext(ctx, `SELECT nama FROM kelas WHERE id = ? FOR SHARE`, m.KelasID).Scan(&namaKelas)
 		if errors.Is(err, sql.ErrNoRows) {
 			return fmt.Errorf("%w: kelas tidak ditemukan", ErrInputSiswa)
 		}
@@ -222,6 +197,11 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 			return fmt.Errorf("master: cek kelas siswa: %w", err)
 		}
 
+		if lama.KelasID != m.KelasID || lama.Aktif != aktif {
+			if err := peserta.BekukanKelas(ctx, tx, []uint64{lama.KelasID, m.KelasID}); err != nil {
+				return err
+			}
+		}
 		_, err = tx.ExecContext(ctx,
 			`UPDATE siswa SET nis = ?, nama = ?, kelas_id = ?, aktif = ? WHERE id = ?`,
 			nis, nama, m.KelasID, aktif, id,
@@ -243,6 +223,7 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 			KelasID:   m.KelasID,
 			NamaKelas: namaKelas,
 			Aktif:     aktif,
+			Lulus:     lama.Lulus,
 		}
 		return catatSiswa(ctx, tx, pelakuID, audit.AksiSiswaUbah, id, map[string]any{
 			"nis":      nis,
@@ -257,36 +238,6 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 	return hasil, nil
 }
 
-// ResetPIN membangkitkan PIN baru, memperbarui hash, menghapus sesi_login siswa, dan mengembalikan PIN baru sekali.
-func (l *Layanan) ResetPIN(ctx context.Context, pelakuID, id uint64) (string, error) {
-	pinBaru, err := bangkitkanPIN()
-	if err != nil {
-		return "", err
-	}
-	// Hash dihitung sebelum membuka transaksi agar argon2 tidak menahan kunci DB.
-	pinHash, err := auth.Hash(pinBaru)
-	if err != nil {
-		return "", fmt.Errorf("master: hash reset PIN: %w", err)
-	}
-
-	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
-		if _, err := kunciSiswa(ctx, tx, id); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE siswa SET pin_hash = ? WHERE id = ?`, pinHash, id); err != nil {
-			return fmt.Errorf("master: simpan reset PIN: %w", err)
-		}
-		if _, err := tx.ExecContext(ctx, `DELETE FROM sesi_login WHERE siswa_id = ?`, id); err != nil {
-			return fmt.Errorf("master: hapus sesi login siswa: %w", err)
-		}
-		return catatSiswa(ctx, tx, pelakuID, audit.AksiSiswaResetPIN, id, nil)
-	})
-	if err != nil {
-		return "", err
-	}
-	return pinBaru, nil
-}
-
 // HapusSiswa menghapus siswa bila belum memiliki baris sesi_ujian apa pun.
 func (l *Layanan) HapusSiswa(ctx context.Context, pelakuID, id uint64) error {
 	return db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
@@ -295,6 +246,9 @@ func (l *Layanan) HapusSiswa(ctx context.Context, pelakuID, id uint64) error {
 			return err
 		}
 
+		if s.Lulus {
+			return ErrSiswaSudahLulus
+		}
 		var punyaSesi bool
 		if err := tx.QueryRowContext(ctx,
 			`SELECT EXISTS(SELECT 1 FROM sesi_ujian WHERE siswa_id = ?)`, id,
@@ -323,12 +277,12 @@ func (l *Layanan) HapusSiswa(ctx context.Context, pelakuID, id uint64) error {
 func (l *Layanan) AmbilSiswa(ctx context.Context, id uint64) (Siswa, error) {
 	var s Siswa
 	err := l.conn.QueryRowContext(ctx,
-		`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif
+		`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif, s.lulus_pada IS NOT NULL
 		 FROM siswa s
 		 JOIN kelas k ON k.id = s.kelas_id
 		 WHERE s.id = ?`,
 		id,
-	).Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif)
+	).Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif, &s.Lulus)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Siswa{}, ErrSiswaTidakAda
 	}
@@ -379,7 +333,7 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 	offset := (halaman - 1) * UkuranHalaman
 	argsSelect := append(append([]any(nil), args...), UkuranHalaman, offset)
 	rows, err := l.conn.QueryContext(ctx,
-		`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif
+		`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif, s.lulus_pada IS NOT NULL
 		 FROM siswa s
 		 JOIN kelas k ON k.id = s.kelas_id`+whereSQL+`
 		 ORDER BY k.tingkat, k.nama, s.nama
@@ -394,7 +348,7 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 	var daftar []Siswa
 	for rows.Next() {
 		var s Siswa
-		if err := rows.Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif); err != nil {
+		if err := rows.Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif, &s.Lulus); err != nil {
 			return HalamanSiswa{}, fmt.Errorf("master: baca siswa: %w", err)
 		}
 		daftar = append(daftar, s)

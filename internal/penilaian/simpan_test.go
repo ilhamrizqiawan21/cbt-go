@@ -46,7 +46,7 @@ func nilaiBaru(t *testing.T) *nilaiFixture {
 func (f *nilaiFixture) sesi(t *testing.T, status string) uint64 {
 	t.Helper()
 	f.next++
-	s := nilaiExec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES (?,?,?,?)", fmt.Sprintf("nilai-%d", f.next), "Siswa Uji", f.kelas, "hash-tidak-dipakai")
+	s := nilaiExec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", fmt.Sprintf("nilai-%d", f.next), "Siswa Uji", f.kelas)
 	return nilaiExec(t, f.c, "INSERT INTO sesi_ujian(ujian_id,siswa_id,status,seed_acak) VALUES (?,?,?,?)", f.ujian, s, status, 42)
 }
 func (f *nilaiFixture) soal(t *testing.T, tipe, bobot string, kunci any) uint64 {
@@ -250,6 +250,37 @@ func TestHitungUlangUjian_HanyaSelesai(t *testing.T) {
 		t.Fatalf("tanpa sesi: %d %v", n, err)
 	}
 }
+
+func TestHitungUlangUjianTx_SamaDenganPembungkus(t *testing.T) {
+	t.Parallel()
+	f := nilaiBaru(t)
+	q := f.soal(t, "pg", "2.50", `"A"`)
+	s := f.sesi(t, "selesai")
+	f.jawab(t, s, q, `"A"`)
+
+	tx, err := f.c.BeginTx(context.Background(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, err := penilaian.HitungUlangUjianTx(context.Background(), tx, f.ujian)
+	if err != nil || n != 1 {
+		tx.Rollback()
+		t.Fatalf("tx hitung ulang %d: %v", n, err)
+	}
+	var nilai int
+	if err := tx.QueryRow("SELECT nilai_akhir FROM sesi_ujian WHERE id=?", s).Scan(&nilai); err != nil {
+		tx.Rollback()
+		t.Fatal(err)
+	}
+	if nilai != 100 {
+		tx.Rollback()
+		t.Fatalf("nilai dalam tx = %d", nilai)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	nilaiHarap(t, f, s, "2.50", nil, 100, "final")
+}
 func TestHitungUlangUjian_450Sesi(t *testing.T) {
 	f := nilaiBaru(t)
 	soal := make([]uint64, 40)
@@ -258,7 +289,7 @@ func TestHitungUlangUjian_450Sesi(t *testing.T) {
 	}
 	err := db.DalamTx(context.Background(), f.c, func(tx *sql.Tx) error {
 		for i := range 450 {
-			r, err := tx.Exec("INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES (?,?,?,?)", fmt.Sprintf("massal-%d", i), "Siswa Uji", f.kelas, "hash-tidak-dipakai")
+			r, err := tx.Exec("INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", fmt.Sprintf("massal-%d", i), "Siswa Uji", f.kelas)
 			if err != nil {
 				return err
 			}

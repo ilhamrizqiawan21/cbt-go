@@ -3,6 +3,7 @@ package sesi
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -15,16 +16,56 @@ func (l *LayananDB) Autofinalize(ctx context.Context, maks int) ([]Info, error) 
 	if maks < 1 {
 		return nil, ErrInputTidakSah
 	}
-	kandidat, err := bacaIDSesi(ctx, l.conn, `SELECT id FROM sesi_ujian FORCE INDEX (idx_sesi_batas)
- WHERE status IN ('sedang_ujian','keluar_paksa') AND batas_waktu < NOW() - INTERVAL 30 SECOND ORDER BY id LIMIT ?`, maks)
-	if err != nil {
-		return nil, fmt.Errorf("sesi: kandidat autofinalize: %w", err)
+	out := []Info{}
+	var setelah uint64
+	var galatKunci error
+	for len(out) < maks {
+		kandidat, err := bacaIDSesi(ctx, l.conn, `SELECT id FROM sesi_ujian FORCE INDEX (idx_sesi_batas)
+ WHERE status IN ('sedang_ujian','keluar_paksa') AND batas_waktu < NOW() - INTERVAL 30 SECOND AND id > ? ORDER BY id LIMIT ?`, setelah, maks-len(out))
+		if err != nil {
+			return out, errors.Join(galatKunci, fmt.Errorf("sesi: kandidat autofinalize: %w", err))
+		}
+		if len(kandidat) == 0 {
+			break
+		}
+		batch, err := l.autofinalizeKandidat(ctx, kandidat)
+		out = append(out, batch...)
+		if err != nil && !errors.Is(err, penilaian.ErrKunciRusak) {
+			return out, errors.Join(galatKunci, err)
+		}
+		if galatKunci == nil {
+			galatKunci = err
+		}
+		if galatKunci == nil {
+			break
+		}
+		setelah = kandidat[len(kandidat)-1]
 	}
-	if len(kandidat) == 0 {
-		return []Info{}, nil
+	return out, galatKunci
+}
+
+// Pecah batch hanya ketika penilaian gagal karena data soal. Jalur normal tetap
+// satu transaksi, dan rollback bagian yang gagal menjaga status dan nilai atomik.
+func (l *LayananDB) autofinalizeKandidat(ctx context.Context, kandidat []uint64) ([]Info, error) {
+	out, err := l.autofinalizeBatch(ctx, kandidat)
+	if !errors.Is(err, penilaian.ErrKunciRusak) || len(kandidat) == 1 {
+		return out, err
 	}
+	tengah := len(kandidat) / 2
+	kiri, galatKiri := l.autofinalizeKandidat(ctx, kandidat[:tengah])
+	if galatKiri != nil && !errors.Is(galatKiri, penilaian.ErrKunciRusak) {
+		return kiri, galatKiri
+	}
+	kanan, galatKanan := l.autofinalizeKandidat(ctx, kandidat[tengah:])
+	if galatKanan != nil {
+		return append(kiri, kanan...), galatKanan
+	}
+	return append(kiri, kanan...), galatKiri
+}
+
+func (l *LayananDB) autofinalizeBatch(ctx context.Context, kandidat []uint64) ([]Info, error) {
 	var ids []uint64
-	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+	err := db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		var err error
 		ids, err = bacaIDSesi(ctx, tx, `SELECT id FROM sesi_ujian FORCE INDEX (PRIMARY) WHERE id IN (`+tandaIDSesi(kandidat)+`)
  AND status IN ('sedang_ujian','keluar_paksa') AND batas_waktu < NOW() - INTERVAL 30 SECOND
@@ -78,14 +119,11 @@ func JalankanAutofinalize(ctx context.Context, l *LayananDB, jeda time.Duration,
 		}
 		for ctx.Err() == nil {
 			out, err := l.Autofinalize(ctx, maks)
-			if err != nil {
-				if ctx.Err() == nil {
-					log.Warn("autofinalize gagal", "error", err)
-				}
-				break
-			}
 			if len(out) > 0 && sesudah != nil {
 				sesudah(out)
+			}
+			if err != nil && ctx.Err() == nil {
+				log.Warn("autofinalize gagal", "error", err)
 			}
 			if len(out) < maks {
 				break

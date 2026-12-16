@@ -34,8 +34,7 @@ erDiagram
     tinyint tingkat }
   siswa { bigint id PK
     varchar nis UK
-    bigint kelas_id FK
-    varchar pin_hash }
+    bigint kelas_id FK }
   mapel { bigint id PK
     varchar kode UK }
   ujian { bigint id PK

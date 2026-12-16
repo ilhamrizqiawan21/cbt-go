@@ -6,6 +6,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"image"
+	"image/png"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +17,7 @@ import (
 	"cbt-go/internal/audit"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
+	"cbt-go/internal/gambar"
 	"cbt-go/internal/master"
 	"cbt-go/internal/testdb"
 	"cbt-go/internal/ujian"
@@ -167,6 +171,36 @@ func TestSalin_Sukses(t *testing.T) {
 	}
 	if detail["asal_id"] != float64(asalID) || detail["jumlah"] != float64(3) {
 		t.Fatalf("detail log = %v", detail)
+	}
+}
+
+func TestSalin_HitungUlangTujuan(t *testing.T) {
+	conn, dasar, _, guruAID, _, asalID := setupBank(t)
+	ls := dasar.DenganPenghitungUlang(penghitungPenilaian())
+	ctx := context.Background()
+	guru := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	tujuanID := buatUjianMapelSama(t, conn, guruAID, asalID, "Ujian Tujuan Nilai")
+	soalTujuan, err := ls.Buat(ctx, guru, tujuanID, bank.MasukanSoal{Tipe: bank.TipePG, Pertanyaan: "Tujuan", Opsi: opsiPGSah, Kunci: kunciPGSah})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sesiID := seedSesiBank(t, conn, tujuanID, "BS-SALIN-NILAI", "selesai")
+	if _, err := conn.Exec(`INSERT INTO jawaban(sesi_id,soal_id,isi,versi) VALUES (?,?,?,1)`, sesiID, soalTujuan.ID, `"B"`); err != nil {
+		t.Fatal(err)
+	}
+	soalAsal, err := ls.Buat(ctx, guru, asalID, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Asal"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ls.Salin(ctx, guru, asalID, tujuanID, []uint64{soalAsal.ID}); err != nil {
+		t.Fatalf("Salin: %v", err)
+	}
+	var otomatis string
+	if err := conn.QueryRow(`SELECT skor_otomatis FROM sesi_ujian WHERE id=?`, sesiID).Scan(&otomatis); err != nil {
+		t.Fatal(err)
+	}
+	if otomatis != "2.00" {
+		t.Fatalf("nilai tujuan sesudah salin = %s, harap 2.00", otomatis)
 	}
 }
 
@@ -406,8 +440,8 @@ func TestSalin_UjianTidakAda(t *testing.T) {
 
 func TestSalin_KueriTetap(t *testing.T) {
 	const (
-		kueriSalinAdmin int64 = 8
-		kueriSalinGuru  int64 = 10
+		kueriSalinAdmin int64 = 9  // +1 EXISTS sesi selesai (BS-07)
+		kueriSalinGuru  int64 = 11 // +1 EXISTS sesi selesai (BS-07)
 	)
 
 	jalankan := func(pakaiAdmin bool, n int) int64 {
@@ -509,4 +543,58 @@ func samaJSON(t *testing.T, a, b json.RawMessage) bool {
 		t.Fatalf("compact b: %v", err)
 	}
 	return bytes.Equal(ba.Bytes(), bb.Bytes())
+}
+
+func TestSalin_GambarDihapusSesudahRujukanTerakhir(t *testing.T) {
+	conn, layanan, _, guruID, _, asalID := setupBank(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	guru := auth.Pelaku{ID: guruID, Peran: auth.PeranGuru}
+	tujuan := buatUjianMapelSama(t, conn, guruID, asalID, "Tujuan gambar")
+	media := gambar.Baru(t.TempDir())
+	layanan = layanan.DenganGambar(media)
+
+	var pngBytes bytes.Buffer
+	if err := png.Encode(&pngBytes, image.NewRGBA(image.Rect(0, 0, 20, 20))); err != nil {
+		t.Fatal(err)
+	}
+	nama, err := media.Simpan(ctx, &pngBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	masukan := bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Jelaskan gambar.", Gambar: nama}
+	asli, err := layanan.Buat(ctx, guru, asalID, masukan)
+	if err != nil || asli.Gambar != nama {
+		t.Fatalf("buat soal dengan gambar: %v, gambar %q", err, asli.Gambar)
+	}
+	salinan, err := layanan.Salin(ctx, guru, asalID, tujuan, []uint64{asli.ID})
+	if err != nil || len(salinan) != 1 || salinan[0].Gambar != nama {
+		t.Fatalf("salin soal dengan gambar: %v, salinan %+v", err, salinan)
+	}
+	masukan.Gambar = ""
+	ubah, err := layanan.Ubah(ctx, guru, asli.ID, masukan)
+	if err != nil || ubah.Gambar != nama {
+		t.Fatalf("ubah teks harus mempertahankan gambar: %v, gambar %q", err, ubah.Gambar)
+	}
+	masukan.HapusGambar = true
+	ubah, err = layanan.Ubah(ctx, guru, asli.ID, masukan)
+	if err != nil || ubah.Gambar != "" {
+		t.Fatalf("hapus gambar soal asal: %v, gambar %q", err, ubah.Gambar)
+	}
+	f, err := media.Buka(nama)
+	if err != nil {
+		t.Fatalf("gambar masih dirujuk salinan: %v", err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := layanan.Hapus(ctx, guru, salinan[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if f, err := media.Buka(nama); !errors.Is(err, os.ErrNotExist) {
+		if f != nil {
+			f.Close()
+		}
+		t.Fatalf("berkas tanpa rujukan harus dihapus: %v", err)
+	}
 }

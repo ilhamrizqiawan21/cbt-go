@@ -33,6 +33,7 @@ type Kelas struct {
 	Nama        string // TrimSpace, 1..50 rune; unik (collation tidak peka huruf)
 	Tingkat     int    // TingkatMin..TingkatMaks
 	JumlahSiswa int    // hanya diisi DaftarKelas
+	JumlahAktif int    // siswa aktif; hanya diisi DaftarKelas
 }
 
 func normalisasiKelas(nama string, tingkat int) (string, error) {
@@ -172,7 +173,7 @@ func (l *Layanan) HapusKelas(ctx context.Context, pelakuID, id uint64) error {
 // DaftarKelas mengembalikan semua kelas urut tingkat lalu nama, beserta jumlah siswa per kelas.
 func (l *Layanan) DaftarKelas(ctx context.Context) ([]Kelas, error) {
 	rows, err := l.conn.QueryContext(ctx,
-		`SELECT k.id, k.nama, k.tingkat, COUNT(s.id)
+		`SELECT k.id, k.nama, k.tingkat, COUNT(s.id), COUNT(CASE WHEN s.aktif THEN 1 END)
 		 FROM kelas k
 		 LEFT JOIN siswa s ON s.kelas_id = k.id
 		 GROUP BY k.id, k.nama, k.tingkat
@@ -186,7 +187,7 @@ func (l *Layanan) DaftarKelas(ctx context.Context) ([]Kelas, error) {
 	var out []Kelas
 	for rows.Next() {
 		var k Kelas
-		if err := rows.Scan(&k.ID, &k.Nama, &k.Tingkat, &k.JumlahSiswa); err != nil {
+		if err := rows.Scan(&k.ID, &k.Nama, &k.Tingkat, &k.JumlahSiswa, &k.JumlahAktif); err != nil {
 			return nil, fmt.Errorf("master: baca kelas: %w", err)
 		}
 		out = append(out, k)

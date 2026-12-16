@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 
-	"cbt-go/internal/bank"
 	"cbt-go/internal/db"
 )
 
@@ -50,49 +49,55 @@ func HitungSesi(ctx context.Context, tx *sql.Tx, sesiID uint64) error {
 	return nil
 }
 
-// HitungUlangUjian mengunci sesi selesai berurutan dan menulis seluruh nilai dalam satu transaksi.
+// HitungUlangUjian membuka transaksi, lalu menghitung ulang seluruh sesi selesai pada ujian.
 func HitungUlangUjian(ctx context.Context, conn *sql.DB, ujianID uint64) (int, error) {
 	jumlah := 0
 	err := db.DalamTx(ctx, conn, func(tx *sql.Tx) error {
-		ids, err := kunciSesiNilai(ctx, tx, ujianID)
-		if err != nil {
-			return err
-		}
-		if len(ids) == 0 {
-			return nil
-		}
-		soal, err := bacaSoalNilai(ctx, tx, ujianID)
-		if err != nil {
-			return err
-		}
-		jawaban, err := bacaJawabanNilai(ctx, tx, `SELECT j.sesi_id,j.soal_id,j.isi FROM jawaban j JOIN sesi_ujian s ON s.id=j.sesi_id WHERE s.ujian_id=? AND s.status='selesai'`, ujianID)
-		if err != nil {
-			return err
-		}
-		essay, err := bacaEssayNilai(ctx, tx, `SELECT n.sesi_id,n.soal_id,CAST(n.skor*100 AS UNSIGNED) FROM nilai_essay n JOIN sesi_ujian s ON s.id=n.sesi_id WHERE s.ujian_id=? AND s.status='selesai'`, ujianID)
-		if err != nil {
-			return err
-		}
-		stmt, err := tx.PrepareContext(ctx, tulisNilaiSQL)
-		if err != nil {
-			return fmt.Errorf("penilaian: siapkan penulisan nilai: %w", err)
-		}
-		defer stmt.Close()
-		for _, id := range ids {
-			if err := tulisNilaiSesi(ctx, stmt, id, soal, jawaban[id], essay[id]); err != nil {
-				return err
-			}
-		}
-		if err := stmt.Close(); err != nil {
-			return fmt.Errorf("penilaian: tutup penulisan nilai: %w", err)
-		}
-		jumlah = len(ids)
-		return nil
+		var err error
+		jumlah, err = HitungUlangUjianTx(ctx, tx, ujianID)
+		return err
 	})
 	if err != nil {
 		return 0, fmt.Errorf("penilaian: hitung ulang ujian: %w", err)
 	}
 	return jumlah, nil
+}
+
+// HitungUlangUjianTx menghitung ulang seluruh sesi selesai pada ujian dalam tx milik pemanggil.
+func HitungUlangUjianTx(ctx context.Context, tx *sql.Tx, ujianID uint64) (int, error) {
+	ids, err := kunciSesiNilai(ctx, tx, ujianID)
+	if err != nil {
+		return 0, err
+	}
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	soal, err := bacaSoalNilai(ctx, tx, ujianID)
+	if err != nil {
+		return 0, err
+	}
+	jawaban, err := bacaJawabanNilai(ctx, tx, `SELECT j.sesi_id,j.soal_id,j.isi FROM jawaban j JOIN sesi_ujian s ON s.id=j.sesi_id WHERE s.ujian_id=? AND s.status='selesai'`, ujianID)
+	if err != nil {
+		return 0, err
+	}
+	essay, err := bacaEssayNilai(ctx, tx, `SELECT n.sesi_id,n.soal_id,CAST(n.skor*100 AS UNSIGNED) FROM nilai_essay n JOIN sesi_ujian s ON s.id=n.sesi_id WHERE s.ujian_id=? AND s.status='selesai'`, ujianID)
+	if err != nil {
+		return 0, err
+	}
+	stmt, err := tx.PrepareContext(ctx, tulisNilaiSQL)
+	if err != nil {
+		return 0, fmt.Errorf("penilaian: siapkan penulisan nilai: %w", err)
+	}
+	defer stmt.Close()
+	for _, id := range ids {
+		if err := tulisNilaiSesi(ctx, stmt, id, soal, jawaban[id], essay[id]); err != nil {
+			return 0, err
+		}
+	}
+	if err := stmt.Close(); err != nil {
+		return 0, fmt.Errorf("penilaian: tutup penulisan nilai: %w", err)
+	}
+	return len(ids), nil
 }
 
 func kunciSesiNilai(ctx context.Context, tx *sql.Tx, ujianID uint64) ([]uint64, error) {
@@ -185,10 +190,15 @@ func desimalNilai(v int) string { return fmt.Sprintf("%d.%02d", v/100, v%100) }
 func tulisNilaiSesi(ctx context.Context, stmt *sql.Stmt, id uint64, soal []Butir, jawaban map[uint64]json.RawMessage, essay map[uint64]int) error {
 	butir := slices.Clone(soal)
 	lengkap := true
+	skorEssay := 0
+	adaSkorEssay := false
 	for i := range butir {
 		butir[i].Jawaban = jawaban[butir[i].SoalID]
-		if butir[i].Tipe == bank.TipeEssayKertas {
-			if _, ada := essay[butir[i].SoalID]; !ada {
+		if butir[i].Tipe.EssayDinilaiGuru() {
+			if skor, ada := essay[butir[i].SoalID]; ada {
+				adaSkorEssay = true
+				skorEssay += min(skor, butir[i].BobotSeratus)
+			} else {
 				lengkap = false
 			}
 		}
@@ -197,12 +207,8 @@ func tulisNilaiSesi(ctx context.Context, stmt *sql.Stmt, id uint64, soal []Butir
 	if err != nil {
 		return fmt.Errorf("penilaian: hitung sesi %d: %w", id, err)
 	}
-	skorEssay := 0
-	for _, v := range essay {
-		skorEssay += v
-	}
 	var essayDB any
-	if len(essay) > 0 {
+	if adaSkorEssay {
 		essayDB = desimalNilai(skorEssay)
 	}
 	koreksi := "final"

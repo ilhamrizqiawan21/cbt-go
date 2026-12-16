@@ -56,13 +56,13 @@ Pedoman ini berlaku untuk setiap item domain; review menolak kode yang melanggar
 9. **Tes [DB].** Setiap aturan SQL diuji terhadap MySQL nyata lewat `testdb` (DB terpisah per tes). `CBT_WAJIB_DB=1` membuat tes gagal, bukan lewat, bila DSN uji tidak ada.
 
 ## Alur kritis
-**Sinkron jawaban:** klien mengirim batch `[{soal_id, isi, versi}]` → server memeriksa sesi (status, token, `batas_waktu > NOW()`) → upsert `WHERE versi_baru > versi_lama` → membalas ACK per item → klien menghapus item ber-ACK dari antrean.
+**Sinkron jawaban:** klien mengirim batch `[{soal_id, isi, versi}]` → server memeriksa sesi (status, token, `batas_waktu > NOW()`) → menyimpan versi yang lebih baru → membalas ACK per item. Jika versi sudah dipakai untuk isi berbeda, klien mengirim ulang dengan versi berikutnya.
 
 **Pelanggaran:** event klien → `Catat` (transaksi FOR UPDATE) → commit → respons ke siswa (peringatan/terkunci); pengawas melihatnya di polling monitor berikutnya (≤ 2 detik).
 
 **Takeover perangkat:** login siswa di perangkat B → `device_token` baru disimpan → request berikutnya dari perangkat A (paling lambat satu jeda sinkron, 5 detik) dijawab 409 → layar diambil alih.
 
-**Autofinalize:** ticker tiap 30 detik → pilih sesi `sedang_ujian` yang `batas_waktu < NOW()` atau `keluar_paksa` yang jendela ujiannya habis, memakai `FOR UPDATE SKIP LOCKED` → nilai → `selesai`.
+**Autofinalize:** ticker tiap 30 detik memproses sesi `sedang_ujian` dan `keluar_paksa` setelah batas waktu masing-masing lewat 30 detik. `FOR UPDATE SKIP LOCKED` melewati sesi yang sedang dikunci. Status dan nilai commit bersama. Jika kunci soal rusak, pekerja membagi batch untuk menuntaskan sesi dengan kunci yang valid.
 
 ## Keamanan
 - Cookie HttpOnly, SameSite=Lax, `Secure` mengikuti config (LAN HTTP = false, G-032).

@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup database CBT setiap 10 menit
+
+[Timer]
+OnCalendar=*:0/10
+AccuracySec=30s
+Persistent=false
+
+[Install]
+WantedBy=timers.target

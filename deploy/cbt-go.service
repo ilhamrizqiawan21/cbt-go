@@ -1,0 +1,30 @@
+[Unit]
+Description=cbt-go computer-based testing server
+After=mysql.service network-online.target
+Wants=mysql.service network-online.target
+
+# Pasang dengan:
+#   sudo install -o root -g root -m 0644 /tmp/cbt-go/cbt-go.service /etc/systemd/system/cbt-go.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now cbt-go
+# EnvironmentFile memakai sintaks systemd; nilai .env berkutip tunggal dibaca
+# sebagai nilai literal, dan % tidak diekspansi di dalam file environment.
+
+[Service]
+User=cbt-go
+Group=cbt-go
+WorkingDirectory=/opt/cbt-go
+EnvironmentFile=/opt/cbt-go/.env
+Environment=TZ=Asia/Jakarta
+ExecStart=/opt/cbt-go/cbt-go
+Restart=always
+RestartSec=2
+TimeoutStopSec=20
+LimitNOFILE=65536
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

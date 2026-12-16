@@ -37,22 +37,20 @@ func (j *jamPalsuAuth) Maju(d time.Duration) {
 func TestRateLimit_450SiswaSatuIP(t *testing.T) {
 	conn := testdb.Baru(t)
 	p := BaruPenyimpanDB(conn)
-	hash, err := Hash("731902")
-	if err != nil {
-		t.Fatal(err)
-	}
 	kelasID := execSiswaTes(t, conn, "INSERT INTO kelas(nama,tingkat) VALUES (?,?)", "Kelas Massal", 1)
+	mapelID := execSiswaTes(t, conn, "INSERT INTO mapel(kode,nama) VALUES (?,?)", "MASSAL", "Mapel Massal")
+	execSiswaTes(t, conn, "INSERT INTO pin_mapel(mapel_id,tingkat,pin) VALUES (?,?,?)", mapelID, 1, "731902")
 
 	const jumlah = 450
 	var sb strings.Builder
-	args := make([]any, 0, jumlah*4)
-	sb.WriteString("INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES ")
+	args := make([]any, 0, jumlah*3)
+	sb.WriteString("INSERT INTO siswa(nis,nama,kelas_id) VALUES ")
 	for i := 0; i < jumlah; i++ {
 		if i > 0 {
 			sb.WriteByte(',')
 		}
-		sb.WriteString("(?,?,?,?)")
-		args = append(args, fmt.Sprintf("massal-%03d", i), fmt.Sprintf("Siswa %03d", i), kelasID, hash)
+		sb.WriteString("(?,?,?)")
+		args = append(args, fmt.Sprintf("massal-%03d", i), fmt.Sprintf("Siswa %03d", i), kelasID)
 	}
 	if _, err := conn.Exec(sb.String(), args...); err != nil {
 		t.Fatal(err)
@@ -179,7 +177,7 @@ func TestRateLimit_IPMelebihi(t *testing.T) {
 	j := baruJamPalsuAuth()
 	b := BaruPembatasMasuk(j.Now)
 
-	for i := 0; i < MaksPercobaanIP; i++ {
+	for i := 0; i < MaksPercobaanSiswaIP; i++ {
 		_, err := MasukSiswaTerbatas(context.Background(), nil, nil, b, MasukSiswaInput{
 			NIS: fmt.Sprintf("tidak-ada-%d", i),
 			PIN: "12345",
@@ -191,13 +189,13 @@ func TestRateLimit_IPMelebihi(t *testing.T) {
 	}
 
 	_, err := MasukSiswaTerbatas(context.Background(), nil, nil, b, MasukSiswaInput{
-		NIS: "tidak-ada-601",
+		NIS: "tidak-ada-banjir",
 		PIN: "731902",
 		IP:  "10.0.0.5",
 	})
 	var gt *GalatTunggu
 	if !errors.As(err, &gt) {
-		t.Fatalf("percobaan ke-601 harap *GalatTunggu tanpa query DB, got %v", err)
+		t.Fatalf("percobaan melebihi ambang banjir harap *GalatTunggu tanpa query DB, got %v", err)
 	}
 	if !errors.Is(err, galat.ErrTerlaluBanyak) {
 		t.Fatalf("got %v", err)
@@ -330,5 +328,46 @@ func TestRateLimit_BukaSiswa(t *testing.T) {
 		if err != nil || res.Token == "" {
 			t.Fatalf("setelah BukaSiswa dari IP %s gagal login: %v", ip, err)
 		}
+	}
+}
+
+func TestTebakanBeda_NilaiSamaDihitungSatu(t *testing.T) {
+	j := baruJamPalsuAuth()
+	tb := baruTebakanBeda(3, time.Minute, time.Minute, j.Now)
+	for range 50 {
+		if sisa := tb.Catat("10.0.0.7", "111111"); sisa != 0 {
+			t.Fatalf("PIN salah yang sama berulang tidak boleh mengunci, sisa %v", sisa)
+		}
+	}
+	tb.Catat("10.0.0.7", "222222")
+	if sisa := tb.Catat("10.0.0.7", "333333"); sisa <= 0 {
+		t.Fatal("nilai ke-3 yang berbeda harus mengunci")
+	}
+	if tb.Sisa("10.0.0.7") <= 0 || tb.Sisa("10.0.0.8") != 0 {
+		t.Fatal("kunci hanya untuk IP penebak")
+	}
+	j.Maju(2 * time.Minute)
+	if tb.Sisa("10.0.0.7") != 0 {
+		t.Fatal("kunci harus lepas setelah jeda")
+	}
+}
+
+func TestRateLimit_GantiNISTidakMelewatiBatasIP(t *testing.T) {
+	c, p, _, _ := sesiFixture(t)
+	j := baruJamPalsuAuth()
+	b := BaruPembatasMasuk(j.Now)
+	for i := 0; i < MaksTebakanNIS; i++ {
+		_, err := MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{NIS: fmt.Sprintf("tebak-%d", i), PIN: "731902", IP: "10.0.0.9"})
+		if !errors.Is(err, ErrKredensialSalah) {
+			t.Fatalf("tebakan ke-%d = %v", i+1, err)
+		}
+	}
+	_, err := MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{NIS: "uji-001", PIN: "731902", IP: "10.0.0.9"})
+	var gt *GalatTunggu
+	if !errors.As(err, &gt) {
+		t.Fatalf("IP penebak NIS harus terkunci, got %v", err)
+	}
+	if _, err := MasukSiswaTerbatas(context.Background(), c, p, b, MasukSiswaInput{NIS: "uji-001", PIN: "731902", IP: "10.0.0.10"}); err != nil {
+		t.Fatalf("IP lain tidak boleh ikut terkunci: %v", err)
 	}
 }

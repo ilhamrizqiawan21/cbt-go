@@ -40,6 +40,9 @@ func (l *LayananSoal) Salin(ctx context.Context, p auth.Pelaku, asalID, tujuanID
 		return nil, err
 	}
 
+	// Serialisasi dengan penghapusan berkas yang mungkin dirujuk soal asal.
+	l.muGambar.Lock()
+	defer l.muGambar.Unlock()
 	var salinan []Soal
 	if err := db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		if err := kunciUjianDanCekBerjalan(ctx, tx, tujuanID); err != nil {
@@ -83,7 +86,7 @@ func (l *LayananSoal) Salin(ctx context.Context, p auth.Pelaku, asalID, tujuanID
 		}); err != nil {
 			return fmt.Errorf("bank: catat audit %s: %w", audit.AksiSoalSalin, err)
 		}
-		return nil
+		return l.hitungUlangJikaPerlu(ctx, tx, tujuanID)
 	}); err != nil {
 		return nil, err
 	}

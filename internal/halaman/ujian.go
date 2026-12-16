@@ -4,10 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
@@ -45,7 +45,6 @@ type barisUjian struct {
 	URLToken  string
 	URLHapus  string
 	URLPantau string
-	URLSoal   string
 }
 
 type opsiKelasUjian struct {
@@ -56,16 +55,32 @@ type opsiKelasUjian struct {
 
 type dataUjian struct {
 	Layout
-	Awal        string
-	Daftar      []barisUjian
-	PesanSukses string
-	URLTambah   string
+	Awal            string
+	Daftar          []barisUjian
+	Filter          filterUjian
+	GalatFilter     string
+	AdaFilter       bool
+	FilterLanjutan  int
+	SemuaKelas      []master.Kelas
+	OpsiDurasi      []struct{ Nilai, Label string }
+	OpsiStatus      []struct{ Nilai, Label string }
+	TotalSemua      int
+	Tabel           tampilanKueri
+	KepalaJudul     kepalaUrut
+	KepalaJadwal    kepalaUrut
+	TersembunyiUrut []map[string]any
+	PesanSukses     string
+	URLTambah       string
 
 	DialogFormBuka bool
 	FormTambah     bool
 	FormAction     string
 	FormJudul      string
 	FormMapelID    uint64
+	FormJenis      string
+	FormTahun      uint64
+	PilihanTahun   []master.TahunAjaran
+	PilihanJenis   []string
 	FormMulai      string
 	FormSelesai    string
 	FormDurasi     string
@@ -151,7 +166,31 @@ func (d Deps) jawabGalatUjian(w http.ResponseWriter, err error, konteks string) 
 	return 0, false
 }
 
+// spesUjian: kueri umum daftar ujian. Filter lama (tanggal, kelas, durasi, status) divalidasi
+// oleh parseFilterUjian yang lunak; di sini hanya dipertahankan di tautan.
+func spesUjian() spesKueri {
+	return spesKueri{
+		Urut:        []string{"jadwal", "judul"},
+		BawaanTurun: true,
+		Saring: map[string][]string{
+			"dari": nil, "sampai": nil, "kelas_filter": nil, "durasi": nil, "status": nil, "mapel_filter": nil,
+		},
+	}
+}
+
 func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, data *dataUjian) bool {
+	data.PilihanJenis = []string{"UH", "PTS", "PAS", "PAT", "KUIS", "TO", "LAIN"}
+	if pembaca, ok := d.Pengaturan.(pembacaTahunAjaran); ok {
+		var err error
+		data.PilihanTahun, err = pembaca.DaftarTahunAjaran(r.Context())
+		if err != nil {
+			if d.Log != nil {
+				d.Log.Error("muat tahun ajaran", "err", err)
+			}
+			return false
+		}
+	}
+
 	daftar, err := d.KelolaUjian.Daftar(r.Context(), pelaku)
 	if err != nil {
 		if d.Log != nil {
@@ -192,8 +231,20 @@ func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, d
 	kini := d.sekarang()
 	data.Awal = awal
 	data.URLTambah = awal + "/ujian?tambah=1"
-	data.Daftar = make([]barisUjian, len(daftar))
-	for i, u := range daftar {
+	f := parseFilterUjian(kueriAsal(r))
+	data.Filter, data.GalatFilter, data.AdaFilter = f, f.galat, f.aktif()
+	data.FilterLanjutan = jumlahFilterUjianLanjutan(f)
+	data.SemuaKelas, data.OpsiDurasi, data.OpsiStatus = kelas, opsiDurasiUjian, opsiStatusUjian
+	data.TotalSemua = len(daftar)
+	kueri, galatKueri := bacaKueri(kueriAsal(r), spesUjian())
+	data.AdaFilter = f.aktif() || kueri.Cari != ""
+	data.URLTambah = kueri.Aksi(awal+"/ujian", "tambah", "1")
+	data.Daftar = make([]barisUjian, 0, len(daftar))
+	for _, u := range daftar {
+		st0, _ := statusUjian(u, kini)
+		if !f.cocok(u, peta[u.ID], st0) || !cocokCari(kueri.Cari, u.Judul, namaMapel[u.MapelID]) {
+			continue
+		}
 		var nama []string
 		for _, kid := range peta[u.ID] {
 			nama = append(nama, namaKelas[kid])
@@ -203,16 +254,41 @@ func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, d
 			kelasTeks = strings.Join(nama, ", ")
 		}
 		st, cls := statusUjian(u, kini)
-		data.Daftar[i] = barisUjian{
+		data.Daftar = append(data.Daftar, barisUjian{
 			Ujian: u, NamaMapel: namaMapel[u.MapelID], KelasTeks: kelasTeks, Status: st, KelasSt: cls,
-			URLUbah:   fmt.Sprintf("%s/ujian?ubah=%d", awal, u.ID),
-			URLKelas:  fmt.Sprintf("%s/ujian?kelas=%d", awal, u.ID),
-			URLToken:  fmt.Sprintf("%s/ujian?token=%d", awal, u.ID),
-			URLHapus:  fmt.Sprintf("%s/ujian?hapus=%d", awal, u.ID),
+			URLUbah:   kueri.Aksi(awal+"/ujian", "ubah", strconv.FormatUint(u.ID, 10)),
+			URLKelas:  kueri.Aksi(awal+"/ujian", "kelas", strconv.FormatUint(u.ID, 10)),
+			URLToken:  kueri.Aksi(awal+"/ujian", "token", strconv.FormatUint(u.ID, 10)),
+			URLHapus:  kueri.Aksi(awal+"/ujian", "hapus", strconv.FormatUint(u.ID, 10)),
 			URLPantau: fmt.Sprintf("%s/ujian/%d/monitor", awal, u.ID),
-			URLSoal:   fmt.Sprintf("%s/ujian/%d/soal", awal, u.ID),
-		}
+		})
 	}
+
+	sort.SliceStable(data.Daftar, func(i, j int) bool {
+		a, b := data.Daftar[i], data.Daftar[j]
+		var cmp int
+		if kueri.Urut == "judul" {
+			cmp = strings.Compare(strings.ToLower(a.Judul), strings.ToLower(b.Judul))
+		} else if a.Mulai.Before(b.Mulai) {
+			cmp = -1
+		} else if a.Mulai.After(b.Mulai) {
+			cmp = 1
+		}
+		if cmp == 0 {
+			return a.ID < b.ID
+		}
+		if kueri.Turun {
+			return cmp > 0
+		}
+		return cmp < 0
+	})
+	dasar := awal + "/ujian"
+	info := kueri.Halamani(dasar, len(data.Daftar), master.UkuranHalaman)
+	data.Daftar = potongHalaman(data.Daftar, info)
+	data.Tabel = tampilanKueri{Kueri: kueri, Info: info, Galat: galatKueri, AdaFilter: data.AdaFilter, TotalSemua: len(daftar)}
+	data.KepalaJudul = kueri.Kepala(dasar, "judul", "Ujian")
+	data.KepalaJadwal = kueri.Kepala(dasar, "jadwal", "Tanggal")
+	data.TersembunyiUrut = kueri.TersembunyiUrut()
 
 	// Pilihan mapel: admin semua; guru hanya mapel ampuannya.
 	data.PilihanMapel = mapel
@@ -240,12 +316,17 @@ func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, d
 
 func renderUjian(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataUjian) {
 	data.Awal = awal
-	data.URLTambah = awal + "/ujian?tambah=1"
+	if data.URLTambah == "" {
+		data.URLTambah = awal + "/ujian?tambah=1"
+	}
 	data.Layout = Layout{
 		Judul:  "Ujian",
 		Pelaku: pelaku,
 		Menu:   MenuUntuk(pelaku.Peran, awal+"/ujian"),
-		Remah:  []Remah{{Label: "Ujian"}},
+		Remah:  remahStaf(awal, Remah{Label: "Daftar ujian"}),
+	}
+	if data.Tabel.Galat != "" && status == http.StatusOK {
+		status = http.StatusBadRequest
 	}
 	if err := d.Renderer.Render(w, status, "ujian", data); err != nil && d.Log != nil {
 		d.Log.Error("render ujian", "err", err)
@@ -255,6 +336,10 @@ func renderUjian(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string,
 func isiFormDariUjian(data *dataUjian, u ujian.Ujian) {
 	data.FormJudul = u.Judul
 	data.FormMapelID = u.MapelID
+	data.FormJenis = u.Jenis
+	if u.TahunAjaranID != nil {
+		data.FormTahun = *u.TahunAjaranID
+	}
 	data.FormMulai = u.Mulai.In(zonaJakarta).Format(formatWaktuForm)
 	data.FormSelesai = u.Selesai.In(zonaJakarta).Format(formatWaktuForm)
 	data.FormDurasi = strconv.Itoa(u.DurasiMenit)
@@ -359,240 +444,4 @@ func isiDialogKelas(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.
 		data.PilihanKelas[i] = opsiKelasUjian{ID: k.ID, Nama: k.Nama, Tercentang: pilih[k.ID]}
 	}
 	return true
-}
-
-// bacaFormUjian membaca dan memvalidasi isian form; galat per kolom diisi ke data.
-func bacaFormUjian(r *http.Request, data *dataUjian) (ujian.Masukan, bool) {
-	var m ujian.Masukan
-	data.FormJudul = r.FormValue("judul")
-	data.FormMulai = r.FormValue("mulai")
-	data.FormSelesai = r.FormValue("selesai")
-	data.FormDurasi = strings.TrimSpace(r.FormValue("durasi"))
-	data.FormBatas = strings.TrimSpace(r.FormValue("batas"))
-	data.FormAcakSoal = r.FormValue("acak_soal") != ""
-	data.FormAcakOpsi = r.FormValue("acak_opsi") != ""
-	mapelRaw := r.FormValue("mapel_id")
-	if id, err := strconv.ParseUint(mapelRaw, 10, 64); err == nil {
-		data.FormMapelID = id
-	}
-
-	m.Judul = strings.TrimSpace(data.FormJudul)
-	if n := utf8.RuneCountInString(m.Judul); n < 1 || n > ujian.MaksRuneJudul {
-		data.GalatJudul = fmt.Sprintf("Judul wajib diisi, maksimal %d karakter.", ujian.MaksRuneJudul)
-	}
-	m.MapelID = data.FormMapelID
-	if m.MapelID == 0 {
-		data.GalatMapel = "Pilih mapel."
-	}
-	mulai, errM := time.ParseInLocation(formatWaktuForm, data.FormMulai, zonaJakarta)
-	selesai, errS := time.ParseInLocation(formatWaktuForm, data.FormSelesai, zonaJakarta)
-	switch {
-	case errM != nil || errS != nil:
-		data.GalatJadwal = "Isi tanggal dan jam mulai serta selesai."
-	case !selesai.After(mulai):
-		data.GalatJadwal = "Jam selesai harus setelah jam mulai."
-	}
-	m.Mulai, m.Selesai = mulai, selesai
-	durasi, err := strconv.Atoi(data.FormDurasi)
-	if err != nil || durasi < ujian.MinDurasiMenit || durasi > ujian.MaksDurasiMenit {
-		data.GalatDurasi = fmt.Sprintf("Durasi %d sampai %d menit.", ujian.MinDurasiMenit, ujian.MaksDurasiMenit)
-	}
-	m.DurasiMenit = durasi
-	if data.FormBatas != "" {
-		batas, err := strconv.Atoi(data.FormBatas)
-		if err != nil || batas < ujian.MinBatasPelanggaran || batas > ujian.MaksBatasPelanggaran {
-			data.GalatBatas = fmt.Sprintf("Batas pelanggaran %d sampai %d.", ujian.MinBatasPelanggaran, ujian.MaksBatasPelanggaran)
-		}
-		m.BatasPelanggaran = batas
-	}
-	m.AcakSoal, m.AcakOpsi = data.FormAcakSoal, data.FormAcakOpsi
-	return m, data.GalatJudul == "" && data.GalatMapel == "" && data.GalatJadwal == "" && data.GalatDurasi == "" && data.GalatBatas == ""
-}
-
-func tanganiUjianSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		pelaku, ok := pelakuUjian(w, r, d)
-		if !ok {
-			return
-		}
-		if err := r.ParseForm(); err != nil {
-			d.Renderer.Galat(w, http.StatusBadRequest)
-			return
-		}
-		var id uint64
-		action := awal + "/ujian"
-		if !tambah {
-			if id, ok = parseIDKelas(r.PathValue("id")); !ok {
-				d.Renderer.Galat(w, http.StatusNotFound)
-				return
-			}
-			action = fmt.Sprintf("%s/ujian/%d", awal, id)
-		}
-		data := dataUjian{DialogFormBuka: true, FormTambah: tambah, FormAction: action}
-		m, sah := bacaFormUjian(r, &data)
-
-		status := http.StatusBadRequest
-		if sah {
-			var err error
-			if tambah {
-				_, err = d.KelolaUjian.Buat(r.Context(), pelaku, m)
-			} else {
-				_, err = d.KelolaUjian.Ubah(r.Context(), pelaku, id, m)
-			}
-			if err == nil {
-				pesan := "ujian-diubah"
-				if tambah {
-					pesan = "ujian-dibuat"
-				}
-				http.Redirect(w, r, awal+"/ujian?pesan="+pesan, http.StatusSeeOther)
-				return
-			}
-			st, lanjut := d.jawabGalatUjian(w, err, "simpan ujian")
-			if !lanjut {
-				return
-			}
-			status = st
-			if errors.Is(err, ujian.ErrUjianBerjalan) {
-				data.GalatUmum = "Ada siswa yang sedang mengerjakan. Jadwal dan aturan tidak bisa diubah; judul masih bisa."
-			} else {
-				data.GalatUmum = "Periksa kembali isian ujian."
-			}
-		}
-		if !muatDaftarUjian(r, d, pelaku, awal, &data) {
-			d.Renderer.Galat(w, http.StatusInternalServerError)
-			return
-		}
-		renderUjian(w, d, pelaku, awal, status, &data)
-	}
-}
-
-func tanganiUjianBuat(d Deps, awal string) http.HandlerFunc { return tanganiUjianSimpan(d, awal, true) }
-func tanganiUjianUbah(d Deps, awal string) http.HandlerFunc {
-	return tanganiUjianSimpan(d, awal, false)
-}
-
-func tanganiUjianKelas(d Deps, awal string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		pelaku, ok := pelakuUjian(w, r, d)
-		if !ok {
-			return
-		}
-		id, ok := parseIDKelas(r.PathValue("id"))
-		if !ok {
-			d.Renderer.Galat(w, http.StatusNotFound)
-			return
-		}
-		if err := r.ParseForm(); err != nil {
-			d.Renderer.Galat(w, http.StatusBadRequest)
-			return
-		}
-		mentah := r.Form["kelas_id"]
-		if len(mentah) > ujian.MaksKelasPerUjian*2 {
-			d.Renderer.Galat(w, http.StatusBadRequest)
-			return
-		}
-		ids := make([]uint64, 0, len(mentah))
-		for _, raw := range mentah {
-			kid, err := strconv.ParseUint(strings.TrimSpace(raw), 10, 64)
-			if err != nil || kid == 0 {
-				d.Renderer.Galat(w, http.StatusBadRequest)
-				return
-			}
-			ids = append(ids, kid)
-		}
-		err := d.KelolaUjian.AturKelas(r.Context(), pelaku, id, ids)
-		if err == nil {
-			http.Redirect(w, r, awal+"/ujian?pesan=ujian-kelas", http.StatusSeeOther)
-			return
-		}
-		status, lanjut := d.jawabGalatUjian(w, err, "atur kelas ujian")
-		if !lanjut {
-			return
-		}
-		data := dataUjian{}
-		u, errA := d.KelolaUjian.Ambil(r.Context(), pelaku, id)
-		if errA != nil {
-			d.Renderer.Galat(w, http.StatusInternalServerError)
-			return
-		}
-		if !isiDialogKelas(w, r, d, pelaku, u, &data) {
-			return
-		}
-		if errors.Is(err, ujian.ErrUjianDipakai) {
-			data.GalatKelas = "Kelas yang sudah punya sesi tidak bisa dicabut."
-		} else {
-			data.GalatKelas = "Periksa kembali pilihan kelas."
-		}
-		if !muatDaftarUjian(r, d, pelaku, awal, &data) {
-			d.Renderer.Galat(w, http.StatusInternalServerError)
-			return
-		}
-		renderUjian(w, d, pelaku, awal, status, &data)
-	}
-}
-
-func tanganiUjianToken(d Deps, awal string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		pelaku, ok := pelakuUjian(w, r, d)
-		if !ok {
-			return
-		}
-		id, ok := parseIDKelas(r.PathValue("id"))
-		if !ok {
-			d.Renderer.Galat(w, http.StatusNotFound)
-			return
-		}
-		if err := r.ParseForm(); err != nil {
-			d.Renderer.Galat(w, http.StatusBadRequest)
-			return
-		}
-		var aktif bool
-		switch r.FormValue("aksi") {
-		case "terbit":
-			aktif = true
-		case "matikan":
-		default:
-			d.Renderer.Galat(w, http.StatusBadRequest)
-			return
-		}
-		if _, err := d.KelolaUjian.AturToken(r.Context(), pelaku, id, aktif); err != nil {
-			if _, lanjut := d.jawabGalatUjian(w, err, "atur token ujian"); lanjut {
-				d.Renderer.Galat(w, http.StatusBadRequest)
-			}
-			return
-		}
-		http.Redirect(w, r, awal+"/ujian?pesan=ujian-token", http.StatusSeeOther)
-	}
-}
-
-func tanganiUjianHapus(d Deps, awal string) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		pelaku, ok := pelakuUjian(w, r, d)
-		if !ok {
-			return
-		}
-		id, ok := parseIDKelas(r.PathValue("id"))
-		if !ok {
-			d.Renderer.Galat(w, http.StatusNotFound)
-			return
-		}
-		err := d.KelolaUjian.Hapus(r.Context(), pelaku, id)
-		if err == nil {
-			http.Redirect(w, r, awal+"/ujian?pesan=ujian-dihapus", http.StatusSeeOther)
-			return
-		}
-		status, lanjut := d.jawabGalatUjian(w, err, "hapus ujian")
-		if !lanjut {
-			return
-		}
-		data := dataUjian{DialogHapusBuka: true, HapusID: id, GalatHapus: "Ujian ini sudah punya sesi siswa, tidak bisa dihapus."}
-		if u, errA := d.KelolaUjian.Ambil(r.Context(), pelaku, id); errA == nil {
-			data.HapusJudul = u.Judul
-		}
-		if !muatDaftarUjian(r, d, pelaku, awal, &data) {
-			d.Renderer.Galat(w, http.StatusInternalServerError)
-			return
-		}
-		renderUjian(w, d, pelaku, awal, status, &data)
-	}
 }

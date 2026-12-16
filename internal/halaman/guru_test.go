@@ -210,7 +210,7 @@ func TestGuru_BuatDanValidasi(t *testing.T) {
 		}
 	})
 
-	t.Run("halaman siswa tidak memakai sandi-tampil", func(t *testing.T) {
+	t.Run("halaman siswa tidak menampilkan PIN atau sandi", func(t *testing.T) {
 		hs := siapkanRouterSiswa(t, &siswaPalsu{}, nil)
 		rec := httptest.NewRecorder()
 		hs.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa", ""))
@@ -218,8 +218,8 @@ func TestGuru_BuatDanValidasi(t *testing.T) {
 			t.Fatalf("status=%d, harap 200", rec.Code)
 		}
 		body := rec.Body.String()
-		if !strings.Contains(body, `class="pin-tampil"`) || strings.Contains(body, "sandi-tampil") {
-			t.Fatalf("halaman siswa harus memakai pin-tampil tanpa sandi-tampil")
+		if strings.Contains(body, "pin-tampil") || strings.Contains(body, "sandi-tampil") {
+			t.Fatalf("halaman siswa tidak lagi menampilkan PIN atau sandi")
 		}
 	})
 

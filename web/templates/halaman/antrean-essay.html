@@ -1,0 +1,46 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <div>
+    <h1 class="judul-halaman">Perlu dinilai</h1>
+    <p class="meta">Ujian yang siswanya sudah selesai tetapi jawaban essay-nya belum Anda nilai. Nilai akhir siswa baru final setelah semua essay dinilai.</p>
+  </div>
+</div>
+
+{{if not .Baris}}
+<div class="kartu kosong">
+  <div class="lencana-ikon kat-nilai" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
+  </div>
+  <p><strong>Tidak ada essay yang menunggu penilaian</strong></p>
+  <p class="meta">Ujian dengan soal essay akan muncul di sini begitu ada siswa yang selesai mengerjakan.</p>
+  <a class="tombol" href="{{.Awal}}/ujian">Buka daftar ujian</a>
+</div>
+{{else}}
+<p class="meta"><strong class="angka">{{.TotalMenunggu}}</strong> siswa menunggu penilaian di <strong class="angka">{{len .Baris}}</strong> ujian.</p>
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel" aria-label="Ujian dengan essay belum dinilai">
+    <thead>
+      <tr>
+        <th scope="col">Ujian</th>
+        <th scope="col">Mapel</th>
+        <th scope="col">Berakhir</th>
+        <th scope="col">Menunggu dinilai</th>
+        <th scope="col"><span class="sr-only">Aksi</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Baris}}
+      <tr>
+        <th scope="row" class="kiri" data-utama data-label="Ujian"><a href="{{$.Awal}}/ujian/{{.UjianID}}/nilai-essay">{{.Judul}}</a></th>
+        <td class="kiri" data-label="Mapel">{{.Mapel}}</td>
+        <td class="kiri tahan" data-label="Berakhir">{{tanggal .Selesai}}, {{jam .Selesai}}</td>
+        <td class="kanan" data-label="Menunggu dinilai"><span class="badge st-menunggu">{{.Menunggu}}</span><span class="meta"> dari {{.Dikirim}} selesai</span></td>
+        <td class="kolom-aksi"><a class="tombol tombol-utama" href="{{$.Awal}}/ujian/{{.UjianID}}/nilai-essay">Nilai essay<span class="sr-only"> {{.Judul}}</span></a></td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}
+{{end}}

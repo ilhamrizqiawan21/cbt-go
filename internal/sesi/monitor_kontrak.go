@@ -26,6 +26,8 @@ const (
 	JedaSinkronKlien = 5 * time.Second
 	// JedaMonitorKlien: jarak polling halaman monitor (PRD T4: jeda < 3 detik).
 	JedaMonitorKlien = 2 * time.Second
+	// BatasPutus: jeda antar detak yang dihitung sebagai putus (3*JedaDetak, sama dengan batas Online).
+	BatasPutus = 3 * JedaDetak
 	// MaksBarisMonitor: batas peserta satu ujian di Monitor. Lebih -> ErrInputTidakSah
 	// (ujian sebesar itu di luar target 450 siswa; jangan dipotong diam-diam).
 	MaksBarisMonitor = 1000
@@ -56,6 +58,11 @@ type BarisMonitor struct {
 	// DetikTakAktif: TIMESTAMPDIFF(SECOND, terakhir_aktif, NOW()); -1 bila NULL.
 	// UI memakai ini untuk "offline > 2 menit" (perlu tindakan).
 	DetikTakAktif int64 `json:"detik_tak_aktif"`
+	// Jejak kumulatif (HO pindah perangkat): berapa kali ujian dipindah ke perangkat lain,
+	// berapa kali detak putus lebih dari BatasPutus, dan putus terlama dalam detik.
+	PindahPerangkat   int   `json:"pindah_perangkat"`
+	PutusJumlah       int   `json:"putus_jumlah"`
+	PutusTerlamaDetik int64 `json:"putus_terlama_detik"`
 }
 
 // Monitor adalah respons GET /api/ujian/{id}/monitor.

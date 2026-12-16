@@ -7,6 +7,8 @@ import (
 	"fmt"
 )
 
+// kueriUjianSiswaDasar membatasi ujian pada mapel dari login siswa terbaru (sesi_login.mapel_id,
+// diisi PIN mapel). Dua placeholder pertama keduanya siswa.id. Login tanpa mapel tidak dibatasi.
 const kueriUjianSiswaDasar = `
 SELECT
 	u.id,
@@ -28,7 +30,8 @@ SELECT
 FROM ujian u
 JOIN siswa s ON s.id = ? AND s.aktif = TRUE
 JOIN ujian_kelas uk ON uk.ujian_id = u.id AND uk.kelas_id = s.kelas_id
-JOIN mapel m ON m.id = u.mapel_id
+LEFT JOIN (SELECT mapel_id FROM sesi_login WHERE siswa_id = ? AND kedaluwarsa > NOW() ORDER BY id DESC LIMIT 1) lg ON TRUE
+JOIN mapel m ON m.id = u.mapel_id AND (lg.mapel_id IS NULL OR lg.mapel_id = u.mapel_id)
 LEFT JOIN sesi_ujian su ON su.ujian_id = u.id AND su.siswa_id = s.id
 LEFT JOIN (SELECT ujian_id, COUNT(*) AS jml FROM soal GROUP BY ujian_id) js ON js.ujian_id = u.id`
 
@@ -68,7 +71,7 @@ ORDER BY
 	END ASC,
 	mulai_efektif ASC,
 	u.id ASC
-LIMIT ?`, siswaID, MaksUjianSiswa)
+LIMIT ?`, siswaID, siswaID, MaksUjianSiswa)
 	if err != nil {
 		return nil, fmt.Errorf("sesi: daftar ujian siswa: %w", err)
 	}
@@ -91,7 +94,7 @@ LIMIT ?`, siswaID, MaksUjianSiswa)
 // AmbilUjianSiswa mengembalikan satu ujian yang ditugaskan ke kelas siswa tanpa filter tanggal.
 func (l *LayananDB) AmbilUjianSiswa(ctx context.Context, siswaID, ujianID uint64) (UjianSiswa, error) {
 	u, err := scanUjianSiswa(l.conn.QueryRowContext(ctx, kueriUjianSiswaDasar+`
-WHERE u.id = ?`, siswaID, ujianID).Scan)
+WHERE u.id = ?`, siswaID, siswaID, ujianID).Scan)
 	if errors.Is(err, sql.ErrNoRows) {
 		return UjianSiswa{}, ErrBukanPeserta
 	}
@@ -107,7 +110,7 @@ func (l *LayananDB) AmbilSesiSiswa(ctx context.Context, siswaID, sesiID uint64) 
 		return UjianSiswa{}, ErrBukanPeserta
 	}
 	u, err := scanUjianSiswa(l.conn.QueryRowContext(ctx, kueriUjianSiswaDasar+`
-WHERE su.id = ?`, siswaID, sesiID).Scan)
+WHERE su.id = ?`, siswaID, siswaID, sesiID).Scan)
 	if errors.Is(err, sql.ErrNoRows) {
 		return UjianSiswa{}, ErrBukanPeserta
 	}

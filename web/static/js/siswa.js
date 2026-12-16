@@ -46,7 +46,11 @@
       var n = terpilih().length;
       if (!n || !aksi || !aksi.value) return;
       var nama = aksi.options[aksi.selectedIndex].textContent.toLowerCase();
-      if (pesan) pesan.textContent = "" + nama + " akan diterapkan pada " + n + " siswa yang dipilih.";
+      if (pesan) {
+        pesan.textContent = aksi.value === "luluskan"
+          ? n + " siswa kelas 9 akan diluluskan. Akses ujian mereka dinonaktifkan dan riwayat ujian disimpan."
+          : nama + " akan diterapkan pada " + n + " siswa yang dipilih.";
+      }
       dialog.showModal();
     });
     if (lanjut) lanjut.addEventListener("click", function () {

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"cbt-go/internal/audit"
-	"cbt-go/internal/auth"
 	"cbt-go/internal/master"
 	"cbt-go/internal/testdb"
 )
@@ -39,7 +38,7 @@ func seedSesiUntukSiswa(t *testing.T, conn *sql.DB, adminID, siswaID uint64) {
 	}
 }
 
-func TestSiswa_BuatPINDibangkitkan(t *testing.T) {
+func TestSiswa_Buat(t *testing.T) {
 	conn := testdb.Baru(t)
 	adminID := seedPengguna(t, conn, "admin_s1", "admin", true)
 	layanan := master.BaruLayanan(conn)
@@ -50,73 +49,12 @@ func TestSiswa_BuatPINDibangkitkan(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuatKelas: %v", err)
 	}
-
-	s, pin, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
-		NIS:     " 2026001 ",
-		Nama:    "  Budi Santoso  ",
-		KelasID: k.ID,
-	})
+	s, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{NIS: " 2026001 ", Nama: "  Budi Santoso  ", KelasID: k.ID})
 	if err != nil {
 		t.Fatalf("BuatSiswa: %v", err)
 	}
 	if s.ID == 0 || s.NIS != "2026001" || s.Nama != "Budi Santoso" || s.KelasID != k.ID || s.NamaKelas != "7A" || !s.Aktif {
 		t.Fatalf("hasil BuatSiswa tidak sesuai: %+v", s)
-	}
-	if len(pin) != 6 {
-		t.Fatalf("panjang PIN tidak 6 digit (got %d)", len(pin))
-	}
-	for _, c := range pin {
-		if c < '0' || c > '9' {
-			t.Fatal("PIN mengandung karakter non-digit")
-		}
-	}
-
-	var pinHash string
-	if err := conn.QueryRow(`SELECT pin_hash FROM siswa WHERE id = ?`, s.ID).Scan(&pinHash); err != nil {
-		t.Fatalf("baca pin_hash: %v", err)
-	}
-	if pinHash == pin {
-		t.Fatal("kolom pin_hash menyimpan PIN mentah")
-	}
-	cocok, err := auth.Cocok(pinHash, pin)
-	if err != nil || !cocok {
-		t.Fatalf("auth.Cocok(pinHash, pin) = %v, %v; harap true, nil", cocok, err)
-	}
-}
-
-func TestSiswa_BuatPINDiset(t *testing.T) {
-	conn := testdb.Baru(t)
-	adminID := seedPengguna(t, conn, "admin_s2", "admin", true)
-	layanan := master.BaruLayanan(conn)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	k, err := layanan.BuatKelas(ctx, adminID, "7B", 7)
-	if err != nil {
-		t.Fatalf("BuatKelas: %v", err)
-	}
-
-	const pinTetap = "123456"
-	s, pin, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
-		NIS:     "2026002",
-		Nama:    "Siti Aminah",
-		KelasID: k.ID,
-		PIN:     pinTetap,
-	})
-	if err != nil {
-		t.Fatalf("BuatSiswa: %v", err)
-	}
-	if pin != pinTetap {
-		t.Fatal("PIN kembalian tidak sesuai masukan")
-	}
-
-	var pinHash string
-	if err := conn.QueryRow(`SELECT pin_hash FROM siswa WHERE id = ?`, s.ID).Scan(&pinHash); err != nil {
-		t.Fatalf("baca pin_hash: %v", err)
-	}
-	cocok, err := auth.Cocok(pinHash, pinTetap)
-	if err != nil || !cocok {
-		t.Fatalf("auth.Cocok = %v, %v; harap true, nil", cocok, err)
 	}
 }
 
@@ -141,15 +79,13 @@ func TestSiswa_InputTidakSah(t *testing.T) {
 		{"NIS ada spasi di tengah", master.MasukanSiswa{NIS: "2026 001", Nama: "Budi", KelasID: k.ID}},
 		{"nama kosong", master.MasukanSiswa{NIS: "2026003", Nama: "   ", KelasID: k.ID}},
 		{"nama 151 rune", master.MasukanSiswa{NIS: "2026003", Nama: strings.Repeat("a", 151), KelasID: k.ID}},
-		{"PIN 5 digit", master.MasukanSiswa{NIS: "2026003", Nama: "Budi", KelasID: k.ID, PIN: "12345"}},
-		{"PIN huruf", master.MasukanSiswa{NIS: "2026003", Nama: "Budi", KelasID: k.ID, PIN: "12345a"}},
 		{"kelas nol", master.MasukanSiswa{NIS: "2026003", Nama: "Budi", KelasID: 0}},
 		{"kelas tidak ada", master.MasukanSiswa{NIS: "2026003", Nama: "Budi", KelasID: 999999}},
 	}
 
 	for _, tc := range kasus {
 		t.Run(tc.namaTest, func(t *testing.T) {
-			if _, _, err := layanan.BuatSiswa(ctx, adminID, tc.m); !errors.Is(err, master.ErrInputSiswa) {
+			if _, err := layanan.BuatSiswa(ctx, adminID, tc.m); !errors.Is(err, master.ErrInputSiswa) {
 				t.Fatalf("BuatSiswa(%s) = %v, harap ErrInputSiswa", tc.namaTest, err)
 			}
 		})
@@ -167,18 +103,18 @@ func TestSiswa_NISDipakai(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuatKelas: %v", err)
 	}
-	if _, _, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
+	if _, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
 		NIS: "NIS-01", Nama: "Siswa Satu", KelasID: k.ID,
 	}); err != nil {
 		t.Fatalf("BuatSiswa 1: %v", err)
 	}
-	if _, _, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
+	if _, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
 		NIS: "NIS-01", Nama: "Siswa Dua", KelasID: k.ID,
 	}); !errors.Is(err, master.ErrNISDipakai) {
 		t.Fatalf("BuatSiswa NIS duplikat = %v, harap ErrNISDipakai", err)
 	}
 
-	s2, _, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
+	s2, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
 		NIS: "NIS-02", Nama: "Siswa Dua", KelasID: k.ID,
 	})
 	if err != nil {
@@ -188,71 +124,6 @@ func TestSiswa_NISDipakai(t *testing.T) {
 		NIS: "NIS-01", Nama: "Siswa Dua", KelasID: k.ID,
 	}, true); !errors.Is(err, master.ErrNISDipakai) {
 		t.Fatalf("UbahSiswa NIS duplikat = %v, harap ErrNISDipakai", err)
-	}
-}
-
-func TestSiswa_ResetPIN(t *testing.T) {
-	conn := testdb.Baru(t)
-	adminID := seedPengguna(t, conn, "admin_s5", "admin", true)
-	layanan := master.BaruLayanan(conn)
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	k, err := layanan.BuatKelas(ctx, adminID, "9A", 9)
-	if err != nil {
-		t.Fatalf("BuatKelas: %v", err)
-	}
-	const pinLama = "654321"
-	s, _, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
-		NIS: "NIS-RST", Nama: "Siswa Reset", KelasID: k.ID, PIN: pinLama,
-	})
-	if err != nil {
-		t.Fatalf("BuatSiswa: %v", err)
-	}
-
-	if _, err := conn.Exec(
-		`INSERT INTO sesi_login (token_hash, siswa_id, kedaluwarsa) VALUES ('tok-hash-siswa', ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))`,
-		s.ID,
-	); err != nil {
-		t.Fatalf("seed sesi_login: %v", err)
-	}
-
-	pinBaru, err := layanan.ResetPIN(ctx, adminID, s.ID)
-	if err != nil {
-		t.Fatalf("ResetPIN: %v", err)
-	}
-	if len(pinBaru) != 6 {
-		t.Fatalf("panjang PIN baru = %d, harap 6", len(pinBaru))
-	}
-
-	var hashBaru string
-	if err := conn.QueryRow(`SELECT pin_hash FROM siswa WHERE id = ?`, s.ID).Scan(&hashBaru); err != nil {
-		t.Fatalf("baca pin_hash baru: %v", err)
-	}
-	if cocok, _ := auth.Cocok(hashBaru, pinLama); cocok && pinBaru != pinLama {
-		t.Fatal("PIN lama masih cocok setelah ResetPIN")
-	}
-	if cocok, err := auth.Cocok(hashBaru, pinBaru); err != nil || !cocok {
-		t.Fatalf("PIN baru tidak cocok: %v, %v", cocok, err)
-	}
-
-	var jmlSesi int
-	if err := conn.QueryRow(`SELECT COUNT(*) FROM sesi_login WHERE siswa_id = ?`, s.ID).Scan(&jmlSesi); err != nil {
-		t.Fatalf("hitung sesi_login: %v", err)
-	}
-	if jmlSesi != 0 {
-		t.Fatalf("sesi_login siswa masih tersisa %d setelah ResetPIN", jmlSesi)
-	}
-
-	var detail sql.NullString
-	if err := conn.QueryRow(
-		`SELECT detail FROM log_aktivitas WHERE objek='siswa' AND objek_id=? AND aksi=?`,
-		s.ID, string(audit.AksiSiswaResetPIN),
-	).Scan(&detail); err != nil {
-		t.Fatalf("baca log reset pin: %v", err)
-	}
-	if detail.Valid && (strings.Contains(detail.String, pinBaru) || strings.Contains(detail.String, hashBaru)) {
-		t.Fatal("log_aktivitas reset_pin membocorkan PIN atau hash")
 	}
 }
 
@@ -267,7 +138,7 @@ func TestSiswa_HapusPunyaSesiDanTanpaSesi(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuatKelas: %v", err)
 	}
-	s1, _, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
+	s1, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
 		NIS: "HPS-01", Nama: "Punya Sesi", KelasID: k.ID,
 	})
 	if err != nil {
@@ -282,7 +153,7 @@ func TestSiswa_HapusPunyaSesiDanTanpaSesi(t *testing.T) {
 		t.Fatalf("s1 hilang setelah gagal hapus: %v", err)
 	}
 
-	s2, _, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
+	s2, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
 		NIS: "HPS-02", Nama: "Tanpa Sesi", KelasID: k.ID,
 	})
 	if err != nil {
@@ -315,16 +186,16 @@ func TestSiswa_Daftar(t *testing.T) {
 	// Seed 120 siswa cepat lewat SQL (118 di k7, 2 khusus karakter % dan _ di k8).
 	for i := 1; i <= 118; i++ {
 		if _, err := conn.Exec(
-			`INSERT INTO siswa (nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, 'x', TRUE)`,
+			`INSERT INTO siswa (nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`,
 			fmt.Sprintf("D-%03d", i), fmt.Sprintf("Murid %03d", i), k7.ID,
 		); err != nil {
 			t.Fatalf("seed siswa %d: %v", i, err)
 		}
 	}
 	if _, err := conn.Exec(
-		`INSERT INTO siswa (nis, nama, kelas_id, pin_hash, aktif) VALUES
-		 ('KHUSUS-PCT', 'Nilai 100% Asli', ?, 'x', TRUE),
-		 ('KHUSUS_UND', 'Nama_Garis_Bawah', ?, 'x', TRUE)`,
+		`INSERT INTO siswa (nis, nama, kelas_id, aktif) VALUES
+		 ('KHUSUS-PCT', 'Nilai 100% Asli', ?, TRUE),
+		 ('KHUSUS_UND', 'Nama_Garis_Bawah', ?, TRUE)`,
 		k8.ID, k8.ID,
 	); err != nil {
 		t.Fatalf("seed siswa khusus: %v", err)
@@ -395,21 +266,16 @@ func TestSiswa_AuditTanpaPIN(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuatKelas: %v", err)
 	}
-	const pinAwal = "778899"
-	s, _, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
-		NIS: "AUD-01", Nama: "Siswa Audit", KelasID: k.ID, PIN: pinAwal,
+	s, err := layanan.BuatSiswa(ctx, adminID, master.MasukanSiswa{
+		NIS: "AUD-01", Nama: "Siswa Audit", KelasID: k.ID,
 	})
 	if err != nil {
 		t.Fatalf("BuatSiswa: %v", err)
 	}
 	if _, err := layanan.UbahSiswa(ctx, adminID, s.ID, master.MasukanSiswa{
-		NIS: "AUD-01", Nama: "Siswa Audit 2", KelasID: k.ID, PIN: "999999",
+		NIS: "AUD-01", Nama: "Siswa Audit 2", KelasID: k.ID,
 	}, false); err != nil {
 		t.Fatalf("UbahSiswa: %v", err)
-	}
-	pinReset, err := layanan.ResetPIN(ctx, adminID, s.ID)
-	if err != nil {
-		t.Fatalf("ResetPIN: %v", err)
 	}
 	if err := layanan.HapusSiswa(ctx, adminID, s.ID); err != nil {
 		t.Fatalf("HapusSiswa: %v", err)
@@ -430,17 +296,14 @@ func TestSiswa_AuditTanpaPIN(t *testing.T) {
 		}
 		aksi = append(aksi, a)
 		if detail.Valid {
-			if strings.Contains(detail.String, pinAwal) ||
-				strings.Contains(detail.String, pinReset) ||
-				strings.Contains(detail.String, "$argon2id$") {
-				t.Fatal("log_aktivitas mengandung PIN mentah atau hash argon2id")
+			if strings.Contains(detail.String, "$argon2id$") {
+				t.Fatal("log_aktivitas mengandung hash argon2id")
 			}
 		}
 	}
 	harap := []string{
 		string(audit.AksiSiswaBuat),
 		string(audit.AksiSiswaUbah),
-		string(audit.AksiSiswaResetPIN),
 		string(audit.AksiSiswaHapus),
 	}
 	if len(aksi) != len(harap) {
@@ -470,26 +333,6 @@ func TestNISSah(t *testing.T) {
 	for _, tc := range kasus {
 		if got := master.NISSah(tc.in); got != tc.want {
 			t.Errorf("NISSah(%q) = %v, harap %v", tc.in, got, tc.want)
-		}
-	}
-}
-
-func TestPINSah(t *testing.T) {
-	kasus := []struct {
-		in   string
-		want bool
-	}{
-		{"123456", true},
-		{"000000", true},
-		{"12345", false},
-		{"1234567", false},
-		{"12a456", false},
-		{" 123456", false},
-		{"", false},
-	}
-	for _, tc := range kasus {
-		if got := master.PINSah(tc.in); got != tc.want {
-			t.Errorf("PINSah(%q) = %v, harap %v", tc.in, got, tc.want)
 		}
 	}
 }

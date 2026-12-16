@@ -34,8 +34,9 @@ Respons 200:
 ```
 | status | Arti | Tindakan klien |
 |---|---|---|
-| `ok` | Tersimpan (atau versi sama sudah tersimpan) | Hapus dari antrean |
+| `ok` | Tersimpan, atau versi dan isi yang sama sudah tersimpan | Hapus dari antrean |
 | `basi` | Server punya versi lebih baru | Hapus dari antrean |
+| `konflik` | Versi sudah dipakai oleh jawaban yang berbeda | Kirim ulang jawaban lokal dengan versi berikutnya |
 | `tidak_sah` | Item ditolak validasi | Hapus dari antrean, tampilkan peringatan |
 
 `ack` berurutan dan berjumlah sama dengan `item`. Batch kosong (`"item": []`) sah dan dipakai untuk menyinkronkan timer. Timer klien selalu disetel ulang dari `sesi.sisa_detik`.
@@ -47,7 +48,7 @@ Galat level request (seluruh batch tidak disimpan):
 | 401 | `belum_masuk` | – | Tidak login | Ke halaman login |
 | 403 | `terlarang` | `galat.ErrTerlarang` | Pelaku bukan siswa | Tolak akses |
 | 403 | `sesi_tidak_aktif` | `ErrSesiTidakAktif` | Terkunci atau belum mulai | Simpan antrean, kirim lagi setelah dibuka |
-| 403 | `waktu_habis` | `ErrWaktuHabis` | Lewat batas waktu + 30 detik | Layar waktu habis; buang antrean |
+| 403 | `waktu_habis` | `ErrWaktuHabis` | Tepat pada atau lewat batas waktu (tanpa tenggang) | Layar waktu habis; buang antrean |
 | 404 | `tidak_ditemukan` | `ErrSesiTidakAda` | ID tidak sah/tidak ada/milik siswa lain | Ke beranda |
 | 409 | `token_lama` | `ErrTokenLama` | Sesi diambil perangkat lain | Layar diambil alih; buang antrean |
 | 409 | `sudah_selesai` | `ErrSudahSelesai` | Sesi sudah selesai | Layar selesai; buang antrean |
@@ -79,6 +80,8 @@ Pada status `keluar_paksa`, respons tetap 200 dengan Info dan `soal:null` untuk 
 | 409 | `token_lama` | Perangkat login tidak cocok |
 | 409 | `sudah_selesai` | Sesi sudah selesai |
 | 500 | `internal` | Galat internal |
+
+Soal bergambar menyertakan field opsional `gambar` berisi nama berkas. Klien memuatnya melalui `GET /media/soal/{nama}`. Rute memakai sesi login staf atau siswa, mengembalikan 401 bila anonim dan 404 bila nama atau berkas tidak ditemukan. Respons sukses memakai `Content-Type` sesuai ekstensi, `X-Content-Type-Options: nosniff`, dan `Cache-Control: private, max-age=3600`.
 
 ## Selesai dan kumpulkan
 
@@ -135,7 +138,7 @@ Jenis yang sah: `pindah_tab`, `blur`, `keluar_fullscreen`, `copy_paste`. Respons
 {"diabaikan":false,"sesi_id":5,"ujian_id":2,"status":"keluar_paksa","batas_waktu":"2026-12-08T10:00:00+07:00","sisa_detik":120,"pelanggaran":3,"batas_pelanggaran":3}
 ```
 
-`diabaikan:true` berarti tidak ada baris baru, misalnya dedup jenis yang sama dalam 3 detik, fullscreen pada HP, atau waktu ujian sudah habis. `status:keluar_paksa` mengarahkan klien ke layar terkunci. Aturan A1/A2/A5 tetap melalui Catat; wire format Node diganti sesuai G-062, dengan sesi dari path.
+`diabaikan:true` berarti tidak ada baris baru, misalnya dedup jenis yang sama dalam 3 detik, atau waktu ujian sudah habis. `status:keluar_paksa` mengarahkan klien ke layar terkunci. Aturan A1/A2/A5 tetap melalui Catat; wire format Node diganti sesuai G-062, dengan sesi dari path.
 
 | HTTP | Kode | Kapan |
 |---|---|---|
@@ -162,6 +165,7 @@ v1 tidak memakai WebSocket atau SSE. Semua pembaruan lewat polling HTTP ke rute 
 | Jawaban berubah | `POST /api/sesi/{id}/jawaban` setelah debounce 1 detik | Maks 100 item per batch, satu request berjalan sekaligus |
 | Setiap 5 detik (`sesi.JedaSinkronKlien`) | `POST /api/sesi/{id}/jawaban` | Batch kosong `{"item":[]}` boleh: dipakai untuk menyelaraskan timer dan mendeteksi perubahan status |
 | Setiap 15 detik (`sesi.JedaDetak`) | `POST /api/sesi/{id}/detak` | Menandai online di monitor |
+| Pelanggaran terdeteksi (AC-03, G-086) | `POST /api/sesi/{id}/pelanggaran` | Antrean `localStorage` `cbt:pelanggaran:{id}` maks 20, dikirim satu per satu berjeda >= 3,1 detik; tetap di antrean bila offline/5xx, dibuang saat terkunci, diambil alih, atau selesai |
 | Saat terkunci | `GET /api/sesi/{id}/soal` setiap 5 detik | Sinkron ditolak `sesi_tidak_aktif` selama terkunci; jawaban tetap di antrean |
 | Selesai | antrean dikosongkan dulu (semua item ber-ACK), lalu `POST /api/sesi/{id}/selesai` | |
 
@@ -184,7 +188,7 @@ Reaksi klien terhadap respons (berlaku untuk semua rute di atas):
 Hanya admin dan guru pengampu mapel ujian. Request tanpa body. Respons 200 `sesi.Monitor`, header `Cache-Control: no-store`. Halaman monitor (PW-01) memanggil setiap 2 detik (`sesi.JedaMonitorKlien`).
 
 ```json
-{"ujian_id":2,"judul":"Matematika PAS Ganjil","token_ujian":"KX7P2","jumlah_soal":40,"batas_pelanggaran":3,"kini":"2026-12-08T08:15:02+07:00","selesai":"2026-12-08T09:30:00+07:00","baris":[{"siswa_id":7,"nis":"3029","nama":"Nama Siswa","kelas":"IX-A","sesi_id":15,"status":"sedang_ujian","perangkat":"laptop","dijawab":11,"sisa_detik":4360,"pelanggaran":1,"online":true,"detik_tak_aktif":4},{"siswa_id":8,"nis":"3030","nama":"Nama Siswa","kelas":"IX-A","sesi_id":0,"status":"belum_mulai","perangkat":"","dijawab":0,"sisa_detik":0,"pelanggaran":0,"online":false,"detik_tak_aktif":-1}]}
+{"ujian_id":2,"judul":"Matematika PAS Ganjil","token_ujian":"KX7P2","jumlah_soal":40,"batas_pelanggaran":3,"kini":"2026-12-08T08:15:02+07:00","selesai":"2026-12-08T09:30:00+07:00","baris":[{"siswa_id":7,"nis":"3029","nama":"Nama Siswa","kelas":"IX-A","sesi_id":15,"status":"sedang_ujian","perangkat":"laptop","dijawab":11,"sisa_detik":4360,"pelanggaran":1,"online":true,"detik_tak_aktif":4,"pindah_perangkat":0,"putus_jumlah":1,"putus_terlama_detik":95},{"siswa_id":8,"nis":"3030","nama":"Nama Siswa","kelas":"IX-A","sesi_id":0,"status":"belum_mulai","perangkat":"","dijawab":0,"sisa_detik":0,"pelanggaran":0,"online":false,"detik_tak_aktif":-1,"pindah_perangkat":0,"putus_jumlah":0,"putus_terlama_detik":0}]}
 ```
 
 `online` benar bila status `sedang_ujian`/`keluar_paksa` dan `terakhir_aktif` lebih baru dari 45 detik (3 x JedaDetak, PW-01). `selesai` = `ujian.selesai` untuk hitung mundur halaman monitor.

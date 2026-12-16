@@ -18,14 +18,18 @@ Akun admin dan guru.
 
 ## kelas, siswa
 - `kelas.tingkat`: 7, 8, 9 (dipakai untuk filter dan kenaikan kelas B4).
-- `siswa.nis`: identitas login. `pin_hash`: PIN 6 digit yang di-hash.
+- `siswa.nis`: identitas login. Kolom `pin_hash` dihapus di 00011; login siswa memakai NIS + PIN mapel (`pin_mapel`, 00010).
 - Siswa tidak dihapus bila sudah punya sesi ujian. Gunakan `aktif=false`.
 
 ## mapel, guru_mapel
 Guru hanya boleh mengelola ujian dan soal dengan `mapel_id` yang ada di `guru_mapel` miliknya. Admin bebas.
 
+## pin_mapel
+PIN login siswa per mapel dan tingkat (00010). PK `(mapel_id, tingkat)`, `UNIQUE (tingkat, pin)` sehingga NIS + PIN menentukan mapel. PIN 6 digit acak disimpan apa adanya (seperti `ujian.token_ujian`) agar admin/TU bisa melihatnya; dibuat otomatis oleh `master.DaftarPINMapel`, diganti lewat `BangkitkanPINMapel`.
+
 ## sesi_login
 Sesi cookie untuk semua peran. Tepat satu dari `pengguna_id` / `siswa_id` terisi (dicek di aplikasi; MySQL melarang CHECK pada kolom FK yang memakai ON DELETE CASCADE). Baris kedaluwarsa dibersihkan oleh job berkala. Restart server tidak me-logout siapa pun (NFR-02).
+`mapel_id` (00010): hanya sesi siswa, mapel dari PIN login; sesi hanya boleh melihat dan memulai ujian mapel ini. NULL = tanpa pembatas.
 `device_token_hash` (00002, G-026): hanya sesi siswa. Hash token perangkat yang diterbitkan saat login; disalin ke `sesi_ujian.device_token` saat sesi ujian dibuat dan diganti saat login di perangkat baru.
 
 ## ujian
@@ -36,13 +40,20 @@ Sesi cookie untuk semua peran. Tepat satu dari `pengguna_id` / `siswa_id` terisi
 | `batas_pelanggaran` | jumlah pelanggaran yang mengunci sesi |
 | `acak_soal`, `acak_opsi` | diterapkan per sesi memakai `sesi_ujian.seed_acak` |
 | `token_ujian` | opsional. Bila terisi, siswa wajib memasukkannya sebelum mulai |
+| `peserta_beku` | daftar peserta untuk laporan sudah disimpan (migrasi 00015) |
+
+## riwayat_peserta_ujian
+
+Satu baris per pasangan ujian dan siswa menyimpan rombel untuk laporan historis. Aplikasi menyimpan daftar ujian yang sudah mulai sebelum perubahan rombel atau status siswa yang memengaruhinya. Peserta tambahan yang memperoleh sesi setelah daftar tersimpan ikut dicatat. Pemeriksaan kelayakan mengikuti ujian tetap memakai penugasan rombel dan status siswa yang berlaku saat ujian diakses.
+
+Migrasi 00015 mengisi rombel sesi lama yang siswanya sudah berada di luar rombel ujian jika ujian hanya memiliki satu rombel yang ditugaskan. Data lama lainnya mengikuti rombel yang tersedia ketika daftar pertama kali disimpan. Riwayat rombel lama yang ambigu tidak dapat dipulihkan otomatis.
 
 ## soal
 | Kolom | Arti |
 |---|---|
 | `tipe` | `pg`, `menjodohkan`, `essay_kertas` |
 | `arah_teks` | `rtl` untuk teks Arab. Klien memakai font Arab lokal |
-| `gambar` | path relatif di direktori unggahan, bukan URL luar |
+| `gambar` | nama berkas relatif di `UPLOAD_DIR` (32 digit heksadesimal dengan ekstensi `.jpg` atau `.png`), NULL bila tidak ada. Soal salinan dapat merujuk berkas yang sama |
 | `bobot` | poin maksimum soal, bawaan 2 |
 
 Bentuk JSON (divalidasi di `internal/bank`, BS-01):
@@ -70,6 +81,8 @@ Satu baris per (ujian, siswa). Inilah inti integritas ujian.
 | `seed_acak` | dibuat sekali saat sesi dibuat. Urutan soal/opsi = f(seed), stabil setelah reload |
 | `batas_waktu` | `LEAST(mulai_pada + durasi_menit + tambahan_menit, COALESCE(susulan_selesai, ujian.selesai))` saat Mulai (G-036). TambahWaktu menambah nilai yang ada tanpa dipotong jadwal (G-037) |
 | `terakhir_aktif` | diperbarui oleh heartbeat/sinkron untuk status online/offline di monitor |
+| `pindah_perangkat` | jumlah login yang mengambil alih sesi dari perangkat lain (migrasi 00014, G-117) |
+| `putus_jumlah`, `putus_terlama_detik` | jumlah detak yang datang setelah jeda > 45 detik dan jeda terlamanya (migrasi 00014, G-117) |
 | `cara_selesai` | alasan sesi berakhir, untuk berita acara |
 | `skor_otomatis` | total poin PG + menjodohkan |
 | `skor_essay` | total `nilai_essay.skor`, NULL bila belum ada yang dinilai |

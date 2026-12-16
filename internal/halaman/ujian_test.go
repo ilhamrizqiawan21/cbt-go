@@ -31,6 +31,7 @@ type kelolaUjianPalsu struct {
 	errHapus   error
 	errKelas   error
 	errToken   error
+	errAmbil   error
 
 	pelaku                                 auth.Pelaku
 	masukan                                ujian.Masukan
@@ -47,6 +48,9 @@ func (k *kelolaUjianPalsu) DaftarKelasUjian(_ context.Context, _ auth.Pelaku) (m
 	return k.peta, nil
 }
 func (k *kelolaUjianPalsu) Ambil(_ context.Context, _ auth.Pelaku, id uint64) (ujian.Ujian, error) {
+	if k.errAmbil != nil {
+		return ujian.Ujian{}, k.errAmbil
+	}
 	if u, ok := k.ambil[id]; ok {
 		return u, nil
 	}
@@ -172,7 +176,7 @@ func TestUjian_Daftar(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d", rec.Code)
 	}
-	for _, w := range []string{"Belum &lt;b&gt;", "Matematika", "7A, 7B", "Belum ada", "ABC234", "Belum mulai", "Berlangsung", "Selesai", "/admin/ujian/1/monitor"} {
+	for _, w := range []string{"Belum &lt;b&gt;", "Matematika", "7A, 7B", "Belum ada", "ABC234", "Belum mulai", "Berlangsung", "Selesai", "/admin/ujian/1"} {
 		if !strings.Contains(b, w) {
 			t.Fatalf("daftar tidak memuat %q", w)
 		}
@@ -324,4 +328,44 @@ func TestUjian_TokenDanHapus(t *testing.T) {
 	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "sudah punya sesi siswa") {
 		t.Fatalf("hapus dipakai: %d", rec.Code)
 	}
+}
+
+func TestUjian_Filter(t *testing.T) {
+	data := []ujian.Ujian{
+		{ID: 1, Judul: "UjianAlfa", MapelID: 1, DurasiMenit: 30, Mulai: wib(2026, 12, 11, 8, 0), Selesai: wib(2026, 12, 11, 10, 0)},
+		{ID: 2, Judul: "UjianBeta", MapelID: 2, DurasiMenit: 90, Mulai: wib(2026, 12, 10, 7, 0), Selesai: wib(2026, 12, 10, 9, 0)},
+		{ID: 3, Judul: "UjianGamma", MapelID: 1, DurasiMenit: 150, Mulai: wib(2026, 12, 9, 7, 0), Selesai: wib(2026, 12, 9, 9, 0)},
+	}
+	peta := map[uint64][]uint64{1: {5}, 2: {6}, 3: {5, 6}}
+	cek := func(query string, harap ...string) {
+		t.Helper()
+		h := routerUjian(t, &kelolaUjianPalsu{daftar: data, peta: peta}, wib(2026, 12, 10, 8, 0))
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, reqToken(http.MethodGet, "/admin/ujian?"+query, "", "tok-admin"))
+		b := rec.Body.String()
+		for _, n := range []string{"UjianAlfa", "UjianBeta", "UjianGamma"} {
+			ada := strings.Contains(b, n)
+			mau := false
+			for _, hn := range harap {
+				mau = mau || hn == n
+			}
+			if ada != mau {
+				t.Fatalf("%q: %s tampil=%v, harap %v", query, n, ada, mau)
+			}
+		}
+	}
+	cek("", "UjianAlfa", "UjianBeta", "UjianGamma")
+	cek("dari=2026-12-10&sampai=2026-12-11", "UjianAlfa", "UjianBeta")
+	cek("sampai=2026-12-09", "UjianGamma")
+	cek("kelas_filter=6", "UjianBeta", "UjianGamma")
+	cek("durasi=pendek", "UjianAlfa")
+	cek("durasi=sedang")
+	cek("durasi=panjang", "UjianBeta")
+	cek("durasi=sangat-panjang", "UjianGamma")
+	cek("status=belum", "UjianAlfa")
+	cek("status=berlangsung", "UjianBeta")
+	cek("status=selesai", "UjianGamma")
+	cek("kelas_filter=5&status=selesai", "UjianGamma")
+	cek("dari=bukan-tanggal", "UjianAlfa", "UjianBeta", "UjianGamma")
+	cek("dari=2026-12-11&sampai=2026-12-01", "UjianAlfa", "UjianBeta", "UjianGamma")
 }

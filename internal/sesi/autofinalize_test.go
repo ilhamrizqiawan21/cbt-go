@@ -476,3 +476,24 @@ func TestAutofinalize_UlangSyarat(t *testing.T) {
 		t.Fatalf("sesi diperpanjang difinalisasi: %+v", v)
 	}
 }
+
+func TestAutofinalize_KunciRusakTidakMenahanUjianLain(t *testing.T) {
+	t.Parallel()
+	f := mulaiBaru(t)
+	rusak := autoSeed(t, f, 1)[0]
+	mulaiExec(t, f.c, "UPDATE soal SET kunci='{}' WHERE ujian_id=?", f.u)
+	f.u = mulaiExec(t, f.c, "INSERT INTO ujian(judul,mapel_id,guru_id,durasi_menit,mulai,selesai,batas_pelanggaran) SELECT 'Ujian sehat',mapel_id,guru_id,durasi_menit,mulai,selesai,batas_pelanggaran FROM ujian WHERE id=?", f.u)
+	sehat := autoSeed(t, f, 2)
+	got, err := f.l.Autofinalize(context.Background(), 2)
+	if err == nil || len(got) != 2 {
+		t.Fatalf("dua sesi sehat harus selesai dan galat kunci dilaporkan: sesi=%+v galat=%v", got, err)
+	}
+	for _, s := range sehat {
+		if got := autoBaca(t, f, s.id).status; got != "selesai" {
+			t.Fatalf("sesi sehat %d: %s", s.id, got)
+		}
+	}
+	if got := autoBaca(t, f, rusak.id).status; got != "sedang_ujian" {
+		t.Fatalf("sesi dengan kunci rusak: %s", got)
+	}
+}

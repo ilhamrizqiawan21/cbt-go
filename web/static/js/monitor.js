@@ -19,9 +19,20 @@
   var elLabelTutup = document.getElementById("label-tutup-ujian");
   var elHitungTutup = document.getElementById("hitung-mundur-ujian");
   var filterBtns = akar.querySelectorAll(".tombol-filter");
+  var elCari = document.getElementById("cari-monitor");
+  var elKelas = document.getElementById("kelas-monitor");
+  var elKosongSaring = document.getElementById("kosong-saring");
+  var btnResetSaring = document.getElementById("reset-saring");
+  var elJumlahAktif = document.getElementById("jumlah-aktif");
+  var elJumlahSelesai = document.getElementById("jumlah-selesai");
+  var elJumlahPeserta = document.getElementById("jumlah-peserta");
+  var elProgresSelesai = document.getElementById("progres-selesai");
+  var elJumlahTindakan = document.getElementById("jumlah-tindakan");
 
   var kartuMap = new Map();
   var filterAktif = "semua";
+  var kataCari = "";
+  var kelasAktif = "";
   var dataTerakhir = null;
   var acuanPerfMs = 0;
   var kiniMs = 0;
@@ -37,12 +48,15 @@
   var perluPollUlang = false;
 
   var elTambahSemua = document.getElementById("tombol-tambah-semua");
-  var elWilayahToast = document.getElementById("wilayah-toast-monitor");
 
   var dlgKelola = document.getElementById("dlg-kelola");
   var elKelolaJudul = document.getElementById("kelola-judul");
   var elKelolaMeta = document.getElementById("kelola-meta");
   var elKelolaRingkasan = document.getElementById("kelola-ringkasan");
+  var elKelolaStatus = document.getElementById("kelola-status");
+  var elKelolaTerjawab = document.getElementById("kelola-terjawab");
+  var elKelolaPelanggaran = document.getElementById("kelola-pelanggaran");
+  var elKelolaSisa = document.getElementById("kelola-sisa");
   var elKelolaGalat = document.getElementById("kelola-galat");
   var elKelolaSelesai = document.getElementById("kelola-status-selesai");
   var elKelolaBagianBuka = document.getElementById("kelola-bagian-buka");
@@ -100,6 +114,13 @@
     return pad2(Math.floor(d / 60)) + ":" + pad2(d % 60);
   }
 
+  // Sisa waktu siswa: MM:SS di bawah satu jam, J:MM:SS bila lebih.
+  function formatSisa(detik) {
+    var d = Math.max(0, Math.floor(detik));
+    if (d < 3600) return formatMMSS(d);
+    return Math.floor(d / 3600) + ":" + pad2(Math.floor((d % 3600) / 60)) + ":" + pad2(d % 60);
+  }
+
   function formatHHMMSS(detik) {
     var d = Math.max(0, Math.floor(detik));
     var jam = Math.floor(d / 3600);
@@ -111,7 +132,47 @@
   function formatPerangkat(p) {
     if (p === "hp") return "HP";
     if (p === "laptop") return "Laptop";
-    return "-";
+    return "";
+  }
+
+  function formatLalu(detik) {
+    if (detik < 60) return "baru saja";
+    var menit = Math.floor(detik / 60);
+    if (menit < 60) return menit + " menit lalu";
+    return Math.floor(menit / 60) + " jam " + (menit % 60) + " menit lalu";
+  }
+
+  function formatDurasi(detik) {
+    if (detik < 60) return detik + " dtk";
+    var menit = Math.floor(detik / 60);
+    if (menit < 60) return menit + " mnt";
+    return Math.floor(menit / 60) + " jam " + (menit % 60) + " mnt";
+  }
+
+  // Jejak yang dicatat server: ujian dipindah ke perangkat lain dan detak yang putus.
+  function teksJejak(s) {
+    var bagian = [];
+    if (s.pindah_perangkat > 0) bagian.push("Pindah perangkat " + s.pindah_perangkat + "x");
+    if (s.putus_jumlah > 0) {
+      bagian.push("Terputus " + s.putus_jumlah + "x, terlama " + formatDurasi(s.putus_terlama_detik || 0));
+    }
+    return bagian.join(" · ");
+  }
+
+  function teksCaraSelesai(cara) {
+    if (cara === "siswa") return "Dikumpulkan siswa";
+    if (cara === "waktu_habis") return "Waktu habis, dikumpulkan otomatis";
+    if (cara === "paksa_pengawas") return "Dipaksa selesai oleh pengawas";
+    if (cara === "autofinalize_kunci") return "Waktu habis saat terkunci";
+    return "Sudah dikumpulkan";
+  }
+
+  function subSiswa(s) {
+    var bagian = ["NIS " + (s.nis || "")];
+    if (s.kelas) bagian.push(s.kelas);
+    var p = formatPerangkat(s.perangkat);
+    if (p) bagian.push(p);
+    return bagian.join(" · ");
   }
 
   function klasifikasiStatus(b) {
@@ -182,6 +243,13 @@
     return st.kunci === filter;
   }
 
+  function cocokSaring(entri) {
+    if (!cocokFilter({ kunci: entri.statusKunci, tindakan: entri.tindakan }, filterAktif)) return false;
+    if (kelasAktif && entri.kelas !== kelasAktif) return false;
+    if (kataCari && entri.teksCari.indexOf(kataCari) === -1) return false;
+    return true;
+  }
+
   function setTeks(el, nilai) {
     if (el.textContent !== nilai) {
       el.textContent = nilai;
@@ -219,11 +287,20 @@
     atas.appendChild(no);
     atas.appendChild(info);
 
-    var bawah = document.createElement("div");
-    bawah.className = "kartu-monitor-bawah";
+    var status = document.createElement("div");
+    status.className = "kartu-monitor-status";
 
     var lencana = document.createElement("span");
     lencana.className = "badge st-netral";
+
+    var ket = document.createElement("span");
+    ket.className = "meta";
+
+    status.appendChild(lencana);
+    status.appendChild(ket);
+
+    var bawah = document.createElement("div");
+    bawah.className = "kartu-monitor-bawah";
 
     var kanan = document.createElement("div");
     kanan.className = "kartu-monitor-kanan meta angka";
@@ -231,6 +308,7 @@
     var dijawab = document.createElement("span");
     var pelanggaran = document.createElement("span");
     var waktu = document.createElement("span");
+    var jejak = document.createElement("span");
 
     var aksiBtn = document.createElement("button");
     aksiBtn.type = "button";
@@ -243,12 +321,13 @@
 
     kanan.appendChild(dijawab);
     kanan.appendChild(pelanggaran);
+    kanan.appendChild(jejak);
     kanan.appendChild(waktu);
-    bawah.appendChild(lencana);
     bawah.appendChild(kanan);
     bawah.appendChild(aksiBtn);
 
     li.appendChild(atas);
+    li.appendChild(status);
     li.appendChild(bawah);
 
     return {
@@ -257,27 +336,51 @@
       nama: nama,
       sub: sub,
       lencana: lencana,
+      ket: ket,
+      bawah: bawah,
       dijawab: dijawab,
       pelanggaran: pelanggaran,
+      jejak: jejak,
       waktu: waktu,
       aksiBtn: aksiBtn,
       statusKunci: "",
       tindakan: false,
-      sisaDasar: 0
+      sisaDasar: 0,
+      kelas: "",
+      teksCari: ""
     };
   }
 
-  function teksWaktuKartu(b, st, sisaDetik) {
-    if (st.kunci === "mengerjakan" || st.kunci === "terkunci") {
-      return formatMMSS(sisaDetik);
-    }
+  // Waktu tetap berjalan untuk siswa offline, jadi sisa waktu ditampilkan untuk
+  // semua sesi yang masih aktif (mengerjakan, offline, terkunci).
+  function sesiAktif(kunci) {
+    return kunci === "mengerjakan" || kunci === "terkunci" || kunci === "offline";
+  }
+
+  function teksKetKartu(b, st) {
+    if (st.kunci === "terkunci") return "Menunggu dibuka pengawas";
     if (st.kunci === "offline") {
-      if (b.detik_tak_aktif === -1) {
-        return "belum pernah aktif";
-      }
-      return "terakhir " + formatJamMenitWIB(kiniMs - b.detik_tak_aktif * 1000);
+      if (b.detik_tak_aktif === -1) return "Belum pernah terhubung";
+      return "Terakhir aktif " + formatJamMenitWIB(kiniMs - b.detik_tak_aktif * 1000) + " WIB (" + formatLalu(b.detik_tak_aktif) + ")";
     }
+    if (st.kunci === "selesai") return teksCaraSelesai(b.cara_selesai);
+    if (st.kunci === "belum") return "Belum memulai ujian";
     return "";
+  }
+
+  // Tik sejajar dengan batas detik penuh sejak acuan snapshot (bukan setInterval
+  // 1000 ms yang melenceng fasenya), supaya hitungan mundur turun tepat satu
+  // detik per tik dan tidak melompat atau menahan angka yang sama dua kali.
+  function jadwalkanTikLokal() {
+    if (timerDetik) {
+      clearTimeout(timerDetik);
+    }
+    var lewat = performance.now() - acuanPerfMs;
+    var tunda = 1000 - (lewat % 1000) + 20;
+    timerDetik = setTimeout(function () {
+      perbaruiTimerLokal();
+      jadwalkanTikLokal();
+    }, tunda);
   }
 
   function perbaruiTimerLokal() {
@@ -308,9 +411,12 @@
       if (!entri) {
         continue;
       }
-      if (entri.statusKunci === "mengerjakan" || entri.statusKunci === "terkunci") {
+      if (sesiAktif(entri.statusKunci)) {
         var sisa = Math.max(0, entri.sisaDasar - lewatDetik);
-        setTeks(entri.waktu, formatMMSS(sisa));
+        setTeks(entri.waktu, "Sisa " + formatSisa(sisa));
+        if (dlgKelola && dlgKelola.open && b.siswa_id === siswaIdAktif && elKelolaSisa) {
+          setTeks(elKelolaSisa, formatSisa(sisa));
+        }
       }
     }
   }
@@ -320,15 +426,23 @@
       var btn = filterBtns[i];
       btn.setAttribute("aria-pressed", btn.dataset.filter === filterAktif ? "true" : "false");
     }
+    var adaTampil = false;
     kartuMap.forEach(function (entri) {
-      var tampil = cocokFilter({ kunci: entri.statusKunci, tindakan: entri.tindakan }, filterAktif);
+      var tampil = cocokSaring(entri);
       entri.li.hidden = !tampil;
+      if (tampil) adaTampil = true;
     });
+    if (elKosongSaring) {
+      elKosongSaring.hidden = adaTampil || kartuMap.size === 0;
+    }
   }
 
   function renderSnapshot(mon) {
     dataTerakhir = mon;
     acuanPerfMs = performance.now();
+    if (timerDetik) {
+      jadwalkanTikLokal();
+    }
     kiniMs = Date.parse(mon.kini) || Date.now();
     selesaiMs = mon.selesai ? Date.parse(mon.selesai) : 0;
 
@@ -392,6 +506,17 @@
     if (elTambahSemua) {
       elTambahSemua.disabled = jumlahAktifTerakhir === 0;
     }
+    if (elJumlahAktif) setTeks(elJumlahAktif, "(" + jumlahAktifTerakhir + ")");
+    if (elJumlahSelesai) setTeks(elJumlahSelesai, String(hitung.selesai));
+    if (elJumlahPeserta) setTeks(elJumlahPeserta, String(hitung.semua));
+    if (elProgresSelesai) {
+      elProgresSelesai.max = Math.max(1, hitung.semua);
+      elProgresSelesai.value = hitung.selesai;
+    }
+    if (elJumlahTindakan) {
+      setTeks(elJumlahTindakan, String(hitung.tindakan));
+      setKelas(elJumlahTindakan, hitung.tindakan > 0 ? "status-bahaya" : "");
+    }
 
     var hadirIds = new Set();
     var fragBaru = document.createDocumentFragment();
@@ -412,22 +537,30 @@
       entri.statusKunci = cls.kunci;
       entri.tindakan = cls.tindakan;
       entri.sisaDasar = s.sisa_detik || 0;
+      entri.kelas = s.kelas || "";
+      entri.teksCari = ((s.nama || "") + " " + (s.nis || "")).toLowerCase();
 
       setKelas(entri.li, cls.bingkai ? "kartu kartu-monitor " + cls.bingkai : "kartu kartu-monitor");
       setTeks(entri.no, String(k + 1));
       setTeks(entri.nama, s.nama || "");
-      setTeks(entri.sub, "NIS " + (s.nis || "") + " · " + formatPerangkat(s.perangkat) + (s.kelas ? " · " + s.kelas : ""));
+      entri.nama.title = s.nama || "";
+      setTeks(entri.sub, subSiswa(s));
       setKelas(entri.lencana, cls.lencana);
       setTeks(entri.lencana, cls.label);
+      setTeks(entri.ket, teksKetKartu(s, cls));
 
       if (cls.kunci === "belum") {
         setTeks(entri.dijawab, "");
         setTeks(entri.pelanggaran, "");
       } else {
-        setTeks(entri.dijawab, (s.dijawab || 0) + "/" + jumlahSoal + " dijawab");
-        setTeks(entri.pelanggaran, s.pelanggaran > 0 ? "Pelanggaran " + s.pelanggaran + "/" + batasPel : "");
+        setTeks(entri.dijawab, "Terjawab " + (s.dijawab || 0) + "/" + jumlahSoal);
+        setTeks(entri.pelanggaran, "Pelanggaran " + (s.pelanggaran || 0) + "/" + batasPel);
       }
-      setTeks(entri.waktu, teksWaktuKartu(s, cls, s.sisa_detik || 0));
+      setKelas(entri.pelanggaran, s.pelanggaran > 0 && cls.kunci !== "belum" ? "status-peringatan" : "");
+      setTeks(entri.jejak, cls.kunci === "belum" ? "" : teksJejak(s));
+      setKelas(entri.jejak, "status-peringatan");
+      setTeks(entri.waktu, sesiAktif(cls.kunci) ? "Sisa " + formatSisa(s.sisa_detik || 0) : "");
+      entri.bawah.hidden = cls.kunci === "belum";
 
       if (s.status === "keluar_paksa") {
         entri.aksiBtn.hidden = false;
@@ -442,8 +575,6 @@
       } else {
         entri.aksiBtn.hidden = true;
       }
-
-      entri.li.hidden = !cocokFilter(cls, filterAktif);
 
       if (semuaBaru) {
         fragBaru.appendChild(entri.li);
@@ -468,12 +599,13 @@
       });
     }
 
+    terapkanFilter();
     perbaruiTimerLokal();
     if (dlgKelola && dlgKelola.open) {
       perbaruiIsiDialogKelola();
     }
     if (dlgSemua && dlgSemua.open && elSemuaInfo) {
-      setTeks(elSemuaInfo, jumlahAktifTerakhir + " siswa sedang mengerjakan atau terkunci.");
+      setTeks(elSemuaInfo, jumlahAktifTerakhir + " siswa aktif (mengerjakan, offline, atau terkunci) akan mendapat tambahan waktu.");
     }
   }
 
@@ -578,21 +710,7 @@
   }
 
   function tampilToast(pesan) {
-    if (!elWilayahToast) {
-      return;
-    }
-    var t = document.createElement("div");
-    t.className = "toast st-selesai";
-    t.setAttribute("role", "status");
-    var teks = document.createElement("strong");
-    teks.textContent = pesan;
-    t.appendChild(teks);
-    elWilayahToast.appendChild(t);
-    setTimeout(function () {
-      if (t.parentNode === elWilayahToast) {
-        elWilayahToast.removeChild(t);
-      }
-    }, 3500);
+    if (typeof window.CBT_TOAST === "function") window.CBT_TOAST(pesan, "sukses");
   }
 
   function tampilGalatDialog(el, pesan) {
@@ -655,8 +773,9 @@
     if (!s || (s.status !== "sedang_ujian" && s.status !== "keluar_paksa")) {
       if (s) {
         setTeks(elKelolaJudul, s.nama || "");
-        setTeks(elKelolaMeta, "NIS " + (s.nis || "") + (s.kelas ? " · " + s.kelas : ""));
+        setTeks(elKelolaMeta, subSiswa(s));
       }
+      if (elKelolaRingkasan) elKelolaRingkasan.hidden = true;
       if (elKelolaSelesai) elKelolaSelesai.hidden = false;
       if (elKelolaBagianBuka) elKelolaBagianBuka.hidden = true;
       if (!sedangAksi) {
@@ -669,11 +788,13 @@
 
     var cls = klasifikasiStatus(s);
     setTeks(elKelolaJudul, s.nama || "");
-    setTeks(elKelolaMeta, "NIS " + (s.nis || "") + " · " + formatPerangkat(s.perangkat) + (s.kelas ? " · " + s.kelas : ""));
-    setTeks(
-      elKelolaRingkasan,
-      cls.label + " · " + (s.dijawab || 0) + "/" + jumlahSoal + " dijawab · Pelanggaran " + (s.pelanggaran || 0) + "/" + batasPel + " · Sisa " + formatMMSS(s.sisa_detik || 0)
-    );
+    setTeks(elKelolaMeta, subSiswa(s));
+    if (elKelolaRingkasan) elKelolaRingkasan.hidden = false;
+    var ket = teksKetKartu(s, cls);
+    setTeks(elKelolaStatus, cls.label + (ket ? " · " + ket : ""));
+    setTeks(elKelolaTerjawab, (s.dijawab || 0) + " dari " + jumlahSoal + " soal");
+    setTeks(elKelolaPelanggaran, (s.pelanggaran || 0) + " dari batas " + batasPel);
+    setTeks(elKelolaSisa, formatSisa(s.sisa_detik || 0));
     if (elKelolaSelesai) elKelolaSelesai.hidden = true;
     if (elKelolaBagianBuka) elKelolaBagianBuka.hidden = s.status !== "keluar_paksa";
     if (!sedangAksi) {
@@ -851,7 +972,7 @@
       if (!dlgSemua || jumlahAktifTerakhir === 0) return;
       sembunyiGalatDialog(elSemuaGalat);
       if (elInputMenitSemua) elInputMenitSemua.value = "10";
-      setTeks(elSemuaInfo, jumlahAktifTerakhir + " siswa sedang mengerjakan atau terkunci.");
+      setTeks(elSemuaInfo, jumlahAktifTerakhir + " siswa aktif (mengerjakan, offline, atau terkunci) akan mendapat tambahan waktu.");
       dlgSemua.showModal();
     });
   }
@@ -896,6 +1017,29 @@
       terapkanFilter();
     });
   }
+  if (elCari) {
+    elCari.addEventListener("input", function () {
+      kataCari = elCari.value.trim().toLowerCase();
+      terapkanFilter();
+    });
+  }
+  if (elKelas) {
+    elKelas.addEventListener("change", function () {
+      kelasAktif = elKelas.value;
+      terapkanFilter();
+    });
+  }
+  if (btnResetSaring) {
+    btnResetSaring.addEventListener("click", function () {
+      filterAktif = "semua";
+      kataCari = "";
+      kelasAktif = "";
+      if (elCari) elCari.value = "";
+      if (elKelas) elKelas.value = "";
+      terapkanFilter();
+      if (elCari) elCari.focus();
+    });
+  }
 
   document.addEventListener("visibilitychange", function () {
     if (dihentikan) {
@@ -918,6 +1062,6 @@
     tampilGalat("Data awal monitor tidak dapat dibaca.");
   }
 
-  timerDetik = setInterval(perbaruiTimerLokal, 1000);
+  jadwalkanTikLokal();
   jadwalkanPoll(jedaMs);
 })();

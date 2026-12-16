@@ -1,0 +1,119 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <div>
+    <h1 class="judul-halaman">Log aktivitas</h1>
+    <p class="meta">Jejak tindakan admin, guru, dan kejadian masuk. Waktu dalam WIB.</p>
+  </div>
+</div>
+
+<div class="blok-daftar">
+{{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
+
+{{if or .Baris .AdaFilter}}
+<section class="baris-ringkas ringkas-jenis" aria-label="Ringkasan aktivitas per jenis aksi">
+  <a class="kartu kartu-ringkas kartu-tautan kat-ujian{{if not .Filter.Kelompok}} aktif{{end}}" href="{{.URLSemua}}"{{if not .Filter.Kelompok}} aria-current="true"{{end}}>
+    <div class="kepala"><span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-history"></use></svg></span><span>Semua aksi</span></div>
+    <div class="nilai">{{.TotalSemua}}</div>
+    <p class="meta">aktivitas sesuai filter</p>
+  </a>
+  {{range .Ringkasan}}<a class="kartu kartu-ringkas kartu-tautan {{.Kat}}{{if .Aktif}} aktif{{end}}" href="{{.Href}}"{{if .Aktif}} aria-current="true"{{end}}>
+    <div class="kepala"><span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#{{.Ikon}}"></use></svg></span><span>{{.Label}}</span></div>
+    <div class="nilai">{{.Jumlah}}</div>
+    <p class="meta">{{.Persen}}% dari semua aksi</p>
+  </a>
+  {{end}}
+</section>
+{{end}}
+
+<form method="get" action="/admin/log" class="bilah-alat bilah-filter" aria-label="Saring log">
+  <div>
+    <label class="sr-only" for="f-log-pelaku">Pelaku</label>
+    <select class="select select-auto" id="f-log-pelaku" name="pelaku">
+      <option value="">Semua pelaku</option>
+      {{range .DaftarPelaku}}<option value="{{.ID}}"{{if eq $.Filter.PenggunaID .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
+    </select>
+  </div>
+  <div>
+    <label class="sr-only" for="f-log-kelompok">Jenis aksi</label>
+    <select class="select select-auto" id="f-log-kelompok" name="kelompok">
+      <option value="">Semua aksi</option>
+      {{range .Kelompok}}<option value="{{.Nilai}}"{{if eq $.Filter.Kelompok .Nilai}} selected{{end}}>{{.Label}}</option>{{end}}
+    </select>
+  </div>
+  <details class="filter-lanjut"{{if .FilterLanjutan}} open{{end}}>
+    <summary class="tombol">Filter lainnya{{if .FilterLanjutan}} <span class="badge st-netral">{{.FilterLanjutan}}</span>{{end}}</summary>
+    <div class="filter-lanjut-grid">
+      <div class="field"><label class="label" for="f-log-dari">Dari tanggal</label><input class="input" type="date" id="f-log-dari" name="dari" value="{{.Filter.Dari}}"></div>
+      <div class="field"><label class="label" for="f-log-sampai">Sampai tanggal</label><input class="input" type="date" id="f-log-sampai" name="sampai" value="{{.Filter.Sampai}}"></div>
+    </div>
+  </details>
+  <button class="tombol" type="submit">Terapkan</button>
+  {{if .AdaFilter}}<a class="tombol tombol-hantu" href="/admin/log">Hapus filter</a>{{end}}
+</form>
+
+{{if not .Baris}}
+<div class="kartu kosong">
+  <div class="lencana-ikon kat-nilai" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
+  </div>
+  <p><strong>{{if .AdaFilter}}Tidak ada aktivitas yang cocok{{else}}Belum ada aktivitas{{end}}</strong></p>
+  <p class="meta">{{if .AdaFilter}}Ubah atau hapus filter untuk melihat aktivitas lain.{{else}}Tindakan admin dan guru akan muncul di sini.{{end}}</p>
+</div>
+{{else}}
+<div class="tabel-bungkus tabel-log tabel-responsif">
+  <table class="tabel">
+    <caption class="sr-only">Log aktivitas, terbaru di atas</caption>
+    <thead>
+      <tr>
+        <th scope="col">Waktu</th>
+        <th scope="col" class="kiri">Pelaku</th>
+        <th scope="col" class="kiri">Aksi</th>
+        <th scope="col" class="kiri">Keterangan</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Baris}}
+      <tr>
+        <td data-label="Waktu"><span class="waktu-tgl">{{.Tanggal}}</span><span class="meta sel-potong">{{.Jam}} WIB</span></td>
+        <td class="kiri" data-utama data-label="Pelaku">{{.Pelaku}}{{if .IP}}<span class="meta sel-potong">IP {{.IP}}</span>{{end}}</td>
+        <th scope="row" class="kiri" data-label="Aksi" title="{{.KodeAksi}}"><span class="badge {{.KelasAksi}}">{{.Aksi}}</span>{{if ne .Objek "–"}}<span class="meta sel-potong">{{.Objek}}</span>{{end}}</th>
+        <td class="kiri" data-label="Keterangan">{{if .Ringkasan}}{{.Ringkasan}}{{else}}–{{end}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{if gt .JumlahHalaman 1}}
+  <div class="paginasi">
+    <p class="meta">Menampilkan {{.MulaiNomor}}-{{.AkhirNomor}} dari {{.Total}} aktivitas</p>
+    <nav aria-label="Halaman">
+      {{if .AdaSebelumnya}}
+      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLSebelumnya}}" aria-label="Halaman sebelumnya">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
+      </a>
+      {{else}}
+      <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman sebelumnya" aria-disabled="true">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
+      </span>
+      {{end}}
+      {{range .DaftarHalaman}}
+      <a class="tombol tombol-kecil tombol-ikon" href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Nomor}}</a>
+      {{end}}
+      {{if .AdaBerikutnya}}
+      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLBerikutnya}}" aria-label="Halaman berikutnya">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg>
+      </a>
+      {{else}}
+      <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" aria-disabled="true">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg>
+      </span>
+      {{end}}
+    </nav>
+  </div>
+  {{else}}
+  <p class="meta paginasi">{{.Total}} aktivitas</p>
+  {{end}}
+</div>
+{{end}}
+ </div>
+{{end}}

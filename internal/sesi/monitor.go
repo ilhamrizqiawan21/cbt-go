@@ -36,7 +36,10 @@ SELECT
 	CASE
 		WHEN su.terakhir_aktif IS NULL THEN -1
 		ELSE GREATEST(0, TIMESTAMPDIFF(SECOND, su.terakhir_aktif, NOW()))
-	END AS detik_tak_aktif
+	END AS detik_tak_aktif,
+	COALESCE(su.pindah_perangkat, 0),
+	COALESCE(su.putus_jumlah, 0),
+	COALESCE(su.putus_terlama_detik, 0)
 FROM (
 	SELECT s.id, s.nis, s.nama, s.kelas_id
 	FROM siswa s
@@ -144,6 +147,9 @@ WHERE u.id = ?`, ujianID).Scan(
 			&b.Pelanggaran,
 			&b.Online,
 			&b.DetikTakAktif,
+			&b.PindahPerangkat,
+			&b.PutusJumlah,
+			&b.PutusTerlamaDetik,
 		); err != nil {
 			return Monitor{}, fmt.Errorf("sesi: scan baris monitor: %w", err)
 		}

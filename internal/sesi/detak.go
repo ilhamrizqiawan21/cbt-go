@@ -11,9 +11,15 @@ func (l *LayananDB) Detak(ctx context.Context, p Perangkat, sesiID uint64) error
 	if p.DeviceHash == "" {
 		return ErrInputTidakSah
 	}
-	r, err := l.conn.ExecContext(ctx, `UPDATE sesi_ujian SET terakhir_aktif=NOW()
+	// Jeda lebih dari BatasPutus sejak detak terakhir dicatat sebagai putus (jejak untuk pengawas).
+	// Assignment dievaluasi dari kiri, jadi terakhir_aktif lama masih terbaca di dua kolom putus.
+	r, err := l.conn.ExecContext(ctx, `UPDATE sesi_ujian SET
+ putus_jumlah=putus_jumlah+IF(terakhir_aktif IS NOT NULL AND terakhir_aktif < NOW()-INTERVAL ? SECOND,1,0),
+ putus_terlama_detik=GREATEST(putus_terlama_detik,IF(terakhir_aktif IS NOT NULL AND terakhir_aktif < NOW()-INTERVAL ? SECOND,TIMESTAMPDIFF(SECOND,terakhir_aktif,NOW()),0)),
+ terakhir_aktif=NOW()
  WHERE id=? AND siswa_id=? AND device_token=? AND status='sedang_ujian'
- AND (terakhir_aktif IS NULL OR terakhir_aktif < NOW()-INTERVAL ? SECOND)`, sesiID, p.SiswaID, p.DeviceHash, int(JedaDetak.Seconds()))
+ AND (terakhir_aktif IS NULL OR terakhir_aktif < NOW()-INTERVAL ? SECOND)`,
+		int(BatasPutus.Seconds()), int(BatasPutus.Seconds()), sesiID, p.SiswaID, p.DeviceHash, int(JedaDetak.Seconds()))
 	if err != nil {
 		return fmt.Errorf("sesi: detak: %w", err)
 	}

@@ -46,7 +46,7 @@ func seedKelasDanSiswa(t *testing.T, conn *sql.DB, nis string) uint64 {
 	}
 	kelasID, _ := resK.LastInsertId()
 	resS, err := conn.Exec(
-		`INSERT INTO siswa (nis, nama, kelas_id, pin_hash, aktif) VALUES (?, ?, ?, 'x', TRUE)`,
+		`INSERT INTO siswa (nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`,
 		nis, "Siswa "+nis, kelasID,
 	)
 	if err != nil {

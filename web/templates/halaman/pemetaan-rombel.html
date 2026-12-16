@@ -1,0 +1,68 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<h1 class="judul-halaman">Pemetaan rombel</h1>
+{{if .Pesan}}<template data-toast="sukses">{{.Pesan}}</template>{{end}}
+<section class="kartu rombel" id="rombel" aria-labelledby="rombel-judul">
+  <div class="rombel-kepala">
+    <div class="rombel-intro">
+      <h2 class="judul-kartu" id="rombel-judul">Pindah kelas tahun ajaran baru</h2>
+      <p class="meta">Tentukan ke mana siswa aktif tiap kelas pindah untuk tahun ajaran baru. Kelas yang dibiarkan <strong>Tetap</strong> tidak berubah, dan siswa nonaktif tidak ikut dipindah.</p>
+    </div>
+    {{if .Tingkat}}
+    <div class="bilah-alat" data-rombel-alat hidden>
+      <button class="tombol" type="button" data-rombel-saran><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-layers"></use></svg>Isi saran naik kelas</button>
+      <button class="tombol tombol-hantu" type="button" data-rombel-reset>Kosongkan pilihan</button>
+    </div>
+    {{end}}
+  </div>
+  {{if .GalatRombel}}<div class="peringatan-galat" role="alert">{{.GalatRombel}}</div>{{end}}
+  {{if .Tingkat}}
+  <form method="post" action="/admin/pemetaan-rombel" class="rombel-form" data-rombel-form>
+    <input type="hidden" name="aksi" value="petakan">
+    <div class="rombel-grid">
+    {{range .Tingkat}}
+      <fieldset class="rombel-tingkat">
+        <legend class="rombel-legend">Kelas {{.Tingkat}} <span class="meta">{{len .Baris}} rombel, {{.JumlahAktif}} siswa aktif</span></legend>
+        <ul class="rombel-daftar" role="list">
+        {{range .Baris}}{{$b := .}}
+          <li class="rombel-baris" data-rombel-baris data-nama="{{.Nama}}" data-jumlah="{{.JumlahAktif}}" data-saran="{{.Saran}}" data-id="{{.ID}}">
+            <label class="rombel-asal" for="rombel-{{.ID}}"><span class="rombel-nama">{{.Nama}}</span><span class="meta">{{.JumlahAktif}} siswa aktif</span></label>
+            <svg class="ikon rombel-panah" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg>
+            <select class="select" id="rombel-{{.ID}}" name="tujuan_{{.ID}}" data-rombel-tujuan>
+              <option value="">Tetap</option>
+              {{if .Puncak}}<option value="lulus"{{if eq $b.Pilihan "lulus"}} selected{{end}}>Lulus</option>{{end}}
+              {{range $.Tingkat}}<optgroup label="Kelas {{.Tingkat}}">{{range .Baris}}{{if ne .ID $b.ID}}{{$v := printf "%d" .ID}}<option value="{{$v}}"{{if eq $b.Pilihan $v}} selected{{end}}>{{.Nama}}</option>{{end}}{{end}}</optgroup>{{end}}
+            </select>
+          </li>
+        {{end}}
+        </ul>
+      </fieldset>
+    {{end}}
+    </div>
+    <div class="rombel-kaki">
+      <div class="rombel-ringkasan" aria-live="polite">
+        <p data-rombel-ringkasan><strong>Belum ada perubahan.</strong> Pilih tujuan kelas atau gunakan saran naik kelas.</p>
+        <ul class="rombel-catatan" role="list" data-rombel-catatan hidden></ul>
+      </div>
+      <button class="tombol tombol-utama" type="submit" data-kirim data-rombel-kirim>Terapkan pemetaan</button>
+    </div>
+  </form>
+  {{else}}
+  <p class="meta">Belum ada kelas. Tambahkan kelas di halaman <a href="/admin/kelas">Kelas</a> sebelum memetakan rombel.</p>
+  {{end}}
+</section>
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-rombel" aria-labelledby="dlg-rombel-judul" data-rombel-dialog>
+  <div class="isi">
+    <h2 class="judul-kartu" id="dlg-rombel-judul">Terapkan pemetaan rombel?</h2>
+    <p data-rombel-dialog-pesan></p>
+    <ul class="rombel-rincian" role="list" data-rombel-dialog-daftar></ul>
+    <p class="meta" data-rombel-dialog-lulus>Siswa yang diluluskan tidak bisa login lagi; riwayat ujian mereka tetap tersimpan.</p>
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+    <button class="tombol tombol-utama" type="button" data-rombel-lanjut>Ya, terapkan</button>
+  </div>
+</dialog>
+{{end}}
+{{define "skrip"}}<script src="{{aset "js/rombel.js"}}" defer></script>{{end}}

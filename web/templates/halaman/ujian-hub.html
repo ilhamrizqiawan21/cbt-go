@@ -1,0 +1,51 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman kepala-hub-ujian">
+  <div>
+    <h1 class="judul-halaman">{{.Ujian.Judul}}</h1>
+    <p class="meta">{{.NamaMapel}}{{if .Ujian.Jenis}} · {{.Ujian.Jenis}}{{end}} <span class="badge {{.KelasSt}}">{{.Status}}</span></p>
+  </div>
+  <div class="aksi-kepala">
+    <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg>
+      <span>Kelola soal dan kunci</span>
+    </a>
+    <button class="tombol" type="button" data-muat-dialog="{{.URLUbah}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
+      <span>Ubah</span>
+    </button>
+    <button class="tombol tombol-bahaya" type="button" data-buka-dialog="dlg-ujian-hapus" data-aksi="{{.Awal}}/ujian/{{.Ujian.ID}}/hapus" data-judul="Hapus ujian {{.Ujian.Judul}}?">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
+      <span>Hapus</span>
+    </button>
+  </div>
+</div>
+
+{{template "tab-ujian" .}}
+
+<div class="ringkas-hub-ujian">
+  <section class="kartu" aria-labelledby="judul-jadwal-ujian">
+    <h2 class="judul-kartu" id="judul-jadwal-ujian">Jadwal dan peserta</h2>
+    <dl class="ringkas-ujian">
+      <dt>Mulai</dt><dd>{{tanggal .Ujian.Mulai}}, {{jam .Ujian.Mulai}} WIB</dd>
+      <dt>Selesai</dt><dd>{{tanggal .Ujian.Selesai}}, {{jam .Ujian.Selesai}} WIB</dd>
+      <dt>Durasi</dt><dd>{{.Ujian.DurasiMenit}} menit</dd>
+      <dt>Kelas peserta</dt><dd>{{.KelasTeks}}</dd>
+    </dl>
+  </section>
+  <section class="kartu" aria-labelledby="judul-aturan-ujian">
+    <h2 class="judul-kartu" id="judul-aturan-ujian">Aturan pengerjaan</h2>
+    <dl class="ringkas-ujian">
+      <dt>Token</dt><dd>{{if .Ujian.Token}}<span class="kode">{{.Ujian.Token}}</span>{{else}}Tanpa token{{end}}</dd>
+      <dt>Batas pelanggaran</dt><dd>{{.Ujian.BatasPelanggaran}}</dd>
+      <dt>Urutan soal</dt><dd>{{if .Ujian.AcakSoal}}Diacak{{else}}Tetap{{end}}</dd>
+      <dt>Urutan pilihan jawaban</dt><dd>{{if .Ujian.AcakOpsi}}Diacak{{else}}Tetap{{end}}</dd>
+    </dl>
+  </section>
+</div>
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-ujian-hapus" aria-labelledby="duh-judul">
+  <div class="isi"><h2 class="judul-kartu" id="duh-judul" data-judul-dialog>Hapus ujian?</h2><p>Penugasan kelas ikut terhapus. Ujian yang sudah punya sesi siswa tidak bisa dihapus.</p></div>
+  <div class="kaki"><button class="tombol" type="button" data-tutup-dialog>Batal</button><form method="post" action="{{.Awal}}/ujian/{{.Ujian.ID}}/hapus"><button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus ujian</button></form></div>
+</dialog>
+{{end}}

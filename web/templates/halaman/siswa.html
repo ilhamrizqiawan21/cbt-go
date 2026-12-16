@@ -1,12 +1,23 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
 <div class="kepala-halaman">
-  <h1 class="judul-halaman">Siswa</h1>
-  {{if .Total}}
-  <p class="meta"><span class="angka">{{.Total}}</span> siswa</p>
-  {{end}}
+  <div>
+    <h1 class="judul-halaman">Siswa</h1>
+    {{if .Total}}<p class="meta"><span class="angka">{{.Total}}</span> siswa</p>{{end}}
+  </div>
+  <div class="aksi-kepala">
+    {{if .TanpaKelas}}
+    <a class="tombol tombol-utama" href="/admin/kelas?tambah=1">Buat kelas dulu</a>
+    {{else}}
+    <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-siswa-form" data-mode="tambah" data-aksi="/admin/siswa" data-judul="Tambah siswa" data-tombol="Simpan siswa">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+      <span>Tambah siswa</span>
+    </button>
+    {{end}}
+  </div>
 </div>
 
+<div class="blok-daftar">
 <div class="bilah-alat">
   <form method="get" action="/admin/siswa" class="bilah-filter">
     <div class="field">
@@ -32,26 +43,38 @@
     {{end}}
   </form>
   <div class="dorong">
-    {{if .TanpaKelas}}
-    <a class="tombol tombol-utama" href="/admin/kelas?tambah=1">Buat kelas dulu</a>
-    {{else}}
     {{if .Filter.KelasID}}
-    <a class="tombol" href="/admin/siswa/kartu?kelas={{.Filter.KelasID}}">
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
-      <span>Cetak kartu kelas</span>
-    </a>
-    {{end}}
-    <a class="tombol" href="/admin/siswa/impor">
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg>
-      <span>Impor siswa</span>
-    </a>
-    <a class="tombol tombol-utama" href="{{.URLTambah}}">
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
-      <span>Tambah siswa</span>
-    </a>
+    <a class="tombol" href="/admin/siswa/ekspor.xlsx?kelas={{.Filter.KelasID}}&amp;cari={{.Filter.Cari | urlquery}}">Unduh XLSX</a>
     {{end}}
   </div>
 </div>
+
+{{if not .TanpaKelas}}
+<details class="kartu kartu-impor" id="impor"{{if .ImporBuka}} open{{end}}>
+  <summary>
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg>
+    <span>Impor data siswa dari CSV atau Excel</span>
+  </summary>
+  <div class="isi-impor">
+    <ol class="langkah-impor">
+      <li>Unduh template, lalu isi satu siswa per baris.</li>
+      <li>Kolom <strong>nis</strong>, <strong>nama</strong>, dan <strong>kelas</strong> wajib diisi (nama kelas persis seperti di menu Kelas, mis. <em>7A</em>).</li>
+      <li>Unggah file, periksa pratinjau, lalu simpan. Maksimal 2000 siswa, 5 MB.</li>
+    </ol>
+    <div class="bilah-alat">
+      <a class="tombol" href="/admin/siswa/impor/template.xlsx">Template Excel</a>
+      <a class="tombol" href="/admin/siswa/impor/template.csv">Template CSV</a>
+    </div>
+    <form method="post" action="/admin/siswa/impor" enctype="multipart/form-data" class="bilah-alat bilah-unggah">
+      <div class="field">
+        <label class="label" for="f-berkas-impor">File siswa (.csv atau .xlsx)</label>
+        <input class="input" id="f-berkas-impor" type="file" name="berkas" accept=".csv,.xlsx" required>
+      </div>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Unggah dan pratinjau</button>
+    </form>
+  </div>
+</details>
+{{end}}
 
 {{if .GalatMassal}}
 <div class="peringatan-galat" role="alert">{{.GalatMassal}}</div>
@@ -68,8 +91,8 @@
       <option value="">Pilih aksi</option>
       <option value="aktifkan">Aktifkan</option>
       <option value="nonaktifkan">Nonaktifkan</option>
+      <option value="luluskan">Luluskan siswa kelas 9</option>
       <option value="pindah_kelas">Pindah kelas</option>
-      <option value="reset_pin">Reset PIN</option>
     </select>
     <label class="sr-only" for="kelas-massal">Kelas tujuan</label>
     <select class="select select-auto" id="kelas-massal" name="kelas_id" data-aksi-massal-kelas hidden>
@@ -83,7 +106,7 @@
 </form>
 
 {{if .Daftar}}
-<div class="tabel-bungkus">
+<div class="tabel-bungkus tabel-responsif">
   <table class="tabel">
     <thead>
       <tr>
@@ -93,7 +116,7 @@
         </th>
         <th scope="col">No</th>
         <th scope="col">NIS</th>
-        <th scope="col" class="kiri">Nama siswa</th>
+        <th scope="col">Nama siswa</th>
         <th scope="col">Kelas</th>
         <th scope="col">Status</th>
         <th scope="col">Aksi</th>
@@ -102,31 +125,33 @@
     <tbody>
       {{range .Daftar}}
       <tr>
-        <td class="kolom-pilih">
-          <input type="checkbox" name="siswa_id" value="{{.ID}}" form="form-aksi-massal" data-aksi-massal-pilih aria-label="Pilih {{.Nama}}"{{if index $.MassalTerpilih .ID}} checked{{end}}>
+        <td class="kolom-pilih pilih-siswa">
+          <label class="cek">
+            <input type="checkbox" name="siswa_id" value="{{.ID}}" form="form-aksi-massal" data-aksi-massal-pilih aria-label="Pilih {{.Nama}}"{{if index $.MassalTerpilih .ID}} checked{{end}}>
+            <span class="sr-only">Pilih {{.Nama}}</span>
+          </label>
         </td>
-        <td>{{.Nomor}}</td>
-        <td>{{.NIS}}</td>
-        <td class="kiri">{{.Nama}}</td>
-        <td>{{.NamaKelas}}</td>
-        <td>
-          {{if .Aktif}}
+        <td class="no" data-label="No">{{.Nomor}}</td>
+        <td class="tanpa-patah" data-label="NIS">{{.NIS}}</td>
+        <td class="kiri" data-utama data-label="Nama siswa">{{.Nama}}</td>
+        <td class="tanpa-patah" data-label="Kelas">{{.NamaKelas}}</td>
+        <td data-label="Status">
+          {{if .Lulus}}
+          <span class="badge st-selesai">Lulus</span>
+          {{else if .Aktif}}
           <span class="badge st-selesai">Aktif</span>
           {{else}}
           <span class="badge st-netral">Nonaktif</span>
           {{end}}
         </td>
-        <td>
+        <td class="kolom-aksi" data-label="Aksi">
           <span class="aksi">
-            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLUbah}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
+            <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-siswa-form" data-mode="ubah" data-aksi="/admin/siswa/{{.ID}}" data-judul="Ubah siswa" data-tombol="Simpan siswa" data-isi-nis="{{.NIS}}" data-isi-nama="{{.Nama}}" data-isi-kelas_id="{{.KelasID}}" data-isi-aktif="{{if .Aktif}}1{{end}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
-            </a>
-            <a class="tombol tombol-ikon tombol-kecil" href="{{.URLReset}}" aria-label="Reset PIN {{.Nama}}" title="Reset PIN {{.Nama}}">
-              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-lock"></use></svg>
-            </a>
-            <a class="tombol tombol-ikon tombol-kecil hapus" href="{{.URLHapus}}" aria-label="Hapus {{.Nama}}" title="Hapus {{.Nama}}">
+            </button>
+            <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-siswa-hapus" data-aksi="/admin/siswa/{{.ID}}/hapus" data-judul="Hapus siswa {{.Nama}}?" aria-label="Hapus {{.Nama}}" title="Hapus {{.Nama}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
-            </a>
+            </button>
           </span>
         </td>
       </tr>
@@ -179,10 +204,10 @@
   {{if .TanpaKelas}}
   <a class="tombol tombol-utama" href="/admin/kelas?tambah=1">Buat kelas dulu</a>
   {{else}}
-  <a class="tombol tombol-utama" href="{{.URLTambah}}">
+  <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-siswa-form" data-mode="tambah" data-aksi="/admin/siswa" data-judul="Tambah siswa" data-tombol="Simpan siswa">
     <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
     <span>Tambah siswa</span>
-  </a>
+  </button>
   {{end}}
 </div>
 {{end}}
@@ -198,46 +223,9 @@
   </div>
 </dialog>
 
-<dialog class="dialog dialog-konfirmasi" id="dlg-siswa-massal-pin"{{if .MassalPINBuka}} open data-buka-otomatis{{end}} aria-labelledby="dsmp-judul">
-  <div class="isi">
-    <h2 class="judul-kartu" id="dsmp-judul">PIN baru siswa</h2>
-    <p>Catat PIN berikut sekarang. PIN tidak bisa dilihat lagi.</p>
-    <div class="tabel-bungkus">
-      <table class="tabel tabel-ringkas">
-        <thead><tr><th scope="col">NIS</th><th scope="col" class="kiri">Nama</th><th scope="col">PIN baru</th></tr></thead>
-        <tbody>
-          {{range .MassalPIN}}
-          <tr><td class="nowrap">{{.NIS}}</td><td class="kiri">{{.Nama}}</td><td class="nowrap"><strong>{{.PIN}}</strong></td></tr>
-          {{end}}
-        </tbody>
-      </table>
-    </div>
-  </div>
-  <div class="kaki">
-    <a class="tombol tombol-utama" href="{{.URLPinSelesai}}" autofocus>Selesai</a>
-  </div>
-  <div class="bilah-alat">
-    <button class="tombol tombol-utama" type="button" data-cetak-kartu>Cetak kartu</button>
-  </div>
-</dialog>
-{{if .MassalPINBuka}}
-<div class="area-kartu tampil">
-  {{template "lembar-kartu" .MassalLembar}}
 </div>
-<script src="{{aset "js/kartu.js"}}" defer></script>
-{{end}}
 
-{{if .PesanSukses}}
-<div class="wilayah-toast" aria-live="polite" aria-atomic="true">
-  <div class="toast st-selesai" role="status">
-    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg>
-    <div><strong>{{.PesanSukses}}</strong></div>
-    <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" aria-label="Tutup notifikasi" data-tutup-toast>
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
-    </button>
-  </div>
-</div>
-{{end}}
+{{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 
 <dialog class="dialog" id="dlg-siswa-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="dfs-judul">
   <form method="post" action="{{.FormAction}}">
@@ -245,13 +233,13 @@
     <input type="hidden" name="f_kelas" value="{{if .Filter.KelasID}}{{.Filter.KelasID}}{{end}}">
     <input type="hidden" name="f_hal" value="{{.Filter.Halaman}}">
     <div class="isi">
-      <h2 class="judul-kartu" id="dfs-judul">{{if .FormModeTambah}}Tambah siswa{{else}}Ubah siswa{{end}}</h2>
+      <h2 class="judul-kartu" id="dfs-judul" data-judul-dialog>{{if .FormModeTambah}}Tambah siswa{{else}}Ubah siswa{{end}}</h2>
       {{if .GalatUmum}}
       <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
       {{end}}
       <div class="field"{{if .GalatNIS}} data-galat{{end}}>
         <label class="label wajib" for="fs-nis">NIS</label>
-        <input class="input" id="fs-nis" name="nis" maxlength="32" autocomplete="off" required value="{{.FormNIS}}"{{if .GalatNIS}} aria-invalid="true" aria-describedby="g-nis" autofocus{{else if and (not .GalatNama) (not .GalatKelas) (not .GalatPIN)}} autofocus{{end}}>
+        <input class="input" id="fs-nis" name="nis" maxlength="32" autocomplete="off" required value="{{.FormNIS}}"{{if .GalatNIS}} aria-invalid="true" aria-describedby="g-nis" autofocus{{else if and (not .GalatNama) (not .GalatKelas)}} autofocus{{end}}>
         {{if .GalatNIS}}<p class="galat" id="g-nis">{{.GalatNIS}}</p>{{end}}
       </div>
       <div class="field"{{if .GalatNama}} data-galat{{end}}>
@@ -269,14 +257,7 @@
         </select>
         {{if .GalatKelas}}<p class="galat" id="g-kelas-siswa">{{.GalatKelas}}</p>{{end}}
       </div>
-      {{if .FormModeTambah}}
-      <div class="field"{{if .GalatPIN}} data-galat{{end}}>
-        <label class="label" for="fs-pin">PIN (opsional)</label>
-        <input class="input" id="fs-pin" name="pin" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}"{{if .GalatPIN}} aria-invalid="true" aria-describedby="g-pin-siswa" autofocus{{else}} aria-describedby="b-pin-siswa"{{end}}>
-        <p class="meta" id="b-pin-siswa">Kosongkan agar dibuat otomatis</p>
-        {{if .GalatPIN}}<p class="galat" id="g-pin-siswa">{{.GalatPIN}}</p>{{end}}
-      </div>
-      {{else}}
+      {{if not .FormModeTambah}}
       <label class="cek">
         <input type="checkbox" name="aktif" value="1"{{if .FormAktif}} checked{{end}}>
         <span>Siswa aktif</span>
@@ -290,53 +271,6 @@
   </form>
 </dialog>
 
-<dialog class="dialog dialog-konfirmasi" id="dlg-siswa-pin"{{if .DialogPinBuka}} open data-buka-otomatis{{end}} aria-labelledby="dp-judul">
-  <div class="isi">
-    <h2 class="judul-kartu" id="dp-judul">PIN siswa</h2>
-    <p><strong>{{.PinSiswaNama}}</strong> (NIS {{.PinSiswaNIS}})</p>
-    <output class="pin-tampil">{{.PinMentah}}</output>
-    <p class="meta">Catat PIN ini sekarang. PIN tidak bisa dilihat lagi; bila lupa, reset PIN.</p>
-    {{if .PinReset}}
-    <p class="meta">Siswa ini keluar dari perangkat yang sedang login.</p>
-    {{end}}
-  </div>
-  <div class="kaki">
-    <a class="tombol tombol-utama" href="{{.URLPinSelesai}}" autofocus>Selesai</a>
-  </div>
-</dialog>
-
-<dialog class="dialog dialog-konfirmasi" id="dlg-siswa-reset"{{if .DialogResetBuka}} open data-buka-otomatis{{end}} aria-labelledby="dr-judul">
-  <div class="isi">
-    <h2 class="judul-kartu" id="dr-judul">Reset PIN {{.ResetNama}}?</h2>
-    <p>PIN lama tidak berlaku lagi dan siswa akan keluar dari perangkat yang sedang login.</p>
-  </div>
-  <div class="kaki">
-    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
-    <form method="post" action="/admin/siswa/{{.ResetID}}/reset-pin">
-      <input type="hidden" name="f_cari" value="{{.Filter.Cari}}">
-      <input type="hidden" name="f_kelas" value="{{if .Filter.KelasID}}{{.Filter.KelasID}}{{end}}">
-      <input type="hidden" name="f_hal" value="{{.Filter.Halaman}}">
-      <button class="tombol tombol-aksen" type="submit" data-kirim>Reset PIN</button>
-    </form>
-  </div>
-</dialog>
-
-<dialog class="dialog dialog-konfirmasi" id="dlg-siswa-hapus"{{if .DialogHapusBuka}} open data-buka-otomatis{{end}} aria-labelledby="dhs-judul">
-  <div class="isi">
-    <h2 class="judul-kartu" id="dhs-judul">Hapus siswa {{.HapusNama}}?</h2>
-    <p>Data login siswa akan dihapus permanen.</p>
-    {{if .GalatHapus}}
-    <div class="peringatan-galat" role="alert">{{.GalatHapus}}</div>
-    {{end}}
-  </div>
-  <div class="kaki">
-    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
-    <form method="post" action="/admin/siswa/{{.HapusID}}/hapus">
-      <input type="hidden" name="f_cari" value="{{.Filter.Cari}}">
-      <input type="hidden" name="f_kelas" value="{{if .Filter.KelasID}}{{.Filter.KelasID}}{{end}}">
-      <input type="hidden" name="f_hal" value="{{.Filter.Halaman}}">
-      <button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus siswa</button>
-    </form>
-  </div>
-</dialog>
+{{template "dialog-hapus" (dict "ID" "dlg-siswa-hapus" "Buka" .DialogHapusBuka "Judul" (printf "Hapus siswa %s?" .HapusNama) "Teks" "Data login siswa akan dihapus permanen." "Galat" .GalatHapus "Aksi" (printf "/admin/siswa/%d/hapus" .HapusID) "Tombol" "Hapus siswa" "Tersembunyi" .HapusTersembunyi)}}
 {{end}}
+{{define "skrip"}}<script src="{{aset "js/siswa.js"}}" defer></script>{{end}}

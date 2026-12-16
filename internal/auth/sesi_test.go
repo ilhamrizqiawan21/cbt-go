@@ -40,7 +40,9 @@ func sesiFixture(t *testing.T) (*sql.DB, Penyimpan, uint64, uint64) {
 	}
 	u := exec("INSERT INTO pengguna(username,password_hash,nama,peran) VALUES (?,?,?,?)", "uji-staf", h, "Staf Uji", "guru")
 	k := exec("INSERT INTO kelas(nama,tingkat) VALUES (?,?)", "Kelas Uji", 1)
-	s := exec("INSERT INTO siswa(nis,nama,kelas_id,pin_hash) VALUES (?,?,?,?)", "uji-001", "Siswa Uji", k, h)
+	s := exec("INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", "uji-001", "Siswa Uji", k)
+	m := exec("INSERT INTO mapel(kode,nama) VALUES (?,?)", "PINUJI", "Mapel PIN Uji")
+	exec("INSERT INTO pin_mapel(mapel_id,tingkat,pin) VALUES (?,?,?)", m, 1, "731902")
 	return conn, BaruPenyimpanDB(conn), u, s
 }
 func buatSesi(t *testing.T, p Penyimpan, s SesiBaru) SesiTerbit {
@@ -290,5 +292,37 @@ func TestCari_JenisStafKosong(t *testing.T) {
 	}
 	if pel.Jenis != "" {
 		t.Fatalf("staf Jenis = %q, ingin kosong", pel.Jenis)
+	}
+}
+
+func pindahSesiTes(t *testing.T, c *sql.DB, id uint64) int {
+	t.Helper()
+	var n int
+	if err := c.QueryRow("SELECT pindah_perangkat FROM sesi_ujian WHERE id=?", id).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// Login ulang dari perangkat yang sama tidak dihitung pindah; dari perangkat lain dihitung.
+func TestBuat_HitungPindahPerangkat(t *testing.T) {
+	c, p, u, s := sesiFixture(t)
+	awal := buatSesi(t, p, SesiBaru{SiswaID: s, UserAgent: "Mozilla/5.0 (Windows NT 10.0)", IP: "127.0.0.1"})
+	id := sesiUjianSiswaTes(t, c, u, s, "sedang_ujian", hashTes(awal.DeviceToken))
+	if _, err := c.Exec("UPDATE sesi_ujian SET terakhir_aktif=NOW() WHERE id=?", id); err != nil {
+		t.Fatal(err)
+	}
+
+	sama := buatSesi(t, p, SesiBaru{SiswaID: s, UserAgent: "Mozilla/5.0 (Windows NT 10.0)", IP: "127.0.0.1", TokenLama: awal.Token})
+	if n := pindahSesiTes(t, c, id); n != 0 {
+		t.Fatalf("login ulang di perangkat sama dihitung pindah: %d", n)
+	}
+	if _, err := c.Exec("UPDATE sesi_ujian SET terakhir_aktif=NOW()-INTERVAL 5 MINUTE WHERE id=?", id); err != nil {
+		t.Fatal(err)
+	}
+	_ = sama
+	buatSesi(t, p, SesiBaru{SiswaID: s, UserAgent: "Mozilla/5.0 (Linux; Android 13)", IP: "127.0.0.2"})
+	if n := pindahSesiTes(t, c, id); n != 1 {
+		t.Fatalf("pindah ke perangkat lain: %d, ingin 1", n)
 	}
 }

@@ -120,6 +120,23 @@ func TestFungsi_Aset(t *testing.T) {
 	}
 }
 
+func TestFungsi_Desimal(t *testing.T) {
+	fn := buatFuncMap("uji")
+	desimal := fn["desimal"].(func(any) string)
+	for _, tc := range []struct {
+		in, want string
+	}{
+		{"2", "2,00"},
+		{"13.5", "13,50"},
+		{"", "–"},
+		{"–", "–"},
+	} {
+		if got := desimal(tc.in); got != tc.want {
+			t.Errorf("desimal(%q) = %q, harap %q", tc.in, got, tc.want)
+		}
+	}
+}
+
 func TestTemplateTerEmbed_Valid(t *testing.T) {
 	// Memastikan template produksi di web/templates dapat di-parse tanpa error.
 	// Tes ini memakai embed lewat os.DirFS karena package tampilan tidak mengimpor web jika tidak perlu,

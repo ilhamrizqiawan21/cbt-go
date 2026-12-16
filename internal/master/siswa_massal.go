@@ -11,6 +11,7 @@ import (
 	"cbt-go/internal/audit"
 	"cbt-go/internal/db"
 	"cbt-go/internal/galat"
+	"cbt-go/internal/peserta"
 )
 
 // Aksi massal yang tersedia pada daftar siswa.
@@ -18,12 +19,14 @@ const (
 	AksiSiswaAktifkan    = "aktifkan"
 	AksiSiswaNonaktifkan = "nonaktifkan"
 	AksiSiswaPindahKelas = "pindah_kelas"
-	AksiSiswaResetPIN    = "reset_pin"
+	AksiSiswaLuluskan    = "luluskan"
 )
 
 var (
 	ErrAksiMassalInput        = fmt.Errorf("master: input aksi massal tidak sah: %w", galat.ErrTidakValid)
 	ErrAksiMassalBatas        = fmt.Errorf("master: jumlah siswa aksi massal melebihi batas: %w", galat.ErrTidakValid)
+	ErrSiswaSudahLulus        = fmt.Errorf("master: siswa sudah lulus: %w", galat.ErrKonflik)
+	ErrSiswaLulusTingkat      = fmt.Errorf("master: hanya siswa kelas 9 yang dapat diluluskan: %w", galat.ErrTidakValid)
 	ErrSiswaMassalSedangUjian = fmt.Errorf("master: siswa sedang ujian: %w", galat.ErrKonflik)
 )
 
@@ -39,52 +42,23 @@ func (e *SiswaMassalSedangUjianError) Error() string {
 
 func (e *SiswaMassalSedangUjianError) Unwrap() error { return ErrSiswaMassalSedangUjian }
 
-// HasilAksiMassal berisi PIN mentah yang hanya boleh ditampilkan sekali.
-// Untuk aksi selain reset_pin, Siswa kosong.
-type HasilAksiMassal struct {
-	Siswa []SiswaTerimpor
-}
-
 const maksSiswaAksiMassal = 50
 
 // AksiMassalSiswa menjalankan satu aksi pada paling banyak 50 siswa dalam satu
 // transaksi. Semua siswa dikunci sekaligus sehingga ID asing menggagalkan
 // seluruh aksi tanpa perubahan.
-func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []uint64, aksi string, kelasID uint64) (HasilAksiMassal, error) {
+func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []uint64, aksi string, kelasID uint64) error {
 	ids, err := validasiIDMassal(ids)
 	if err != nil {
-		return HasilAksiMassal{}, err
+		return err
 	}
-	if aksi != AksiSiswaAktifkan && aksi != AksiSiswaNonaktifkan && aksi != AksiSiswaPindahKelas && aksi != AksiSiswaResetPIN {
-		return HasilAksiMassal{}, fmt.Errorf("%w: aksi %q", ErrAksiMassalInput, aksi)
+	if aksi != AksiSiswaAktifkan && aksi != AksiSiswaNonaktifkan && aksi != AksiSiswaPindahKelas && aksi != AksiSiswaLuluskan {
+		return fmt.Errorf("%w: aksi %q", ErrAksiMassalInput, aksi)
 	}
 	if aksi == AksiSiswaPindahKelas && kelasID == 0 {
-		return HasilAksiMassal{}, fmt.Errorf("%w: kelas tujuan wajib dipilih", ErrAksiMassalInput)
+		return fmt.Errorf("%w: kelas tujuan wajib dipilih", ErrAksiMassalInput)
 	}
 
-	// Argon2 mahal dan tidak boleh menahan kunci DB. PIN dibangkitkan dan di-hash
-	// sebelum tx, seperti SimpanImpor.
-	pinMentah := make(map[uint64]string)
-	pinHash := make(map[uint64]string)
-	if aksi == AksiSiswaResetPIN {
-		mentah := make([]string, len(ids))
-		for i := range ids {
-			mentah[i], err = bangkitkanPIN()
-			if err != nil {
-				return HasilAksiMassal{}, err
-			}
-			pinMentah[ids[i]] = mentah[i]
-		}
-		hashes, err := hashPINParalel(ctx, mentah)
-		if err != nil {
-			return HasilAksiMassal{}, err
-		}
-		for i, id := range ids {
-			pinHash[id] = hashes[i]
-		}
-	}
-
-	var hasil HasilAksiMassal
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		if aksi == AksiSiswaPindahKelas {
 			var ada uint64
@@ -103,7 +77,7 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 			args[i] = id
 		}
 		rows, err := tx.QueryContext(ctx,
-			`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif
+			`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif, k.tingkat, s.lulus_pada IS NOT NULL
 			 FROM siswa s JOIN kelas k ON k.id = s.kelas_id
 			 WHERE s.id IN (`+ph+`) ORDER BY s.id FOR UPDATE`, args...)
 		if err != nil {
@@ -112,9 +86,18 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 		terpilih := make([]Siswa, 0, len(ids))
 		for rows.Next() {
 			var s Siswa
-			if err := rows.Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif); err != nil {
+			var tingkat int
+			if err := rows.Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif, &tingkat, &s.Lulus); err != nil {
 				_ = rows.Close()
 				return fmt.Errorf("master: baca siswa massal: %w", err)
+			}
+			if aksi == AksiSiswaLuluskan && tingkat != TingkatMaks {
+				_ = rows.Close()
+				return ErrSiswaLulusTingkat
+			}
+			if s.Lulus && (aksi == AksiSiswaAktifkan || aksi == AksiSiswaPindahKelas) {
+				_ = rows.Close()
+				return ErrSiswaSudahLulus
 			}
 			terpilih = append(terpilih, s)
 		}
@@ -127,7 +110,8 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 			return ErrSiswaTidakAda
 		}
 
-		if aksi == AksiSiswaNonaktifkan {
+		cabutAkses := aksi == AksiSiswaNonaktifkan || aksi == AksiSiswaLuluskan
+		if cabutAkses {
 			var nama string
 			err := tx.QueryRowContext(ctx,
 				`SELECT s.nama
@@ -142,7 +126,22 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 			}
 		}
 
+		kelasTerdampak := make([]uint64, 0, len(terpilih)+1)
+		for _, s := range terpilih {
+			kelasTerdampak = append(kelasTerdampak, s.KelasID)
+		}
+		if aksi == AksiSiswaPindahKelas {
+			kelasTerdampak = append(kelasTerdampak, kelasID)
+		}
+		if err := peserta.BekukanKelas(ctx, tx, kelasTerdampak); err != nil {
+			return err
+		}
+
 		switch aksi {
+		case AksiSiswaLuluskan:
+			if _, err := tx.ExecContext(ctx, `UPDATE siswa SET aktif = FALSE, lulus_pada = NOW() WHERE lulus_pada IS NULL AND id IN (`+ph+`)`, args...); err != nil {
+				return fmt.Errorf("master: luluskan siswa massal: %w", err)
+			}
 		case AksiSiswaAktifkan, AksiSiswaNonaktifkan:
 			aktif := aksi == AksiSiswaAktifkan
 			if _, err := tx.ExecContext(ctx, `UPDATE siswa SET aktif = ? WHERE id IN (`+ph+`)`, append([]any{aktif}, args...)...); err != nil {
@@ -152,22 +151,9 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 			if _, err := tx.ExecContext(ctx, `UPDATE siswa SET kelas_id = ? WHERE id IN (`+ph+`)`, append([]any{kelasID}, args...)...); err != nil {
 				return fmt.Errorf("master: pindah kelas siswa massal: %w", err)
 			}
-		case AksiSiswaResetPIN:
-			var kasus strings.Builder
-			kasus.WriteString("CASE id")
-			updateArgs := make([]any, 0, len(ids)*2+len(ids))
-			for _, id := range ids {
-				kasus.WriteString(" WHEN ? THEN ?")
-				updateArgs = append(updateArgs, id, pinHash[id])
-			}
-			kasus.WriteString(" ELSE pin_hash END")
-			updateArgs = append(updateArgs, args...)
-			if _, err := tx.ExecContext(ctx, `UPDATE siswa SET pin_hash = `+kasus.String()+` WHERE id IN (`+ph+`)`, updateArgs...); err != nil {
-				return fmt.Errorf("master: reset PIN siswa massal: %w", err)
-			}
 		}
 
-		if aksi == AksiSiswaNonaktifkan || aksi == AksiSiswaResetPIN {
+		if cabutAkses {
 			if _, err := tx.ExecContext(ctx, `DELETE FROM sesi_login WHERE siswa_id IN (`+ph+`)`, args...); err != nil {
 				return fmt.Errorf("master: hapus sesi login siswa massal: %w", err)
 			}
@@ -186,18 +172,9 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 			return fmt.Errorf("master: catat audit %s: %w", audit.AksiSiswaMassal, err)
 		}
 
-		if aksi == AksiSiswaResetPIN {
-			hasil.Siswa = make([]SiswaTerimpor, len(terpilih))
-			for i, s := range terpilih {
-				hasil.Siswa[i] = SiswaTerimpor{ID: s.ID, NIS: s.NIS, Nama: s.Nama, NamaKelas: s.NamaKelas, PIN: pinMentah[s.ID]}
-			}
-		}
 		return nil
 	})
-	if err != nil {
-		return HasilAksiMassal{}, err
-	}
-	return hasil, nil
+	return err
 }
 
 func validasiIDMassal(ids []uint64) ([]uint64, error) {

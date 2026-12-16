@@ -71,3 +71,36 @@ func TestMigrasi_Integrasi(t *testing.T) {
 		t.Fatalf("schema_migrations tidak idempoten: total=%d unik=%d", total, unik)
 	}
 }
+
+func TestMigrasi_PulihSetelahDDL(t *testing.T) {
+	conn := testdb.Baru(t)
+	ctx := context.Background()
+	// Bentuk keadaan setelah DDL commit tetapi proses berhenti sebelum mencatat migrasi.
+	if _, err := conn.ExecContext(ctx, "DELETE FROM schema_migrations WHERE versi IN (?,?,?,?,?)",
+		"00010_pin_mapel.sql", "00011_hapus_pin_siswa.sql", "00012_bank_soal.sql", "00014_sesi_jejak_perangkat.sql", "00015_riwayat_peserta_ujian.sql"); err != nil {
+		t.Fatal(err)
+	}
+	selesai := make(chan error, 2)
+	for range 2 {
+		go func() { selesai <- db.Migrate(ctx, conn) }()
+	}
+	for range 2 {
+		if err := <-selesai; err != nil {
+			t.Errorf("migrasi tidak dapat dilanjutkan: %v", err)
+		}
+	}
+}
+
+func TestMigrasi_TolakSkemaParsialYangMenyimpang(t *testing.T) {
+	conn := testdb.Baru(t)
+	ctx := context.Background()
+	if _, err := conn.ExecContext(ctx, "DELETE FROM schema_migrations WHERE versi = ?", "00014_sesi_jejak_perangkat.sql"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.ExecContext(ctx, "ALTER TABLE sesi_ujian DROP COLUMN putus_terlama_detik"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Migrate(ctx, conn); err == nil {
+		t.Fatal("versi tercatat walau hanya sebagian kolom tersedia")
+	}
+}

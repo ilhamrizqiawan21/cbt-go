@@ -5,44 +5,28 @@
 </div>
 
 {{if eq .Keadaan "unggah"}}
-  {{if .GalatUnggah}}
-  <div class="peringatan-galat" role="alert">
+  {{if .GalatUnggah}}<div class="peringatan-galat" role="alert">
     <p><strong>{{.GalatUnggah}}</strong></p>
     {{if .GalatRincian}}<p class="meta">{{.GalatRincian}}</p>{{end}}
-  </div>
-  {{end}}
-
-  {{if .TanpaKelas}}
-  <div class="kartu kosong kat-siswa">
-    <p>Buat kelas dulu sebelum mengimpor siswa.</p>
-    <a class="tombol tombol-utama" href="/admin/kelas?tambah=1">Buat kelas dulu</a>
-  </div>
-  {{else}}
-  <div class="kartu">
-    <h2 class="judul-kartu">Langkah impor</h2>
-    <ol>
-      <li>Unduh template CSV atau Excel.</li>
-      <li>Isi data siswa sesuai kolom wajib.</li>
-      <li>Unggah file lalu periksa pratinjau sebelum menyimpan.</li>
-    </ol>
+  </div>{{end}}
+  <section class="kartu">
+    <h2 class="judul-kartu">Unggah data siswa</h2>
+    <p class="meta">Unduh template, isi data siswa, lalu unggah dan periksa pratinjau sebelum menyimpan. Kolom: <strong>nis</strong>, <strong>nama</strong>, dan <strong>kelas</strong>. Maksimal 2000 siswa, 5 MB.</p>
     <div class="bilah-alat">
       <a class="tombol" href="/admin/siswa/impor/template.csv">Unduh template CSV</a>
       <a class="tombol" href="/admin/siswa/impor/template.xlsx">Unduh template Excel</a>
     </div>
-    <p class="meta">Kolom: <strong>nis</strong>, <strong>nama</strong>, <strong>kelas</strong> (nama kelas persis seperti di daftar kelas), <strong>pin</strong> (opsional 6 angka; kosongkan agar dibuat otomatis).</p>
-    <p class="meta">Batas impor: maksimal 2000 siswa, 5 MB.</p>
-
-    <form method="post" action="/admin/siswa/impor" enctype="multipart/form-data">
-      <div class="field"{{if .GalatUnggah}} data-galat{{end}}>
+    <form method="post" action="/admin/siswa/impor" enctype="multipart/form-data" class="form-halaman">
+      <div class="field">
         <label class="label wajib" for="f-berkas-impor">File siswa (.csv atau .xlsx)</label>
         <input class="input" id="f-berkas-impor" type="file" name="berkas" accept=".csv,.xlsx" required>
       </div>
-      <div>
-        <button class="tombol tombol-utama" type="submit" data-kirim>Unggah dan pratinjau</button>
-      </div>
+      <div class="kaki-form"><button class="tombol tombol-utama" type="submit" data-kirim>Unggah dan pratinjau</button></div>
     </form>
+  </section>
+  <div class="bilah-alat">
+    <a class="tombol tombol-hantu" href="/admin/siswa">Ke daftar siswa</a>
   </div>
-  {{end}}
 
 {{else if eq .Keadaan "pratinjau"}}
   <div class="kartu">
@@ -57,21 +41,21 @@
   <div class="peringatan-galat" role="alert">
     Perbaiki file lalu unggah lagi. Tidak ada yang disimpan.
   </div>
-  <div class="tabel-bungkus">
+  <div class="tabel-bungkus tabel-responsif">
     <table class="tabel">
       <thead>
         <tr>
           <th scope="col">Baris</th>
           <th scope="col">Kolom</th>
-          <th scope="col" class="kiri">Pesan</th>
+          <th scope="col">Pesan</th>
         </tr>
       </thead>
       <tbody>
         {{range .GalatBaris}}
         <tr>
-          <td class="angka">{{.Baris}}</td>
-          <td>{{.Kolom}}</td>
-          <td class="kiri">{{.Pesan}}</td>
+          <td class="angka" data-label="Baris">{{.Baris}}</td>
+          <td data-label="Kolom">{{.Kolom}}</td>
+          <td class="kiri" data-label="Pesan">{{.Pesan}}</td>
         </tr>
         {{end}}
       </tbody>
@@ -97,25 +81,23 @@
     <a class="tombol" href="/admin/siswa/impor">Unggah ulang</a>
   </div>
   <p class="meta">Menyimpan banyak siswa bisa memakan waktu hingga 1 menit. Jangan tutup halaman ini.</p>
-  <div class="tabel-bungkus">
+  <div class="tabel-bungkus tabel-responsif">
     <table class="tabel">
       <thead>
         <tr>
           <th scope="col">No</th>
           <th scope="col">NIS</th>
-          <th scope="col" class="kiri">Nama</th>
+          <th scope="col">Nama</th>
           <th scope="col">Kelas</th>
-          <th scope="col">PIN</th>
         </tr>
       </thead>
       <tbody>
         {{range .BarisPratinjau}}
         <tr>
-          <td class="angka">{{.Nomor}}</td>
-          <td>{{.NIS}}</td>
-          <td class="kiri">{{.Nama}}</td>
-          <td>{{.NamaKelas}}</td>
-          <td>{{.PINTeks}}</td>
+          <td class="angka no" data-label="No">{{.Nomor}}</td>
+          <td class="tanpa-patah" data-label="NIS">{{.NIS}}</td>
+          <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
+          <td data-label="Kelas">{{.NamaKelas}}</td>
         </tr>
         {{end}}
       </tbody>
@@ -127,41 +109,37 @@
   {{end}}
 
 {{else if eq .Keadaan "hasil"}}
-  <div class="kartu">
-    <h2 class="judul-kartu">{{.TotalSimpan}} siswa disimpan</h2>
-    <p class="meta">Catat atau cetak daftar ini sekarang (Ctrl+P). PIN tidak bisa dilihat lagi; bila lupa, reset PIN per siswa.</p>
+  <div class="kartu hasil-impor" role="status">
+    <h2 class="judul-kartu">{{.TotalSimpan}} siswa berhasil disimpan</h2>
+    <ul class="chip-kelas" aria-label="Siswa per kelas">
+      {{range .PerKelas}}<li class="badge st-selesai">{{.Nama}}: {{.Jumlah}} siswa</li>{{end}}
+    </ul>
+    <p class="meta">Siswa masuk ujian dengan NIS dan PIN mapel. PIN mapel ada di menu <a href="/admin/pin-ujian">PIN ujian</a>.</p>
     <div class="bilah-alat">
-      <button class="tombol tombol-utama" type="button" data-cetak-kartu>Cetak kartu</button>
-      <a class="tombol" href="/admin/siswa">Ke daftar siswa</a>
+      <a class="tombol tombol-utama" href="/admin/siswa">Ke daftar siswa</a>
     </div>
   </div>
-  <div class="tabel-bungkus">
+  <div class="tabel-bungkus tabel-responsif">
     <table class="tabel">
       <thead>
         <tr>
           <th scope="col">No</th>
           <th scope="col">NIS</th>
-          <th scope="col" class="kiri">Nama</th>
+          <th scope="col">Nama</th>
           <th scope="col">Kelas</th>
-          <th scope="col">PIN</th>
         </tr>
       </thead>
       <tbody>
         {{range .Hasil}}
         <tr>
-          <td class="angka">{{.Nomor}}</td>
-          <td class="tanpa-patah">{{.NIS}}</td>
-          <td class="kiri">{{.Nama}}</td>
-          <td>{{.NamaKelas}}</td>
-          <td class="angka tanpa-patah">{{.PIN}}</td>
+          <td class="angka no" data-label="No">{{.Nomor}}</td>
+          <td class="tanpa-patah" data-label="NIS">{{.NIS}}</td>
+          <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
+          <td data-label="Kelas">{{.NamaKelas}}</td>
         </tr>
         {{end}}
       </tbody>
     </table>
   </div>
-  <div class="area-kartu">
-    {{template "lembar-kartu" .Lembar}}
-  </div>
-  <script src="{{aset "js/kartu.js"}}" defer></script>
 {{end}}
 {{end}}

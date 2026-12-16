@@ -76,11 +76,11 @@ Aturan antrean:
 | 4 | `mapel`, `guru_mapel` | MS-08a [x] | `/admin/mapel` [x] | – |
 | 5 | `sesi_login` | AU-03, AU-11 [x] | – | – |
 | 6 | `ujian`, `ujian_kelas` | UJ-01..02, UJ-06 [x] | `/admin/ujian`, `/guru/ujian` [x] | – |
-| 7 | `soal` | BS-01, BS-02a [x] | belum | BS-02b, BS-03, BS-10, BS-07 |
+| 7 | `soal` | BS-01, BS-02a, BS-02b, BS-03, BS-07, BS-10 [x] | `/admin` dan `/guru` `/ujian/{id}/soal` PG, menjodohkan, essay kertas (BS-02b, BS-03, BS-10) [x] | – (P1: BS-04, BS-05, BS-06b) |
 | 8 | `sesi_ujian` | SE-02..SE-10 [x] | halaman ujian UI-03/04, monitor PW-01/02 [x] | – |
-| 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | UI-06, UI-08 |
-| 10 | `nilai_essay` | NL-01/02 [x] (skor) | belum | NL-04 |
-| 11 | `pelanggaran` | AC-00..02 [x] | belum | AC-03, AC-04/05, AC-06 |
+| 9 | `jawaban` | JW-01..05 [x] | antrean offline UI-07 [x] | – |
+| 10 | `nilai_essay` | NL-01/02, NL-04a [x] | papan nilai NL-04b, impor NL-04c [x] | – |
+| 11 | `pelanggaran` | AC-00..02 [x] | klien lapor AC-03 [x], pemicu AC-04/05 [x], layar penuh AC-06 [x] | – (uji perangkat nyata AC-07) |
 | 12 | `buka_kunci` | SE-06 [x] | PW-02 [x] | – |
 | 13 | `log_aktivitas` | PL-11 [x] | (LP-04, P1) | – |
 | 14 | `pengaturan` | DB-04 [x] | belum | MS-09 nama + kop (dimajukan G-075 karena kartu login butuh nama sekolah) |
@@ -88,23 +88,7 @@ Aturan antrean:
 ### C.2 Antrean
 | No | Tabel/fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 1 | 1 `pengguna` (P1 dimajukan owner) | AU-10 ganti/reset sandi [UI] [DB] | C | rinci siap | Arahan langsung owner, G-081 |
-| 4 | 7 `soal` | BS-02b halaman soal PG [UI] | Cl | [r] HO-208 | Menunggu review + Playwright |
-| 5 | 7 `soal` | BS-03 soal menjodohkan [UI] | Cl | perlu rinci | |
-| 6 | 7 `soal` | BS-10 soal `essay_kertas` [UI] | Cl | perlu rinci | |
-| 7 | 7 `soal` | BS-07 kunci soal saat sesi berjalan + hitung ulang [DB] | Cl | perlu rinci | Wajib sebelum ujian nyata |
-| 8 | 9 `jawaban` | UI-06 anggaran aset halaman ujian | Cl | perlu rinci | |
-| 9 | 9 `jawaban` | UI-08 ukuran teks soal | Cl | perlu rinci | |
-| 10 | 10 `nilai_essay` | NL-04 input nilai essay [UI] [DB] | Cl | perlu rinci | Butuh BS-10 |
-| 11 | 11 `pelanggaran` | AC-03 klien lapor pelanggaran | Cl | perlu rinci | |
-| 12 | 11 `pelanggaran` | AC-04 + AC-05 pindah tab, klik kanan, salin | Cl | perlu rinci | Dikerjakan bersama |
-| 13 | 11 `pelanggaran` | AC-06 layar penuh laptop | Cl | perlu rinci | |
-| 14 | Laporan | LP-01 rekap nilai [UI] | Cl | perlu rinci | |
-| 15 | Laporan | LP-02 ekspor XLSX/CSV | Cl | perlu rinci | |
-| 16 | Pemasangan | OP-02 `docs/DEPLOYMENT.md` | Cl | belum | Sesudah no. 10 (NL-04) |
-| 17 | Pemasangan | OP-07 rilis + systemd + `.env.example` final | Cl | perlu rinci | Butuh OP-02 |
-| 18 | Pemasangan | OP-03 backup + uji restore | Cl | perlu rinci | Butuh OP-02 |
-| 19 | Pemasangan | OP-06 panduan hari H | Cl | belum | |
+| 19 | Pemasangan | OP-06 panduan hari H | Cl | rinci siap | Menunggu review Claude (HO-280, HO-291) |
 | 20 | Pemasangan | OP-01 memtest, OP-05 jaringan per area | U | belum | Owner; boleh paralel kapan saja |
 | 21 | Uji | QA-01 alat uji beban | Cl | perlu rinci | |
 | 22 | Uji | QA-05 review keamanan menyeluruh | Cl | belum | |
@@ -115,7 +99,7 @@ Aturan antrean:
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: OP-03 + OP-04 (HO-277, G-109, review HO-284), LP-04 (HO-253), OP-07 (HO-251), OP-02 (HO-247), LP-02 (HO-243), G-103 paritas CBT-Sekolah + UI-11b..h (HO-266 s.d. HO-283, review HO-284), LP-01 rekap nilai (HO-240, review HO-241), AC-06 layar penuh laptop (HO-238, review HO-239), AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -146,6 +130,19 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 ---
 
 ## E. Detail per komponen
+
+### Permintaan owner di luar antrean
+| ID | Tugas | Eks | Dep | Pri | Rujukan |
+|---|---|---|---|---|---|
+| [r] UI-REF | Portal, login, dasbor dan navigasi staf responsif [UI] | Cx | – | – | HO-334, HO-335 |
+
+#### UI-REF Tampilan ringan
+- [x] Hapus garis bawah judul kartu tautan dan uji navigasi keyboard.
+- [x] Perjelas jalur siswa, akses tema dan kontrol login.
+- [x] Filter menu lokal sesuai peran, perbaiki fokus dan tampilan kartu ringkasan.
+- [x] Tes wajib navigasi keyboard, hasil kosong, login gagal, pemulihan, 360/1280 px dan kedua tema.
+- File boleh diubah di web/static (css/app.css, js/sidebar.js), web/templates (halaman landing, login, siswa-login, partial bar-publik, header, sidebar), scripts/audit-ui/navigasi.js serta catatan TODO dan HANDOFF.
+- Di luar lingkup meliputi sesi ujian, kontrak, data, dan otorisasi.
 
 ### 0. Platform dan fondasi (`cmd/server`, `internal/httpx`, `internal/db`)
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
@@ -287,7 +284,7 @@ Riwayat: Claude HO-190.
 | [x] AU-07 | `device_type` dari User-Agent (A7) | G | AU-06 | P0 | [AU-07](tiket/AU-07.md) |
 | [x] AU-08 | Rate limit login sadar NAT ⚡ | G | AU-06 | P0 | AU-08a [x] ([tiket](tiket/AU-08a.md), HO-088, review HO-090, G-048); AU-08b staf di AU-04, siswa di AU-12b (review HO-156) |
 | [x] AU-09 | CLI `cbt-go admin buat` | G | AU-02 | P0 | [AU-09](tiket/AU-09.md) |
-| [r] AU-10 | Ganti password sendiri, reset oleh admin [UI] | C | AU-05 | P1 | Codex 2026-12-10, arahan langsung owner, G-081 |
+| [x] AU-10 | Ganti password sendiri, reset oleh admin [UI] | C | AU-05 | P1 | Codex 2026-12-10, arahan langsung owner, G-081 |
 | [x] AU-11 | Job bersih `sesi_login` kedaluwarsa | G | AU-03 | P1 | [AU-11](tiket/AU-11.md) |
 | [x] AU-12 | Halaman login siswa + beranda siswa + rute `POST /siswa/login` [UI] | G/C | AU-06, UJ-06, UI-02 | P0 | dipecah G-062: AU-12a [x] (HO-142, Revisi 1 HO-144; review HO-143, HO-148) API JSON siswa (C, [tiket](tiket/AU-12a.md)); AU-12b [x] langkah A+B (Gemini HO-147, review HO-148), putaran 2 (Gemini HO-155, review HO-156: langkah C pemasangan apisiswa + D1 GET / per peran + D2 zona WIB; G-064, HO-150); login + beranda + mulai + pemasangan main.go (G, [tiket](tiket/AU-12b.md), G-063) |
 | [x] AU-13 | Kunci login per (akun, IP) + buka kunci lewat reset PIN ⚡ [DB] | G | AU-08a, AU-12b, MS-02b | P0 | [AU-13](tiket/AU-13.md) (G-068; HO-167, review HO-168 LULUS) |
@@ -358,7 +355,7 @@ Riwayat: Codex HO-057, review HO-059.
 - [x] Admin mereset sandi guru/admin lain; tercatat `log_aktivitas`
 - [x] Panjang minimal 8
 
-Persiapan Codex 2026-12-10 atas permintaan langsung owner: AU-10 didahulukan dari antrean P0. Rincian disetujui owner dalam sesi 2026-12-10; Codex mengeksekusi atas arahan langsung owner. Implementasi dan verifikasi selesai; status `[r]`, menunggu review terpisah (HO-205).
+Persiapan Codex 2026-12-10 atas permintaan langsung owner: AU-10 didahulukan dari antrean P0. Rincian disetujui owner dalam sesi 2026-12-10; Codex mengeksekusi atas arahan langsung owner. Implementasi dan verifikasi selesai; review Claude LULUS (HO-211); bukti eksekusi HO-205, verifikasi lanjutan HO-210.
 
 Temuan awal:
 - Reset sandi guru sudah ada di MS-06 (`master.ResetSandiGuru`, `/admin/guru`): sandi acak tampil sekali, sesi dihapus dalam transaksi, audit ditulis, pembatas login dibuka sesudah sukses. Pertahankan alur ini.
@@ -531,15 +528,20 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [x] BS-01 | Kontrak JSON `opsi`/`kunci` per tipe + validator | Cl→C | GV-04 | P0 | [BS-01](tiket/BS-01.md) |
-| [~] BS-02 | CRUD soal PG [UI] [DB] | Cl | BS-01, UJ-01 | P0 | BS-02a [x] ([tiket](tiket/BS-02a.md), HO-077, review HO-080); BS-02b UI belum (antrean C) |
-| [ ] BS-03 | Soal menjodohkan [UI] | Cl | BS-02 | P0 | – |
-| [ ] BS-04 | Gambar soal: upload aman | Cl | BS-02 | P1 | Hapus berkas hanya bila tidak dirujuk soal lain (G-051) |
-| [ ] BS-05 | Impor soal DOCX/XLSX [UI] | Cl | BS-02 | P1 | – |
-| [~] BS-06 | Salin soal antarujian | Cl | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI belum (P1) |
-| [ ] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | Cl | BS-02, NL-02, GV-01 | P0 | – |
-| [ ] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | – |
-| [ ] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | – |
-| [ ] BS-10 | Soal `essay_kertas` [UI] | Cl | BS-02, GV-04 | P0 | – |
+| [x] BS-02 | CRUD soal PG [UI] [DB] | Cl | BS-01, UJ-01 | P0 | BS-02a [x] ([tiket](tiket/BS-02a.md), HO-077, review HO-080); BS-02b [x] (HO-208, review HO-209) |
+| [x] BS-03 | Soal menjodohkan [UI] | Cl | BS-02 | P0 | HO-212, review HO-213 |
+| [~] BS-04 | Gambar soal: upload aman [UI] [DB] | Codex | BS-02 | P1 | Dikerjakan 2026-12-11 atas permintaan owner. JPEG dan PNG (G-085), berkas bersama (G-051) |
+| [ ] BS-05 | Impor soal DOCX/XLSX [UI] | Cl | BS-02 | P1 | Rincian di bawah (`#### BS-05`); status `perlu rinci`; tunduk pada BS-07; pola impor siswa MS-03b |
+| [~] BS-06 | Salin soal antarujian | Cl | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI belum (P1, status `perlu rinci`, rincian di `#### BS-06`) |
+| [x] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | Cl | BS-02, NL-02, GV-01 | P0 | HO-218, review HO-219 (G-082) |
+| [ ] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | Dibekukan G-011 (B3 tidak dicentang owner); tanpa rincian sampai dicentang |
+| [ ] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | Dibekukan G-011 dan G-027 (B2 tidak didukung v1); tanpa rincian sampai dicentang |
+| [x] BS-10 | Soal `essay_kertas` [UI] | Cl | BS-02, GV-04 | P0 | HO-214, review HO-215 |
+| [r] BS-11 | Bank soal mandiri: tabel `bank_soal`, CRUD, data lengkap (level, tag, pembahasan, sumber, tingkat), filter [UI] [DB] | Cl | BS-02 | P1 | G-114; rincian `#### BS-11` |
+| [r] BS-12 | Ambil soal dari bank ke ujian (salinan beku) dan simpan soal ujian ke bank [UI] [DB] | Cl | BS-11 | P1 | HO-333, menunggu review
+| [r] BS-13 | Aksi massal bank: hapus, ubah tingkat/level, tambah/hapus tag, masukkan ke ujian [UI] [DB] | Cl | BS-12 | P1 | HO-333, menunggu review
+| [r] BS-14 | Impor/ekspor bank XLSX/CSV dengan pratinjau galat per baris dan template [UI] [DB] | Cl | BS-11 | P1 | HO-333, menunggu review
+| [r] BS-15 | Cetak naskah, kunci, kisi-kisi dari butir bank terpilih [UI] | Cl | BS-13 | P1 | HO-333, menunggu review
 
 #### BS-01 Kontrak (Claude), implementasi Codex
 Riwayat: HO-042, HO-045, review HO-049.
@@ -550,48 +552,140 @@ Riwayat: HO-042, HO-045, review HO-049.
 - [x] Tes tabel lengkap untuk setiap aturan
 
 #### BS-02 Soal PG
-Riwayat: BS-02a Gemini HO-077, review HO-080. BS-02b (halaman) belum.
-- [r] Halaman daftar soal per ujian + form soal PG dengan pratinjau (BS-02b, HO-208; Playwright belum)
+Riwayat: BS-02a Gemini HO-077, review HO-080. BS-02b dikerjakan Codex (HO-208), review Claude LULUS (HO-209).
+- [x] Halaman daftar soal per ujian + form soal PG dengan pratinjau (BS-02b)
+- [x] Rute admin/guru memakai `PengelolaSoal`; akses ujian tetap diperiksa domain, bukan handler
+- [x] Daftar menampilkan soal semua tipe yang sudah ada; editor PG di item ini, menjodohkan di BS-03, essay kertas di BS-10
+- [x] Form PG memvalidasi pertanyaan, arah teks, bobot, empat opsi A-D, dan kunci; galat tampil inline tanpa menghapus isian
+- [x] Pratinjau langsung memakai JS statis, escape teks lewat DOM, dan mengikuti arah teks serta kunci yang dipilih
+- [x] Aksi hapus memakai dialog konfirmasi; urutan dapat digeser naik/turun dan merapat lewat domain
+- [x] State kosong, galat server, fokus keyboard, tema terang/gelap, dan layout 360/390/1280 px diverifikasi
+- Tes wajib: handler GET anonim/peran salah, daftar kosong/berisi/escape XSS, tambah/ubah PG, validasi form, hapus dengan konfirmasi, urut, galat domain, dan IDOR guru
+- File boleh diubah: `internal/halaman/{kontrak,pasang,soal,soal_test}.go`, `cmd/server/main.go`, `web/templates/halaman/soal.html`, `web/templates/layout/admin.html`, `web/static/{css/app.css,js/soal.js}`, `docs/{TODO,HANDOFF}.md`
+- Di luar scope: menjodohkan (BS-03), essay kertas (BS-10), gambar (BS-04), impor/salin soal (BS-05/BS-06b), migrasi, dependensi baru, dan perubahan domain `internal/bank`
 - [x] Domain 3 tipe (`pg`, `menjodohkan`, `essay_kertas`), urutan, bobot desimal (BS-02a; form/pratinjau UI di BS-02b)
 - [x] Ubah urutan (`AturUrutan`, `Hapus` merapatkan urutan)
 - [x] Guru hanya pada ujian mapelnya (AU-05)
 - [x] Sanitasi: teks disimpan polos; render selalu escape (tanpa HTML dari guru di v1)
 
 #### BS-03 Menjodohkan
-- [ ] Editor kiri/kanan, kanan boleh lebih banyak dari kiri (pengecoh), kunci per baris kiri
+Rincian sesi ini: memperluas halaman bank soal BS-02b tanpa mengubah kontrak/domain `internal/bank`. Implementasi HO-212, review Claude LULUS (HO-213).
+- [x] Rute admin/guru tetap memakai halaman `/ujian/{id}/soal`; tambah menjodohkan dibuka lewat `?tambah=1&tipe=menjodohkan`, ubah lewat `?ubah={soalID}` hanya untuk soal bertipe `menjodohkan` yang ada di ujian URL.
+- [x] Daftar menampilkan ringkasan pasangan kiri/kanan untuk soal menjodohkan, tetap escape teks, dan menampilkan aksi ubah/hapus/urut yang nyata.
+- [x] Editor memuat pertanyaan, arah teks, dan bobot yang sama dengan PG; pasangan kiri minimal 1 maksimal 50, kanan minimal 1 maksimal 50, kanan boleh lebih banyak dari kiri sebagai pengecoh.
+- [x] Setiap item memiliki ID huruf kecil/angka 1 sampai 8 dan teks maksimal 500 rune; galat per baris tampil inline tanpa menghapus input.
+- [x] Kunci memilih satu ID kanan untuk setiap baris kiri; semua ID kiri wajib memiliki kunci dan setiap kunci harus merujuk ID kanan yang ada.
+- [x] Tambah/hapus baris kiri dan kanan memakai JavaScript statis tanpa inline script; kontrol minimum memiliki label, state fokus, dan target sentuh yang layak.
+- [x] Pratinjau langsung menampilkan pertanyaan, baris kiri, dan pilihan kanan terpilih; teks masuk ke DOM sebagai text-only dan mengikuti arah teks.
+- [x] State kosong, galat validasi/domain, dialog hapus, fokus keyboard, tema terang/gelap, dan layout 390/1280 px diverifikasi.
+- [x] Tes wajib: handler akses anonim/peran salah, daftar kosong/berisi/escape XSS, tambah/ubah menjodohkan, validasi jumlah/ID/teks/kunci, kanan sebagai pengecoh, soal non-menjodohkan/soal luar ujian ditolak tanpa domain ubah, hapus/urut, galat domain, dan IDOR guru.
+- [x] File boleh diubah: `internal/halaman/{soal,soal_test}.go`, `web/templates/halaman/soal.html`, `web/static/{css/app.css,js/soal.js}`, `docs/{TODO,HANDOFF}.md`.
+- [x] Di luar scope: perubahan `internal/bank`, migrasi, gambar, impor/salin soal, essay kertas, perubahan domain penilaian/jawaban, dependensi baru, dan perubahan navigasi di luar halaman bank soal.
 
 #### BS-04 Gambar
-- [ ] MIME dari isi file (`http.DetectContentType`): jpeg/png/webp saja; maks 2 MB
-- [ ] Nama file acak, disimpan di direktori unggahan di luar `web/`, disajikan dengan `Content-Type` tetap dan `nosniff`
-- [ ] Kompres/resize ke lebar maks 1200 px
-- Tes: file .php berganti nama .png ditolak, 3 MB ditolak
+Kolom `soal.gambar` sudah ada. G-085 menetapkan JPEG dan PNG untuk v1.
+- [x] Paket baru `internal/gambar`: `Simpan(ctx, io.Reader) (path string, err)` dan `Buka(path)`. Baca maks 2 MiB + 1 byte (lebih -> `ErrInputSoal`/400); jenis dari isi file lewat `http.DetectContentType`, bukan nama atau header klien; jpeg dan png memakai stdlib (`image/jpeg`, `image/png`).
+- [x] Decode lalu encode ulang (membuang EXIF/metadata dan payload tersisip); sisi terpanjang dibatasi lebar maks 1200 px dengan perbandingan tetap; batas dimensi decode (mis. 8000 x 8000) dicek lewat `image.DecodeConfig` SEBELUM decode penuh agar bom dekompresi ditolak.
+- [x] Nama file acak 128 bit hex + ekstensi sesuai jenis terdeteksi; direktori unggahan dari config baru `UPLOAD_DIR` (bawaan `./data/unggahan`, di luar `web/`, izin 0750), path soal disimpan relatif; tolak path dengan `..` atau absolut saat `Buka`.
+- [x] Rute baca `GET /media/soal/{nama}`: hanya pelaku masuk (staf, atau siswa dengan sesi sah), `Content-Type` tetap sesuai ekstensi, `X-Content-Type-Options: nosniff`, `Cache-Control: private, max-age=3600`; tidak pernah menyajikan berkas lain di luar direktori.
+- [x] Domain: `bank.MasukanSoal` menambah `Gambar string` (path atau kosong); `LayananSoal.Hapus`/`Ubah` menghapus berkas hanya bila tidak ada soal lain yang merujuk path itu (G-051; hitung dalam transaksi, hapus berkas setelah commit); `Salin` memakai path yang sama tanpa menggandakan berkas.
+- [x] Form soal: input berkas opsional (PG, menjodohkan, essay kertas), pratinjau gambar, tombol hapus gambar, teks alternatif tidak diperlukan v1; renderer siswa menampilkan gambar dengan `alt=""` dekoratif bila tanpa keterangan dan tidak melebihi lebar kolom di 360 px.
+- Tes wajib: `.php` bernama `.png` ditolak; 3 MB ditolak; GIF/SVG ditolak; png valid lolos dan hasil encode ulang tidak memuat metadata uji; dimensi raksasa ditolak tanpa lonjakan memori; lebar 3000 px menjadi 1200 px; path traversal di `Buka` ditolak; hapus soal tidak menghapus berkas yang masih dirujuk soal lain; anonim 401/403 pada rute media; IDOR guru lain pada unggah; tes browser 360/1280 px terang/gelap.
+- File boleh diubah: `internal/gambar/` (baru), `internal/bank/{soal,soal_test,salin,salin_test}.go`, `internal/config/`, `internal/halaman/{soal,soal_test,pasang,kontrak}.go`, `internal/apisiswa/` (hanya menyertakan path gambar pada soal), `web/templates/halaman/soal.html` dan template sesi siswa, `web/static/{css/app.css,js/soal.js,js/ujian.js}`, `cmd/server/main.go`, `.env.example`, `docs/{TODO,HANDOFF,API,SCHEMA}.md`.
+- Di luar scope: gambar pada opsi (BS-08), logo sekolah (MS-09b, memakai paket ini setelah BS-04 selesai), editor gambar/crop, CDN, dependensi baru tanpa persetujuan.
+- WebP ditunda sesuai G-085.
 
 #### BS-05 Impor soal
-- [ ] Template XLSX (dan DOCX bila sanggup; bila tidak, tulis alasan dan minta keputusan)
-- [ ] Pratinjau + galat per baris, simpan dalam satu transaksi, tunduk pada BS-07
+Status antrean: `perlu rinci` -> rinci siap kecuali satu pertanyaan owner (DOCX). Pola mengikuti impor siswa MS-03b (`internal/master/impor*.go`, `internal/halaman/impor.go`); `excelize` sudah ada di `go.mod`.
+- [ ] Format: XLSX dan CSV (UTF-8, `;` atau `,` terdeteksi). Satu baris = satu soal. Kolom: `tipe` (pg | menjodohkan | essay_kertas), `pertanyaan`, `arah` (ltr | rtl, kosong = ltr), `bobot` (kosong = 2; koma atau titik desimal), `A`,`B`,`C`,`D`, `kunci`, `pasangan`, `pengecoh`.
+- [ ] pg: A-D wajib terisi, `kunci` salah satu huruf. menjodohkan: `pasangan` berisi satu pasangan per baris sel dengan format `kiri => kanan`, `pengecoh` satu teks kanan tambahan per baris sel; ID item dibuat otomatis (k1.., n1..) lalu divalidasi `bank.Validasi`. essay_kertas: kolom opsi/kunci harus kosong.
+- [ ] Alur dua langkah: unggah -> pratinjau (tabel baris dengan galat per baris dan nomor baris, jumlah sah/gagal) -> simpan. Simpan hanya bila SEMUA baris sah; satu transaksi, tunduk pada BS-07 (`kunciUjianDanCekBerjalan`, hitung ulang bila ada sesi selesai), satu audit `soal.impor` (jumlah, format; tanpa isi soal).
+- [ ] Batas: berkas maks 1 MiB, maks 200 baris data dan total soal ujian maks `MaksSoalPerUjian`; sel diperlakukan teks polos (rumus `=`/`@` tidak dievaluasi dan tidak ditulis ulang), teks dipangkas `TrimSpace`; pratinjau di-escape.
+- [ ] Domain: `LayananSoal.Impor(ctx, p, ujianID, []MasukanSoal)` (atomik, validasi lewat jalur yang sama dengan `Buat`) dan pembaca berkas di `internal/bank/impor_baca.go`; template `GET .../soal/impor/template.xlsx` dan `template.csv` berisi satu contoh baris tiap tipe.
+- [ ] Rute: `GET/POST {/admin|/guru}/ujian/{id}/soal/impor`, `POST .../impor/simpan`, tombol "Impor soal" di halaman bank soal. Data pratinjau dibawa tanpa menyimpan berkas di disk (token sesi/hidden field bertanda tangan seperti MS-03b).
+- Tes wajib: tiap tipe sah; kunci di luar A-D; pasangan tanpa `=>`; ID/teks > batas; baris campur sah dan gagal -> tidak ada yang tersimpan; > 200 baris; > 1 MiB; ujian berjalan 409; guru lain 403; rumus injeksi tidak dieksekusi; ujian dengan sesi selesai memicu hitung ulang; template dapat diunggah balik tanpa galat; Playwright 360/1280 px.
+- File boleh diubah: `internal/bank/` (baru `impor.go`, `impor_baca.go`, tes), `internal/halaman/{soal_impor,soal_impor_test,pasang,kontrak}.go`, `internal/audit/audit.go` (tambah `AksiSoalImpor`), `web/templates/halaman/{soal,soal-impor}.html`, `web/static/css/app.css`, `cmd/server/main.go`, `docs/{TODO,HANDOFF}.md`.
+- Di luar scope: gambar pada impor (BS-04 lebih dulu), opsi E (BS-08), essay diketik (BS-09), ekspor soal, migrasi, dependensi baru.
+- Pertanyaan owner: DOCX. Struktur bebas (tabel, gambar, numbering otomatis) membuat penguraian rapuh dan butuh parser XML sendiri. Usulan Claude: v1 XLSX + CSV saja, DOCX ditunda; butuh persetujuan owner karena mengurangi cakupan "DOCX/XLSX" di PRD.
 
 #### BS-06 Salin soal
-- [ ] Pilih soal dari ujian lain satu mapel, salin ke ujian tujuan; tunduk pada BS-07
+BS-06a domain `[x]` (HO-100, review HO-102, G-051). Sisa BS-06b = pemilih soal, status `perlu rinci` -> rinci siap.
+- [ ] Rute `GET {/admin|/guru}/ujian/{id}/soal/salin` (pilih ujian asal satu mapel dengan tujuan, daftar soal asal dengan centang, pratinjau ringkas) dan `POST` yang memanggil `LayananSoal.Salin`; tujuan = `{id}` di URL.
+- [ ] Daftar ujian asal hanya ujian yang bisa dikelola pelaku (guru: mapel yang diampu) dan satu mapel dengan tujuan; ujian asal boleh sedang berjalan.
+- [ ] Galat domain dipetakan ke pesan Indonesia: `ErrSalinBedaMapel`, `ErrSoalTerkunci` (409), melebihi `MaksSoalPerUjian`, tidak ada soal dipilih; isian centang tidak hilang.
+- [ ] Sesudah sukses: kembali ke daftar soal dengan pesan jumlah soal tersalin.
+- Tes wajib: anonim/peran salah, IDOR guru lain pada asal dan tujuan, beda mapel, tujuan sedang berjalan, tanpa pilihan, > 200 soal, sukses menyalin urutan di akhir, escape XSS, Playwright 360/1280 px.
+- File boleh diubah: `internal/halaman/{soal_salin,soal_salin_test,pasang,kontrak}.go`, `web/templates/halaman/{soal,soal-salin}.html`, `web/static/{css/app.css,js/soal.js}`, `cmd/server/main.go` bila perlu, `docs/{TODO,HANDOFF}.md`.
+- Di luar scope: perubahan `internal/bank` (kecuali menambah metode baca daftar ujian asal bila belum ada, dicatat di HANDOFF), gambar (BS-04), impor (BS-05).
 
 #### BS-07 Kunci soal
+Rincian HO-216 disetujui Claude dengan perubahan (G-082): `Mulai` TIDAK diubah, hitung ulang tidak dilakukan untuk `AturUrutan`, seam berupa fungsi terinjeksi fail-closed. Implementasi HO-218, review Claude LULUS (HO-219).
 - [x] Dalam satu transaksi: `SELECT ... FROM ujian WHERE id=? FOR UPDATE`, cek ada `sesi_ujian` `sedang_ujian` → 409 (BS-02a)
 - [x] Berlaku untuk tambah, ubah, hapus, ubah urutan, admin dan guru (BS-02a; impor/salin saat BS-05/BS-06)
-- [ ] Mulai sesi (SE-02) mengambil kunci baris ujian yang sama agar tidak ada balapan
-- [ ] Setelah perubahan sah pada ujian yang sudah punya sesi `selesai`: hitung ulang nilai (NL-02)
-- Tes ⚡ [DB]: `TestSoal_DitolakSaatUjianBerjalan`, `_ParalelMulaiDanUbah`, `_HitungUlangSetelahUbah`
+- [x] `Mulai` (SE-02) TIDAK diubah: ia sudah membaca baris `ujian` dengan `FOR SHARE` (`internal/sesi/mulai.go`), yang berbenturan dengan `FOR UPDATE` bank, sehingga mutasi dan mulai sesi sudah terserialisasi. Jangan menaikkannya ke `FOR UPDATE`: ratusan siswa memulai ujian bersamaan dan akan antre pada satu baris. Subtugas ini dibuktikan hanya oleh tes balapan (tes 2), tanpa perubahan kode `mulai.go`. Urutan kunci tetap `siswa -> ujian -> sesi`; bank memakai `ujian -> sesi` (konsisten). Audit jalur penilaian tidak menemukan jalur yang mengunci `sesi_ujian` setelah lebih dulu mengunci `ujian` secara terbalik.
+- [x] Seam (keputusan G-082): `penilaian` menambah `HitungUlangUjianTx(ctx, tx *sql.Tx, ujianID uint64) (int, error)` berisi isi transaksi `HitungUlangUjian` saat ini; `HitungUlangUjian(ctx, conn, ujianID)` menjadi pembungkus `db.DalamTx` di atasnya, perilaku dan tes lamanya tidak berubah. `bank` mendefinisikan `type PenghitungUlang func(ctx context.Context, tx *sql.Tx, ujianID uint64) error` dan metode `(*LayananSoal).DenganPenghitungUlang(PenghitungUlang) *LayananSoal`; `BaruLayananSoal(conn, akses)` TIDAK berubah tanda tangan. `cmd/server/main.go` memasang adaptor ke `penilaian.HitungUlangUjianTx`. `bank` tidak mengimpor `penilaian`. Fail-closed: bila penghitung `nil` dan ujian memiliki sesi `selesai`, mutasi mengembalikan galat jelas (`ErrPenghitungTidakAda`, dibungkus dengan `%w`) dan rollback; ujian tanpa sesi selesai tidak memerlukan penghitung.
+- [x] Hitung ulang atomik: setelah mutasi sah pada ujian yang memiliki sesi `status='selesai'`, panggil penghitung dalam transaksi mutasi yang sama, sesudah perubahan soal dan audit, sebelum commit. Sesi `belum_mulai`, `sedang_ujian`, dan `keluar_paksa` tidak disentuh. Bila penghitung gagal (termasuk `ErrKunciRusak`), soal, nilai, dan audit rollback bersama.
+- [x] Cakupan: `Buat`, `Ubah`, `Hapus`, dan `Salin` (ujian tujuan saja; sumber tidak berubah dan tidak dihitung ulang). `AturUrutan` dikecualikan: urutan tidak memengaruhi skor, jadi menulis ulang nilai ratusan sesi tidak ada gunanya; tes membuktikan `AturUrutan` tidak memanggil penghitung.
+- Tes wajib ⚡ [DB], dengan DSN uji aktif:
+  1. Pertahankan `TestSoal_DitolakSaatUjianBerjalan`: `sedang_ujian` dan `keluar_paksa` menolak semua mutasi, data/audit tetap; `selesai` tetap boleh.
+  2. `TestSoal_ParalelMulaiDanUbah`: jalankan `Mulai` dan satu mutasi soal pada ujian yang sama berulang (minimal 20 putaran); tidak ada deadlock/1213, tepat satu hasil sah sesuai urutan commit, dan tidak ada soal yang berubah setelah status berjalan.
+  3. `TestSoal_HitungUlangSetelahUbah`: seed PG, menjodohkan, dan `essay_kertas` pada sesi selesai; ubah kunci/bobot lalu verifikasi `skor_otomatis`, `skor_essay`, `nilai_akhir`, dan `status_koreksi`. Pastikan sesi berjalan tidak disentuh dan ujian tanpa sesi selesai tidak menulis nilai.
+  4. Uji tabel jalur `Buat`, `Ubah`, `Hapus`, dan `Salin` memanggil penghitung pada ujian tujuan (sumber salin tidak berubah); `AturUrutan` tidak memanggilnya. Tambah uji fail-closed: penghitung `nil` + ujian punya sesi selesai -> galat dan tanpa perubahan; penghitung `nil` + tanpa sesi selesai -> sukses.
+  5. `TestSoal_HitungUlangGagalRollback`: penghitung terinjeksi mengembalikan galat; soal, audit, dan nilai sesi tetap seperti sebelum transaksi.
+  6. Jalankan tes penilaian yang memastikan jalur tx-aware identik dengan `HitungUlangUjian` lama dan tidak menambah query baca di dalam loop/N+1.
+- File boleh diubah: `internal/bank/soal.go`, `internal/bank/soal_test.go`, `internal/bank/salin.go`, `internal/bank/salin_test.go`, `internal/sesi/mulai_test.go` (hanya tes balapan; `mulai.go` tidak diubah), `internal/penilaian/simpan.go`, `internal/penilaian/simpan_test.go`, `cmd/server/main.go`, `docs/TODO.md`, `docs/HANDOFF.md`, dan `docs/tiket/NL-02.md` untuk kontrak tx-aware. Jika perlu mengubah file kontrak lain, berhenti dan minta persetujuan.
+- Di luar scope: perubahan aturan skor, input nilai essay NL-04, status/transisi sesi selain lock order yang diperlukan, event realtime, UI/JavaScript, gambar/impor baru, migrasi/skema, dependensi baru, perubahan `internal/db`/`internal/testdb`, dan refactor arsitektur penilaian yang tidak diperlukan seam transaksi.
+
+#### BS-08 Opsi E, gambar opsi, Benar/Salah (B3)
+Dibekukan G-011 (P2, hanya bila owner mencentang B3). Rincian disiapkan agar tidak ada lubang bila dicentang; tidak boleh dikerjakan sebelum itu.
+- [ ] Skema: ubah `soal.opsi` bentuk JSON (opsi E opsional, `gambar` per opsi) dan ENUM `tipe` menambah `benar_salah` lewat migrasi baru `0000N_*.sql` (bukan menyunting 00001 karena DB-07 membekukannya setelah dipasang); kontrak di `docs/SCHEMA.md` dan `internal/bank/tipe.go`, `Validasi`, `ValidasiJawaban`, `TanpaKunci` diperbarui satu jalur.
+- [ ] pg: A-D tetap wajib, E opsional (jika ada, kunci boleh E); `IDOpsiPG` menjadi A-E bersyarat; skor `penilaian.Hitung` tidak berubah (benar = bobot).
+- [ ] benar_salah: dua opsi tetap `B`/`S` (label "Benar"/"Salah"), kunci salah satu, skor sama dengan pg; editor, pratinjau, renderer siswa dan impor (BS-05) diperluas.
+- [ ] Gambar opsi memakai `internal/gambar` BS-04 (wajib selesai lebih dulu); aturan hapus berkas rujukan diperluas ke opsi.
+- Tes wajib: validator tiap bentuk baru, pg 4 opsi lama tetap sah (regresi), skor benar_salah, migrasi naik pada DB berisi, tampilan siswa 360 px, impor memuat E.
+- File boleh diubah: `migrations/` (baru), `internal/bank/`, `internal/penilaian/skor.go` hanya bila perlu tipe baru, `internal/halaman/soal*.go`, `web/templates/halaman/soal.html`, template sesi siswa, `web/static/js/{soal,ujian}.js`, `docs/{SCHEMA,API,TODO,HANDOFF}.md`.
+- Di luar scope: opsi lebih dari lima, jawaban ganda, pembobotan per opsi, essay diketik (BS-09).
+
+#### BS-09 Essay diketik (B2)
+Dibekukan G-011 dan G-027 (v1 hanya `essay_kertas`; P2 bila owner mencentang B2).
+- [ ] Skema: tipe `essay_diketik` pada ENUM lewat migrasi baru; `jawaban.isi` memuat `{"teks":"..."}` (maks 20000 rune, `ValidasiJawaban`); tanpa kunci/opsi.
+- [ ] Klien siswa: textarea dengan simpan otomatis lewat antrean offline UI-07 yang sama, hitung karakter, `dir` mengikuti `arah_teks`; kontrak sinkron JW-01 tidak berubah selain isi.
+- [ ] Penilaian: `Hitung` memperlakukannya seperti essay kertas (menunggu_essay sampai dinilai NL-04); NL-04b menampilkan jawaban siswa di sel nilai (teks di-escape, dapat dilipat).
+- [ ] Anti-plagiat/analitik di luar scope; tidak ada penilaian otomatis.
+- Tes wajib: validasi jawaban (panjang, tipe), simpan dan pulih saat reload, antrean offline, tampilan guru ter-escape, skor tidak otomatis, migrasi.
+- File boleh diubah: `migrations/` (baru), `internal/bank/`, `internal/sesi/` (hanya validasi jawaban), `internal/penilaian/`, `internal/halaman/{soal,nilai_essay}*.go`, `web/templates/`, `web/static/js/{ujian,soal}.js`, `docs/{SCHEMA,API,TODO,HANDOFF}.md`.
+- Di luar scope: penilaian otomatis teks, pemeriksa ejaan, lampiran berkas.
 
 #### BS-10 Essay kertas
-- [ ] Soal tampil ke siswa tanpa input jawaban ("Jawab di lembar kertas")
-- [ ] Bobot per soal; dipakai NL-04
+Rincian sesi ini: menambahkan editor `essay_kertas` pada halaman bank soal BS-02b tanpa mengubah kontrak/domain `internal/bank` atau alur penilaian NL-04. Implementasi HO-214, review Claude LULUS (HO-215).
+- [x] Rute admin/guru tetap memakai halaman `/ujian/{id}/soal`; tambah essay kertas dibuka lewat `?tambah=1&tipe=essay_kertas`, ubah lewat `?ubah={soalID}` hanya untuk soal bertipe `essay_kertas` yang ada di ujian URL.
+- [x] Daftar menampilkan label `Essay kertas`, pertanyaan ter-escape, bobot, serta aksi ubah/hapus/urut yang nyata.
+- [x] Editor essay kertas memuat pertanyaan, arah teks, dan bobot; tidak menampilkan pilihan atau kunci jawaban; penyimpanan mengirim `opsi` dan `kunci` null melalui kontrak domain.
+- [x] Preview menampilkan pertanyaan dan keterangan bahwa jawaban ditulis di lembar jawaban kertas, memakai DOM text-only dan arah teks.
+- [x] Renderer siswa tetap menampilkan pertanyaan tanpa input jawaban, teks "Jawab soal ini di lembar jawaban kertas", tidak menghitung essay sebagai soal belum dijawab, dan tidak mengirim jawaban essay.
+- [x] State kosong, validasi/domain error, dialog hapus, fokus keyboard, tema terang/gelap, dan layout 390/1280 px diverifikasi.
+- Tes wajib: handler akses anonim/peran salah, daftar kosong/berisi/escape XSS, tambah/ubah essay kertas, validasi pertanyaan/arah/bobot, `opsi/kunci` null, tipe selain essay atau soal luar ujian ditolak tanpa domain ubah, hapus/urut, galat domain, IDOR guru, dan renderer siswa tanpa input jawaban.
+- File boleh diubah: `internal/halaman/{soal,soal_test}.go`, `web/templates/halaman/soal.html`, `web/static/{css/app.css,js/soal.js}`, `docs/{TODO,HANDOFF}.md`. `web/static/js/ujian.js` hanya bila verifikasi menemukan perilaku essay siswa yang belum sesuai.
+- Di luar scope: perubahan `internal/bank`, migrasi, gambar, impor/salin soal, essay diketik B2, input/impor nilai NL-04, perubahan kontrak penilaian/jawaban, dependensi baru, dan navigasi di luar halaman bank soal.
 
 ---
+
+#### BS-11 Bank soal mandiri
+Keputusan G-114. Riwayat: HO-315 (menunggu review). Adaptasi: tipe/kunci/editor dari cbt-go, metadata dan filter dari jurnal-harian-guru, menu "Bank soal" dari CBT-Sekolah.
+- [x] Migrasi `00012_bank_soal.sql`: `bank_soal` (pemilik_id, mapel_id, tingkat NULL, tipe, pertanyaan, arah_teks, gambar, opsi, kunci, bobot, level_kognitif NULL, pembahasan NULL, sumber NULL, dibuat_pada, diubah_pada), `bank_soal_tag` (PK bank_soal_id+tag, CASCADE), `soal.bank_soal_id` NULL ON DELETE SET NULL.
+- [x] Domain `internal/bank/bank_soal.go`: `LayananBank` (dibuat dari `LayananSoal.Bank()`, berbagi mutex dan penyimpan gambar) dengan `Daftar(saring)` berhalaman, `Ambil`, `Buat`, `Ubah`, `Hapus`, `Tag`, `Mapel`; validasi isi lewat `validasiMasukanSoal`; tag dinormalkan (huruf kecil, spasi dirapatkan, unik).
+- [x] Akses: guru hanya butir miliknya (butir lain 404), mapel butir wajib diampu; admin semua. Audit `bank_soal.buat/ubah/hapus` tanpa isi soal.
+- [x] Gambar: cek rujukan `soal` dan `bank_soal` sebelum menghapus berkas, di kedua layanan.
+- [x] Halaman `{/admin|/guru}/bank-soal`: filter mapel, tingkat, tipe, level, tag, cari; paginasi 20; form dialog memakai editor soal bersama (partial `editor-soal`) plus mapel, tingkat, level, tag, sumber, pembahasan; menu "Bank soal" di grup Ujian.
+- Tes wajib: CRUD tiap tipe; tag > 10 / > 40 karakter; level di luar C1-C6; guru A tidak bisa membaca/mengubah/menghapus butir guru B (404); guru tanpa mapel 403; filter dan cari (wildcard `%`/`_` di-escape); gambar dirujuk bank tidak terhapus saat soal ujian dihapus; hapus guru/mapel yang punya butir ditolak; halaman anonim/peran salah; XSS di-escape; Playwright 360/1280 terang/gelap.
+- Di luar scope: memakai butir di ujian (BS-12), aksi massal (BS-13), impor/ekspor (BS-14), cetak (BS-15), tipe `benar_salah`/`essay_ketik` di editor bank (mengikuti editor soal ujian).
 
 ### 5. Manajemen ujian (`internal/ujian`)
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [x] UJ-01 | CRUD ujian [UI] [DB] | Cl | AU-05, MS-08 | P0 | UJ-01a [x] ([tiket](tiket/UJ-01a.md), HO-061, review HO-063); UJ-01b [x] (HO-202, HO-203) |
 | [x] UJ-02 | Penugasan kelas ke ujian [UI] | Cl | UJ-01, MS-01 | P0 | UJ-02a [x] ([tiket](tiket/UJ-02a.md), HO-066, review HO-068); UJ-02b [x] (HO-202, HO-203) |
-| [ ] UJ-03 | Pratinjau ujian sebagai siswa [UI] | Cl | UJ-01, BS-02, UI-03 | P1 | – |
+| [r] UJ-03 | Pratinjau ujian sebagai siswa [UI] | Cl | UJ-01, BS-02, UI-03 | P1 | HO-333, menunggu review
 | [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
 | [ ] UJ-05 | Susulan per siswa (B6) | Cl | SE-02, GV-01 | P2 | – |
 | [x] UJ-06 | Verifikasi token ujian saat mulai | G | UJ-04, UJ-01 | P0 | [UJ-06](tiket/UJ-06.md) (pembatasan 5 salah/menit, G-044, HO-078, review HO-081; perbandingan sudah di SE-02) |
@@ -779,7 +873,7 @@ Riwayat: Codex HO-157, review HO-158.
 | [x] NL-01 | Fungsi murni skor PG + menjodohkan (G-018) | C | BS-01 | P0 | [NL-01](tiket/NL-01.md) |
 | [x] NL-02 | Simpan nilai + hitung ulang massal ⚡ [DB] | C | NL-01, SE-01 | P0 | [NL-02](tiket/NL-02.md) |
 | [ ] NL-03 | Analisis butir soal | Cl | NL-02 | P2 | – |
-| [ ] NL-04 | Input nilai essay (form + impor) [UI] [DB] | Cl | NL-02, BS-10 | P0 | – |
+| [x] NL-04 | Input nilai essay (form + impor) [UI] [DB] | Cl | NL-02, BS-10 | P0 | NL-04a HO-228/229, NL-04b HO-230/231, NL-04c HO-232/233 |
 
 #### NL-01 Skor
 Riwayat: Codex HO-058/HO-062, review HO-063.
@@ -794,10 +888,11 @@ Riwayat: Codex HO-067, review HO-068.
 - Tes ⚡: 450 sesi dihitung < 5 detik di [DB]
 
 #### NL-04 Nilai essay
-- [ ] Guru pengampu/admin memasukkan skor 0..bobot per soal per siswa (tabel siswa × soal)
-- [ ] Impor XLSX dengan template; validasi skor ≤ bobot
-- [ ] Setelah semua essay dinilai: `status_koreksi=final`, nilai akhir dihitung ulang
-- Tes: skor > bobot ditolak, IDOR guru lain
+Dipecah Claude (G-073/G-078, keputusan teknis) menjadi tiga bagian berurutan; satu tabel `nilai_essay` dianggap tuntas bila ketiganya `[x]`.
+- [x] NL-04a domain `penilaian.LayananEssay` (`Papan`, `Simpan`): HO-228, review HO-229. Skor 0..bobot per sel, `nil` mengosongkan, atomik (satu masukan tidak sah membatalkan semua), hanya sesi `selesai` dan soal `essay_kertas` milik ujian itu, kunci ujian lalu sesi berurutan id (sama dengan `bank`), hitung ulang lewat `HitungBanyak` sehingga `status_koreksi=final` otomatis saat semua essay terisi, audit `nilai.essay` satu baris per simpan tanpa NIS/nama.
+- [x] NL-04b halaman (HO-230, review HO-231) `GET/POST {/admin|/guru}/ujian/{id}/nilai-essay`: tabel siswa x soal essay, input angka (`inputmode=decimal`, koma/titik), tampil bobot per kolom, status koreksi per baris, simpan satu form. Tes wajib: IDOR guru lain 403, skor > bobot menampilkan galat Indonesia tanpa kehilangan isian, CSRF. UI: Playwright 360/1280 px terang/gelap memakai `scripts/fixture-sesi.go` (perlu soal essay + sesi selesai di fixture). Tautan dari daftar ujian. File boleh diubah: `internal/halaman/` (baru `nilai_essay.go` + tes, `pasang.go`, `kontrak.go` hanya menambah antarmuka), `web/templates/`, `web/static/css/app.css`, `scripts/fixture-sesi.go`, `cmd/server/main.go` (pemasangan).
+- [x] NL-04c impor (HO-232, review HO-233) XLSX/CSV: template (NIS, nama, kolom per soal essay), pratinjau + validasi skor <= bobot sebelum simpan (pola impor siswa MS-03b), memanggil `Simpan`. Tes wajib: skor > bobot, NIS tidak ada di ujian, IDOR.
+- Di luar scope seluruh NL-04: nilai essay diketik siswa (B2), perubahan aturan skor, migrasi.
 
 ---
 
@@ -807,10 +902,10 @@ Riwayat: Codex HO-067, review HO-068.
 | [x] AC-00 | Kontrak `PencatatPelanggaran` | Cl | – | P0 | – |
 | [x] AC-01 | Implementasi `Catat` (A1, A2, A5) ⚡ [DB] | C | AC-00, PL-09, SE-02 | P0 | [AC-01](tiket/AC-01.md), G-059, HO-135, review HO-139 |
 | [x] AC-02 | `POST /api/sesi/{id}/pelanggaran` (A4) | C | AC-01, GV-01 | P0 | digabung ke [AU-12a](tiket/AU-12a.md) (G-062: `POST /api/sesi/{id}/pelanggaran`) |
-| [ ] AC-03 | Klien `laporkanPelanggaran` HTTP → antrean (G-066) | Cl | AC-02, UI-03 | P0 | – |
-| [ ] AC-04 | visibilitychange + blur (A6) | Cl | AC-03 | P0 | – |
-| [ ] AC-05 | contextmenu, keydown, drag/drop (A3) | Cl | AC-03 | P0 | – |
-| [ ] AC-06 | Fullscreen wajib laptop, abaikan HP | Cl | AC-03, AU-07 | P0 | – |
+| [x] AC-03 | Klien `laporkanPelanggaran` HTTP → antrean (G-066) | Cl | AC-02, UI-03 | P0 | G-066, G-086, HO-234, review HO-235 |
+| [x] AC-04 | visibilitychange + blur (A6) | Cl | AC-03 | P0 | G-087, HO-236, review HO-237 |
+| [x] AC-05 | contextmenu, keydown, drag/drop (A3) | Cl | AC-03 | P0 | G-087, HO-236, review HO-237 |
+| [x] AC-06 | Fullscreen wajib laptop, abaikan HP | Cl | AC-03, AU-07 | P0 | G-088, HO-238, review HO-239 |
 | [ ] AC-07 | Uji manual perangkat nyata | U | AC-04, AC-05, AC-06 | P0 | – |
 
 #### AC-01 Catat
@@ -823,21 +918,44 @@ Riwayat: Codex HO-067, review HO-068.
 - Tes httptest: 200, 400 jenis tidak sah, 401, 403 terkunci/selesai, 409 token lama
 
 #### AC-03 Klien
-- [ ] Satu fungsi `laporkanPelanggaran(jenis)`: `fetch` ke `POST /api/sesi/{id}/pelanggaran`, bila offline antre di `localStorage` dan kirim saat `online` (G-066: tanpa WS)
-- [ ] Respons terkunci (HTTP atau WS) menampilkan layar terkunci (UI-04)
-- Tes: Playwright mode offline, antrean terkirim setelah online, tidak dobel
+Dirinci Claude (G-086). AC-03 hanya jalur pelaporan; pemicu (pindah tab, salin, layar penuh) dipasang AC-04..06 dengan memanggil `pelapor.lapor(jenis)`.
+- [x] Modul baru `web/static/js/pelanggaran.js` dengan pola `antrean.js`: `window.CBT_PELANGGARAN(sesiId, opsi)` mengembalikan `{lapor, kirimAntrean, kosongkan, jumlah}`. `opsi`: `kirim(jenis)` (Promise `{ok,status,body}`, diisi `kirimJSON` dari `ujian.js`), `bolehLapor()`, `onHasil(body)`, `onGalat(status, body)` (true bila sudah ditangani), `onGagalJaringan()`. Tidak ada fungsi `laporkanPelanggaran` global; dirangkai di `ujian.js` dan dimuat lewat `<script defer>` sebelum `ujian.js`.
+- [x] `lapor(jenis)`: jenis di luar `pindah_tab`, `blur`, `keluar_fullscreen`, `copy_paste` diabaikan tanpa request (contextmenu tidak pernah dikirim). No-op bila `bolehLapor()` false: soal belum tampil, terkunci, diambil alih, waktu habis, atau selesai. Jenis sama dalam 3 detik di jam klien tidak diantre (cermin `sesi.JedaDedup`). Item `{jenis, t}` masuk antrean lalu `kirimAntrean()`.
+- [x] Antrean di `localStorage` kunci `cbt:pelanggaran:{sesiId}`, dibaca ulang setiap operasi agar bertahan saat muat ulang; bila storage gagal, memakai memori. Maks 20 item (`ujian.MaksBatasPelanggaran`), item ke-21 dibuang.
+- [x] `kirimAntrean()`: satu request berjalan sekaligus, item terdepan dulu, jeda antar item >= 3,1 detik agar dedup server 3 detik tidak menggabungkan pelanggaran yang menumpuk saat offline. Item dihapus sesudah 200 (termasuk `diabaikan:true`) atau galat 4xx; tetap di antrean bila gagal jaringan atau 5xx, lalu coba lagi dengan backoff 2..30 detik. Dipicu juga oleh event `online`, oleh `setOffline(false)` di `ujian.js`, dan sekali saat halaman dimuat sesudah soal tampil.
+- [x] Respons 200 `status:"keluar_paksa"`: kosongkan antrean, `tampilTerkunci()`. 200 `sedang_ujian` dengan `diabaikan:false`: toast peringatan `role="alert"`: **"Pelanggaran ke-{n} dari {batas} tercatat. Pada pelanggaran ke-{batas} ujian dikunci."** (n = `pelanggaran`). `diabaikan:true`: tanpa pesan. 200 `selesai`: alur terkirim yang ada.
+- [x] Galat lewat `prosesGalatHTTP` yang ada (401, 409 `token_lama`/`sudah_selesai`, 403 `waktu_habis`). 403 `sesi_tidak_aktif`: kosongkan antrean lalu `muatSoal()` (menampilkan layar terkunci bila memang terkunci). Antrean juga dikosongkan saat `tampilTerkunci`, `tampilDiambilAlih`, dan `pindahKeTerkirim`, agar pelanggaran lama tidak terhitung lagi sesudah buka kunci.
+- [x] Tes Go ringan (`internal/tampilan`): `siswa-sesi.html` memuat `js/pelanggaran.js` ber-`defer` sebelum `ujian.js`; `TestAnggaranAset_HalamanSiswa` tetap lulus (< 51.200 byte).
+- [x] Playwright memakai `scripts/fixture-sesi.go` (batas 3). Pemicu lewat `page.evaluate`: membuat instance `CBT_PELANGGARAN` sendiri ber-sesi sama untuk tes modul, atau mengisi kunci antrean lalu memicu event `online` untuk tes rangkaian `ujian.js`. Skenario wajib: (1) online, satu laporan menghasilkan satu baris dan toast ke-1 dari 3; (2) konteks offline, dua laporan beda waktu 3+ detik masuk antrean dan 0 request sampai online, lalu tepat 2 request POST dan hitungan monitor naik 2 (tidak dobel, tidak digabung dedup); (3) muat ulang saat antrean berisi, antrean terkirim sesudah soal tampil; (4) laporan ke-3 menampilkan layar terkunci tanpa menunggu polling 5 detik dan antrean kosong; (5) jenis `contextmenu` tidak membuat request. Tangkapan 360/1280 px terang/gelap untuk toast peringatan.
+- File boleh diubah: `web/static/js/pelanggaran.js` (baru), `web/static/js/ujian.js`, `web/templates/halaman/siswa-sesi.html`, `web/static/css/app.css` (hanya varian toast peringatan bila perlu), `internal/tampilan/` (tes), `docs/API.md` (baris siklus klien pelanggaran).
+- Di luar scope: listener `visibilitychange`/`blur`/`keydown`/`contextmenu`/`drag`/layar penuh (AC-04..06), perubahan API/domain/migrasi (termasuk waktu kejadian dari klien), WebSocket/SSE, Service Worker.
 
 #### AC-04 Fokus
-- [ ] `visibilitychange` hidden = `pindah_tab`; `blur` dengan debounce 400 ms, batal bila `focus` kembali
-- [ ] Cooldown 2 detik bersama antara keduanya; aktif hanya setelah ujian dimulai dan bukan saat dialog milik aplikasi terbuka
+Dirinci Claude (G-087), dikerjakan bersama AC-05. Pemicu di `web/static/js/pelanggaran.js` sebagai `window.CBT_PEMICU_PELANGGARAN(lapor, opsi)` -> `{lepas}`; `opsi.aktif()` (= `bolehLapor` di `ujian.js`), `opsi.beriTahu(pesan)` (toast biasa), `opsi.kembali()` (dipanggil saat halaman terlihat/fokus lagi, diisi `pelapor.kirimAntrean`). Dirangkai di `ujian.js` sesudah `pelapor` dibuat.
+- [x] `visibilitychange` dengan `document.hidden` = `pindah_tab`, segera. `blur` jendela = jenis `blur` (bukan `pindah_tab`, agar log membedakan ganti jendela/layar terbagi dari ganti tab) sesudah debounce 400 ms, dibatalkan bila `focus` datang sebelum 400 ms.
+- [x] Cooldown 2 detik bersama untuk `pindah_tab` dan `blur`: satu insiden (blur lalu hidden atau sebaliknya) = satu laporan. Cooldown hanya diperbarui bila `aktif()` true. Di luar ujian (soal belum tampil, terkunci, diambil alih, waktu habis, selesai) tidak ada laporan.
+- [x] `<dialog>` milik aplikasi (konfirmasi selesai) TIDAK dikecualikan: dialog di halaman tidak memicu `blur` jendela, dan pengecualian membuka celah (buka dialog lalu pindah aplikasi). Revisi atas rencana awal "bukan saat dialog terbuka".
 
 #### AC-05 Input
-- [ ] `contextmenu` hanya `preventDefault`, TIDAK dihitung
-- [ ] Bandingkan `keydown` (Ctrl/Cmd+C/V/P, PrintScreen), `dragstart`, `drop` dengan `public/js/ujian.js` Node; tulis tabel perbedaan di HANDOFF
+- [x] `contextmenu` hanya `preventDefault`, TIDAK dihitung (tekan lama di HP).
+- [x] Dihitung `copy_paste` + `preventDefault`: `keydown` Ctrl/Cmd+C/V/X/P tanpa Shift, serta event `copy`, `cut`, `paste` (menangkap menu browser dan "Salin" dari tekan lama di HP). Tidak ada toast tambahan; umpan balik dari toast peringatan AC-03.
+- [x] Dicegah tanpa dihitung, dengan toast "Pintasan ini dinonaktifkan selama ujian.": F12, Ctrl/Cmd+Shift+I/J/C, Ctrl/Cmd+U/S, Ctrl/Cmd+A. Dicegah diam tanpa dihitung: `dragstart`, `drop`. PrintScreen tidak dideteksi (browser tidak bisa mencegah tangkapan layar; di Windows hanya `keyup`).
+- [x] Pencegahan berlaku selama halaman ujian terbuka; pelaporan tetap disaring `aktif()` dan dedup 3 detik AC-03.
+- [x] Tabel perbedaan dengan `~/Projects/CBT-Sekolah/public/js/ujian.js` (baris 683-985) di entri HANDOFF.
+- Tes: `TestAnggaranAset_HalamanSiswa` tetap < 51.200 byte. Playwright memakai `scripts/fixture-sesi.go` (batas 3), event disimulasikan lewat `page.evaluate` (`dispatchEvent`, `document.hidden` ditimpa `Object.defineProperty`), request dihitung dengan membungkus `fetch` (diteruskan ke server). Wajib (bukti gagal sebelum implementasi untuk 2-4): (1) `contextmenu`, Ctrl+A, F12, Ctrl+U, `dragstart`, `drop`, blur lalu focus < 400 ms: semua `defaultPrevented` sesuai daftar, 0 POST; (2) hidden + blur bersamaan: tepat 1 POST `pindah_tab`, toast ke-1; (3) sesudah 2 detik, blur saja > 400 ms: 1 POST `blur`, toast ke-2; (4) Ctrl+C: 1 POST `copy_paste`, layar terkunci; (5) muat ulang fixture baru 360 px: event `copy` lalu `paste` < 3 detik: 1 POST `copy_paste`. Tangkapan 360/1280 terang/gelap untuk toast "Pintasan ini dinonaktifkan".
+- File boleh diubah: `web/static/js/pelanggaran.js`, `web/static/js/ujian.js` (rangkaian saja), `docs/API.md` (baris pemicu bila perlu), `docs/TODO.md`, `docs/HANDOFF.md`, `docs/DECISION.md`.
+- Di luar scope: layar penuh (AC-06), perubahan API/domain/migrasi, deteksi PrintScreen/perekam layar, blokir seleksi teks lewat CSS, runner tes JS (QA-04).
 
 #### AC-06 Fullscreen
-- [ ] Laptop: wajib fullscreen sebelum soal tampil; keluar = `keluar_fullscreen` + layar minta kembali
-- [ ] HP: tidak diminta dan tidak dihitung (server juga mengabaikan)
+Dirinci Claude (G-088). Jenis perangkat dari `data-perangkat` halaman (server, AU-07); klien tidak menebak dari UA. Server tetap mengabaikan `keluar_fullscreen` untuk HP (G-024).
+- [x] `pasangPemicu` di `pelanggaran.js` menerima `opsi.layarPenuh(keadaan, sisaDetik)` dan mengembalikan `{lepas, masukLayarPenuh, periksa, reset}` (`reset` dipanggil `tampilTerkunci`). Hanya aktif bila `opsi.laptop` true DAN Fullscreen API tersedia (`document.fullscreenEnabled` atau `webkitFullscreenEnabled`, plus `requestFullscreen`/`webkitRequestFullscreen`); selain itu tidak ada gerbang dan tidak ada laporan (HP, SEB/kios yang mematikan API). Event `fullscreenchange` + `webkitfullscreenchange`; `requestFullscreen` pada `document.documentElement`.
+- [x] Keadaan: `minta` (soal sudah dimuat, belum layar penuh, belum pernah keluar sesudah masuk: muat awal, muat ulang, sesudah buka kunci), `keluar` (keluar layar penuh sesudah masuk, hitung mundur 10 detik), `tercatat` (hitung mundur habis dan laporan dikirim), `ok` (layar penuh). Gerbang dievaluasi ulang oleh `ujian.js` lewat `periksa()` sesudah soal tampil dan sesudah layar terkunci ditutup.
+- [x] `keluar` -> `keluar_fullscreen` dilapor sekali per insiden bila 10 detik lewat tanpa kembali, `aktif()` true, dan tidak ada laporan `pindah_tab`/`blur` sejak insiden mulai (satu insiden, satu hitungan; alt-tab yang ikut keluar layar penuh tidak dobel). Tidak diulang selama tetap di luar: soal tertutup gerbang, tidak ada untung bertahan di luar, dan ulangan berkala mengunci siswa bila browser menolak masuk lagi. Kembali sebelum 10 detik: tidak dihitung (Esc tak sengaja, misalnya menutup dialog).
+- [x] UI di `siswa-sesi.html`: `<section id="layar-penuh" class="layar-blokir">` dengan ikon, judul, paragraf `aria-live="polite"`, tombol `tombol-utama tombol-sentuh` "Masuk layar penuh". Selama gerbang tampil `#akar-ujian` `hidden` (soal tidak terlihat, bukan hanya `inert`) dan `dlg-selesai` ditutup. Layar terkunci/diambil alih/waktu habis menang atas gerbang. Copy: `minta` judul "Masuk layar penuh", teks "Ujian di laptop dikerjakan dalam layar penuh. Keluar dari layar penuh atau pindah jendela dihitung pelanggaran."; `keluar` judul "Kembali ke layar penuh", teks "Kembali dalam {n} detik agar tidak dihitung pelanggaran."; `tercatat` teks "Keluar dari layar penuh tercatat sebagai pelanggaran. Kembali ke layar penuh untuk melanjutkan."; `requestFullscreen` ditolak: "Browser menolak layar penuh. Coba lagi atau panggil pengawas."
+- [x] Waktu ujian tetap berjalan di balik gerbang (timer server). `ujianAktif()` tidak berubah: pindah tab saat gerbang `minta` tetap dihitung bila soal sudah dimuat.
+- Tes: tampilan Go `siswa-sesi.html` memuat `id="layar-penuh"` ber-`hidden`; `TestAnggaranAset_HalamanSiswa` < 51.200 byte. Playwright fixture (batas 3), bukti gagal sebelum implementasi untuk 1-3: (1) laptop 1280: soal tersembunyi + gerbang `minta`; klik tombol -> layar penuh, soal tampil, 0 POST; (2) `exitFullscreen` lalu masuk lagi < 10 detik: 0 POST; (3) keluar dan bertahan > 10 detik: tepat 1 POST `keluar_fullscreen`, toast ke-1, teks `tercatat`, tidak ada POST kedua sesudah 12 detik berikutnya; (4) keluar lalu blur+hidden dalam 10 detik: 1 POST `pindah_tab` saja; (5) UA Android 360 px: tanpa gerbang, soal langsung tampil, `exitFullscreen`/`fullscreenchange` tiruan 0 POST. Tangkapan 360/1280 terang/gelap untuk gerbang `minta` dan `keluar` (1280) serta HP (360).
+- File boleh diubah: `web/static/js/pelanggaran.js`, `web/static/js/ujian.js`, `web/templates/halaman/siswa-sesi.html`, `web/static/css/app.css` (hanya bila perlu), `web/static/icons/ikon.svg` (ikon layar penuh), `internal/tampilan/` (tes), `docs/API.md` (baris pemicu), `docs/TODO.md`, `docs/HANDOFF.md`, `docs/DECISION.md`.
+- Di luar scope: perubahan API/domain/migrasi, deteksi SEB, mengunci keyboard (`navigator.keyboard.lock`), uji perangkat nyata (AC-07), perbaikan layar terkunci yang hanya `inert` (dicatat sebagai temuan bila relevan).
 
 #### AC-07 Uji manual (owner)
 - [ ] HP Android + Exambro: tekan lama teks, keyboard virtual, notifikasi masuk, dialog konfirmasi, putar layar, kunci layar sebentar
@@ -912,11 +1030,11 @@ Riwayat: Gemini HO-176; review HO-179 LULUS.
 | [x] UI-02 | Layout admin/guru + navigasi [UI] | G | GV-02, PL-07 | P0 | [UI-02](tiket/UI-02.md) (bersama AU-04, G-055, G-056, HO-124, HO-129, review HO-131) |
 | [x] UI-03 | Halaman ujian siswa [UI] | G | GV-02, SE-09, JW-02, AU-12b | P0 | [UI-03](tiket/UI-03.md) (G-066; mencakup UI-04 dan antrean dasar UI-07; HO-160, review HO-161 REVISI, Revisi 1 HO-162, review HO-163 LULUS) |
 | [x] UI-04 | Layar terkunci, peringatan, diambil alih, selesai [UI] | Cl→G | UI-03, GV-03 | P0 | copy final + implementasi di [UI-03](tiket/UI-03.md) (review HO-163); peringatan ke-n di AC-03 |
-| [ ] UI-05 | Audit aksesibilitas seluruh halaman | Cl | UI-02, UI-03 | P1 | – |
-| [ ] UI-06 | Aset lokal, JS halaman ujian < 50 KB | Cl | UI-03 | P0 | – |
+| [ ] UI-05 | Audit aksesibilitas seluruh halaman | Cl | UI-02, UI-03 | P1 | Utang UI-06 LUNAS (HO-227): Playwright CLI halaman `/siswa/sesi/{id}` lulus pada 360/1280 px terang/gelap. Sisa audit aksesibilitas halaman lain. |
+| [x] UI-06 | Aset lokal, JS halaman ujian < 50 KB | Cl | UI-03 | P0 | HO-222, review HO-223 (G-083); Playwright halaman sesi dilimpahkan ke UI-05 |
 | [x] UI-07 | Antrean jawaban offline `localStorage` di klien | G | UI-03, JW-02 | P0 | di [UI-03](tiket/UI-03.md) (HO-162, review HO-163) |
-| [ ] UI-08 | Pengaturan ukuran teks soal oleh siswa (FR-08) [UI] | Cl | UI-03 | P0 | – |
-| [ ] UI-09 | Cache soal sesi di klien: reload saat offline tetap menampilkan soal | Cl | UI-07, SE-09 | P1 | – (dari SE-09, HO-177) |
+| [x] UI-08 | Pengaturan ukuran teks soal oleh siswa (FR-08) [UI] | Cl | UI-03 | P0 | HO-226, review HO-227 (G-084); fixture `scripts/fixture-sesi.go` |
+| [r] UI-09 | Cache soal sesi di klien: reload saat offline tetap menampilkan soal | Cl | UI-07, SE-09 | P1 | HO-333, menunggu review
 
 #### UI-02 Layout admin/guru
 Riwayat: Gemini, HO-124.
@@ -937,8 +1055,22 @@ Riwayat: Gemini, HO-160, HO-162; review HO-163 LULUS.
 - [x] (G) Implementasi terkunci, diambil alih, offline, waktu habis; tidak bisa ditutup oleh siswa (peringatan ke-n di AC-03)
 
 #### UI-06 Anggaran aset
-- [ ] Ukur total JS halaman ujian (tanpa gzip dan dengan gzip), tulis angka di HANDOFF
-- [ ] Tidak ada request ke luar origin (cek tab network Playwright)
+Rincian HO-220 disetujui Claude dengan tambahan (G-083): ambang 50 KB dinilai pada ukuran MENTAH (server tidak mengompresi, kompresi di luar scope), gzip hanya dilaporkan; tambah tes Go permanen agar anggaran tidak regresi diam-diam; tanpa perubahan kode aplikasi bila baseline sudah lolos. Implementasi selesai pada guard test; kode aplikasi tidak berubah.
+Konteks: PRD NFR-03, `docs/DESIGN.md` §Aset/Verifikasi, `docs/tiket/UI-03.md` Langkah B dan G-066. Halaman sesi memakai aset yang sudah disajikan lokal oleh `/static/`; tidak boleh menambah CDN, framework, build step, atau service worker.
+- [x] Inventarisasi aset yang benar-benar dimuat oleh `layout/siswa.html` dan `halaman/siswa-sesi.html`: `tema-awal.js`, `dasar.js`, `antrean.js`, `ujian.js`, `app.css`, `token.css`, font lokal, dan sprite ikon. Pastikan semua URL memakai origin halaman atau path relatif lokal, tanpa URL absolut eksternal.
+- [x] Ukur empat JS halaman sesi pada revisi akhir: jumlah byte mentah dan jumlah byte sesudah gzip level 9 per berkas serta totalnya. Total BYTE MENTAH harus < 51.200 (50 KiB; NFR-03/UI-03); angka gzip hanya dilaporkan. Angka asli ditempel di HANDOFF.
+- [ ] Verifikasi tidak ada request ke luar origin pada halaman sesi dengan Playwright, termasuk dokumen, CSS, JS, font, ikon, gambar soal, API sesi, dan polling. Request lintas origin, pelanggaran CSP, atau galat JS menggagalkan item.
+- [x] Pertahankan perilaku UI-03/UI-04/UI-07: skeleton memuat, pita offline, layar terkunci/diambil alih/waktu habis, antrean jawaban, timer, dan dialog selesai tidak boleh berubah. Bila ukuran sudah memenuhi batas, perubahan kode tidak diperlukan.
+- [x] Bila pengukuran menemukan pelanggaran, lakukan perbaikan sekecil mungkin hanya pada referensi/JS halaman sesi tanpa mengubah kontrak API atau perilaku antrean; ukur ulang setelah perubahan. Baseline lolos sehingga perbaikan aplikasi tidak diperlukan.
+- Tes wajib:
+  1. [x] Pemeriksaan statis URL aset pada template, JS, dan CSS halaman sesi: tidak ada `http://`, `https://`, atau referensi CDN; `node --check` untuk JS halaman sesi.
+  2. [x] Tes Go permanen (berkas baru `internal/tampilan/anggaran_aset_test.go`, memakai FS embed `web` yang sudah ada atau path relatif repo): total byte mentah JS yang dimuat `siswa-sesi.html` + `layout/siswa.html` (diturunkan dari tag `<script src>` pada template, bukan daftar tetap) harus < 51.200, dan semua `src`/`href` pada kedua template serta `url(...)` di `app.css`/`token.css` harus lokal (tanpa skema `http(s)://` atau `//`). Gagal bila terlampaui. Gzip level 9 hanya dicatat di HANDOFF.
+  3. Playwright dengan DB uji sintetis dan satu sesi siswa: 360 px dan 1280 px, tema terang dan gelap; catat seluruh request dan pastikan origin sama dengan halaman, konsol tanpa galat CSP/JS, `scrollWidth` tidak melebihi viewport, serta target sentuh siswa minimal 44 px.
+  4. Playwright keyboard smoke: Tab mencapai kontrol halaman sesi dengan fokus terlihat, navigasi soal dan dialog selesai dapat dioperasikan, lalu satu kontrol dari tiap kelompok aksi diklik tanpa request lintas origin.
+- Mutasi: mengganti satu `src` aset menjadi URL eksternal harus membuat tes origin gagal; menambahkan muatan JS hingga melewati ambang harus membuat tes ukuran gagal; menghapus `defer` dari JS halaman sesi harus membuat pemeriksaan kontrak asset-loading gagal atau dicatat sebagai regresi yang harus ditolak.
+- File boleh diubah: `internal/tampilan/anggaran_aset_test.go` (baru), `web/templates/layout/siswa.html`, `web/templates/halaman/siswa-sesi.html`, `web/static/js/tema-awal.js`, `web/static/js/dasar.js`, `web/static/js/antrean.js`, `web/static/js/ujian.js`, `docs/TODO.md`, `docs/HANDOFF.md`. File JS hanya diubah bila bukti ukuran atau pemuatan menuntut perbaikan.
+- Di luar scope: perubahan API/domain/database, perilaku soal/jawaban/timer/antrean, UI-08 ukuran teks, UI-09 cache offline, AC-03..AC-06, perubahan `token.css`, CDN atau dependensi baru, service worker, bundler, kompresi server, dan perubahan ambang 50 KB.
+- Baseline perincian, bukan bukti akhir: empat JS saat ini berjumlah 35.128 byte mentah dan 8.712 byte gzip level 9.
 
 #### UI-07 Antrean offline
 - [x] Kunci `localStorage` per sesi; versi per soal naik setiap perubahan
@@ -947,7 +1079,30 @@ Riwayat: Gemini, HO-160, HO-162; review HO-163 LULUS.
 - [x] Tes Playwright: offline, jawab 5 soal, online, semua ter-ACK; reload saat offline tidak kehilangan jawaban (HO-162)
 
 #### UI-08 Ukuran teks
-- [ ] Tombol A-/A+ (3 tingkat), tersimpan di `localStorage`, berlaku juga untuk teks Arab
+Rincian HO-224 disetujui Claude dengan perubahan (G-084): fixture generik `scripts/fixture-sesi.go`, server sementara dibangun ke biner sementara (bukan `go run`) dengan pembersihan anak proses yang kuat, pengaman `DROP DATABASE`, dan tes Go ringan untuk kontrol A-/A+. Implementasi HO-226 menunggu review.
+Konteks: FR-08, NFR-03, UI-03/UI-04/UI-07, `docs/DESIGN.md` §Tipografi dan §Verifikasi, serta utang Playwright UI-06 yang dilimpahkan ke UI-05. Tidak ada keputusan produk baru; G-083 tetap berlaku.
+- [x] Kontrol ukuran: tambahkan tombol `A-` dan `A+` yang dapat dicapai keyboard, memiliki nama aksesibel berbahasa Indonesia, target sentuh minimal 44 px, dan menonaktifkan tombol pada batas bawah/atas. Gunakan tepat tiga tingkat ukuran teks soal; jangan mengubah ukuran timer, navigasi, atau layout halaman.
+- [x] Persistensi: simpan tingkat aktif pada `localStorage` dengan kunci khusus fitur, pulihkan saat muat ulang, clamp nilai rusak/di luar rentang ke tingkat bawaan, dan tetap berfungsi bila `localStorage` diblokir atau penuh.
+- [x] Cakupan teks: tingkat ukuran berlaku pada pertanyaan, pilihan, pasangan menjodohkan, dan keterangan essay kertas. Soal `arah_teks=rtl`/kelas `arab` harus ikut membesar dan mengecil tanpa mengubah `dir`, font Amiri, atau escaping `textContent`.
+- [x] Fixture Playwright siswa sintetis: buat `scripts/fixture-sesi.go` (nama generik; dipakai ulang item berikutnya seperti NL-04/AC-03, bukan `fixture-ui08.go`) yang memakai `TEST_DATABASE_DSN` hasil ekspor resmi, membuat database sementara berprefiks `cbt_test_` (bukan `cbt_go`), menjalankan migrasi yang sudah ada, lalu mengisi tepat satu kelas, satu siswa, satu ujian berjalan, dan soal PG, menjodohkan, serta `essay_kertas`. Data dibuat lewat layanan domain yang ada (`master`, `ujian`, `bank`), bukan SQL mentah, agar lolos validasi produksi; jadwal ujian mencakup waktu sekarang (mulai sekitar 1 jam lalu, selesai sekitar 3 jam lagi, jam acuan DB). Data sintetis; NIS, PIN, URL, dan ID sesi dicetak, tetapi DSN, isi `.env`, dan rahasia koneksi tidak pernah dicetak atau ditulis ke berkas.
+- [x] Harness fixture: dengan `--serve --addr :18088`, fixture membangun server ke biner sementara, menjalankannya sebagai proses anak dengan DSN fixture eksplisit, `Pdeathsig`/grup proses, dan cleanup `DROP DATABASE` terjaga prefiks/nama. Direct-binary smoke pada port uji membuktikan SIGTERM menghentikan server dan port bebas; dokumentasi tidak lagi memakai `go run`.
+- [x] Pelunasan utang UI-06: dibayar reviewer dengan Playwright CLI terhadap fixture (HO-227); baris UI-05 diperbarui.
+- Tes wajib:
+  1. [x] Tulis tes/browser assertion terlebih dahulu dan buktikan gagal sebelum implementasi; bukti command/output awal ditempel di HANDOFF.
+  2. [x] `node --check web/static/js/ujian.js` dan pemeriksaan Go/template relevan; tidak ada inline script/style atau URL eksternal.
+  3. [x] Fallback Chrome CDP dengan fixture aktif: 360/1280 px, terang/gelap, origin lintas 0, galat JS/CSP 0, overflow lulus, dan target sentuh lulus. Playwright CLI tetap belum terverifikasi karena EROFS.
+  4. [x] Fallback Chrome keyboard: Tab fokus terlihat; A-/A+, navigasi soal, dialog selesai, ukuran pertanyaan biasa/Arab, dan reload `localStorage` lulus.
+  5. [x] Fixture direct-binary dihentikan SIGTERM; server berhenti dan port uji bebas. Cleanup DB dilakukan pada jalur defer fixture; nama DB sintetis tidak dicetak sebagai DSN.
+  6. [x] Tes Go ringan `internal/tampilan/ukuran_teks_test.go` dan `scripts/fixture_sesi_test.go` lulus.
+  7. [x] `CBT_WAJIB_DB=1 make check` dengan DSN hasil ekspor resmi, `git diff --check`, dan `node --check` lulus.
+- Mutasi wajib:
+  - [ ] hapus baca/tulis `localStorage` -> assertion reload/persistensi gagal (belum dijalankan sebagai mutasi sumber terpisah);
+  - [ ] ubah clamp atau batas tiga tingkat -> assertion batas A-/A+ gagal (belum dijalankan sebagai mutasi sumber terpisah);
+  - [ ] hapus selector ukuran pada teks `rtl`/`arab` -> assertion perubahan ukuran Arab gagal (belum dijalankan sebagai mutasi sumber terpisah);
+  - [x] ganti satu URL menjadi lintas origin -> tes aset lokal gagal;
+  - [ ] hilangkan salah satu tipe soal fixture -> setup atau assertion inventaris soal gagal (belum dijalankan sebagai mutasi sumber terpisah).
+- File boleh diubah: `AGENTS.md`, `scripts/fixture-sesi.go` (baru) dan `scripts/fixture_sesi_test.go` (baru), `internal/tampilan/ukuran_teks_test.go` (baru), `web/templates/halaman/siswa-sesi.html`, `web/static/js/ujian.js`, `web/static/css/app.css`, `docs/TODO.md`, `docs/HANDOFF.md`. Berkas Playwright sementara dan screenshot hanya di `/tmp` atau `scratch/.playwright-cli/`; tidak masuk source tree. `go.mod`, migrasi, API/domain, dan binary server tidak boleh berubah.
+- Di luar scope: perubahan skema/migrasi, login atau kontrak API siswa, penilaian/jawaban/antrean/timer, UI-09 cache offline, AC-03..AC-06, redesign responsif, font/CDN/ikon/dependensi baru, kompresi server, data siswa nyata, serta perubahan ambang aset UI-06.
 
 #### UI-09 Cache soal offline (P1)
 - [ ] Simpan muatan soal sesi (tanpa kunci, sudah dijamin SE-09) per sesi di klien; reload saat offline menampilkan soal + jawaban antrean, sinkron saat online
@@ -958,14 +1113,51 @@ Riwayat: Gemini, HO-160, HO-162; review HO-163 LULUS.
 ### 13. Laporan
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
-| [ ] LP-01 | Rekap nilai per ujian/kelas [UI] | Cl | NL-02, UI-02 | P0 | – |
-| [ ] LP-02 | Ekspor XLSX/CSV | Cl | LP-01 | P0 | – |
-| [ ] LP-03 | Laporan PDF/cetak + rincian jawaban siswa [UI] | Cl | LP-01, MS-09 | P1 | – |
-| [ ] LP-04 | Tampilan log aktivitas + filter [UI] | Cl | PL-11, UI-02 | P1 | – |
+| [x] LP-01 | Rekap nilai per ujian/kelas [UI] | Cl | NL-02, UI-02 | P0 | G-089, HO-240, review HO-241 |
+| [x] LP-02 | Ekspor XLSX/CSV | Cl | LP-01 | P0 | HO-242, review HO-243 (HO-243 oleh sesi yang sama) |
+| [ ] LP-03 | Laporan PDF/cetak + rincian jawaban siswa [UI] | Cl | LP-01, MS-09 | P1 | HO-307 (refactor menu Laporan, PDF server-side; menunggu review) |
+| [x] LP-04 | Tampilan log aktivitas + filter [UI] | Cl | PL-11, UI-02 | P1 | HO-253 (review LULUS) |
 
 #### LP-01 Rekap
-- [ ] Per ujian, filter kelas: NIS, nama, skor PG, skor essay, nilai akhir, status koreksi, cara selesai, pelanggaran
-- [ ] Guru hanya ujian mapelnya; satu query
+Dirinci Claude (G-089). Riwayat: HO-240, review HO-241. Domain di paket baru `internal/laporan` agar LP-02 (ekspor) dan LP-03 (cetak) memakai sumber yang sama; halaman di `internal/halaman`.
+- [x] Kontrak `internal/laporan/kontrak.go`: `Layanan.Rekap(ctx, p auth.Pelaku, ujianID, kelasID uint64) (Rekap, error)`; `kelasID` 0 = semua kelas ujian. `Rekap{UjianID, Judul, Mapel string, Kelas []KelasOpsi{ID, Nama}, Baris []BarisRekap}`; `BarisRekap{SesiID *uint64, NIS, Nama, Kelas, Status string (belum_ikut|belum_mulai|sedang_ujian|keluar_paksa|selesai), SkorPGSeratus, SkorEssaySeratus, NilaiAkhir *int, StatusKoreksi, CaraSelesai string, Pelanggaran int}`. Skor dalam satuan seratusan seperti `penilaian`.
+- [x] Akses: `akses.BolehKelolaUjian` (admin semua, guru hanya ujian mapel yang diampunya); ujian tidak ada -> `galat.ErrTidakDitemukan`; `kelasID` bukan kelas di `ujian_kelas` -> `galat.ErrTidakDitemukan`.
+- [x] Peserta = siswa aktif di kelas `ujian_kelas` (filter kelas bila ada) DIGABUNG siswa mana pun yang punya `sesi_ujian` di ujian ini (siswa pindah kelas/nonaktif sesudah ujian tetap muncul; dengan filter kelas memakai kelas siswa saat ini). Tanpa sesi -> status `belum_ikut`, semua nilai kosong. Skor/nilai/status koreksi/cara selesai hanya diisi untuk sesi `selesai`; status lain tampil statusnya saja. Pelanggaran = jumlah semua baris `pelanggaran` sesi (termasuk sebelum buka kunci), 0 bila tanpa sesi.
+- [x] Baris dibaca dengan SATU query (agregat pelanggaran lewat subquery `GROUP BY sesi_id` yang di-`LEFT JOIN`, bukan per baris); query lain hanya judul/mapel ujian dan daftar kelas ujian. Urut kelas, nama, NIS.
+- [x] Halaman `GET {/admin|/guru}/ujian/{id}/rekap?kelas={id}`: judul "Rekap nilai", remah Ujian > Rekap nilai, subjudul judul ujian + mapel. Filter kelas `<select>` + tombol "Tampilkan" (GET, tanpa JS). Ringkasan di atas tabel: jumlah peserta, selesai, menunggu essay, belum ikut. Tabel `tabel` dengan wrapper gulir horizontal: No, NIS, Nama, Kelas, Skor PG, Skor essay, Nilai akhir, Status koreksi, Cara selesai, Pelanggaran; angka rata kanan, `formatSkor` ("12.50"), sel kosong "–". Label: status koreksi pakai `labelStatusKoreksi`; status sesi "Belum ikut", "Belum mulai", "Sedang ujian", "Terkunci"; cara selesai "Dikirim siswa", "Waktu habis", "Dihentikan pengawas", "Dikunci otomatis". Keadaan kosong (tidak ada peserta) memakai pola `keadaan-kosong`. Tautan ikon `i-chart-column` "Rekap nilai {judul}" di daftar ujian. `Cache-Control: no-store`.
+- Tes wajib (bukti gagal dulu) [DB] di `internal/laporan`: (1) guru bukan pengampu -> `akses.ErrTidakBerwenang`, admin dan guru pengampu boleh; (2) campuran sesi selesai final, menunggu essay, sedang ujian, keluar paksa, dan siswa tanpa sesi -> nilai hanya pada selesai, `belum_ikut` benar; (3) siswa pindah kelas sesudah ujian tetap muncul tanpa filter; (4) filter kelas hanya kelas itu, kelas di luar ujian -> `ErrTidakDitemukan`; (5) pelanggaran 3 baris (sebagian sebelum buka kunci) -> 3; (6) `testdb.BaruHitung`: jumlah statement `Rekap` sama untuk 1 dan 50 siswa bersesi (tanpa N+1). Halaman (`internal/halaman`, httptest): guru lain 403, id/kelas bukan angka 404, render kolom + label Indonesia, `?kelas=` asing 404.
+- UI: Playwright 360/1280 px terang/gelap memakai `scripts/fixture-sesi.go` (tambah bila perlu satu sesi selesai dengan essay dan satu siswa tanpa sesi), skill antislop-ui.
+- File boleh diubah: `internal/laporan/` (baru: `kontrak.go`, `rekap.go`, tes), `internal/halaman/` (baru `rekap.go` + tes, `pasang.go`, `kontrak.go` menambah antarmuka `PembacaRekap`), `web/templates/halaman/rekap.html` (baru), `web/templates/halaman/ujian.html` (tautan), `web/static/css/app.css` (hanya bila komponen yang ada kurang), `scripts/fixture-sesi.go`, `cmd/server/main.go` (pemasangan), `docs/TODO.md`, `docs/HANDOFF.md`, `docs/DECISION.md`.
+- Di luar scope: ekspor (LP-02), cetak/kop (LP-03), rata-Tambahkan satu bagian baru di AKHIR ~/.claude/CLAUDE.md. Jangan ubah, hapus,
+atau susun ulang satu baris pun dari isi yang sudah ada. Langkah:
+1. Buat backup ~/.claude/CLAUDE.md.bak.
+2. Tambahkan bagian di bawah ini persis apa adanya.
+3. Tampilkan diff, lalu berhenti. Jangan melakukan hal lain.
+
+## 4. Hemat Kuota & Handoff
+
+- **Baca seperlunya:** gunakan grep atau baca rentang baris, bukan seluruh file,
+  kecuali saya minta. Jangan baca ulang file yang sudah dibaca di sesi ini.
+- **Referensi UI:** baca `admin-panel-standards/README.md` dulu, lalu hanya
+  file di `rules/`, `components/`, `themes/` yang relevan dengan tugas.
+- **Review Gemini/Codex:** dari `git diff`; baca file utuh hanya jika diff
+  menunjukkan masalah.
+- **Skill antislop:** muat hanya sub-skill yang sesuai tugas, bukan semuanya.
+- **Tool eksternal:** jangan memakai web search, MCP, atau konektor jika
+  jawabannya bisa dari kode atau file lokal.
+- **Awal pekerjaan:** minta semua konteks yang kurang dalam satu pesan, bukan
+  bertahap. Gabungkan pertanyaan terkait.
+- **Peringatan konteks:** jika topik berganti total, atau percakapan sudah
+  panjang dengan banyak hasil tool, sarankan saya `handoff` lalu `/clear`
+  sebelum lanjut. Satu kalimat saja, jangan memaksa.
+- **Handoff:** saat saya mengetik "handoff", tulis maksimal 30 baris ke
+  `.claude/HANDOFF.md` (timpa isi lama): keputusan dan alasannya, status
+  terakhir, file yang diubah, masalah terbuka, langkah berikutnya. Jangan salin
+  kode; sebut path dan nama fungsi. Akhiri dengan "siap di-clear".
+- **Lanjut:** saat saya mengetik "lanjut", baca `.claude/HANDOFF.md` saja dan
+  mulai dari langkah berikutnya tanpa menelusuri ulang repo.
+- Aturan di bagian ini tidak menggugurkan bagian 1-3, terutama kejujuran
+  verifikasi dan batas dua percobaan perbaikan.rata/statistik/grafik, rincian jawaban per siswa, paginasi (maks ~450 baris per ujian), menu sidebar "Laporan", perubahan migrasi/aturan skor.
 
 #### LP-02 Ekspor
 - [ ] Kolom sama dengan LP-01 (FR-18); nama file `nilai-<ujian>-<kelas>-<tanggal>.xlsx`
@@ -984,12 +1176,12 @@ Riwayat: Gemini, HO-160, HO-162; review HO-163 LULUS.
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [ ] OP-01 | memtest86+ mesin dev dan server (E0.1) | U | – | P0 | – |
-| [ ] OP-02 | `docs/DEPLOYMENT.md` LAN (G-032) | Cl | GV-01 | P0 | – |
-| [ ] OP-03 | Backup tiap 10 menit + uji restore (E2.5) | Cl | OP-02 | P0 | – |
-| [ ] OP-04 | Backup/restore lewat UI admin (B7) [UI] | Cl | OP-03 | P1 | – |
+| [x] OP-02 | `docs/DEPLOYMENT.md` LAN (G-032) | Cl | GV-01 | P0 | HO-246, review HO-247 LULUS |
+| [x] OP-03 | Backup tiap 10 menit + uji restore (E2.5) | Cl | OP-02 | P0 | HO-277, review HO-284 LULUS |
+| [x] OP-04 | Backup/restore lewat UI admin (B7) [UI] | Cl | OP-03 | P1 | G-109 (unduh arsip terjadwal), review HO-284 LULUS |
 | [ ] OP-05 | Server, IP tetap, cek jaringan per area (E2.1-E2.3) | U | OP-02 | P0 | – |
-| [ ] OP-06 | `docs/PANDUAN_HARI_H.md` + panduan Exambro/SEB | Cl | UI-03, PW-02 | P0 | – |
-| [ ] OP-07 | Unit systemd, `.env.example` final, skrip rilis binary | Cl | OP-02 | P0 | – |
+| [r] OP-06 | `docs/PANDUAN_HARI_H.md` + panduan Exambro/SEB | Cl | UI-03, PW-02 | P0 | HO-280, HO-291 |
+| [x] OP-07 | Unit systemd, `.env.example` final, skrip rilis binary | Cl | OP-02 | P0 | HO-248/250, review HO-251 LULUS |
 
 #### OP-02 Deployment
 - [ ] Spesifikasi server minimum, instalasi MySQL 8.4 + TZ, pembuatan user DB hak minimum, firewall (hanya port aplikasi di LAN), `COOKIE_SECURE=false` dan alasannya
@@ -1003,7 +1195,7 @@ Riwayat: Gemini, HO-160, HO-162; review HO-163 LULUS.
 - [ ] Dari tiap area router: `/healthz` dan login akun uji dari HP; client isolation mati ke server; DHCP > 450; WS tidak putus lewat router berantai. Catat per area
 
 #### OP-06 Panduan hari H
-- [ ] Ceklis H-1 (backup, token, cetak kartu), H (urutan nyala server, monitor), gangguan (listrik, WiFi, server mati) dan cadangan (soal cetak)
+- [x] Ceklis H-1 (backup, token, cetak kartu), H (urutan nyala server, monitor), gangguan (listrik, WiFi, server mati) dan cadangan (soal cetak) (HO-280, HO-291)
 
 #### OP-07 Rilis
 - [ ] `make release` membuat binary statis + checksum; unit systemd `Restart=always`, `TZ=Asia/Jakarta`, user non-root

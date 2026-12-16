@@ -1,0 +1,186 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <div>
+    <h1 class="judul-halaman">{{.A.Judul}}</h1>
+    <p class="meta">{{.A.Mapel}}{{if .Status}} <span class="badge {{.KelasSt}}">{{.Status}}</span>{{end}}</p>
+  </div>
+</div>
+
+{{template "tab-ujian" .}}
+
+<div class="bilah-alat">
+  <form method="get" action="{{.Awal}}/ujian/{{.A.UjianID}}/analisis" class="bilah-filter">
+    <div>
+      <label class="sr-only" for="f-analisis-kelas">Saring kelas</label>
+      <select class="select select-auto" id="f-analisis-kelas" name="kelas">
+        <option value="">Semua kelas</option>
+        {{range .A.Kelas}}
+        <option value="{{.ID}}"{{if eq $.A.KelasID .ID}} selected{{end}}>{{.Nama}}</option>
+        {{end}}
+      </select>
+    </div>
+    <button class="tombol" type="submit">Tampilkan</button>
+  </form>
+  {{if .A.Cukup}}
+  <div class="dorong">
+    <div class="aksi-ekspor" role="group" aria-label="Unduh analisis butir soal">
+      <a class="tombol tombol-ikon pdf" href="{{.URLPDF}}" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></a>
+      <a class="tombol tombol-ikon excel" href="{{.URLXLSX}}" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
+    </div>
+  </div>
+  {{end}}
+</div>
+
+{{if eq .A.JumlahButir 0}}
+<div class="kartu kosong">
+  <div class="lencana-ikon kat-nilai" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-activity"></use></svg>
+  </div>
+  <p><strong>{{if .A.Dilewati}}Soal pilihan ganda belum dapat dianalisis{{else}}Belum ada soal yang dapat dianalisis{{end}}</strong></p>
+  <p class="meta">
+    {{if .A.Dilewati}}{{.A.Dilewati}} soal pilihan ganda dilewati karena kunci atau opsinya tidak sah. Perbaiki di tab Soal.
+    {{else if eq .A.JumlahSoal 0}}Ujian ini belum punya soal. Tambahkan soal pilihan ganda atau benar/salah dahulu.
+    {{else}}Analisis butir hanya untuk soal pilihan ganda dan benar/salah. Soal essay dan menjodohkan dinilai tanpa kunci tunggal per butir.{{end}}
+  </p>
+  <a class="tombol" href="{{.Awal}}/ujian/{{.A.UjianID}}/soal">Buka daftar soal</a>
+</div>
+{{else if not .A.Cukup}}
+<div class="kartu kosong">
+  <div class="lencana-ikon kat-nilai" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
+  </div>
+  <p><strong>Peserta yang selesai baru {{.A.Selesai}} siswa</strong></p>
+  <p class="meta">Analisis baru ditampilkan bila sedikitnya {{.Min}} siswa sudah selesai{{if .A.KelasID}} di kelas ini. Pilih “Semua kelas” untuk menggabungkan peserta{{end}}. Dengan peserta lebih sedikit, angka kesukaran dan daya pembeda belum bermakna.</p>
+  <a class="tombol" href="{{.Awal}}/ujian/{{.A.UjianID}}/monitor">Buka pemantauan ujian</a>
+</div>
+{{else}}
+
+{{if .PeringatanSampel}}
+<div class="catatan catatan-peringatan" role="note">
+  <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-triangle-alert"></use></svg>
+  <p>{{.PeringatanSampel}}</p>
+</div>
+{{end}}
+{{if gt .A.Dilewati 0}}
+<div class="catatan catatan-info" role="note">
+  <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-info"></use></svg>
+  <p>{{.A.Dilewati}} soal pilihan ganda tidak ikut dianalisis karena kunci atau opsinya tidak sah. Periksa di tab Soal.</p>
+</div>
+{{end}}
+
+<div class="ringkas-live ringkas-analisis">
+  <dl class="angka-live angka">
+    <div><dt>Peserta dianalisis</dt><dd>{{.Ringkas.Peserta}}</dd></div>
+    <div><dt>Rerata nilai</dt><dd>{{.Ringkas.RerataPersen}}<span class="satuan">%</span></dd></div>
+    <div>
+      <dt>Reliabilitas (KR-20)</dt>
+      <dd>{{.Ringkas.KR20}} <span class="badge {{.Ringkas.KelasKR20}}">{{.Ringkas.LabelKR20}}</span></dd>
+    </div>
+    <div{{if .Ringkas.Perhatian}} class="perlu"{{end}}><dt>Butir perlu perhatian</dt><dd>{{.Ringkas.Perhatian}} <span class="satuan">dari {{.Ringkas.Butir}}</span></dd></div>
+  </dl>
+  <p class="meta arti-reliabilitas">{{.Ringkas.ArtiKR20}}</p>
+</div>
+
+<div class="grid-analisis">
+  <section class="kartu" aria-labelledby="h-sebaran-nilai">
+    <h2 class="judul-bagian" id="h-sebaran-nilai">Sebaran nilai siswa</h2>
+    <p class="meta">Jumlah siswa menurut persen jawaban benar. Simpangan baku {{.Ringkas.SimpanganBaku}} butir{{if .A.Hasil.Ringkasan.VariansNol}}; semua siswa bernilai sama{{end}}.</p>
+    <ul class="histogram" role="list">
+      {{range .Histogram}}
+      <li>
+        <span class="rentang">{{.Rentang}}</span>
+        <progress class="progres-soal" max="100" value="{{.Tinggi}}" aria-label="Nilai {{.Rentang}}: {{.Jumlah}} siswa"></progress>
+        <span class="angka-hist">{{.Jumlah}}</span>
+      </li>
+      {{end}}
+    </ul>
+  </section>
+
+  <details class="kartu cara-baca">
+    <summary><span class="judul-bagian">Cara membaca tabel</span></summary>
+    <dl>
+      <dt>Kesukaran (P)</dt>
+      <dd>Bagian siswa yang menjawab benar. Sukar bila P ≤ {{.Ambang.Sukar}}, sedang sampai {{.Ambang.Sedang}}, mudah di atasnya. Butir sedang paling berguna untuk membedakan siswa.</dd>
+      <dt>Daya pembeda (D)</dt>
+      <dd>Selisih persen benar antara 27% siswa nilai tertinggi dan 27% terendah. Jelek bila D ≤ {{.Ambang.DJelek}}, cukup sampai {{.Ambang.DCukup}}, baik sampai {{.Ambang.DBaik}}, sangat baik di atasnya. D negatif berarti siswa pandai justru lebih sering salah.</dd>
+      <dt>Korelasi</dt>
+      <dd>Kecenderungan siswa bernilai tinggi menjawab butir ini benar, dihitung tanpa butir itu sendiri. Nilai negatif adalah tanda kunci atau redaksi bermasalah.</dd>
+      <dt>Pengecoh</dt>
+      <dd>Pilihan salah. Dianggap tidak berfungsi bila dipilih kurang dari {{.Ambang.PengecohMati}}% siswa. Pengecoh yang lebih sering dipilih siswa pandai daripada kunci patut dicurigai sebagai kunci yang keliru.</dd>
+      <dt>Saran</dt>
+      <dd><strong>Pertahankan</strong>: tidak ada masalah. <strong>Revisi</strong>: ada pengecoh mati, daya pembeda jelek, atau sinyal kunci. <strong>Buang</strong>: D dan korelasi sama-sama negatif; periksa kunci dan redaksi sebelum memutuskan.</dd>
+      <dt>Reliabilitas (KR-20)</dt>
+      <dd>Konsistensi seluruh tes, 0 sampai 1. Baik bila ≥ 0,80. Jawaban kosong dihitung salah dan semua butir bernilai sama, tanpa memandang bobot soal.</dd>
+    </dl>
+  </details>
+</div>
+
+<div class="bilah-alat bilah-butir">
+  <h2 class="judul-bagian" id="h-butir">Hasil per butir</h2>
+  <label class="cek-saring dorong perlu-js" hidden>
+    <input type="checkbox" id="hanya-perhatian"> <span>Hanya butir perlu perhatian</span>
+  </label>
+</div>
+<div class="tabel-bungkus tabel-analisis tabel-responsif">
+  <table class="tabel" aria-labelledby="h-butir" id="tabel-analisis">
+    <thead>
+      <tr>
+        <th scope="col">No</th>
+        <th scope="col">Soal</th>
+        <th scope="col">Kunci</th>
+        <th scope="col">Benar</th>
+        <th scope="col">Kesukaran</th>
+        <th scope="col">Daya pembeda</th>
+        <th scope="col">Saran</th>
+        <th scope="col"><span class="sr-only">Sebaran jawaban</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Baris}}
+      <tr class="baris-butir" data-perhatian="{{if .PerluPerhatian}}1{{else}}0{{end}}">
+        <td class="kanan no" data-label="No">{{.Nomor}}</td>
+        <th scope="row" class="kiri sel-soal" data-utama data-label="Soal">
+          <span class="cuplikan">{{.Cuplikan}}</span>
+          {{if .KunciMencurigakan}}<span class="meta teks-peringatan">Kunci perlu diperiksa</span>{{end}}
+        </th>
+        <td class="kiri" data-label="Kunci"><strong>{{.KunciTampil}}</strong></td>
+        <td class="kanan" data-label="Benar">{{.Benar}}</td>
+        <td class="kiri" data-label="Kesukaran"><span class="angka-kat">{{.P}}</span> <span class="badge {{.KelasP}}">{{.LabelP}}</span></td>
+        <td class="kiri" data-label="Daya pembeda"><span class="angka-kat">{{.D}}</span> <span class="badge {{.KelasD}}">{{.LabelD}}</span></td>
+        <td class="kiri" data-label="Saran"><span class="badge {{.KelasRek}}">{{.LabelRek}}</span></td>
+        <td class="kolom-aksi">
+          <button type="button" class="tombol tombol-kecil perlu-js" hidden data-sebaran="rincian-{{.Nomor}}" aria-expanded="false" aria-controls="rincian-{{.Nomor}}">Lihat sebaran<span class="sr-only"> butir {{.Nomor}}</span></button>
+        </td>
+      </tr>
+      <tr class="rincian-analisis" id="rincian-{{.Nomor}}">
+        <td colspan="8">
+          <div class="rincian-isi">
+            <p class="rincian-soal"><strong>Butir {{.Nomor}}.</strong> {{.Teks}}</p>
+            <ul class="sebaran" role="list" aria-label="Sebaran jawaban butir {{.Nomor}}">
+              {{range .OpsiTampil}}
+              <li class="{{if .Kunci}}opsi-kunci{{end}}{{if .Mati}} opsi-mati{{end}}">
+                <span class="opsi-id">{{.Label}}</span>
+                <span class="opsi-teks">{{.Teks}}</span>
+                <progress class="progres-soal{{if .Kunci}} progres-kunci{{end}}" max="100" value="{{.Lebar}}" aria-label="{{.Label}}: {{.Persen}}"></progress>
+                <span class="opsi-angka">{{.Jumlah}} siswa · {{.Persen}}</span>
+                <span class="opsi-tanda">{{if .Kunci}}<span class="badge st-selesai">Kunci</span>{{else if .Mati}}<span class="badge st-menunggu">Pengecoh tidak berfungsi</span>{{end}}</span>
+              </li>
+              {{end}}
+            </ul>
+            <p class="meta">Daya pembeda dihitung dari {{.Kelompok}}. Korelasi butir dengan sisa tes: {{.Korelasi}}.</p>
+            {{if .Alasan}}
+            <ul class="catatan-butir">
+              {{range .Alasan}}<li>{{.}}</li>{{end}}
+            </ul>
+            {{end}}
+          </div>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}
+{{end}}
+{{define "skrip"}}<script src="{{aset "js/analisis.js"}}" defer></script>{{end}}

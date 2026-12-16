@@ -1,7 +1,7 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
 <div class="kepala-halaman"><h1 class="judul-halaman">Ganti kata sandi</h1></div>
-{{if .PesanSukses}}<div class="toast st-selesai" role="status"><strong>{{.PesanSukses}}</strong></div>{{end}}
+{{if .PesanSukses}}<template data-toast="sukses">{{.PesanSukses}}</template>{{end}}
 <div class="bilah-alat">
   <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-sandi">Ganti kata sandi</button>
   {{if eq .Pelaku.Peran "admin"}}<a class="tombol" href="/admin/reset-sandi">Reset kata sandi admin lain</a>{{end}}

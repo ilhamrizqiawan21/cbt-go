@@ -55,6 +55,7 @@ func MasukStaf(ctx context.Context, conn *sql.DB, p Penyimpan, in MasukStafInput
 	if err != nil {
 		return SesiTerbit{}, "", fmt.Errorf("auth: masuk staf: %w", err)
 	}
+	out.AkunID = id
 	return out, Peran(peranRaw), nil
 }
 
@@ -71,10 +72,12 @@ func MasukStafTerbatas(ctx context.Context, conn *sql.DB, p Penyimpan, b *Pembat
 	out, peran, err := MasukStaf(ctx, conn, p, in)
 	if err == nil {
 		b.akun.Lupakan(kunci)
+		catatMasukBerhasil(ctx, conn, "pengguna", out.AkunID, string(peran), in.IP)
 		return out, peran, nil
 	}
 	if errors.Is(err, ErrKredensialSalah) || errors.Is(err, ErrAkunNonaktif) {
 		b.akun.Gagal(kunci)
+		catatMasukGagal(ctx, conn, "staf", err, b.akun.Sisa(kunci) > 0, in.IP)
 	}
 	return SesiTerbit{}, "", err
 }

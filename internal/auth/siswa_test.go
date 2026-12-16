@@ -76,6 +76,33 @@ func TestMasukSiswa_Sukses(t *testing.T) {
 		t.Fatal("cookie rotasi masih berlaku")
 	}
 }
+func TestMasukSiswa_PINMapelMengikatSesiKeMapel(t *testing.T) {
+	c, p, _, _ := sesiFixture(t)
+	var mapel uint64
+	if err := c.QueryRow("SELECT mapel_id FROM pin_mapel WHERE tingkat=1 AND pin='731902'").Scan(&mapel); err != nil {
+		t.Fatal(err)
+	}
+	v := masukSiswaTes(t, c, p, "")
+	pel, err := p.Cari(context.Background(), v.Token)
+	if err != nil || pel.MapelID != mapel {
+		t.Fatalf("MapelID pelaku = %d, %v; harap %d", pel.MapelID, err, mapel)
+	}
+	// PIN mapel lain di tingkat yang sama menghasilkan sesi mapel lain.
+	m2 := execSiswaTes(t, c, "INSERT INTO mapel(kode,nama) VALUES (?,?)", "LAIN", "Mapel Lain")
+	execSiswaTes(t, c, "INSERT INTO pin_mapel(mapel_id,tingkat,pin) VALUES (?,?,?)", m2, 1, "555111")
+	v2, err := MasukSiswa(context.Background(), c, p, MasukSiswaInput{NIS: "uji-001", PIN: "555111", IP: "127.0.0.1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pel, err = p.Cari(context.Background(), v2.Token); err != nil || pel.MapelID != m2 {
+		t.Fatalf("MapelID pelaku = %d, %v; harap %d", pel.MapelID, err, m2)
+	}
+	// PIN tingkat lain tidak berlaku untuk siswa ini.
+	execSiswaTes(t, c, "INSERT INTO pin_mapel(mapel_id,tingkat,pin) VALUES (?,?,?)", m2, 2, "222333")
+	if _, err := MasukSiswa(context.Background(), c, p, MasukSiswaInput{NIS: "uji-001", PIN: "222333", IP: "127.0.0.1"}); !errors.Is(err, ErrKredensialSalah) {
+		t.Fatalf("PIN tingkat lain = %v, harap ErrKredensialSalah", err)
+	}
+}
 func TestMasukSiswa_Gagal(t *testing.T) {
 	c, p, _, _ := sesiFixture(t)
 	for _, tc := range []struct{ nama, nis, pin string }{{"NIS tak ada", "tidak-ada", "731902"}, {"PIN salah", "uji-001", "000000"}, {"PIN 5 digit", "uji-001", "12345"}, {"PIN huruf", "uji-001", "abcdef"}, {"digit Unicode", "uji-001", "１２３４５６"}, {"spasi", "uji-001", "73190 "}} {
@@ -111,16 +138,11 @@ func TestMasukSiswa_SiswaNonaktif(t *testing.T) {
 		}
 	}
 }
-func TestMasukSiswa_HashRusakDanDB(t *testing.T) {
-	c, p, _, s := sesiFixture(t)
-	execSiswaTes(t, c, "UPDATE siswa SET pin_hash=? WHERE id=?", "rusak", s)
-	_, err := MasukSiswa(context.Background(), c, p, MasukSiswaInput{NIS: "uji-001", PIN: "731902"})
-	if !errors.Is(err, ErrHashRusak) || !strings.HasPrefix(err.Error(), "auth: masuk siswa: ") {
-		t.Fatalf("hash rusak: %v", err)
-	}
+func TestMasukSiswa_GalatDB(t *testing.T) {
+	c, p, _, _ := sesiFixture(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err = MasukSiswa(ctx, c, p, MasukSiswaInput{NIS: "uji-001", PIN: "731902"})
+	_, err := MasukSiswa(ctx, c, p, MasukSiswaInput{NIS: "uji-001", PIN: "731902"})
 	if !errors.Is(err, context.Canceled) || !strings.HasPrefix(err.Error(), "auth: masuk siswa: ") {
 		t.Fatalf("error DB: %v", err)
 	}
@@ -244,5 +266,64 @@ func TestLoginSiswa_TakeoverGagalRollback(t *testing.T) {
 	var n int
 	if err := c.QueryRow("SELECT COUNT(*) FROM sesi_login WHERE siswa_id=?", s).Scan(&n); err != nil || n != 1 {
 		t.Fatalf("sesi baru tersimpan meski rollback: %d %v", n, err)
+	}
+}
+
+func TestLoginSiswa_AmbilAlihDitolakSaatPerangkatLamaAktif(t *testing.T) {
+	c, p, u, s := sesiFixture(t)
+	a := masukSiswaTes(t, c, p, "")
+	id := sesiUjianSiswaTes(t, c, u, s, "sedang_ujian", hashTes(a.DeviceToken))
+	execSiswaTes(t, c, "UPDATE sesi_ujian SET terakhir_aktif=NOW() WHERE id=?", id)
+
+	// Teman yang tahu NIS dan PIN (perangkat lain, tanpa cookie lama) ditolak dan tidak mengubah apa pun.
+	var sebelum int
+	if err := c.QueryRow("SELECT COUNT(*) FROM sesi_login WHERE siswa_id=?", s).Scan(&sebelum); err != nil {
+		t.Fatal(err)
+	}
+	_, err := MasukSiswa(context.Background(), c, p, MasukSiswaInput{NIS: "uji-001", PIN: "731902", UserAgent: "perangkat teman", IP: "10.0.0.2"})
+	if !errors.Is(err, ErrSesiAktifDiPerangkatLain) {
+		t.Fatalf("got %v, harap ErrSesiAktifDiPerangkatLain", err)
+	}
+	var sesudah int
+	if err := c.QueryRow("SELECT COUNT(*) FROM sesi_login WHERE siswa_id=?", s).Scan(&sesudah); err != nil || sesudah != sebelum {
+		t.Fatalf("login ditolak tidak boleh menulis sesi: %d -> %d %v", sebelum, sesudah, err)
+	}
+	if deviceSesiTes(t, c, id) != hashTes(a.DeviceToken) {
+		t.Fatal("perangkat sesi ujian berubah meski login ditolak")
+	}
+
+	// Perangkat yang sama (cookie lama) tetap boleh masuk lagi, mis. setelah menutup tab.
+	b, err := MasukSiswa(context.Background(), c, p, MasukSiswaInput{NIS: "uji-001", PIN: "731902", UserAgent: "browser uji", IP: "127.0.0.1", TokenLama: a.Token})
+	if err != nil {
+		t.Fatalf("login ulang dari perangkat yang sama: %v", err)
+	}
+	if deviceSesiTes(t, c, id) != hashTes(b.DeviceToken) {
+		t.Fatal("login ulang perangkat sama harus memperbarui token perangkat")
+	}
+}
+
+func TestLoginSiswa_AmbilAlihBolehBilaPerangkatLamaBermasalah(t *testing.T) {
+	c, p, u, s := sesiFixture(t)
+	a := masukSiswaTes(t, c, p, "")
+	id := sesiUjianSiswaTes(t, c, u, s, "sedang_ujian", hashTes(a.DeviceToken))
+	execSiswaTes(t, c, "UPDATE sesi_ujian SET terakhir_aktif=NOW()-INTERVAL 60 SECOND WHERE id=?", id)
+	b, err := MasukSiswa(context.Background(), c, p, MasukSiswaInput{NIS: "uji-001", PIN: "731902", UserAgent: "browser uji", IP: "127.0.0.2"})
+	if err != nil {
+		t.Fatalf("detak sudah berhenti, ambil alih harus boleh: %v", err)
+	}
+	if !reflect.DeepEqual(b.DiambilAlih, []uint64{id}) || deviceSesiTes(t, c, id) != hashTes(b.DeviceToken) {
+		t.Fatal("sesi ujian harus berpindah ke perangkat baru")
+	}
+}
+
+func TestLoginSiswa_AmbilAlihSesiSelesaiBelumMulaiTidakDiblokir(t *testing.T) {
+	c, p, u, s := sesiFixture(t)
+	a := masukSiswaTes(t, c, p, "")
+	for _, status := range []string{"selesai", "belum_mulai"} {
+		id := sesiUjianSiswaTes(t, c, u, s, status, hashTes(a.DeviceToken))
+		execSiswaTes(t, c, "UPDATE sesi_ujian SET terakhir_aktif=NOW(), mulai_pada=NOW() WHERE id=?", id)
+	}
+	if _, err := MasukSiswa(context.Background(), c, p, MasukSiswaInput{NIS: "uji-001", PIN: "731902", UserAgent: "perangkat lain", IP: "10.0.0.3"}); err != nil {
+		t.Fatalf("sesi selesai/belum_mulai tidak boleh memblokir login: %v", err)
 	}
 }
