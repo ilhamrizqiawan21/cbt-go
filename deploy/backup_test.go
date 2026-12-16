@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -56,6 +57,71 @@ func TestBackupRestoreCycle(t *testing.T) {
 
 	compareTables(t, admin, source, target)
 	t.Logf("backup=%s backup_duration=%s restore_duration=%s", backupPath, backupDuration, restoreDuration)
+}
+
+func TestBackupRestoreCycleDenganUnggahan(t *testing.T) {
+	_, sourceDSN := testdb.BaruDSN(t)
+	source := mustDBName(t, sourceDSN)
+	admin, adminDSN := openAdmin(t)
+	backupUser, backupPassword := createBackupUser(t, admin, source)
+	t.Cleanup(func() { dropUser(t, admin, backupUser) })
+
+	backupDir, uploadDir, restoreDir := t.TempDir(), t.TempDir(), t.TempDir()
+	nama := strings.Repeat("a", 32) + ".png"
+	isi := []byte{0, 1, 255, '\n', 0, 219}
+	if err := os.WriteFile(filepath.Join(uploadDir, nama), isi, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(uploadDir, "abaikan.txt"), isi, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	runScript(t, "cbt-backup.sh", map[string]string{
+		"CBT_BACKUP_DB": source, "CBT_BACKUP_CNF": writeCnf(t, backupUser, backupPassword, adminDSN),
+		"CBT_BACKUP_DIR": backupDir, "CBT_BACKUP_UPLOAD_DIR": uploadDir, "CBT_BACKUP_SALINAN": "",
+	})
+	target := randomName(t, "cbt_test_pulih_")
+	t.Cleanup(func() { mustExec(t, admin, "DROP DATABASE IF EXISTS `"+target+"`") })
+	runScript(t, "cbt-restore.sh", map[string]string{
+		"CBT_RESTORE_CNF":        writeCnf(t, mustDBUser(t, adminDSN), mustDBPassword(t, adminDSN), adminDSN),
+		"CBT_RESTORE_UPLOAD_DIR": restoreDir,
+	}, onlyBackup(t, backupDir, source), target)
+	compareTables(t, admin, source, target)
+	got, err := os.ReadFile(filepath.Join(restoreDir, nama))
+	if err != nil || string(got) != string(isi) {
+		t.Fatalf("gambar tidak pulih: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(restoreDir, "abaikan.txt")); !os.IsNotExist(err) {
+		t.Fatalf("berkas di luar format gambar ikut pulih: %v", err)
+	}
+}
+
+func TestBackupDatabaseTetapTerbitJikaUnggahanGagal(t *testing.T) {
+	_, sourceDSN := testdb.BaruDSN(t)
+	source := mustDBName(t, sourceDSN)
+	admin, adminDSN := openAdmin(t)
+	backupUser, backupPassword := createBackupUser(t, admin, source)
+	t.Cleanup(func() { dropUser(t, admin, backupUser) })
+
+	dir := t.TempDir()
+	output, err := runScriptResult(t, "cbt-backup.sh", map[string]string{
+		"CBT_BACKUP_DB": source, "CBT_BACKUP_CNF": writeCnf(t, backupUser, backupPassword, adminDSN),
+		"CBT_BACKUP_DIR": dir, "CBT_BACKUP_UPLOAD_DIR": filepath.Join(t.TempDir(), "hilang"), "CBT_BACKUP_SALINAN": "",
+	})
+	var keluar *exec.ExitError
+	if !errors.As(err, &keluar) || keluar.ExitCode() != 2 {
+		t.Fatalf("kode keluar harus 2 (sebagian), dapat %v: %s", err, output)
+	}
+	if !strings.Contains(output, "Backup SQL tersimpan tanpa unggahan") {
+		t.Fatalf("tidak ada log backup tanpa unggahan: %s", output)
+	}
+	target := randomName(t, "cbt_test_pulih_")
+	t.Cleanup(func() { mustExec(t, admin, "DROP DATABASE IF EXISTS `"+target+"`") })
+	runScript(t, "cbt-restore.sh", map[string]string{
+		"CBT_RESTORE_CNF":        writeCnf(t, mustDBUser(t, adminDSN), mustDBPassword(t, adminDSN), adminDSN),
+		"CBT_RESTORE_UPLOAD_DIR": "",
+	}, onlyBackup(t, dir, source), target)
+	compareTables(t, admin, source, target)
+	assertNoPart(t, dir)
 }
 
 func TestBackupRejectsLooseCnf(t *testing.T) {

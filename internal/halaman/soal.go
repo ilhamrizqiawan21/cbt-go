@@ -22,10 +22,13 @@ import (
 )
 
 var pesanSoalMap = map[string]string{
-	"soal-dibuat":  "Soal ditambahkan",
-	"soal-diubah":  "Soal diperbarui",
-	"soal-dihapus": "Soal dihapus",
-	"soal-urutan":  "Urutan soal diperbarui",
+	"soal-dibuat":      "Soal ditambahkan",
+	"soal-diubah":      "Soal diperbarui",
+	"soal-dihapus":     "Soal dihapus",
+	"soal-urutan":      "Urutan soal diperbarui",
+	"dari-bank":        "Soal dari bank ditambahkan ke ujian",
+	"ke-bank":          "Soal terpilih disimpan ke bank soal",
+	"pratinjau-kosong": "Tambahkan soal dulu sebelum melihat pratinjau",
 }
 
 type barisSoal struct {
@@ -59,6 +62,10 @@ type dataSoal struct {
 	Daftar      []barisSoal
 	PesanSukses string
 
+	GalatBank       string // aksi "Simpan ke bank" ditolak (mis. tidak ada soal dicentang)
+	BisaKeBank      bool
+	BisaPratinjau   bool
+	TautBankUjian   string
 	DialogFormBuka  bool
 	FormTambah      bool
 	FormAction      string
@@ -95,6 +102,10 @@ func renderSoal(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, 
 	data.HurufOpsi = [4]string{"A", "B", "C", "D"}
 	if data.FormTipe == "" {
 		data.FormTipe = bank.TipePG
+	}
+	if _, ok := d.BankSoal.(pengelolaBankMassal); ok {
+		data.BisaKeBank = true
+		data.TautBankUjian = fmt.Sprintf("%s/bank-soal?untuk=%d&mapel=%d", awal, data.Ujian.ID, data.Ujian.MapelID)
 	}
 	if tab, err := muatTabUjian(context.Background(), d, pelaku, awal, data.Ujian, "Soal", ""); err == nil {
 		data.dataTabUjian = tab

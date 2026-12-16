@@ -23,6 +23,10 @@ var pesanBankSoal = map[string]string{
 	"butir-dibuat":  "Soal disimpan ke bank",
 	"butir-diubah":  "Soal bank diperbarui",
 	"butir-dihapus": "Soal dihapus dari bank",
+	"massal-diubah": "Perubahan diterapkan ke soal terpilih",
+	"massal-hapus":  "Soal terpilih dihapus dari bank",
+	"impor-selesai": "Soal berhasil diimpor ke bank",
+	"ke-bank":       "Soal ujian disimpan ke bank",
 }
 
 var spesBankSoal = spesKueri{
@@ -75,6 +79,23 @@ type dataBankSoal struct {
 	GalatMapel, GalatTingkat, GalatLevel, GalatTag, GalatSumber, GalatPembahasan string
 	FormPemilik                                                                  string
 	TautTambahPG, TautTambahJodoh, TautTambahEssay                               string
+
+	// BS-12..BS-15: aksi massal, impor/ekspor, dan pakai di ujian. Fitur aktif bila BankMassal.
+	BankMassal        bool
+	GalatMassal       string
+	DialogHapusMassal bool
+	IDTerpilih        []uint64
+	PilihanUjian      []pilihanUjianBank
+	UntukUjian        string
+	TautImpor         string
+	TautEksporXLSX    string
+	TautEksporCSV     string
+}
+
+// pilihanUjianBank adalah ujian tujuan "Masukkan ke ujian" pada bilah aksi massal.
+type pilihanUjianBank struct {
+	ID    uint64
+	Label string
 }
 
 func labelTipeBank(t bank.Tipe) string {
@@ -228,6 +249,26 @@ func muatDataBank(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pe
 	data.Info = k.Halamani(data.Dasar, hasil.Total, bank.UkuranHalamanBank)
 	for i := range data.Butir {
 		data.Butir[i].Nomor = data.Info.Mulai + i
+	}
+	if _, ok := d.BankSoal.(pengelolaBankMassal); ok {
+		data.BankMassal = true
+		data.TautImpor = data.Dasar + "/impor"
+		data.TautEksporXLSX = k.URL(data.Dasar+"/ekspor.xlsx", nil)
+		data.TautEksporCSV = k.URL(data.Dasar+"/ekspor.csv", nil)
+		data.UntukUjian = strings.TrimSpace(r.FormValue("untuk"))
+		if d.KelolaUjian != nil {
+			if daftar, err := d.KelolaUjian.Daftar(ctx, pelaku); err == nil {
+				nama := map[uint64]string{}
+				for _, m := range data.PilihanMapel {
+					nama[m.ID] = m.Nama
+				}
+				for _, u := range daftar {
+					if n, ada := nama[u.MapelID]; ada && (data.FMapel == "" || data.FMapel == strconv.FormatUint(u.MapelID, 10)) {
+						data.PilihanUjian = append(data.PilihanUjian, pilihanUjianBank{ID: u.ID, Label: u.Judul + " · " + n})
+					}
+				}
+			}
+		}
 	}
 	data.TautTambahPG = k.Aksi(data.Dasar, "tambah", string(bank.TipePG))
 	data.TautTambahJodoh = k.Aksi(data.Dasar, "tambah", string(bank.TipeMenjodohkan))

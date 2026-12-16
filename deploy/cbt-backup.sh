@@ -7,6 +7,7 @@ cnf=${CBT_BACKUP_CNF:-/etc/cbt-go/backup.cnf}
 dir=${CBT_BACKUP_DIR:-/var/backups/cbt-go}
 salinan=${CBT_BACKUP_SALINAN:-}
 retensi=${CBT_BACKUP_RETENSI_MENIT:-1440}
+unggahan=${CBT_BACKUP_UPLOAD_DIR:-}
 
 if [[ ! $db =~ ^[A-Za-z0-9_]+$ || ! $retensi =~ ^[1-9][0-9]*$ ]]; then
     echo 'Nama database atau retensi backup tidak sah.' >&2
@@ -17,21 +18,44 @@ if [[ ! -f $cnf || ! -r $cnf ]] || (( (8#$(stat -Lc '%a' -- "$cnf") & 077) != 0 
     exit 1
 fi
 
+unggahan_gagal=0
+if [[ -n $unggahan ]] && [[ ! -d $unggahan || ! -r $unggahan || ! -x $unggahan ]]; then
+    echo 'Direktori unggahan tidak dapat dibaca. Backup SQL tersimpan tanpa unggahan.' >&2
+    unggahan=
+    unggahan_gagal=1
+fi
+
 nama="$db-$(date +%Y%m%d-%H%M%S).sql.gz"
 sementara=$(mktemp -- "$dir/.$nama.XXXXXXXX.part")
+unggahan_sementara=
 sementara_salinan=
-trap 'rm -f -- "$sementara" "${sementara_salinan:-}"' EXIT
+trap 'rm -f -- "$sementara" "${unggahan_sementara:-}" "${sementara_salinan:-}"' EXIT
+
+format=()
+if [[ -n $unggahan ]]; then
+    format=(--quote-names --complete-insert --skip-extended-insert)
+fi
 
 if ! mysqldump --defaults-extra-file="$cnf" --single-transaction --quick \
     --no-tablespaces --skip-triggers --skip-add-drop-table --set-gtid-purged=OFF \
-    --default-character-set=utf8mb4 "$db" | gzip >"$sementara"; then
-    echo 'Dump database gagal.' >&2
+    --default-character-set=utf8mb4 "${format[@]}" "$db" | gzip >"$sementara"; then
+    echo 'Backup database gagal.' >&2
     exit 1
 fi
 if ! gzip -t -- "$sementara" || ! akhir=$(gzip -dc -- "$sementara" | tail -n 1) ||
     [[ $akhir != '-- Dump completed '* ]]; then
     echo 'Dump database tidak lengkap.' >&2
     exit 1
+fi
+if [[ -n $unggahan ]]; then
+    if unggahan_sementara=$(mktemp -- "$dir/.$nama.XXXXXXXX.part") &&
+        python3 "$(dirname -- "$0")/cbt-backup-media.py" "$sementara" "$unggahan" "$unggahan_sementara" &&
+        cat -- "$sementara" >>"$unggahan_sementara" && gzip -t -- "$unggahan_sementara"; then
+        mv -T -- "$unggahan_sementara" "$sementara"
+    else
+        echo 'Backup SQL tersimpan tanpa unggahan.' >&2
+        unggahan_gagal=1
+    fi
 fi
 if [[ ${CBT_BACKUP_BOLEH_UNDUH:-0} == 1 ]]; then
     chmod 0640 -- "$sementara"
@@ -58,3 +82,4 @@ else
     rotasi "$salinan"
 fi
 rotasi "$dir"
+(( unggahan_gagal == 0 )) || exit 2

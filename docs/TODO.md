@@ -131,6 +131,19 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 
 ## E. Detail per komponen
 
+### Permintaan owner di luar antrean
+| ID | Tugas | Eks | Dep | Pri | Rujukan |
+|---|---|---|---|---|---|
+| [r] UI-REF | Portal, login, dasbor dan navigasi staf responsif [UI] | Cx | – | – | HO-334, HO-335 |
+
+#### UI-REF Tampilan ringan
+- [x] Hapus garis bawah judul kartu tautan dan uji navigasi keyboard.
+- [x] Perjelas jalur siswa, akses tema dan kontrol login.
+- [x] Filter menu lokal sesuai peran, perbaiki fokus dan tampilan kartu ringkasan.
+- [x] Tes wajib navigasi keyboard, hasil kosong, login gagal, pemulihan, 360/1280 px dan kedua tema.
+- File boleh diubah di web/static (css/app.css, js/sidebar.js), web/templates (halaman landing, login, siswa-login, partial bar-publik, header, sidebar), scripts/audit-ui/navigasi.js serta catatan TODO dan HANDOFF.
+- Di luar lingkup meliputi sesi ujian, kontrak, data, dan otorisasi.
+
 ### 0. Platform dan fondasi (`cmd/server`, `internal/httpx`, `internal/db`)
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
@@ -525,10 +538,10 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | [ ] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | Dibekukan G-011 dan G-027 (B2 tidak didukung v1); tanpa rincian sampai dicentang |
 | [x] BS-10 | Soal `essay_kertas` [UI] | Cl | BS-02, GV-04 | P0 | HO-214, review HO-215 |
 | [r] BS-11 | Bank soal mandiri: tabel `bank_soal`, CRUD, data lengkap (level, tag, pembahasan, sumber, tingkat), filter [UI] [DB] | Cl | BS-02 | P1 | G-114; rincian `#### BS-11` |
-| [ ] BS-12 | Ambil soal dari bank ke ujian (salinan beku) dan simpan soal ujian ke bank [UI] [DB] | Cl | BS-11 | P1 | G-114; menggantikan BS-06b sebagai jalur pakai ulang utama |
-| [ ] BS-13 | Aksi massal bank: hapus, ubah tingkat/level, tambah/hapus tag, masukkan ke ujian [UI] [DB] | Cl | BS-12 | P1 | G-114 |
-| [ ] BS-14 | Impor/ekspor bank XLSX/CSV dengan pratinjau galat per baris dan template [UI] [DB] | Cl | BS-11 | P1 | G-114; rincian BS-05 dipakai ulang dengan target bank |
-| [ ] BS-15 | Cetak naskah, kunci, kisi-kisi dari butir bank terpilih [UI] | Cl | BS-13 | P1 | G-114; HTML cetak berkop (pola G-110) |
+| [r] BS-12 | Ambil soal dari bank ke ujian (salinan beku) dan simpan soal ujian ke bank [UI] [DB] | Cl | BS-11 | P1 | HO-333, menunggu review
+| [r] BS-13 | Aksi massal bank: hapus, ubah tingkat/level, tambah/hapus tag, masukkan ke ujian [UI] [DB] | Cl | BS-12 | P1 | HO-333, menunggu review
+| [r] BS-14 | Impor/ekspor bank XLSX/CSV dengan pratinjau galat per baris dan template [UI] [DB] | Cl | BS-11 | P1 | HO-333, menunggu review
+| [r] BS-15 | Cetak naskah, kunci, kisi-kisi dari butir bank terpilih [UI] | Cl | BS-13 | P1 | HO-333, menunggu review
 
 #### BS-01 Kontrak (Claude), implementasi Codex
 Riwayat: HO-042, HO-045, review HO-049.
@@ -672,7 +685,7 @@ Keputusan G-114. Riwayat: HO-315 (menunggu review). Adaptasi: tipe/kunci/editor 
 |---|---|---|---|---|---|
 | [x] UJ-01 | CRUD ujian [UI] [DB] | Cl | AU-05, MS-08 | P0 | UJ-01a [x] ([tiket](tiket/UJ-01a.md), HO-061, review HO-063); UJ-01b [x] (HO-202, HO-203) |
 | [x] UJ-02 | Penugasan kelas ke ujian [UI] | Cl | UJ-01, MS-01 | P0 | UJ-02a [x] ([tiket](tiket/UJ-02a.md), HO-066, review HO-068); UJ-02b [x] (HO-202, HO-203) |
-| [ ] UJ-03 | Pratinjau ujian sebagai siswa [UI] | Cl | UJ-01, BS-02, UI-03 | P1 | – |
+| [r] UJ-03 | Pratinjau ujian sebagai siswa [UI] | Cl | UJ-01, BS-02, UI-03 | P1 | HO-333, menunggu review
 | [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
 | [ ] UJ-05 | Susulan per siswa (B6) | Cl | SE-02, GV-01 | P2 | – |
 | [x] UJ-06 | Verifikasi token ujian saat mulai | G | UJ-04, UJ-01 | P0 | [UJ-06](tiket/UJ-06.md) (pembatasan 5 salah/menit, G-044, HO-078, review HO-081; perbandingan sudah di SE-02) |
@@ -1021,7 +1034,7 @@ Riwayat: Gemini HO-176; review HO-179 LULUS.
 | [x] UI-06 | Aset lokal, JS halaman ujian < 50 KB | Cl | UI-03 | P0 | HO-222, review HO-223 (G-083); Playwright halaman sesi dilimpahkan ke UI-05 |
 | [x] UI-07 | Antrean jawaban offline `localStorage` di klien | G | UI-03, JW-02 | P0 | di [UI-03](tiket/UI-03.md) (HO-162, review HO-163) |
 | [x] UI-08 | Pengaturan ukuran teks soal oleh siswa (FR-08) [UI] | Cl | UI-03 | P0 | HO-226, review HO-227 (G-084); fixture `scripts/fixture-sesi.go` |
-| [ ] UI-09 | Cache soal sesi di klien: reload saat offline tetap menampilkan soal | Cl | UI-07, SE-09 | P1 | – (dari SE-09, HO-177) |
+| [r] UI-09 | Cache soal sesi di klien: reload saat offline tetap menampilkan soal | Cl | UI-07, SE-09 | P1 | HO-333, menunggu review
 
 #### UI-02 Layout admin/guru
 Riwayat: Gemini, HO-124.

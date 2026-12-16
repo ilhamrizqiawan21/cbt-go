@@ -24,10 +24,14 @@ const (
 	AksiSoalUbah         Aksi = "soal.ubah"
 	AksiSoalHapus        Aksi = "soal.hapus"
 	AksiSoalAturUrutan   Aksi = "soal.atur_urutan"
-	AksiSoalSalin        Aksi = "soal.salin"      // BS-06a: satu baris per salin, objek ujian tujuan, detail {asal_id, jumlah}
-	AksiBankSoalBuat     Aksi = "bank_soal.buat"  // BS-11: objek bank_soal, detail {mapel_id, tipe}; tanpa isi soal
-	AksiBankSoalUbah     Aksi = "bank_soal.ubah"  // BS-11: detail {mapel_id, tipe}
-	AksiBankSoalHapus    Aksi = "bank_soal.hapus" // BS-11: detail {mapel_id, tipe}
+	AksiSoalSalin        Aksi = "soal.salin"       // BS-06a: satu baris per salin, objek ujian tujuan, detail {asal_id, jumlah}
+	AksiBankSoalBuat     Aksi = "bank_soal.buat"   // BS-11: objek bank_soal, detail {mapel_id, tipe}; tanpa isi soal
+	AksiBankSoalUbah     Aksi = "bank_soal.ubah"   // BS-11: detail {mapel_id, tipe}
+	AksiBankSoalHapus    Aksi = "bank_soal.hapus"  // BS-11: detail {mapel_id, tipe}
+	AksiBankSoalAmbil    Aksi = "bank_soal.ambil"  // BS-12: objek ujian tujuan, detail {jumlah}; tanpa isi soal
+	AksiBankSoalSimpan   Aksi = "bank_soal.simpan" // BS-12: objek ujian asal, detail {jumlah}
+	AksiBankSoalMassal   Aksi = "bank_soal.massal" // BS-13: detail {aksi: ubah|hapus, jumlah}
+	AksiBankSoalImpor    Aksi = "bank_soal.impor"  // BS-14: detail {jumlah, format}
 	AksiSesiBukaKunci    Aksi = "sesi.buka_kunci"
 	AksiNilaiEssay       Aksi = "nilai.essay"        // NL-04: satu baris per simpan, objek ujian, detail {jumlah, dikosongkan, sesi}; tanpa NIS/nama
 	AksiSesiTambahWaktu  Aksi = "sesi.tambah_waktu"  // SE-10: satu baris per panggilan, objek ujian, detail {sesi_id (0 = semua), menit, jumlah}

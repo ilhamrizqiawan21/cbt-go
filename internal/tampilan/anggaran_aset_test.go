@@ -13,7 +13,10 @@ import (
 // Batas 52 KB (naik dari 50 KB): BS-04 menambah validasi nama berkas gambar soal
 // dan pesan fallback saat gambar gagal dimuat. Aset disajikan terkompresi dan
 // di-cache per hash HEAD, jadi 2 KB mentah tidak menambah beban jaringan berarti.
-const batasJSHalamanSiswa = 53248
+// Naik lagi ke 56 KB: UI-09 menyimpan salinan soal sesi di perangkat (cache offline) dan
+// HO-332 menambah penanganan ACK konflik; kode pratinjau UJ-03 sengaja di pratinjau.js
+// (tidak dimuat siswa). Perlu persetujuan owner.
+const batasJSHalamanSiswa = 57344
 
 var (
 	polaTagScript    = regexp.MustCompile(`(?is)<script\b[^>]*>`)

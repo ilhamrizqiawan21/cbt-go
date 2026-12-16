@@ -14,6 +14,16 @@
     <h2 class="judul-bagian">Soal ujian</h2>
     <p class="meta"><span class="angka">{{len .Daftar}}</span> butir soal</p>
   </div>
+  <div class="aksi-kepala" role="group" aria-label="Pakai soal yang sudah ada">
+    {{if .BisaKeBank}}<a class="tombol" href="{{.TautBankUjian}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-library"></use></svg>
+      <span>Ambil dari bank</span>
+    </a>{{end}}
+    {{if .Daftar}}<a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/pratinjau">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
+      <span>Pratinjau sebagai siswa</span>
+    </a>{{end}}
+  </div>
   <div class="aksi-kepala" role="group" aria-label="Tambah soal">
     <span class="meta label-aksi">Tambah soal:</span>
     <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=essay_kertas">
@@ -31,11 +41,20 @@
   </div>
 </div>
 
+{{if .GalatBank}}<p class="peringatan-galat" role="alert">{{.GalatBank}}</p>{{end}}
 {{if .Daftar}}
+{{if .BisaKeBank}}<form method="post" action="{{.Awal}}/ujian/{{.Ujian.ID}}/soal/ke-bank" id="form-ke-bank" class="bilah-massal-soal" data-form-ke-bank>
+  <p class="meta"><span class="angka" data-jumlah-terpilih>0</span> soal dicentang</p>
+  <button class="tombol" type="submit" data-kirim>
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-library"></use></svg>
+    <span>Simpan soal dicentang ke bank</span>
+  </button>
+</form>{{end}}
 <div class="tabel-bungkus tabel-soal tabel-responsif">
   <table class="tabel">
     <thead>
       <tr>
+        {{if .BisaKeBank}}<th scope="col" class="pilih-butir"><input type="checkbox" data-pilih-semua aria-label="Pilih semua soal ujian"></th>{{end}}
         <th scope="col">No</th>
         <th scope="col">Pertanyaan</th>
         <th scope="col">Tipe</th>
@@ -46,6 +65,7 @@
     <tbody>
       {{range .Daftar}}
       <tr>
+        {{if $.BisaKeBank}}<td class="pilih-butir"><input type="checkbox" name="soal_id" value="{{.ID}}" form="form-ke-bank" aria-label="Pilih soal {{.Urutan}}"></td>{{end}}
         <td class="no" data-label="No">{{.Urutan}}</td>
         <td class="kiri soal-konten" data-utama data-label="Pertanyaan">
           <div class="pertanyaan-soal" dir="{{.ArahTeks}}">{{.Pertanyaan}}</div>
@@ -145,4 +165,4 @@
   </div>
 </dialog>
 {{end}}
-{{define "skrip"}}<script src="{{aset "js/soal.js"}}" defer></script>{{end}}
+{{define "skrip"}}<script src="{{aset "js/soal.js"}}" defer></script><script src="{{aset "js/bank-massal.js"}}" defer></script>{{end}}

@@ -149,8 +149,9 @@ func (l *LayananEssay) Papan(ctx context.Context, p auth.Pelaku, ujianID uint64)
 		return PapanEssay{}, fmt.Errorf("penilaian: iterasi jawaban essay: %w", err)
 	}
 
-	rn, err := l.conn.QueryContext(ctx, `SELECT n.sesi_id,n.soal_id,CAST(n.skor*100 AS UNSIGNED)
-		FROM nilai_essay n JOIN sesi_ujian s ON s.id=n.sesi_id WHERE s.ujian_id=? AND s.status='selesai'`, ujianID)
+	rn, err := l.conn.QueryContext(ctx, `SELECT n.sesi_id,n.soal_id,CAST(LEAST(n.skor,q.bobot)*100 AS UNSIGNED)
+        FROM nilai_essay n JOIN sesi_ujian s ON s.id=n.sesi_id JOIN soal q ON q.id=n.soal_id AND q.ujian_id=s.ujian_id
+        WHERE s.ujian_id=? AND s.status='selesai' AND q.tipe IN ('essay_kertas','essay_ketik')`, ujianID)
 	if err != nil {
 		return PapanEssay{}, fmt.Errorf("penilaian: muat skor essay: %w", err)
 	}

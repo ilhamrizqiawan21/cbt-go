@@ -12,6 +12,7 @@ import (
 	"cbt-go/internal/audit"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/db"
+	"cbt-go/internal/peserta"
 )
 
 // MaksKelasPerUjian membatasi jumlah kelas yang dapat ditugaskan ke satu ujian.
@@ -118,14 +119,18 @@ func (l *Layanan) AturKelas(ctx context.Context, p auth.Pelaku, ujianID uint64, 
 
 		dicabut, ditambah := selisihID(lama, ids)
 		if len(dicabut) > 0 {
+			if err := peserta.BekukanUjian(ctx, tx, ujianID); err != nil {
+				return err
+			}
 			argsCek := appendUint64Args([]any{ujianID}, dicabut)
 			var kelasDipakai uint64
 			err := tx.QueryRowContext(ctx,
-				`SELECT s.kelas_id
+				`SELECT COALESCE(r.kelas_id, s.kelas_id)
 				 FROM sesi_ujian su
 				 JOIN siswa s ON s.id = su.siswa_id
-				 WHERE su.ujian_id = ? AND s.kelas_id IN (`+placeholderIN(len(dicabut))+`)
-				 ORDER BY s.kelas_id
+				 LEFT JOIN riwayat_peserta_ujian r ON r.ujian_id = su.ujian_id AND r.siswa_id = su.siswa_id
+				 WHERE su.ujian_id = ? AND COALESCE(r.kelas_id, s.kelas_id) IN (`+placeholderIN(len(dicabut))+`)
+				 ORDER BY COALESCE(r.kelas_id, s.kelas_id)
 				 LIMIT 1`,
 				argsCek...,
 			).Scan(&kelasDipakai)

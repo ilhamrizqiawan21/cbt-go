@@ -52,7 +52,7 @@
 
         var item = state.antre[sid];
         if (item) {
-          if (Number(item.versi) <= vServer) {
+          if (Number(item.versi) < vServer) {
             delete state.antre[sid];
           }
         }
@@ -63,7 +63,7 @@
     function jawabanAktif(soal) {
       var sid = String(soal.id);
       var item = state.antre[sid];
-      if (item && Number(item.versi) > (Number(soal.versi) || 0)) {
+      if (item && Number(item.versi) >= (Number(soal.versi) || 0)) {
         return item.isi;
       }
       return soal.jawaban;
@@ -127,9 +127,15 @@
         var sid = String(ack.soal_id);
         var item = state.antre[sid];
         if (item && Number(item.versi) === Number(ack.versi)) {
+          if (ack.status === "konflik" && Number(ack.versi) < 4294967295) {
+            var versiBaru = (Number(state.versi[sid]) || Number(ack.versi)) + 1;
+            state.versi[sid] = versiBaru;
+            item.versi = versiBaru;
+            continue;
+          }
           delete state.antre[sid];
         }
-        if (ack.status === "tidak_sah") {
+        if (ack.status === "tidak_sah" || (ack.status === "konflik" && Number(ack.versi) === 4294967295)) {
           tidakSah.push(Number(ack.soal_id));
         }
       }

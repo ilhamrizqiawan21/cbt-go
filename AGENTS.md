@@ -1,15 +1,34 @@
 # AGENTS.md: aturan bersama agen di repo ini
 
-<!-- BAKU:mulai (seragam di semua project; ubah di semua repo sekaligus) -->
+<!-- BAKU:mulai (seragam di semua project; ubah di templates/AGENTS.md repo standar, lalu sinkronkan) -->
 ## Aturan baku
 
-- **Prioritas:** permintaan User di sesi ini > file ini > instruksi global agen (`~/.claude/CLAUDE.md`).
-- **Peran:** Claude mengerjakan seluruh siklus (rancang, kode, tes, review). Codex dan Gemini hanya dipakai bila User mengaktifkannya di sesi; hasilnya direview Claude sebelum diserahkan. Keputusan teknis diputuskan agen dan dicatat singkat; tanya User hanya untuk keputusan produk/bisnis, perubahan scope data, dan aksi berisiko atau tak bisa dibatalkan (`git push`, hapus data, reset/migrasi DB produksi).
-- **Eksekusi paralel (setara `Promise.all`):** langkah yang tidak saling bergantung (baca file, grep, cek status, tes, lint, build) dijalankan sekaligus: banyak tool call dalam satu giliran, atau di shell `cmd1 & cmd2 & wait` / `xargs -P`, dengan exit code tiap perintah dicatat. Tetap berurutan bila satu langkah bergantung pada yang lain (edit lalu tes) atau dua perintah menulis ke berkas/DB yang sama. Suite besar memakai runner paralel (`artisan test --parallel`, `pest --parallel`, `playwright --workers`).
-- **Tidak berputar-putar:** jangan mengulang perintah tanpa hipotesis baru. Setelah 2 perbaikan gagal pada akar yang sama, ganti pendekatan: catat yang terbukti dan terbantah, kumpulkan bukti baru, baru coba lagi.
-- **Efisien tanpa mengorbankan hasil:** baca kode sebelum mengubahnya, tes bertarget dulu, suite penuh untuk kode bersama/otorisasi/data. Kerjakan yang diminta; tanpa refactor di luar scope.
-- **UI:** acuan `~/Projects/standar-ui-project` dan skill `antislop-ui`; arah desain khusus repo ada di bagian UI file ini. Verifikasi di browser nyata (Playwright, 360 dan 1280 px, terang dan gelap bila ada) dan lihat screenshot sebelum melapor selesai. Antarmuka berbahasa Indonesia.
-- **Laporan jujur:** sebut hanya perintah dan hasil yang benar-benar dijalankan; yang tidak diverifikasi ditulis "belum diverifikasi".
+### Tanggung jawab dan keputusan
+
+- Agen yang menerima tugas langsung dari pengguna memimpin hingga hasil akhir. Hormati pembagian peran yang ditetapkan pengguna dan aturan khusus repo. Kolaborasi dan peninjauan agen lain bersifat opsional kecuali diminta. Laporkan hanya peninjauan yang benar-benar terjadi.
+- Dahulukan permintaan terbaru pengguna, lalu aturan khusus proyek, lalu panduan umum agen. Untuk implementasi, tetapkan tujuan dan cara membuktikannya, kerjakan, uji, tinjau, dan perbaiki. Jika hanya diminta analisis, rencana, atau ulasan, pertahankan batas itu.
+- Putuskan detail teknis dan kreatif dalam lingkup tugas. Untuk pilihan berdampak besar, bandingkan alternatif berdasarkan manfaat bagi pengguna, risiko, biaya pemeliharaan, dan kemudahan membatalkan perubahan. Catat alasan singkat. Pertimbangkan fitur bawaan sebelum menambah dependensi. Periksa lisensi, keamanan, ukuran, kompatibilitas, dan perbarui lockfile bila perlu.
+- Tanyakan keputusan produk yang belum jelas, perubahan cakupan data, kontrak publik yang memutus kompatibilitas, atau risiko penting. Minta izin eksplisit sebelum commit, push, publikasi, pengiriman data privat ke pihak luar, biaya baru, operasi destruktif, atau perubahan produksi. Hormati izin yang sudah diberikan. Lanjutkan pekerjaan independen yang aman.
+
+### Cara kerja
+
+- Sebelum mengubah kode, baca `~/Projects/standard-project/standards/requirements.md`, lalu bagian relevan dari `guides/README.md`, `standards/`, `templates/`, dan `projects/<nama-proyek>/`. Periksa instruksi lokal, status Git, alur yang terdampak, dan tes terkait. Jaga pekerjaan pengguna dan rahasia. Catat penyimpangan standar di repo proyek.
+- Jalankan pemeriksaan independen secara paralel bila aman. Pisahkan pekerjaan yang berebut berkas, port, basis data, atau sumber daya. Catat hasil tiap proses. Setelah dua kegagalan dengan penyebab sama, periksa asumsi dan ganti pendekatan.
+- Untuk bug, buktikan kegagalan lewat tes regresi sebelum memperbaiki akar masalah. Jika otomasi tidak layak, catat reproduksi, harapan, dan hasil aktual. Mulai dari tes terarah, perluas sesuai risiko, terutama untuk kode bersama, otorisasi, dan data. Ukur optimasi sebelum dan sesudah pada beban setara.
+
+### Desain dan inovasi
+
+- Mulai dari siapa penggunanya, apa yang ingin mereka capai, dan bagian yang paling sulit dipahami atau dilakukan. Ikuti identitas dan bahasa produk. Jika arah terbuka, pertimbangkan beberapa pendekatan lalu pilih satu konsep yang koheren. Uji bagian paling menentukan lebih awal dengan sketsa, prototipe, atau cuplikan pendek.
+- Untuk panel administrasi, ikuti `admin-panel-standards/README.md` dan gunakan `admin-panel-ui` bila tersedia. Utamakan kecepatan kerja, ketelitian, dan pemulihan kesalahan. Pada produk campuran, terapkan aturan admin hanya di area administrasi.
+- Untuk pembelajaran, perlihatkan proses dan sebab-akibat. Beri siswa kesempatan mengubah kondisi, membandingkan hasil, dan mengulang bagian sulit. Untuk situs publik dan karya kreatif, rancang komposisi, tipografi, ritme, dan interaksi sesuai pesan serta perangkat sasaran.
+- Bila pengguna menyerahkan arah kreatif, pilih teknik dan buat aset orisinal yang diperlukan dalam lingkup tersebut. Gunakan ilustrasi, animasi, audio, atau 3D bila membantu tujuan. Jaga hak pakai, akurasi, pelafalan, dan sumber asli. Jangan mengarang identitas resmi, data, atau testimoni.
+- Gunakan `antislop` dan `antislop-ui` yang tersedia sesuai aturan proyek untuk menilai kualitas. Setelah versi pertama berjalan, coba alur utama sebagai pengguna. Cari bagian yang membingungkan, generik, lambat, atau sulit digunakan. Perbaiki kekurangan yang bermakna dan periksa ulang sebelum menyerahkan.
+
+### Bukti hasil
+
+- Uji layar web yang berubah di browser nyata pada lebar 360 dan 1280 px, tema terang dan gelap bila didukung. Periksa keyboard, fokus, label, kontras teks minimal 4,5:1, luapan konten, serta keadaan memuat, kosong, gagal, ditolak, dan nonaktif yang relevan. Tinjau tangkapan layar di luar sumber aplikasi.
+- Untuk multimedia, putar hasil pada ukuran sasaran. Periksa gerak, batas klip, sinkronisasi, jeda, dan putar ulang. Hormati preferensi pengurangan gerak dan hentikan pemrosesan yang tidak diperlukan. Bedakan uji teknis dari penilaian visual, pendengaran, atau telaah ahli.
+- Tinjau perubahan akhir terhadap tujuan dan batas tugas. Laporkan hasil, lokasi, pemeriksaan aktual, asumsi penting, dan risiko tersisa. Sebutkan bagian yang belum diverifikasi beserta alasannya.
 <!-- BAKU:selesai -->
 
 Proyek: **cbt-go**, aplikasi ujian berbasis komputer untuk LAN sekolah (Go 1.26, MySQL 8, HTML + JS tanpa framework).

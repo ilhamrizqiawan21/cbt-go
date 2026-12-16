@@ -1,0 +1,52 @@
+package db
+
+// Referensi SHOW CREATE TABLE MySQL 8.4, diambil segera setelah tiap DDL historis.
+// CREATE memeriksa seluruh tabel. ALTER memeriksa definisi setiap objek tambahan.
+var tabelReferensiDDL = map[string]string{
+	"00001_init.sql:pengguna":                               "8f2826ab3dc9c69ef94bf858211ae5fad739996d61fe313db06dc838bcf71174",
+	"00001_init.sql:kelas":                                  "f66a56733caa356b98f5c8d3ff2467372855994b8b2a29d4a67e0e43850b9360",
+	"00001_init.sql:siswa":                                  "d7da289910f68078fdb3db7c6b4226902fcd3e1e113bdd392e9c707109f8da22",
+	"00001_init.sql:mapel":                                  "a4a9ce221bc1379a5992fd0bc5a716144d4621a5f4bb9f60d31998c1b1ce4c51",
+	"00001_init.sql:guru_mapel":                             "c7908d1fdbc275aefb78c29b38d8f160245c4b8bc5e39aafaa3a31fedc4584c4",
+	"00001_init.sql:sesi_login":                             "73fee1bd704bf11793db5b5bf79ea438012c352e8e4268bc661d292206096659",
+	"00001_init.sql:ujian":                                  "c45ad5dda263163e1ddd5a6af98f8cc2c3876da7284c762dd7a78586bb9f2b94",
+	"00001_init.sql:ujian_kelas":                            "4bec06d9083b3f9a08daeccdf406704aa6373331a0859e105bdc54f8fea80391",
+	"00001_init.sql:soal":                                   "c3af754a3cb6feabf968bf3e27718ac1d49c4402f1f65c6a6413ba77453af7c5",
+	"00001_init.sql:sesi_ujian":                             "913eac8532878129940f68f637ed31d360af262d5e8fa28d42449a3757dbf50b",
+	"00001_init.sql:jawaban":                                "e4ca0b93ae34197bc8ab6432e8d24f10bedd56f7631043271f8c67cec00daf9d",
+	"00001_init.sql:nilai_essay":                            "181fdcc8faf4fdc938553f47cdde02abeb4339eb68d85442e40a3bb8a237f1df",
+	"00001_init.sql:pelanggaran":                            "48e654f48af605498a1ec205e7e206bdd2aa9e85561ca385d30b94e2ee859bdd",
+	"00001_init.sql:buka_kunci":                             "59100548ae683f1bd7fa05978a53bca82f2270f0d49336ebc194b9bee23097eb",
+	"00001_init.sql:log_aktivitas":                          "4b2c1252a56824386bab507d006f5a42acbfbeb02517abc2d2ae17523b8155e3",
+	"00001_init.sql:pengaturan":                             "025aa1ed14a9c71339d1868f6c59a7e5227fe792730972f22267302ec67868d4",
+	"00003_tahun_ajaran.sql:tahun_ajaran":                   "0009aa2c0129304a8c8e4673478cd819d4faf75b3f225e41eea0bbe71c64b869",
+	"00006_pengumuman.sql:pengumuman":                       "1a44fd6c0bb3bfcb6d241566a22bc7e6b983aa1ff462ce5c70b284a13df832ae",
+	"00008_guru_mapel_kelas.sql:guru_mapel_kelas":           "4febb6561f91267aabe8d5a5b2124c2857edf43bbf0dba8f519dce81a6cf961e",
+	"00010_pin_mapel.sql:pin_mapel":                         "79e6235d6150ce3c431f2c7aae1c694ff9888309ffce4b4a2c6a13e70c02badf",
+	"00012_bank_soal.sql:bank_soal":                         "355c4e73b3c6832953e56c57484aa75ba83d8f69de799bb0237e2caed6849041",
+	"00012_bank_soal.sql:bank_soal_tag":                     "dde4004fa3f22e5f31cc455eb26f01a8362b5a30852bc9d77edb94faa5ce1a6e",
+	"00015_riwayat_peserta_ujian.sql:riwayat_peserta_ujian": "64a6d620d3bc07c527295da1cc7f45a80c4bacd4849ef4d2bde71e7cd5405a49",
+}
+
+var kolomReferensiDDL = map[string]string{
+	"00002_sesi_login_device.sql:sesi_login:device_token_hash":      "`device_token_hash` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL",
+	"00003_tahun_ajaran.sql:ujian:jenis":                            "`jenis` enum('UH','PTS','PAS','PAT','KUIS','TO','LAIN') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'UH'",
+	"00003_tahun_ajaran.sql:ujian:tahun_ajaran_id":                  "`tahun_ajaran_id` bigint unsigned DEFAULT NULL",
+	"00003_tahun_ajaran.sql:ujian:idx_ujian_tahun_ajaran":           "KEY `idx_ujian_tahun_ajaran` (`tahun_ajaran_id`)",
+	"00003_tahun_ajaran.sql:ujian:fk_ujian_tahun_ajaran":            "CONSTRAINT `fk_ujian_tahun_ajaran` FOREIGN KEY (`tahun_ajaran_id`) REFERENCES `tahun_ajaran` (`id`)",
+	"00004_mapel_kkm.sql:mapel:kkm":                                 "`kkm` tinyint unsigned NOT NULL DEFAULT '75'",
+	"00005_susulan.sql:sesi_ujian:susulan_catatan":                  "`susulan_catatan` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL",
+	"00005_susulan.sql:sesi_ujian:susulan_oleh":                     "`susulan_oleh` bigint unsigned DEFAULT NULL",
+	"00005_susulan.sql:sesi_ujian:fk_sesi_susulan_oleh":             "CONSTRAINT `fk_sesi_susulan_oleh` FOREIGN KEY (`susulan_oleh`) REFERENCES `pengguna` (`id`) ON DELETE SET NULL",
+	"00009_siswa_lulus.sql:siswa:lulus_pada":                        "`lulus_pada` datetime DEFAULT NULL",
+	"00009_siswa_lulus.sql:siswa:ck_siswa_lulus_nonaktif":           "CONSTRAINT `ck_siswa_lulus_nonaktif` CHECK (((`lulus_pada` is null) or (`aktif` = false)))",
+	"00010_pin_mapel.sql:sesi_login:mapel_id":                       "`mapel_id` bigint unsigned DEFAULT NULL",
+	"00010_pin_mapel.sql:sesi_login:fk_sesi_login_mapel":            "CONSTRAINT `fk_sesi_login_mapel` FOREIGN KEY (`mapel_id`) REFERENCES `mapel` (`id`) ON DELETE CASCADE",
+	"00012_bank_soal.sql:soal:bank_soal_id":                         "`bank_soal_id` bigint unsigned DEFAULT NULL",
+	"00012_bank_soal.sql:soal:fk_soal_bank_soal":                    "CONSTRAINT `fk_soal_bank_soal` FOREIGN KEY (`bank_soal_id`) REFERENCES `bank_soal` (`id`) ON DELETE SET NULL",
+	"00013_pengguna_nip.sql:pengguna:nip":                           "`nip` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL",
+	"00014_sesi_jejak_perangkat.sql:sesi_ujian:pindah_perangkat":    "`pindah_perangkat` int unsigned NOT NULL DEFAULT '0'",
+	"00014_sesi_jejak_perangkat.sql:sesi_ujian:putus_jumlah":        "`putus_jumlah` int unsigned NOT NULL DEFAULT '0'",
+	"00014_sesi_jejak_perangkat.sql:sesi_ujian:putus_terlama_detik": "`putus_terlama_detik` int unsigned NOT NULL DEFAULT '0'",
+	"00015_riwayat_peserta_ujian.sql:ujian:peserta_beku":            "`peserta_beku` tinyint(1) NOT NULL DEFAULT '0'",
+}

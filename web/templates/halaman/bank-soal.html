@@ -6,6 +6,22 @@
     <p class="meta">{{if .Admin}}Soal dari semua guru, per mapel dan tingkat.{{else}}Soal milik Anda, siap dipakai ulang di banyak ujian.{{end}}</p>
   </div>
   {{if .PilihanMapel}}
+  {{if .BankMassal}}
+  <div class="aksi-kepala" role="group" aria-label="Impor dan ekspor bank soal">
+    <a class="tombol" href="{{.TautImpor}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg>
+      <span>Impor</span>
+    </a>
+    <a class="tombol" href="{{.TautEksporXLSX}}" download>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg>
+      <span>Ekspor Excel</span>
+    </a>
+    <a class="tombol" href="{{.TautEksporCSV}}" download>
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg>
+      <span>Ekspor CSV</span>
+    </a>
+  </div>
+  {{end}}
   <div class="aksi-kepala" role="group" aria-label="Tambah soal ke bank">
     <span class="meta label-aksi">Tambah soal:</span>
     <a class="tombol" href="{{.TautTambahEssay}}">
@@ -43,6 +59,7 @@
   {{end}}
 </dl>
 <form method="get" action="{{.Dasar}}" class="kartu filter-ujian" aria-label="Saring bank soal">
+  {{if .UntukUjian}}<input type="hidden" name="untuk" value="{{.UntukUjian}}">{{end}}
   <div class="filter-ujian-utama">
     <div class="field">
       <label class="label" for="f-cari-bank">Cari pertanyaan</label>
@@ -101,10 +118,64 @@
 
 {{if .Butir}}
 <p class="meta"><span class="angka">{{.Total}}</span> soal{{if .Kueri.AdaFilter}} cocok dengan filter{{end}}</p>
+{{if .BankMassal}}<form method="post" action="{{.Dasar}}/massal" id="form-massal" data-form-massal>
+<input type="hidden" name="kueri" value="{{.KueriBawa}}">
+{{if .UntukUjian}}<input type="hidden" name="untuk" value="{{.UntukUjian}}">{{end}}
+<div class="kartu bilah-massal" role="group" aria-label="Aksi untuk soal terpilih">
+  {{if .GalatMassal}}<p class="peringatan-galat" role="alert">{{.GalatMassal}}</p>{{end}}
+  {{if .UntukUjian}}<p class="meta">Memilih soal untuk ujian. Centang soal, lalu tekan Jalankan. <a href="{{.Awal}}/ujian/{{.UntukUjian}}/soal">Kembali ke soal ujian</a>.</p>{{end}}
+  <div class="bilah-massal-isi">
+    <p class="meta jumlah-terpilih" aria-live="polite"><span class="angka" data-jumlah-terpilih>0</span> soal dicentang</p>
+    <div class="field">
+      <label class="label" for="bm-aksi">Aksi untuk soal dicentang</label>
+      <select class="select" id="bm-aksi" name="aksi" data-aksi-massal>
+        <option value="">Pilih aksi</option>
+        <option value="ke-ujian"{{if .UntukUjian}} selected{{end}}>Masukkan ke ujian</option>
+        <option value="tingkat">Ubah tingkat</option>
+        <option value="level">Ubah level kognitif</option>
+        <option value="tag-tambah">Tambah tag</option>
+        <option value="tag-hapus">Hapus tag</option>
+        <option value="cetak-naskah">Cetak naskah soal</option>
+        <option value="cetak-kunci">Cetak kunci jawaban</option>
+        <option value="cetak-kisi">Cetak kisi-kisi</option>
+        <option value="hapus">Hapus dari bank</option>
+      </select>
+    </div>
+    <div class="field" data-untuk-aksi="ke-ujian">
+      <label class="label" for="bm-ujian">Ujian tujuan</label>
+      <select class="select" id="bm-ujian" name="ujian_id">
+        <option value="">Pilih ujian</option>
+        {{range .PilihanUjian}}<option value="{{.ID}}"{{if eq (print .ID) $.UntukUjian}} selected{{end}}>{{.Label}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field" data-untuk-aksi="tingkat">
+      <label class="label" for="bm-tingkat">Tingkat baru</label>
+      <select class="select" id="bm-tingkat" name="tingkat">
+        <option value="">Semua tingkat</option>
+        {{range .PilihanTingkat}}<option value="{{.}}">Kelas {{.}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field" data-untuk-aksi="level">
+      <label class="label" for="bm-level">Level baru</label>
+      <select class="select" id="bm-level" name="level">
+        <option value="">Kosongkan level</option>
+        {{range .PilihanLevel}}<option value="{{.}}">{{.}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field" data-untuk-aksi="tag-tambah tag-hapus">
+      <label class="label" for="bm-tag">Tag</label>
+      <input class="input" id="bm-tag" name="tag" maxlength="450" autocomplete="off" aria-describedby="bm-tag-bantu">
+      <p class="meta" id="bm-tag-bantu">Pisahkan dengan koma.</p>
+    </div>
+    <button class="tombol tombol-utama" type="submit" data-kirim>Jalankan</button>
+  </div>
+</div>
+{{end}}
 <div class="tabel-bungkus tabel-soal tabel-responsif tabel-bank">
   <table class="tabel">
     <thead>
       <tr>
+        {{if .BankMassal}}<th scope="col" class="pilih-butir"><input type="checkbox" data-pilih-semua aria-label="Pilih semua soal di halaman ini"></th>{{end}}
         <th scope="col">Pertanyaan</th>
         <th scope="col">Tipe</th>
         {{if .Admin}}<th scope="col">Pemilik</th>{{end}}
@@ -116,6 +187,7 @@
     <tbody>
       {{range .Butir}}
       <tr>
+        {{if $.BankMassal}}<td class="pilih-butir"><input type="checkbox" name="id" value="{{.Butir.ID}}"{{if $.IDTerpilihAda .Butir.ID}} checked{{end}} aria-label="Pilih soal nomor {{.Nomor}}"></td>{{end}}
         <td class="kiri soal-konten" data-utama data-label="Pertanyaan">
           <p class="meta meta-butir"><span class="angka">{{.Nomor}}.</span> {{.Butir.NamaMapel}}{{if .Butir.Tingkat}} · Kelas {{.Butir.Tingkat}}{{end}}{{if .Butir.Level}} · <abbr title="Level kognitif">{{.Butir.Level}}</abbr>{{end}}</p>
           <div class="pertanyaan-soal" dir="{{.ArahTeks}}">{{.Pertanyaan}}</div>
@@ -165,6 +237,7 @@
     </tbody>
   </table>
 </div>
+{{if .BankMassal}}</form>{{end}}
 {{template "paginasi" (dict "Info" .Info "Satuan" "soal")}}
 {{else if .Kueri.AdaFilter}}
 <div class="kartu kosong kat-soal">
@@ -274,5 +347,24 @@
     </form>
   </div>
 </dialog>
+
+{{if .BankMassal}}
+<dialog class="dialog dialog-konfirmasi" id="dlg-hapus-massal"{{if .DialogHapusMassal}} open data-buka-otomatis{{end}} aria-labelledby="dhm-judul">
+  <form method="post" action="{{.Dasar}}/massal">
+    <div class="isi">
+      <h2 class="judul-kartu" id="dhm-judul">Hapus {{len .IDTerpilih}} soal dari bank?</h2>
+      <p>Soal dihapus dari bank. Ujian yang sudah memakai soal ini tetap menyimpan salinannya. Tindakan ini tidak dapat dibatalkan.</p>
+      <input type="hidden" name="aksi" value="hapus">
+      <input type="hidden" name="konfirmasi" value="1">
+      <input type="hidden" name="kueri" value="{{.KueriBawa}}">
+      {{range .IDTerpilih}}<input type="hidden" name="id" value="{{.}}">{{end}}
+    </div>
+    <div class="kaki">
+      <a class="tombol" href="{{.Kueri.URL .Dasar nil}}">Batal</a>
+      <button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus soal</button>
+    </div>
+  </form>
+</dialog>
 {{end}}
-{{define "skrip"}}<script src="{{aset "js/soal.js"}}" defer></script>{{end}}
+{{end}}
+{{define "skrip"}}<script src="{{aset "js/soal.js"}}" defer></script><script src="{{aset "js/bank-massal.js"}}" defer></script>{{end}}

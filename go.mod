@@ -2,7 +2,7 @@ module cbt-go
 
 go 1.26.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/go-pdf/fpdf v0.9.0

@@ -54,6 +54,9 @@ func SyaratRombelUjian(alias string) string {
 	return `NOT EXISTS (
   SELECT 1 FROM ujian_kelas uk_akses
   WHERE uk_akses.ujian_id = ` + alias + `.id AND NOT (` + SyaratRombel("uk_akses.kelas_id") + `)
+ ) AND NOT EXISTS (
+  SELECT 1 FROM riwayat_peserta_ujian r_akses
+  WHERE r_akses.ujian_id = ` + alias + `.id AND NOT (` + SyaratRombel("r_akses.kelas_id") + `)
  )`
 }
 

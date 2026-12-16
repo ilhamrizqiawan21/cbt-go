@@ -11,6 +11,7 @@ import (
 
 	"cbt-go/internal/audit"
 	"cbt-go/internal/db"
+	"cbt-go/internal/peserta"
 )
 
 const objekTahunAjaran = "tahun_ajaran"
@@ -241,8 +242,10 @@ func (l *Layanan) PetakanRombel(ctx context.Context, pelakuID uint64, peta []Pet
 			ids[id.(uint64)] = true
 		}
 		var semua []any
+		var kelasTerdampak []uint64
 		for id := range ids {
 			semua = append(semua, id)
+			kelasTerdampak = append(kelasTerdampak, id)
 		}
 		var ada int
 		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM kelas WHERE id IN (`+placeholders(len(semua))+`) FOR SHARE`, semua...).Scan(&ada); err != nil {
@@ -272,6 +275,10 @@ func (l *Layanan) PetakanRombel(ctx context.Context, pelakuID uint64, peta []Pet
 		}
 		if sedang > 0 {
 			return ErrPetaRombelSedangUjian
+		}
+
+		if err := peserta.BekukanKelas(ctx, tx, kelasTerdampak); err != nil {
+			return err
 		}
 
 		// Luluskan dulu: kelas puncak dikosongkan sebelum menerima pindahan (8A->9A).

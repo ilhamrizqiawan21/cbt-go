@@ -224,7 +224,7 @@ Salin berkas dari komputer pengelola ke server.
 
 ```bash
 ssh operator@server mkdir -p /tmp/cbt-go
-scp deploy/cbt-{backup,restore}.sh deploy/cbt-backup.{service,timer} deploy/backup.env.example operator@server:/tmp/cbt-go/
+scp deploy/cbt-{backup,restore}.sh deploy/cbt-backup-media.py deploy/cbt-backup.{service,timer} deploy/backup.env.example operator@server:/tmp/cbt-go/
 ```
 
 Pada server, pasang skrip dan unit sebagai root. Jalankan `useradd` satu kali.
@@ -234,6 +234,7 @@ sudo useradd --system --user-group --shell /usr/sbin/nologin cbt-backup
 sudo install -d -m 0700 -o cbt-backup -g cbt-backup /var/backups/cbt-go
 sudo install -d -m 0755 /etc/cbt-go
 sudo install -m 0755 /tmp/cbt-go/cbt-{backup,restore}.sh /opt/cbt-go/
+sudo install -m 0644 /tmp/cbt-go/cbt-backup-media.py /opt/cbt-go/
 sudo install -m 0644 /tmp/cbt-go/cbt-backup.{service,timer} /etc/systemd/system/
 sudo install -m 0644 /tmp/cbt-go/backup.env.example /etc/cbt-go/backup.env
 sudo install -m 0600 -o cbt-backup -g cbt-backup /dev/null /etc/cbt-go/backup.cnf
@@ -313,6 +314,17 @@ ReadWritePaths=/var/lib/cbt-backup-permintaan
 Muat ulang konfigurasi systemd dan mulai ulang `cbt-go.service`. Tombol mengantrekan permintaan, lalu unit backup yang sama dengan timer membuat arsip. Periksa arsip baru lewat panel dan gunakan `journalctl -u cbt-backup.service` bila arsip gagal dibuat.
 
 
+### Sertakan gambar dalam arsip backup
+
+Siapkan `python3` versi 3.10 atau lebih baru dan pasang `cbt-backup-media.py` di direktori yang sama dengan `cbt-backup.sh`. Isi `CBT_BACKUP_UPLOAD_DIR` di `backup.env` dengan jalur absolut yang sama dengan `UPLOAD_DIR` aplikasi. Akun `cbt-backup` harus dapat membaca direktori dan gambar. Jika direktori dan gambar memakai grup `cbt-go`, tambahkan drop-in unit backup berikut dan jalankan `sudo systemctl daemon-reload`.
+
+```ini
+[Service]
+SupplementaryGroups=cbt-go
+```
+
+Direktori gambar harus terbaca di dalam sandbox unit backup. Backup memeriksa rujukan gambar soal, opsi, dan foto latar dari snapshot SQL sebelum mengemasnya ke arsip `.sql.gz` yang sama. Jika berkas yang dirujuk snapshot hilang atau gagal dibaca, unit melaporkan backup sebagian dengan kode keluar `2`. Arsip SQL tetap terbit. Periksa log unit dan ulangi backup setelah penyebabnya ditangani untuk memperoleh arsip lengkap.
+
 ## Pulihkan dan latihan restore
 
 Latih pemulihan secara berkala menggunakan arsip terbaru dan database kosong. Ganti nama arsip pada perintah berikut dengan nama berkas yang diperiksa.
@@ -320,6 +332,8 @@ Latih pemulihan secara berkala menggunakan arsip terbaru dan database kosong. Ga
 ```bash
 sudo CBT_RESTORE_CNF= /opt/cbt-go/cbt-restore.sh /var/backups/cbt-go/cbt_sekolah_go-YYYYMMDD-HHMMSS.sql.gz cbt_latihan_pulih
 ```
+
+Untuk arsip yang menyertakan gambar, tambahkan `CBT_RESTORE_UPLOAD_DIR=/jalur/direktori/tujuan` pada perintah. Gunakan direktori latihan yang sudah dibuat untuk latihan, atau direktori unggahan aplikasi untuk pemulihan produksi. Direktori tujuan menentukan grup berkas. Skrip menerima berkas identik yang sudah ada dan menghentikan pemulihan jika menemukan nama sama dengan isi berbeda.
 
 Catat waktu pemulihan dan bandingkan jumlah baris yang dicetak dengan jumlah pada sumber saat backup diambil. Setelah verifikasi, hapus database latihan lewat sesi admin MySQL.
 

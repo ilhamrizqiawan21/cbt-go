@@ -17,13 +17,13 @@ const (
 	MaksIsiJawaban  = 30 * 1024 // byte JSON mentah per item; lebih -> item AckTidakSah
 )
 
-// MasaTenggangSinkron: batch yang tiba sesudah batas_waktu ditolak (tanpa tenggang), supaya
+// MasaTenggangSinkron: batch yang tiba tepat pada atau sesudah batas_waktu ditolak (tanpa tenggang), supaya
 // siswa tidak punya tambahan waktu berpikir di luar durasi ujian (keputusan pemilik; sebelumnya
 // 30 detik, G-054/G-057). Dibandingkan di SQL dengan NOW() DB lewat parameter:
-// NOW() <= batas_waktu + INTERVAL ? SECOND (int(MasaTenggangSinkron.Seconds())).
+// NOW() < batas_waktu + INTERVAL ? SECOND (int(MasaTenggangSinkron.Seconds())).
 const MasaTenggangSinkron time.Duration = 0
 
-// ErrWaktuHabis: NOW() melewati batas_waktu. Sesi tetap
+// ErrWaktuHabis: NOW() mencapai batas_waktu. Sesi tetap
 // sedang_ujian sampai Selesai/autofinalize (SE-05); hanya penyimpanan yang ditolak. 403.
 var ErrWaktuHabis = fmt.Errorf("sesi: %w", galat.ErrWaktuHabis) // 403 waktu_habis (G-062)
 
@@ -38,12 +38,13 @@ type ItemJawaban struct {
 	Versi  uint32          `json:"versi"`
 }
 
-// StatusAck per item. Klien menghapus item dari antrean untuk KETIGA status
-// (antrean tidak boleh macet) dan menampilkan peringatan untuk AckTidakSah.
+// StatusAck per item. Klien mengirim ulang AckKonflik dengan versi berikutnya,
+// menghapus ACK lainnya dari antrean, dan menampilkan peringatan untuk AckTidakSah.
 type StatusAck string
 
 const (
-	AckOK       StatusAck = "ok"        // tersimpan, atau versi sama dengan yang tersimpan (kirim ulang)
+	AckOK       StatusAck = "ok"        // tersimpan, atau versi dan isi sama dengan yang tersimpan
+	AckKonflik  StatusAck = "konflik"   // versi sama, isi berbeda; belum ditulis
 	AckBasi     StatusAck = "basi"      // versi lebih kecil dari yang tersimpan; tidak ditulis
 	AckTidakSah StatusAck = "tidak_sah" // gagal validasi item; tidak ditulis
 )
@@ -72,7 +73,7 @@ type HasilSinkron struct {
 //  1. Tanpa DB: p.DeviceHash "" atau len(item) > MaksItemSinkron -> ErrInputTidakSah.
 //     len(item) == 0 sah: tidak menulis apa pun, mengembalikan Ack [] dan Info (sinkron timer).
 //  2. db.DalamTx. Query pertama mengunci baris sesi:
-//     `SELECT siswa_id, status, device_token, NOW() <= batas_waktu + INTERVAL ? SECOND
+//     `SELECT siswa_id, status, device_token, NOW() < batas_waktu + INTERVAL ? SECOND
 //     FROM sesi_ujian WHERE id = ? FOR UPDATE`.
 //     FOR UPDATE (bukan FOR SHARE) menyerikan semua Sinkron satu sesi, sehingga tidak ada
 //     gap lock/deadlock antar batch paralel, dan Selesai (yang juga FOR UPDATE baris sesi,
@@ -89,9 +90,9 @@ type HasilSinkron struct {
 //     Kolom kunci/bobot TIDAK dipilih.
 //  5. Duplikat SoalID dalam satu batch (di antara item yang lolos 3-4): yang dipakai versi
 //     terbesar, seri = kemunculan pertama; sisanya AckBasi.
-//  6. SATU query versi tersimpan: `SELECT soal_id, versi FROM jawaban WHERE sesi_id = ?
+//  6. SATU query jawaban tersimpan: `SELECT soal_id, versi, isi FROM jawaban WHERE sesi_id = ?
 //     AND soal_id IN (...)` (baca biasa; aman karena baris sesi sudah dikunci).
-//     Versi < tersimpan -> AckBasi; == -> AckOK tanpa tulis; > atau belum ada -> ditulis.
+//     Versi < tersimpan -> AckBasi; == -> AckOK jika isi sama atau AckKonflik jika isi berbeda; > atau belum ada -> ditulis.
 //  7. SATU INSERT banyak baris untuk item yang ditulis, URUT soal_id naik:
 //     `INSERT INTO jawaban (sesi_id, soal_id, isi, versi) VALUES ... AS baru
 //     ON DUPLICATE KEY UPDATE isi = IF(baru.versi > jawaban.versi, baru.isi, jawaban.isi),

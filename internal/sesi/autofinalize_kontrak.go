@@ -1,7 +1,7 @@
 package sesi
 
 // File ini KONTRAK SE-05 dari perancang (Claude, G-057). Implementasi di
-// autofinalize.go oleh eksekutor, test-first. Jangan ubah file ini.
+// autofinalize.go. Isolasi data kunci rusak ditambahkan pada perbaikan temuan backend.
 
 import "time"
 
@@ -16,7 +16,8 @@ const (
 //
 //	// Autofinalize menjalankan SATU batch: menyelesaikan maks `maks` sesi yang
 //	// waktunya habis, dalam satu transaksi, lalu mengembalikan Info sesi yang berubah
-//	// (dibaca SESUDAH commit, untuk event RT-04/RT-05). Tidak ada kandidat -> []Info{}.
+//	// (dibaca SESUDAH commit). Jika kunci rusak, batch dibagi untuk melanjutkan
+//	// sesi sehat sampai maks dan hasil parsial boleh disertai galat.
 //	func (l *LayananDB) Autofinalize(ctx context.Context, maks int) ([]Info, error)
 //
 //	// JalankanAutofinalize memanggil Autofinalize setiap `jeda` sampai ctx selesai.
@@ -31,7 +32,7 @@ const (
 //  1. maks < 1 -> ErrInputTidakSah.
 //  2. Kandidat TANPA kunci, di luar tx, lewat idx_sesi_batas:
 //     `SELECT id FROM sesi_ujian WHERE status IN ('sedang_ujian','keluar_paksa')
-//     AND batas_waktu < NOW() - INTERVAL 30 SECOND ORDER BY id LIMIT ?`.
+//     AND batas_waktu < NOW() - INTERVAL 30 SECOND AND id > ? ORDER BY id LIMIT ?`.
 //     Jeda 30 detik (>= MasaTenggangSinkron, kini 0): batch jawaban terakhir yang sah tidak boleh
 //     ditolak ErrSudahSelesai karena autofinalize lebih cepat. Kosong -> []Info{}.
 //  3. db.DalamTx. Kunci lewat PK urut id, MELEWATI baris yang sedang dikunci

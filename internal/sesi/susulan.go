@@ -14,6 +14,7 @@ import (
 	"cbt-go/internal/auth"
 	"cbt-go/internal/db"
 	"cbt-go/internal/galat"
+	"cbt-go/internal/peserta"
 )
 
 // DaftarSusulan memuat peserta aktif ujian yang belum mulai mengerjakan (tanpa sesi atau sesi
@@ -78,7 +79,8 @@ func (l *LayananDB) Jadwalkan(ctx context.Context, oleh auth.Pelaku, j JadwalSus
 	}
 	err := db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		var durasi int
-		if err := tx.QueryRowContext(ctx, "SELECT durasi_menit FROM ujian WHERE id=? FOR SHARE", j.UjianID).Scan(&durasi); err != nil {
+		var pesertaBeku bool
+		if err := tx.QueryRowContext(ctx, "SELECT durasi_menit, peserta_beku FROM ujian WHERE id=? FOR SHARE", j.UjianID).Scan(&durasi, &pesertaBeku); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return ErrBukanPeserta
 			}
@@ -135,6 +137,11 @@ func (l *LayananDB) Jadwalkan(ctx context.Context, oleh auth.Pelaku, j JadwalSus
  ON DUPLICATE KEY UPDATE susulan_mulai=VALUES(susulan_mulai),susulan_selesai=VALUES(susulan_selesai),susulan_catatan=VALUES(susulan_catatan),susulan_oleh=VALUES(susulan_oleh)`,
 				j.UjianID, sid, seed, j.Mulai, j.Selesai, catatanDB, oleh.ID); err != nil {
 				return err
+			}
+			if pesertaBeku {
+				if err := peserta.CatatSesi(ctx, tx, j.UjianID, sid); err != nil {
+					return err
+				}
 			}
 		}
 		return audit.Catat(ctx, tx, audit.Entri{PenggunaID: int64(oleh.ID), Aksi: audit.AksiSesiSusulan, Objek: "ujian", ObjekID: int64(j.UjianID),

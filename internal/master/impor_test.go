@@ -262,7 +262,7 @@ func TestImpor_BalapanNIS(t *testing.T) {
 }
 
 func TestImpor_KueriTidakNPlusSatu(t *testing.T) {
-	const kueriSimpanImpor int64 = 5
+	const kueriSimpanImpor int64 = 6 // Termasuk pengecekan ujian yang perlu menyimpan rombel.
 
 	jalankan := func(n int, prefix string) int64 {
 		conn, h := testdb.BaruHitung(t)

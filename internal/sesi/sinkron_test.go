@@ -142,7 +142,6 @@ func TestSinkron_VersiSamaIdempoten(t *testing.T) {
 	item := sinkronItem(f.soal[0], 1, `"A"`)
 	sinkronKirim(t, f, item)
 	mulaiExec(t, f.c, "UPDATE jawaban SET diperbarui_pada='2001-01-01 00:00:00.123' WHERE sesi_id=?", f.id)
-	item.Isi = json.RawMessage(`"B"`)
 	sinkronAck(t, sinkronKirim(t, f, item), []sesi.ItemJawaban{item}, sesi.AckOK)
 	var waktu time.Time
 	if err := f.c.QueryRow("SELECT diperbarui_pada FROM jawaban WHERE sesi_id=?", f.id).Scan(&waktu); err != nil {
@@ -484,5 +483,29 @@ func TestSinkron_BatasIsiSah(t *testing.T) {
 				sinkronJumlah(t, f, 0)
 			}
 		})
+	}
+}
+
+func TestSinkron_KonflikVersiSama(t *testing.T) {
+	t.Parallel()
+	f := sinkronBaru(t, 1)
+	id := f.soal[0]
+	sinkronKirim(t, f, sinkronItem(id, 1, `"A"`))
+	item := sinkronItem(id, 1, `"B"`)
+	sinkronAck(t, sinkronKirim(t, f, item), []sesi.ItemJawaban{item}, sesi.StatusAck("konflik"))
+	sinkronBaca(t, f, id, 1, `"A"`)
+	item.Versi++
+	sinkronAck(t, sinkronKirim(t, f, item), []sesi.ItemJawaban{item}, sesi.AckOK)
+	sinkronBaca(t, f, id, 2, `"B"`)
+}
+
+func TestSinkron_BatasWaktuTepat(t *testing.T) {
+	f := sinkronBaru(t, 1)
+	f.c.SetMaxOpenConns(1)
+	mulaiExec(t, f.c, "SET timestamp=UNIX_TIMESTAMP(NOW())")
+	mulaiExec(t, f.c, "UPDATE sesi_ujian SET batas_waktu=NOW() WHERE id=?", f.id)
+	_, err := f.l.Sinkron(context.Background(), f.p, f.id, []sesi.ItemJawaban{sinkronItem(f.soal[0], 1, `"A"`)})
+	if !errors.Is(err, sesi.ErrWaktuHabis) {
+		t.Fatalf("jawaban tepat saat waktu habis harus ditolak: %v", err)
 	}
 }

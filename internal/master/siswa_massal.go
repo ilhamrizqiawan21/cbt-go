@@ -11,6 +11,7 @@ import (
 	"cbt-go/internal/audit"
 	"cbt-go/internal/db"
 	"cbt-go/internal/galat"
+	"cbt-go/internal/peserta"
 )
 
 // Aksi massal yang tersedia pada daftar siswa.
@@ -123,6 +124,17 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 			if !errors.Is(err, sql.ErrNoRows) {
 				return fmt.Errorf("master: cek sesi siswa massal: %w", err)
 			}
+		}
+
+		kelasTerdampak := make([]uint64, 0, len(terpilih)+1)
+		for _, s := range terpilih {
+			kelasTerdampak = append(kelasTerdampak, s.KelasID)
+		}
+		if aksi == AksiSiswaPindahKelas {
+			kelasTerdampak = append(kelasTerdampak, kelasID)
+		}
+		if err := peserta.BekukanKelas(ctx, tx, kelasTerdampak); err != nil {
+			return err
 		}
 
 		switch aksi {

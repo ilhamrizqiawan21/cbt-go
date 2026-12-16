@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"cbt-go/internal/auth"
+	"cbt-go/internal/bank"
 	"cbt-go/internal/laporan"
 	"cbt-go/internal/master"
 	"cbt-go/internal/penilaian"
@@ -79,6 +80,21 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("POST "+awal+"/ujian/{id}/kelas", hanya(tanganiUjianKelas(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/token", hanya(tanganiUjianToken(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/hapus", hanya(tanganiUjianHapus(d, awal)))
+		mux.Handle("GET "+awal+"/ujian/{id}/pratinjau", hanya(tanganiPratinjauUjian(d, awal)))
+		mux.Handle("GET "+awal+"/ujian/{id}/pratinjau/soal", hanya(tanganiPratinjauSoal(d)))
+		if pm, ok := d.BankSoal.(pengelolaBankMassal); ok {
+			simpanImpor := baruPenyimpanPratinjauBank()
+			mux.Handle("POST "+awal+"/bank-soal/massal", hanya(tanganiBankSoalMassal(d, awal, pm)))
+			mux.Handle("GET "+awal+"/bank-soal/ekspor.xlsx", hanya(tanganiBankSoalEkspor(d, pm, bank.FormatXLSX)))
+			mux.Handle("GET "+awal+"/bank-soal/ekspor.csv", hanya(tanganiBankSoalEkspor(d, pm, bank.FormatCSV)))
+			mux.Handle("GET "+awal+"/bank-soal/cetak", hanya(tanganiBankSoalCetak(d, awal, pm)))
+			mux.Handle("GET "+awal+"/bank-soal/impor", hanya(tanganiBankImporUnggah(d, awal)))
+			mux.Handle("POST "+awal+"/bank-soal/impor", hanya(tanganiBankImporPratinjau(d, awal, simpanImpor)))
+			mux.Handle("POST "+awal+"/bank-soal/impor/simpan", hanya(tanganiBankImporSimpan(d, awal, pm, simpanImpor)))
+			mux.Handle("GET "+awal+"/bank-soal/impor/template.xlsx", hanya(tanganiBankImporTemplate(d, bank.FormatXLSX)))
+			mux.Handle("GET "+awal+"/bank-soal/impor/template.csv", hanya(tanganiBankImporTemplate(d, bank.FormatCSV)))
+			mux.Handle("POST "+awal+"/ujian/{id}/soal/ke-bank", hanya(tanganiSoalKeBank(d, awal, pm)))
+		}
 		if d.BankSoal != nil {
 			mux.Handle("GET "+awal+"/bank-soal", hanya(tanganiBankSoalDaftar(d, awal)))
 			mux.Handle("POST "+awal+"/bank-soal", hanya(tanganiBankSoalSimpan(d, awal, true)))

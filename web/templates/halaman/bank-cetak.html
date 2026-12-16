@@ -1,0 +1,97 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<section class="laporan-cetak naskah-bank">
+  <div class="kepala-halaman laporan-kontrol">
+    <div>
+      <h1 class="judul-halaman">{{.JudulCetak}}</h1>
+      <p class="meta"><a href="{{.Dasar}}">Kembali ke bank soal</a>. Cetak langsung, atau pilih "Simpan sebagai PDF" di dialog cetak peramban.</p>
+    </div>
+    <div class="bilah-alat">
+      <button type="button" class="tombol tombol-utama" data-cetak-kartu>
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
+        <span>Cetak atau simpan PDF</span>
+      </button>
+    </div>
+  </div>
+  <nav class="pilih-jenis laporan-kontrol" aria-label="Jenis cetak bank soal"><ul>{{range .JenisNav}}<li><a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Label}}</a></li>{{end}}</ul></nav>
+
+  <header class="kop-cetak">
+    {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="64" height="64" alt="">{{end}}
+    <div class="kop-cetak-isi">
+      <div class="kop-cetak-nama">{{namaSekolah}}</div>
+      {{if .Kop}}<div class="kop-cetak-teks">{{.Kop}}</div>{{end}}
+    </div>
+  </header>
+  <div class="judul-cetak">
+    <h2 class="judul-cetak-utama">{{.JudulCetak}}</h2>
+    <p class="judul-cetak-sub">{{.Subjudul}}</p>
+  </div>
+
+  {{if eq .Jenis "naskah"}}
+  <p class="ringkasan-cetak">Nama: ........................................ Kelas: ........ Tanggal: ................</p>
+  <ol class="naskah-daftar">
+    {{range .Butir}}
+    <li class="naskah-butir" value="{{.Nomor}}">
+      <div class="naskah-soal" dir="{{.ArahTeks}}">{{.Pertanyaan}} <span class="naskah-bobot">({{desimal .BobotTeks}} poin)</span></div>
+      {{if .Gambar}}<img class="naskah-gambar" src="/media/soal/{{.Gambar}}" alt="Gambar untuk soal {{.Nomor}}">{{end}}
+      {{if .Opsi}}
+      <ul class="naskah-opsi">{{range .Opsi}}<li><span class="naskah-huruf">{{.ID}}.</span> {{.Teks}}</li>{{end}}</ul>
+      {{else if .Pasangan}}
+      <div class="naskah-jodoh">
+        <ol class="naskah-kiri">{{range .Pasangan}}<li>{{.Kiri}} <span class="naskah-isian">(......)</span></li>{{end}}</ol>
+        <ul class="naskah-kanan">{{range .PilihanKanan}}<li><span class="naskah-huruf">{{.Huruf}}.</span> {{.Teks}}</li>{{end}}</ul>
+      </div>
+      {{else}}
+      <div class="naskah-garis" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      {{end}}
+    </li>
+    {{end}}
+  </ol>
+
+  {{else if eq .Jenis "kunci"}}
+  <div class="tabel-bungkus tabel-responsif">
+    <table class="tabel">
+      <thead><tr><th scope="col">No</th><th scope="col">Tipe</th><th scope="col">Kunci jawaban</th><th scope="col">Bobot</th></tr></thead>
+      <tbody>
+        {{range .Butir}}
+        <tr>
+          <td class="kiri" data-label="No" data-utama>{{.Nomor}}</td>
+          <td class="kiri" data-label="Tipe">{{.TipeLabel}}</td>
+          <td class="kiri" data-label="Kunci jawaban">
+            {{if .Opsi}}{{$b := .}}{{range .Opsi}}{{if eq .ID $b.KunciPG}}<strong>{{.ID}}.</strong> {{.Teks}}{{end}}{{end}}
+            {{else if .Pasangan}}<ul class="naskah-kunci-jodoh">{{range .Pasangan}}<li>{{.Kiri}} → {{.Kanan}}</li>{{end}}</ul>
+            {{else}}Dinilai guru{{end}}
+          </td>
+          <td class="kiri" data-label="Bobot">{{desimal .BobotTeks}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  <p class="ringkasan-cetak">Total bobot: {{desimal .TotalBobot}} poin.</p>
+
+  {{else}}
+  <div class="tabel-bungkus tabel-responsif">
+    <table class="tabel">
+      <thead><tr><th scope="col">No</th><th scope="col">Materi (tag)</th><th scope="col">Tingkat</th><th scope="col">Level kognitif</th><th scope="col">Tipe</th><th scope="col">Bobot</th><th scope="col">Sumber</th></tr></thead>
+      <tbody>
+        {{range .Butir}}
+        <tr>
+          <td class="kiri" data-label="No" data-utama>{{.Nomor}}</td>
+          <td class="kiri" data-label="Materi (tag)">{{if .Butir.Tag}}{{range $i, $t := .Butir.Tag}}{{if $i}}, {{end}}{{$t}}{{end}}{{else}}<span class="meta">Belum diberi tag</span>{{end}}</td>
+          <td class="kiri" data-label="Tingkat">{{if .Butir.Tingkat}}Kelas {{.Butir.Tingkat}}{{else}}Semua{{end}}</td>
+          <td class="kiri" data-label="Level kognitif">{{if .Butir.Level}}{{.Butir.Level}}{{else}}-{{end}}</td>
+          <td class="kiri" data-label="Tipe">{{.TipeLabel}}</td>
+          <td class="kiri" data-label="Bobot">{{desimal .BobotTeks}}</td>
+          <td class="kiri" data-label="Sumber">{{if .Butir.Sumber}}{{.Butir.Sumber}}{{else}}-{{end}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  <p class="ringkasan-cetak">Total bobot: {{desimal .TotalBobot}} poin.</p>
+  {{end}}
+  <p class="ringkasan-cetak">Dicetak {{.TanggalCetak}}.</p>
+</section>
+{{end}}
+{{define "skrip"}}<script src="{{aset "js/kartu.js"}}" defer></script>{{end}}

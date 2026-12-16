@@ -40,6 +40,13 @@ Sesi cookie untuk semua peran. Tepat satu dari `pengguna_id` / `siswa_id` terisi
 | `batas_pelanggaran` | jumlah pelanggaran yang mengunci sesi |
 | `acak_soal`, `acak_opsi` | diterapkan per sesi memakai `sesi_ujian.seed_acak` |
 | `token_ujian` | opsional. Bila terisi, siswa wajib memasukkannya sebelum mulai |
+| `peserta_beku` | daftar peserta untuk laporan sudah disimpan (migrasi 00015) |
+
+## riwayat_peserta_ujian
+
+Satu baris per pasangan ujian dan siswa menyimpan rombel untuk laporan historis. Aplikasi menyimpan daftar ujian yang sudah mulai sebelum perubahan rombel atau status siswa yang memengaruhinya. Peserta tambahan yang memperoleh sesi setelah daftar tersimpan ikut dicatat. Pemeriksaan kelayakan mengikuti ujian tetap memakai penugasan rombel dan status siswa yang berlaku saat ujian diakses.
+
+Migrasi 00015 mengisi rombel sesi lama yang siswanya sudah berada di luar rombel ujian jika ujian hanya memiliki satu rombel yang ditugaskan. Data lama lainnya mengikuti rombel yang tersedia ketika daftar pertama kali disimpan. Riwayat rombel lama yang ambigu tidak dapat dipulihkan otomatis.
 
 ## soal
 | Kolom | Arti |

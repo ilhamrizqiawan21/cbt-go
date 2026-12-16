@@ -190,10 +190,15 @@ func desimalNilai(v int) string { return fmt.Sprintf("%d.%02d", v/100, v%100) }
 func tulisNilaiSesi(ctx context.Context, stmt *sql.Stmt, id uint64, soal []Butir, jawaban map[uint64]json.RawMessage, essay map[uint64]int) error {
 	butir := slices.Clone(soal)
 	lengkap := true
+	skorEssay := 0
+	adaSkorEssay := false
 	for i := range butir {
 		butir[i].Jawaban = jawaban[butir[i].SoalID]
 		if butir[i].Tipe.EssayDinilaiGuru() {
-			if _, ada := essay[butir[i].SoalID]; !ada {
+			if skor, ada := essay[butir[i].SoalID]; ada {
+				adaSkorEssay = true
+				skorEssay += min(skor, butir[i].BobotSeratus)
+			} else {
 				lengkap = false
 			}
 		}
@@ -202,12 +207,8 @@ func tulisNilaiSesi(ctx context.Context, stmt *sql.Stmt, id uint64, soal []Butir
 	if err != nil {
 		return fmt.Errorf("penilaian: hitung sesi %d: %w", id, err)
 	}
-	skorEssay := 0
-	for _, v := range essay {
-		skorEssay += v
-	}
 	var essayDB any
-	if len(essay) > 0 {
+	if adaSkorEssay {
 		essayDB = desimalNilai(skorEssay)
 	}
 	koreksi := "final"

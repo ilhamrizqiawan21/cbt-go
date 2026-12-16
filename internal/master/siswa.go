@@ -12,6 +12,7 @@ import (
 	"cbt-go/internal/audit"
 	"cbt-go/internal/db"
 	"cbt-go/internal/galat"
+	"cbt-go/internal/peserta"
 )
 
 var (
@@ -129,6 +130,9 @@ func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa
 			return fmt.Errorf("master: cek kelas siswa: %w", err)
 		}
 
+		if err := peserta.BekukanKelas(ctx, tx, []uint64{m.KelasID}); err != nil {
+			return err
+		}
 		res, err := tx.ExecContext(ctx,
 			`INSERT INTO siswa (nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`,
 			nis, nama, m.KelasID,
@@ -193,6 +197,11 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 			return fmt.Errorf("master: cek kelas siswa: %w", err)
 		}
 
+		if lama.KelasID != m.KelasID || lama.Aktif != aktif {
+			if err := peserta.BekukanKelas(ctx, tx, []uint64{lama.KelasID, m.KelasID}); err != nil {
+				return err
+			}
+		}
 		_, err = tx.ExecContext(ctx,
 			`UPDATE siswa SET nis = ?, nama = ?, kelas_id = ?, aktif = ? WHERE id = ?`,
 			nis, nama, m.KelasID, aktif, id,

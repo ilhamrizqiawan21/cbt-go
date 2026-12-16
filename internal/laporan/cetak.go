@@ -5,11 +5,13 @@ import (
 	"database/sql"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/galat"
+	"cbt-go/internal/peserta"
 )
 
 // LP-03 (G-103, G-107): lapisan data laporan cetak. Hanya membaca; cetak/PDF/XLSX dan layar menyusul.
@@ -56,7 +58,7 @@ func batasUjian(p auth.Pelaku, alias string) (string, []any) {
 	return " AND " + akses.SyaratUjianGuru(alias), []any{p.ID}
 }
 
-// Leger membaca nilai akhir semua siswa aktif satu kelas untuk ujian-ujian kelas itu.
+// Leger membaca nilai akhir peserta satu kelas untuk ujian-ujian kelas itu.
 func (l *Layanan) Leger(ctx context.Context, p auth.Pelaku, f FilterLeger) (Leger, error) {
 	if f.KelasID == 0 || (p.Peran != auth.PeranAdmin && p.Peran != auth.PeranGuru) {
 		return Leger{}, galat.ErrTidakValid
@@ -70,9 +72,10 @@ func (l *Layanan) Leger(ctx context.Context, p auth.Pelaku, f FilterLeger) (Lege
 	}
 	batas, args := batasUjian(p, "u")
 	q := `SELECT u.id, u.judul, m.nama, u.jenis, m.kkm FROM ujian u JOIN mapel m ON m.id = u.mapel_id
- JOIN ujian_kelas uk ON uk.ujian_id = u.id AND uk.kelas_id = ?
- WHERE (? = 0 OR u.tahun_ajaran_id = ?) AND (? = '' OR u.jenis = ?)` + batas + ` ORDER BY u.mulai, u.id`
-	qa := append([]any{f.KelasID, f.TahunAjaranID, f.TahunAjaranID, f.Jenis, f.Jenis}, args...)
+ WHERE (EXISTS (SELECT 1 FROM ujian_kelas uk WHERE uk.ujian_id = u.id AND uk.kelas_id = ?)
+    OR EXISTS (SELECT 1 FROM riwayat_peserta_ujian r WHERE r.ujian_id = u.id AND r.kelas_id = ?))
+ AND (? = 0 OR u.tahun_ajaran_id = ?) AND (? = '' OR u.jenis = ?)` + batas + ` ORDER BY u.mulai, u.id`
+	qa := append([]any{f.KelasID, f.KelasID, f.TahunAjaranID, f.TahunAjaranID, f.Jenis, f.Jenis}, args...)
 	rs, err := l.conn.QueryContext(ctx, q, qa...)
 	if err != nil {
 		return Leger{}, fmt.Errorf("laporan: muat kolom leger: %w", err)
@@ -92,55 +95,41 @@ func (l *Layanan) Leger(ctx context.Context, p auth.Pelaku, f FilterLeger) (Lege
 		return Leger{}, fmt.Errorf("laporan: tutup kolom leger: %w", err)
 	}
 
-	idx := map[uint64]int{}
-	sw, err := l.conn.QueryContext(ctx, `SELECT id, nis, nama FROM siswa WHERE kelas_id = ? AND aktif = TRUE ORDER BY nama, nis`, f.KelasID)
-	if err != nil {
-		return Leger{}, fmt.Errorf("laporan: muat siswa leger: %w", err)
-	}
-	defer sw.Close()
-	for sw.Next() {
-		var id uint64
-		b := BarisLeger{Nilai: map[uint64]*int{}}
-		if err := sw.Scan(&id, &b.NIS, &b.Nama); err != nil {
-			return Leger{}, fmt.Errorf("laporan: baca siswa leger: %w", err)
+	nilaiSQL := `SELECT id, nis, nama, NULL, NULL FROM siswa WHERE kelas_id = ? AND aktif ORDER BY nama, nis`
+	nilaiArgs := []any{f.KelasID}
+	if len(out.Kolom) > 0 {
+		tanda := strings.TrimSuffix(strings.Repeat("?,", len(out.Kolom)), ",")
+		nilaiSQL = `SELECT sw.id, sw.nis, sw.nama, r.ujian_id, s.nilai_akhir
+FROM (` + peserta.PetaSQL + `) r JOIN siswa sw ON sw.id = r.siswa_id
+LEFT JOIN sesi_ujian s ON s.ujian_id = r.ujian_id AND s.siswa_id = r.siswa_id AND s.status = 'selesai'
+WHERE r.kelas_id = ? AND r.ujian_id IN (` + tanda + `)
+ORDER BY sw.nama, sw.nis, r.ujian_id`
+		for _, ujian := range out.Kolom {
+			nilaiArgs = append(nilaiArgs, ujian.UjianID)
 		}
-		idx[id] = len(out.Baris)
-		out.Baris = append(out.Baris, b)
 	}
-	if err := sw.Err(); err != nil {
-		return Leger{}, fmt.Errorf("laporan: iterasi siswa leger: %w", err)
-	}
-	if err := sw.Close(); err != nil {
-		return Leger{}, fmt.Errorf("laporan: tutup siswa leger: %w", err)
-	}
-	if len(out.Kolom) == 0 || len(out.Baris) == 0 {
-		return out, nil
-	}
-
-	ids := make([]any, 0, len(out.Kolom))
-	tanda := ""
-	for i, k := range out.Kolom {
-		ids = append(ids, k.UjianID)
-		if i > 0 {
-			tanda += ","
-		}
-		tanda += "?"
-	}
-	nr, err := l.conn.QueryContext(ctx, `SELECT s.siswa_id, s.ujian_id, s.nilai_akhir FROM sesi_ujian s JOIN siswa sw ON sw.id = s.siswa_id
- WHERE s.status = 'selesai' AND s.nilai_akhir IS NOT NULL AND sw.kelas_id = ? AND s.ujian_id IN (`+tanda+`)`, append([]any{f.KelasID}, ids...)...)
+	nr, err := l.conn.QueryContext(ctx, nilaiSQL, nilaiArgs...)
 	if err != nil {
 		return Leger{}, fmt.Errorf("laporan: muat nilai leger: %w", err)
 	}
 	defer nr.Close()
+	idx := map[uint64]int{}
 	for nr.Next() {
-		var siswa, ujian uint64
-		var nilai int
-		if err := nr.Scan(&siswa, &ujian, &nilai); err != nil {
+		var siswa uint64
+		var ujian, nilai sql.NullInt64
+		b := BarisLeger{Nilai: map[uint64]*int{}}
+		if err := nr.Scan(&siswa, &b.NIS, &b.Nama, &ujian, &nilai); err != nil {
 			return Leger{}, fmt.Errorf("laporan: baca nilai leger: %w", err)
 		}
-		if i, ok := idx[siswa]; ok {
-			v := nilai
-			out.Baris[i].Nilai[ujian] = &v
+		i, ada := idx[siswa]
+		if !ada {
+			i = len(out.Baris)
+			idx[siswa] = i
+			out.Baris = append(out.Baris, b)
+		}
+		if ujian.Valid && nilai.Valid {
+			v := int(nilai.Int64)
+			out.Baris[i].Nilai[uint64(ujian.Int64)] = &v
 		}
 	}
 	if err := nr.Err(); err != nil {
@@ -203,17 +192,20 @@ func (l *Layanan) RekapUjian(ctx context.Context, p auth.Pelaku, f FilterRekapUj
 	}
 	batas, args := batasUjian(p, "u")
 	q := `SELECT u.id, u.judul, m.nama, u.jenis, u.mulai, m.kkm,
- (SELECT COUNT(*) FROM siswa sw WHERE sw.aktif = TRUE AND sw.kelas_id IN (SELECT kelas_id FROM ujian_kelas WHERE ujian_id = u.id) AND (? = 0 OR sw.kelas_id = ?)),
- COUNT(s.id), AVG(s.nilai_akhir), MIN(s.nilai_akhir), MAX(s.nilai_akhir), COALESCE(SUM(s.nilai_akhir >= m.kkm), 0),
+ COUNT(r.siswa_id), COUNT(s.nilai_akhir), AVG(s.nilai_akhir), MIN(s.nilai_akhir), MAX(s.nilai_akhir),
+ COALESCE(SUM(s.nilai_akhir >= m.kkm), 0),
  CASE WHEN NOW() < u.mulai THEN 'terjadwal' WHEN NOW() <= u.selesai THEN 'berlangsung' ELSE 'selesai' END,
- (SELECT COUNT(*) FROM sesi_ujian s3 JOIN siswa sw3 ON sw3.id = s3.siswa_id WHERE s3.ujian_id = u.id AND s3.status = 'selesai' AND s3.status_koreksi = 'menunggu_essay' AND (? = 0 OR sw3.kelas_id = ?))
+ COUNT(CASE WHEN s.status_koreksi = 'menunggu_essay' THEN 1 END)
  FROM ujian u JOIN mapel m ON m.id = u.mapel_id
- LEFT JOIN (SELECT s2.id, s2.ujian_id, s2.nilai_akhir FROM sesi_ujian s2 JOIN siswa sw2 ON sw2.id = s2.siswa_id
-   WHERE s2.status = 'selesai' AND s2.nilai_akhir IS NOT NULL AND (? = 0 OR sw2.kelas_id = ?)) s ON s.ujian_id = u.id
+ LEFT JOIN (` + peserta.PetaSQL + `) r ON r.ujian_id = u.id AND (? = 0 OR r.kelas_id = ?)
+ LEFT JOIN sesi_ujian s ON s.ujian_id = r.ujian_id AND s.siswa_id = r.siswa_id AND s.status = 'selesai'
  WHERE (? = '' OR DATE(u.mulai) >= ?) AND (? = '' OR DATE(u.mulai) <= ?) AND (? = '' OR u.jenis = ?)
-   AND (? = 0 OR EXISTS (SELECT 1 FROM ujian_kelas uk WHERE uk.ujian_id = u.id AND uk.kelas_id = ?))` + batas + `
+   AND (? = 0 OR r.kelas_id IS NOT NULL OR EXISTS (
+     SELECT 1 FROM ujian_kelas uk WHERE uk.ujian_id = u.id AND uk.kelas_id = ?
+   ))` + batas + `
  GROUP BY u.id, m.id ORDER BY u.mulai DESC, u.id DESC`
-	qa := []any{f.KelasID, f.KelasID, f.KelasID, f.KelasID, f.KelasID, f.KelasID, dari, dari, sampai, sampai, f.Jenis, f.Jenis, f.KelasID, f.KelasID}
+	qa := []any{f.KelasID, f.KelasID, dari, dari, sampai, sampai, f.Jenis, f.Jenis, f.KelasID, f.KelasID}
+
 	rs, err := l.conn.QueryContext(ctx, q, append(qa, args...)...)
 	if err != nil {
 		return nil, fmt.Errorf("laporan: rekap ujian: %w", err)
@@ -283,20 +275,23 @@ func (l *Layanan) BeritaAcara(ctx context.Context, p auth.Pelaku, ujianID, kelas
 	}
 	if kelasID != 0 {
 		var ada int
-		if err := l.conn.QueryRowContext(ctx, `SELECT COUNT(*) FROM ujian_kelas WHERE ujian_id = ? AND kelas_id = ?`, ujianID, kelasID).Scan(&ada); err != nil {
+		if err := l.conn.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM ujian_kelas WHERE ujian_id = ? AND kelas_id = ?)
+OR EXISTS(SELECT 1 FROM riwayat_peserta_ujian WHERE ujian_id = ? AND kelas_id = ?)`, ujianID, kelasID, ujianID, kelasID).Scan(&ada); err != nil {
 			return BeritaAcara{}, fmt.Errorf("laporan: cek kelas berita acara: %w", err)
 		}
 		if ada == 0 {
 			return BeritaAcara{}, galat.ErrTidakDitemukan
 		}
 	}
-	if err := l.conn.QueryRowContext(ctx, `SELECT COUNT(*) FROM siswa sw WHERE sw.aktif = TRUE AND sw.kelas_id IN (SELECT kelas_id FROM ujian_kelas WHERE ujian_id = ?) AND (? = 0 OR sw.kelas_id = ?)`,
+	if err := l.conn.QueryRowContext(ctx, `SELECT COUNT(*) FROM (`+peserta.PetaSQL+`) r WHERE r.ujian_id = ? AND (? = 0 OR r.kelas_id = ?)`,
 		ujianID, kelasID, kelasID).Scan(&b.Peserta); err != nil {
 		return BeritaAcara{}, fmt.Errorf("laporan: hitung peserta: %w", err)
 	}
 	rs, err := l.conn.QueryContext(ctx, `SELECT sw.nis, sw.nama, k.nama, s.status, COUNT(pl.id)
- FROM sesi_ujian s JOIN siswa sw ON sw.id = s.siswa_id JOIN kelas k ON k.id = sw.kelas_id LEFT JOIN pelanggaran pl ON pl.sesi_id = s.id
- WHERE s.ujian_id = ? AND s.status <> 'belum_mulai' AND (? = 0 OR sw.kelas_id = ?)
+ FROM sesi_ujian s JOIN siswa sw ON sw.id = s.siswa_id
+ LEFT JOIN riwayat_peserta_ujian r ON r.ujian_id = s.ujian_id AND r.siswa_id = s.siswa_id
+ JOIN kelas k ON k.id = COALESCE(r.kelas_id, sw.kelas_id) LEFT JOIN pelanggaran pl ON pl.sesi_id = s.id
+ WHERE s.ujian_id = ? AND s.status <> 'belum_mulai' AND (? = 0 OR k.id = ?)
  GROUP BY s.id, sw.id, k.id ORDER BY k.nama, sw.nama, sw.nis`, ujianID, kelasID, kelasID)
 	if err != nil {
 		return BeritaAcara{}, fmt.Errorf("laporan: muat sesi berita acara: %w", err)

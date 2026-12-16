@@ -9,6 +9,7 @@ import (
 
 	"cbt-go/internal/audit"
 	"cbt-go/internal/db"
+	"cbt-go/internal/peserta"
 )
 
 // sebelumTxImpor hanya untuk menguji balapan NIS di tes paket internal.
@@ -211,6 +212,13 @@ func (l *Layanan) SimpanImpor(ctx context.Context, pelakuID uint64, baris []Bari
 
 	idByNIS := make(map[string]uint64, len(hasil.Valid))
 	if err := db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		kelas := make([]uint64, len(hasil.Valid))
+		for i, siswa := range hasil.Valid {
+			kelas[i] = siswa.KelasID
+		}
+		if err := peserta.BekukanKelas(ctx, tx, kelas); err != nil {
+			return err
+		}
 		const maksBatch = 500
 		for awal := 0; awal < len(hasil.Valid); awal += maksBatch {
 			akhir := awal + maksBatch

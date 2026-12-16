@@ -2,12 +2,16 @@ package penilaian_test
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
 	"errors"
 	"testing"
 
 	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
+	"cbt-go/internal/bank"
 	"cbt-go/internal/galat"
+	"cbt-go/internal/laporan"
 	"cbt-go/internal/penilaian"
 )
 
@@ -228,4 +232,66 @@ func TestEssay_EssayKetikTampilDiPapanDanDinilaiGuru(t *testing.T) {
 	if k, n := essayKoreksi(t, f, s); k != "final" || n != 100 {
 		t.Fatalf("akhir: koreksi=%s nilai=%d", k, n)
 	}
+}
+
+func TestEssay_HitungUlangSetelahUbahSoal(t *testing.T) {
+	f := nilaiBaru(t)
+	guru := f.pengampu(t)
+	s := f.sesi(t, "selesai")
+	f.soal(t, "pg", "4.00", `"A"`)
+	essay := f.soal(t, "essay_kertas", "4.00", nil)
+	ctx := context.Background()
+	if err := essayLayanan(f).Simpan(ctx, guru, f.ujian, []penilaian.MasukanSkor{{SesiID: s, SoalID: essay, SkorSeratus: skorSeratus(400)}}); err != nil {
+		t.Fatal(err)
+	}
+	koreksi, nilai := essayKoreksi(t, f, s)
+	t.Logf("awal: %s, nilai=%d", koreksi, nilai)
+	if koreksi != "final" || nilai != 50 {
+		t.Fatal("baseline tidak sesuai")
+	}
+	svc := bank.BaruLayananSoal(f.c, akses.Baru(f.c)).DenganPenghitungUlang(func(ctx context.Context, tx *sql.Tx, ujian uint64) error {
+		_, err := penilaian.HitungUlangUjianTx(ctx, tx, ujian)
+		return err
+	})
+	_, err := svc.Ubah(ctx, guru, essay, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Tuliskan jawabannya", BobotSeratus: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	koreksi, nilai = essayKoreksi(t, f, s)
+	v := nilaiBaca(t, f.c, s)
+	t.Logf("bobot essay 1.00: %s, skor essay=%v, nilai=%d", koreksi, v.essay, nilai)
+	if koreksi != "final" || nilai != 20 || v.essay.String != "1.00" {
+		t.Fatal("nilai melampaui bobot essay terkini")
+	}
+	papan, err := essayLayanan(f).Papan(ctx, guru, f.ujian)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if skor := papan.Baris[0].Skor[essay]; skor == nil || *skor != 100 {
+		t.Fatalf("skor essay pada papan: %v", skor)
+	}
+	cetak, err := laporan.Baru(f.c, akses.Baru(f.c)).JawabanCetak(ctx, guru, f.ujian, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cetak[1].SkorEssay; got != "1.00" {
+		t.Fatalf("skor essay pada rincian cetak: %q", got)
+	}
+	opsi := json.RawMessage(`[{"id":"A","teks":"Satu"},{"id":"B","teks":"Dua"},{"id":"C","teks":"Tiga"},{"id":"D","teks":"Empat"}]`)
+	_, err = svc.Ubah(ctx, guru, essay, bank.MasukanSoal{Tipe: bank.TipePG, Pertanyaan: "Pilih jawaban", BobotSeratus: 100, Opsi: opsi, Kunci: json.RawMessage(`"A"`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	koreksi, nilai = essayKoreksi(t, f, s)
+	t.Logf("setelah semua soal PG dan tanpa jawaban: %s, nilai=%d", koreksi, nilai)
+	if koreksi != "final" || nilai != 0 {
+		t.Fatal("skor essay lama ikut dihitung pada soal PG")
+	}
+	if _, err := svc.Ubah(ctx, guru, essay, bank.MasukanSoal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Tuliskan jawabannya", BobotSeratus: 100}); err != nil {
+		t.Fatal(err)
+	}
+	if koreksi, nilai := essayKoreksi(t, f, s); koreksi != "final" || nilai != 20 {
+		t.Fatalf("skor essay tersimpan harus dapat dipakai setelah tipe dikembalikan: %s/%d", koreksi, nilai)
+	}
+
 }

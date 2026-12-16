@@ -8,25 +8,24 @@ import (
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/galat"
+	"cbt-go/internal/peserta"
 )
 
-// rekapBarisSQL membaca semua baris rekap dalam satu query (G-089). Peserta:
-// siswa yang punya sesi di ujian ini, ditambah siswa aktif di kelas ujian_kelas.
-// Agregat pelanggaran dibatasi sesi ujian ini lalu di-LEFT JOIN, bukan per baris.
+// Agregat pelanggaran hanya membaca sesi ujian ini.
 const rekapBarisSQL = `SELECT s.id, sw.nis, sw.nama, k.nama, COALESCE(s.status, 'belum_ikut'),
 	CAST(ROUND(s.skor_otomatis*100) AS SIGNED), CAST(ROUND(s.skor_essay*100) AS SIGNED),
 	s.nilai_akhir, s.status_koreksi, s.cara_selesai, COALESCE(p.n, 0)
-FROM siswa sw
-JOIN kelas k ON k.id = sw.kelas_id
-LEFT JOIN sesi_ujian s ON s.siswa_id = sw.id AND s.ujian_id = ?
+FROM (` + peserta.PetaSQL + `) r
+JOIN siswa sw ON sw.id = r.siswa_id
+JOIN kelas k ON k.id = r.kelas_id
+LEFT JOIN sesi_ujian s ON s.siswa_id = r.siswa_id AND s.ujian_id = r.ujian_id
 LEFT JOIN (
 	SELECT pl.sesi_id, COUNT(*) AS n
 	FROM pelanggaran pl JOIN sesi_ujian s2 ON s2.id = pl.sesi_id
 	WHERE s2.ujian_id = ?
 	GROUP BY pl.sesi_id
 ) p ON p.sesi_id = s.id
-WHERE (s.id IS NOT NULL OR (sw.aktif AND sw.kelas_id IN (SELECT kelas_id FROM ujian_kelas WHERE ujian_id = ?)))
-	AND (? = 0 OR sw.kelas_id = ?)
+WHERE r.ujian_id = ? AND (? = 0 OR r.kelas_id = ?)
 ORDER BY k.nama, sw.nama, sw.nis`
 
 // Rekap membaca rekap nilai satu ujian (lihat kontrak di kontrak.go).
@@ -50,7 +49,7 @@ func (l *Layanan) Rekap(ctx context.Context, p auth.Pelaku, ujianID, kelasID uin
 		return Rekap{}, galat.ErrTidakDitemukan
 	}
 
-	rs, err := l.conn.QueryContext(ctx, rekapBarisSQL, ujianID, ujianID, ujianID, kelasID, kelasID)
+	rs, err := l.conn.QueryContext(ctx, rekapBarisSQL, ujianID, ujianID, kelasID, kelasID)
 	if err != nil {
 		return Rekap{}, fmt.Errorf("laporan: muat rekap: %w", err)
 	}
@@ -69,7 +68,10 @@ func (l *Layanan) Rekap(ctx context.Context, p auth.Pelaku, ujianID, kelasID uin
 }
 
 func (l *Layanan) bacaKelas(ctx context.Context, out *Rekap) error {
-	rs, err := l.conn.QueryContext(ctx, `SELECT k.id, k.nama FROM ujian_kelas uk JOIN kelas k ON k.id = uk.kelas_id WHERE uk.ujian_id = ? ORDER BY k.nama`, out.UjianID)
+	rs, err := l.conn.QueryContext(ctx, `SELECT k.id, k.nama FROM kelas k JOIN (
+		SELECT kelas_id FROM ujian_kelas WHERE ujian_id = ?
+		UNION SELECT kelas_id FROM riwayat_peserta_ujian WHERE ujian_id = ?
+	) uk ON uk.kelas_id = k.id ORDER BY k.nama`, out.UjianID, out.UjianID)
 	if err != nil {
 		return fmt.Errorf("laporan: muat kelas ujian: %w", err)
 	}

@@ -5,7 +5,7 @@
   {{template "latar-sekolah" $latar}}
   <a class="lompat-konten" href="#isi">Lompat ke form masuk</a>
   {{template "bar-publik" true}}
-  <main id="isi" class="publik-isi">
+  <main id="isi" tabindex="-1" class="publik-isi">
     <section class="masuk" aria-labelledby="judul-masuk">
       <header class="masuk-kepala">
         <span class="jalur-ikon" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-id-card"></use></svg></span>
@@ -20,18 +20,18 @@
       <form method="post" action="/login" class="form-login">
         <div class="field">
           <label class="label" for="username">Username</label>
-          <input id="username" name="username" type="text" class="input" value="{{.Username}}" autocomplete="username" required autofocus>
+          <input id="username" name="username" type="text" class="input input-sentuh" value="{{.Username}}" autocomplete="username" required autofocus>
         </div>
         <div class="field">
           <label class="label" for="sandi">Kata sandi</label>
           <div class="input-grup">
-            <input id="sandi" name="sandi" type="password" class="input" autocomplete="current-password" required>
-            <button type="button" class="tombol tombol-ikon" data-lihat-sandi="sandi" aria-label="Tampilkan kata sandi" aria-pressed="false">
+            <input id="sandi" name="sandi" type="password" class="input input-sentuh" autocomplete="current-password" required>
+            <button type="button" class="tombol tombol-ikon tombol-sentuh-ikon" data-lihat-sandi="sandi" aria-label="Tampilkan kata sandi" aria-pressed="false">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
             </button>
           </div>
         </div>
-        <button type="submit" class="tombol tombol-utama tombol-penuh">Masuk</button>
+        <button type="submit" class="tombol tombol-utama tombol-sentuh tombol-penuh">Masuk</button>
       </form>
       <p class="masuk-silang">Siswa? <a href="/siswa/login">Masuk dengan NIS dan PIN</a></p>
     </section>

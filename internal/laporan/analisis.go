@@ -34,12 +34,14 @@ type AnalisisUjian struct {
 const soalAnalisisSQL = `SELECT id, tipe, pertanyaan, opsi, kunci FROM soal WHERE ujian_id = ? ORDER BY urutan, id`
 
 const sesiAnalisisSQL = `SELECT s.id FROM sesi_ujian s JOIN siswa sw ON sw.id = s.siswa_id
-WHERE s.ujian_id = ? AND s.status = 'selesai' AND (? = 0 OR sw.kelas_id = ?)
+LEFT JOIN riwayat_peserta_ujian r ON r.ujian_id = s.ujian_id AND r.siswa_id = s.siswa_id
+WHERE s.ujian_id = ? AND s.status = 'selesai' AND (? = 0 OR COALESCE(r.kelas_id, sw.kelas_id) = ?)
 ORDER BY s.id`
 
 const jawabanAnalisisSQL = `SELECT j.sesi_id, j.soal_id, j.isi FROM jawaban j
 JOIN sesi_ujian s ON s.id = j.sesi_id JOIN siswa sw ON sw.id = s.siswa_id
-WHERE s.ujian_id = ? AND s.status = 'selesai' AND (? = 0 OR sw.kelas_id = ?)`
+LEFT JOIN riwayat_peserta_ujian r ON r.ujian_id = s.ujian_id AND r.siswa_id = s.siswa_id
+WHERE s.ujian_id = ? AND s.status = 'selesai' AND (? = 0 OR COALESCE(r.kelas_id, sw.kelas_id) = ?)`
 
 // AnalisisButir menganalisis soal pilihan ganda dan benar/salah satu ujian dari sesi
 // berstatus selesai, opsional disaring satu kelas. Aturan akses sama dengan Rekap:

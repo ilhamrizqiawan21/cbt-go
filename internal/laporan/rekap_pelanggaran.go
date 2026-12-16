@@ -23,7 +23,8 @@ func (l *Layanan) RekapPelanggaran(ctx context.Context, p auth.Pelaku, ujianID u
 		FROM sesi_ujian su
 		JOIN pelanggaran pl ON pl.sesi_id = su.id
 		JOIN siswa sw ON sw.id = su.siswa_id
-		JOIN kelas k ON k.id = sw.kelas_id
+		LEFT JOIN riwayat_peserta_ujian r ON r.ujian_id = su.ujian_id AND r.siswa_id = su.siswa_id
+		JOIN kelas k ON k.id = COALESCE(r.kelas_id, sw.kelas_id)
 		WHERE su.ujian_id = ?
 		GROUP BY sw.nis, sw.nama, k.nama, pl.jenis
 		ORDER BY k.nama, sw.nama, sw.nis, pl.jenis`, ujianID)

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"cbt-go/internal/db"
+	"cbt-go/internal/peserta"
 )
 
 // Mulai membuat sesi sekali atau melanjutkannya tanpa mengganti waktu dan seed.
@@ -27,16 +28,16 @@ func (l *LayananDB) Mulai(ctx context.Context, p Perangkat, ujianID uint64, toke
 			return err
 		}
 		var token sql.NullString
-		var peserta bool
-		if err := tx.QueryRowContext(ctx, `SELECT u.token_ujian,
+		var pesertaSah, pesertaBeku bool
+		if err := tx.QueryRowContext(ctx, `SELECT u.token_ujian, u.peserta_beku,
   EXISTS(SELECT 1 FROM ujian_kelas uk JOIN siswa s ON s.kelas_id=uk.kelas_id WHERE uk.ujian_id=u.id AND s.id=?)
-  FROM ujian u WHERE u.id=? FOR SHARE`, p.SiswaID, ujianID).Scan(&token, &peserta); err != nil {
+  FROM ujian u WHERE u.id=? FOR SHARE`, p.SiswaID, ujianID).Scan(&token, &pesertaBeku, &pesertaSah); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				return ErrBukanPeserta
 			}
 			return err
 		}
-		if !peserta {
+		if !pesertaSah {
 			return ErrBukanPeserta
 		}
 		var sesiID uint64
@@ -140,6 +141,11 @@ func (l *LayananDB) Mulai(ctx context.Context, p Perangkat, ujianID uint64, toke
 					return ErrSudahSelesai
 				}
 				return ErrSesiTidakAktif
+			}
+		}
+		if pesertaBeku {
+			if err := peserta.CatatSesi(ctx, tx, ujianID, p.SiswaID); err != nil {
+				return err
 			}
 		}
 		out, err = bacaInfo(ctx, tx, sesiID)
