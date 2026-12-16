@@ -131,6 +131,19 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 
 ## E. Detail per komponen
 
+### Permintaan owner di luar antrean
+| ID | Tugas | Eks | Dep | Pri | Rujukan |
+|---|---|---|---|---|---|
+| [r] UI-REF | Portal, login, dasbor dan navigasi staf responsif [UI] | Cx | – | – | HO-334, HO-335 |
+
+#### UI-REF Tampilan ringan
+- [x] Hapus garis bawah judul kartu tautan dan uji navigasi keyboard.
+- [x] Perjelas jalur siswa, akses tema dan kontrol login.
+- [x] Filter menu lokal sesuai peran, perbaiki fokus dan tampilan kartu ringkasan.
+- [x] Tes wajib navigasi keyboard, hasil kosong, login gagal, pemulihan, 360/1280 px dan kedua tema.
+- File boleh diubah di web/static (css/app.css, js/sidebar.js), web/templates (halaman landing, login, siswa-login, partial bar-publik, header, sidebar), scripts/audit-ui/navigasi.js serta catatan TODO dan HANDOFF.
+- Di luar lingkup meliputi sesi ujian, kontrak, data, dan otorisasi.
+
 ### 0. Platform dan fondasi (`cmd/server`, `internal/httpx`, `internal/db`)
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|

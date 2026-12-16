@@ -13108,3 +13108,129 @@ File diubah: `migrations/00014_sesi_jejak_perangkat.sql` (baru), `internal/auth/
 Bukti: gofmt bersih, vet auth+sesi bersih, `CBT_WAJIB_DB=1 go test ./internal/auth ./internal/sesi ./internal/tampilan ./internal/halaman` lulus.
 Belum diverifikasi: `make check` penuh, `make test-race`, tampilan kartu monitor di browser (butuh build ulang dan restart server :8080, migrasi 00014 ke `cbt_go`), apakah Chrome Android masih menawarkan simpan sandi pada PIN.
 Keputusan terkait: G-117, G-116
+
+### HO-334 | 2026-12-16 | Codex | UI-REF Tampilan portal dan panel staf
+
+Status [r] menunggu review Claude. Permintaan langsung owner di luar antrean. Tidak ada commit.
+File diubah sesuai UI-REF bagian E. Perubahan lokal lain yang sudah ada termasuk bagian bank soal di app.css tetap dipertahankan.
+Mutasi hanya pada UI dan tes. Tidak ada perubahan otorisasi, DB, kontrak atau dependensi. Memakai indikator peran dari server dan filter DOM agar pencarian tidak memerlukan permintaan jaringan. Pemilih tema berbagi template dan penangan lama.
+
+Bukti awal Chromium di / setelah Tab, kelas elemen fokus dan jumlah tombol tema menghasilkan `["publik-merek",0]`. Sesudahnya `lompat-konten`, Enter lalu Tab mencapai jalur siswa. Tes regresi disimpan di scripts/audit-ui/navigasi.js dan dijalankan dengan Playwright CLI pada fixture --demo.
+Tes awal Go `--- FAIL: TestKelas_BuatSuksesDanToast/toast_kode_liar_diabaikan`. Status pencarian kini menggunakan aria-live polite agar tidak menyerupai toast. Uji ulang terarah `ok  cbt-go/internal/halaman 0.057s`.
+Anggaran `ok  cbt-go/internal/tampilan 0.004s` untuk TestAnggaranAset_HalamanSiswa. node --check kedua skrip dan git diff --check exit 0. gzip -c app.css 21113 ke 21564 byte, sidebar.js 840 ke 1170 byte. Ini ukuran berkas terkompresi lokal di luar HTML, bukan pengukuran waktu muat.
+
+Design Gate memakai standar admin, override cbt-sekolah, token primary, card, accent, sidebar, touch serta ikon lokal dan Plus Jakarta Sans. Antislop dan antislop-ui mode during. ENERGY 1 / RHYTHM 2 / MOTION 1. Penekanan ada pada jalur siswa dan pemindahan fokus, tanpa animasi baru yang berjalan terus.
+Bukti 32 tangkapan layar yang ditinjau melalui /tmp/refsheet.png dan /tmp/refguru.png. Asli di /tmp/rr-{portal,siswa,login,menu,admin,galat,guru,ujian}{360,1280}{terang,gelap}.png, tinggi 780 px. Data sintetis saja.
+
+Delivery Gate untuk perubahan UI-REF
+- R-01 PASS. Tirai gradien menjaga keterbacaan saat foto dipasang.
+- R-02 PASS. Teks baru tanpa em dash.
+- R-03 PASS. scrollWidth tidak melebihi viewport pada 32 pemeriksaan.
+- R-04 PASS. Ikon lup menandai filter menu dan ikon matahari dan bulan menunjukkan tema.
+- R-05 PASS. Portal dua kolom menjadi satu, ringkasan staf empat menjadi dua.
+- R-06 PASS. Plus Jakarta Sans mempertahankan identitas produk.
+- R-07 PASS. Motif penanda soal lama dipertahankan.
+- R-08 PASS. Chevron hanya menandai pindah halaman.
+- R-09 PASS. Tidak ada lencana promosi.
+- R-10 PASS. Permukaan kartu solid.
+- R-11 PASS. Radius memakai token kontrol dan kartu.
+- R-12 PASS. Bayangan tetap untuk login dan laci menu.
+- R-13 PASS. Fokus memakai garis kontras.
+- R-14 PASS. Jalur siswa mendapat latar primer. Ringkasan yang dapat dibuka bergaris bawah.
+- R-15 PASS. Label masuk menyebut peran.
+- R-16 PASS. Instruksi menyebut NIS dan PIN.
+- R-17 PASS. Angka dasbor tetap dari server.
+- R-18 PASS. Tidak ada testimoni.
+- R-19 PASS. Transisi mengikuti reduced motion dari CSS bersama.
+- R-20 PASS. Motif lembar jawaban dan pensil sesuai CBT.
+- R-21 PASS. Tema terang dan gelap dapat diganti sebelum login.
+- R-22 PASS. SVG buatan sendiri dengan pilihan jawaban.
+- R-23 PASS. Logo dan nama tetap mengikuti konfigurasi.
+- R-24 PASS. Klik kedua jalur masuk, Kelas dan Daftar ujian mencapai rute yang sesuai.
+- R-25 PASS. Pemeriksa DOM audit-ui dengan ambang 4,5 pada kedua tema menghasilkan nol laporan kontras teks pada layar uji.
+- R-26 PASS. Pencarian, tombol tema dan tombol kembali bekerja.
+- R-27 PASS. Pencarian lokal langsung menampilkan “Menu tidak ditemukan.” Login gagal 401 lalu berhasil setelah koreksi.
+- R-28 PASS. Tidak ada FAQ.
+- R-29 PASS. Warna bersumber dari token yang ada.
+- R-30 PASS. Pola panel CBT lama tetap digunakan.
+- R-31 PASS. Kontrol sentuh dan pemisahan peran memprioritaskan siswa di ponsel.
+- R-32 PASS. Tab, Enter, Escape dan pengembalian fokus diuji.
+- R-33 PASS. Perubahan di sumber template, CSS dan JS proyek.
+- R-34 PASS. Kedua tema diperiksa pada dua lebar.
+- R-35 PASS. Build fixture dan klik alur perubahan, penelusuran siswa, guru, admin dan filter tanpa hasil.
+- R-36 PASS. Angka ukuran diukur dengan gzip.
+- R-37 PASS. Arah desain mengikuti permintaan owner dan desain CBT.
+- R-38 PASS. Konten login memakai skema akun yang berlaku.
+- R-39 PASS. Nama kontrol diperiksa di DOM, fokus laci dibatasi dengan inert dan dikembalikan saat ditutup.
+- R-40 PASS. Ilustrasi lokal dengan viewBox tetap. Tidak ada skrip pihak ketiga.
+- C-1 sampai C-5 PASS pada cakupan uji. Hierarki peran, kontrol fungsional, isi operasional, kedua tema dan data sintetis terverifikasi.
+
+Belum diverifikasi di browser untuk foto sekolah kustom, semua kombinasi warna sekolah, seluruh halaman turunan, dan kondisi jaringan terputus. Server verifikasi akhir 18638 sudah berhenti. Dua fixture awal masih merespons di loopback 18088 dan 18637 setelah Ctrl-C mengakhiri sesi terminal, prosesnya tidak terlihat dari namespace shell berikutnya. Pembersihan kedua DB sementara belum terverifikasi.
+
+Keluaran CBT_WAJIB_DB=1 make check
+~~~
+go vet ./...
+go test -count=1 ./...
+ok  	cbt-go/cmd/server	10.375s
+ok  	cbt-go/deploy	69.127s
+ok  	cbt-go/internal/akses	10.808s
+ok  	cbt-go/internal/analisis	0.003s
+ok  	cbt-go/internal/apisiswa	23.580s
+ok  	cbt-go/internal/apistaf	0.466s
+ok  	cbt-go/internal/audit	24.221s
+ok  	cbt-go/internal/auth	342.740s
+ok  	cbt-go/internal/bank	211.357s
+ok  	cbt-go/internal/batas	0.005s
+ok  	cbt-go/internal/config	0.002s
+ok  	cbt-go/internal/db	76.084s
+?   	cbt-go/internal/galat	[no test files]
+ok  	cbt-go/internal/gambar	1.560s
+ok  	cbt-go/internal/halaman	34.681s
+ok  	cbt-go/internal/httpx	0.392s
+ok  	cbt-go/internal/laporan	88.057s
+ok  	cbt-go/internal/master	334.603s
+ok  	cbt-go/internal/penilaian	49.469s
+ok  	cbt-go/internal/perangkat	0.004s
+ok  	cbt-go/internal/sesi	298.685s
+ok  	cbt-go/internal/tampilan	0.020s
+ok  	cbt-go/internal/testdb	41.438s
+ok  	cbt-go/internal/ujian	85.974s
+?   	cbt-go/migrations	[no test files]
+ok  	cbt-go/scripts	0.007s
+?   	cbt-go/web	[no test files]
+~~~
+
+#### A.2 Definition of Done (berlaku untuk SEMUA item kode)
+- [ ] Tes ditulis lebih dulu dan bukti gagal ditempel di laporan
+- [x] `make check` hijau (keluaran asli ditempel)
+- [x] `make test-race` hijau bila item bertanda ⚡ atau menyentuh `internal/sesi`, `internal/realtime`, goroutine, atau `FOR UPDATE`
+- [x] Semua query memakai `?`, error dibungkus `fmt.Errorf("konteks: %w", err)`, tidak ada error ditelan
+- [x] Transisi status memakai `WHERE status=<asal>` + cek `RowsAffected`; event realtime dikirim SESUDAH commit
+- [x] Waktu dari `NOW()` database, bukan `time.Now()`, untuk keputusan bisnis
+- [x] Otorisasi dicek di lapisan domain (guru hanya mapel miliknya), bukan hanya di router
+- [x] Aksi admin/guru yang mengubah data menulis `log_aktivitas` (setelah PL-11 ada), tanpa password/PIN/token
+- [x] Tidak ada file di luar daftar "File boleh diubah" item (bagian E) yang berubah; tidak ada refactor di luar scope
+- [x] Tidak ada dependensi baru di `go.mod` tanpa baris DECISION
+- [x] Entri `HANDOFF.md` ditulis, termasuk "Belum diverifikasi" yang jujur
+
+Tambahan untuk item UI (lapisan **[UI]**):
+- [x] Mengikuti mockup yang disetujui (`docs/mockups/`) dan `docs/DESIGN.md`; token dari `web/static/css/token.css`, tanpa warna baru
+- [x] State kosong, memuat (skeleton), dan galat tersedia untuk setiap tampilan data
+- [ ] Playwright: 360 px dan 1280 px, tema terang dan gelap, navigasi keyboard, klik per elemen; screenshot dilampirkan
+- [x] Kontras AA diukur kedua tema; target sentuh siswa ≥ 44 px; tanpa overflow horizontal di 360 px
+- [x] Copy bahasa Indonesia, tanpa em dash, tanpa kata `contoh`/`dummy`/`sample`
+- [x] Laporan Delivery Gate antislop (PASS/FAIL per aturan) di HANDOFF
+- [x] Tanpa inline script/style (CSP), aset lokal saja
+
+Tes awal memakai probe browser sebelum perbaikan. Skrip regresi permanen ditulis sesudahnya. Cakupan klik terbatas pada alur terkait, belum semua kontrol aplikasi. Butir backend, data, race dan skeleton tidak berlaku karena perubahan hanya pada antarmuka dan filter sinkron.
+
+### HO-335 | 2026-12-16 | Codex | UI-REF Koreksi garis bawah judul kartu
+Status [r] menunggu review. Hanya satu aturan di web/static/css/app.css dihapus, catatan di TODO dan HANDOFF. Mengoreksi R-14 HO-334. Hover dan fokus tetap menandai kartu interaktif.
+Bukti Chromium fixture guru sebelum perbaikan `Error: Ujian berlangsung=underline, Pelanggaran=underline`. Sesudah `["Ujian berlangsung=none","Pelanggaran=none"]`. Enter membuka /guru/pemantauan.
+Delivery Gate antislop-ui during PASS untuk delta. R-03 dan R-25 tanpa luapan atau laporan kontras teks di bawah 4,5. R-14 dan R-32 judul seragam, kartu tetap aktif. R-34 dan R-35 empat gambar diperiksa di /tmp/garis{360,1280}{terang,gelap}.png.
+DoD A.2 mengikuti HO-334 untuk cakupan tanpa backend. Tes terarah CBT_WAJIB_DB=1 go test -count=1 ./internal/tampilan ./internal/halaman -run "Beranda|Dasbor|AnggaranAset"
+~~~
+ok  	cbt-go/internal/tampilan	0.003s
+ok  	cbt-go/internal/halaman	0.807s
+~~~
+git diff --check exit 0. Suite make check penuh belum diulang untuk penghapusan satu aturan CSS ini.
