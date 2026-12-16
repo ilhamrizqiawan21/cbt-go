@@ -13109,6 +13109,7 @@ Bukti: gofmt bersih, vet auth+sesi bersih, `CBT_WAJIB_DB=1 go test ./internal/au
 Belum diverifikasi: `make check` penuh, `make test-race`, tampilan kartu monitor di browser (butuh build ulang dan restart server :8080, migrasi 00014 ke `cbt_go`), apakah Chrome Android masih menawarkan simpan sandi pada PIN.
 Keputusan terkait: G-117, G-116
 
+<<<<<<< HEAD
 ### HO-327 | 2026-12-13 | Codex | Redesain pamflet Ilham
 Status: hasil siap dibagikan, belum ditinjau Claude. Permintaan owner di luar antrean.
 Sumber: lima PNG dalam `~/Downloads/pamflet-ilham`. Hasil: `output/pamflet-ilham/`, berisi lima PNG 1080 × 1350, satu ZIP, dan pratinjau. Folder sumber berada di luar area tulis sesi.
@@ -13191,6 +13192,8 @@ Browser (Playwright, server sementara :8081 pada DB cbt_go, data uji ZZ-UJI suda
 Belum diverifikasi: cache soal UI-09 di browser (butuh sesi siswa), pratinjau sesudah pemisahan `pratinjau.js` (hanya tes HTML), tema gelap bank/impor/pratinjau penuh, XLSX hasil Excel asli, gate antislop-ui, `make test-race`, suite penuh.
 Risiko: batas JS siswa naik 4 KB; muat ulang halaman saat server mati total tetap gagal (HTTP LAN tanpa service worker); gambar soal tidak ikut impor/ekspor.
 
+=======
+>>>>>>> 78fc514633ce5c076f58aefff099a6c99d144ed5
 ### HO-334 | 2026-12-16 | Codex | UI-REF Tampilan portal dan panel staf
 
 Status [r] menunggu review Claude. Permintaan langsung owner di luar antrean. Tidak ada commit.
@@ -13316,6 +13319,7 @@ ok  	cbt-go/internal/tampilan	0.003s
 ok  	cbt-go/internal/halaman	0.807s
 ~~~
 git diff --check exit 0. Suite make check penuh belum diulang untuk penghapusan satu aturan CSS ini.
+<<<<<<< HEAD
 
 ### HO-336 | 2026-12-16 | Codex | UI-REF Commit dan push atas instruksi owner
 Commit 78fc514633ce5c076f58aefff099a6c99d144ed5 pada origin/platform/pl-11 terverifikasi git ls-remote. Hanya 11 file UI-REF dari HO-334 dan HO-335. Salinan sementara digunakan karena .git lokal hanya bisa dibaca. HEAD lokal tetap 9f1be34 dan staging tidak berubah. Catatan ini hanya lokal.
@@ -13410,3 +13414,5 @@ Status: handoff atas permintaan owner. HO-337 memuat audit, HO-338 perbaikan dan
 - Lab terpisah di http://127.0.0.1:18090/healthz merespons HTTP 200 dengan status ok. Gunakan port 18090 untuk akun dan data sintetis. Jalur reproduksi ada di scripts/demo-lengkap/README.md. Manifest akses dan CSV latihan berada di /tmp/cbt-demo-lengkap.1hHmtN/, dengan izin privat. Berkas sementara bisa dibersihkan sistem.
 - make check dan make test-race sebelumnya meluluskan masing-masing 24 paket dengan MySQL wajib. Build dan pemindaian simbol rentan tercatat pada HO-338. Smoke test lab dan verifikasi cakupan guru tercatat pada HO-339. Pada giliran handoff hanya pemeriksaan listener, /healthz, dan diff yang diulang.
 - Baca rekaman sesi dengan `XDG_STATE_HOME="$PWD/bin/.local-state" python3 ~/.agents/skills/session-handoff/scripts/handoff.py show` dari root workspace. Review terpisah belum terjadi. Backup manual systemd di lab, rekonstruksi rombel lama yang ambigu, dan penerapan produksi belum diverifikasi.
+=======
+>>>>>>> 78fc514633ce5c076f58aefff099a6c99d144ed5

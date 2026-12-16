@@ -1336,6 +1336,7 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
 @media (prefers-reduced-motion: reduce) {
   .jalur, .jalur-panah { transition: none; }
   .jalur:is(:hover,:focus-visible) .jalur-panah { transform: none; }
+<<<<<<< HEAD
 }
 
 /* BS-12..BS-15: aksi massal bank soal, impor, dan cetak naskah. */
@@ -1386,4 +1387,6 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
   .tabel-responsif td.pilih-butir { display: flex; grid-column: 2; grid-row: 1; justify-content: flex-end; width: auto; }
   .tabel-responsif tr:has(.pilih-butir) td[data-utama] { grid-column: 1; grid-row: 1; }
   .tabel-responsif .pilih-butir input[type="checkbox"] { width: 28px; height: 28px; }
+=======
+>>>>>>> 78fc514633ce5c076f58aefff099a6c99d144ed5
 }
