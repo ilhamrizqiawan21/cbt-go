@@ -1,6 +1,7 @@
 .env
 bin/
 dist/
+.tools/
 *.log
 /tmp/
 .DS_Store
