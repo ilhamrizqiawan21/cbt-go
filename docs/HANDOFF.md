@@ -13433,3 +13433,21 @@ Status: pemeriksaan saja, tanpa perubahan perilaku. Tidak ada commit.
 - `docs/TODO.md`: status tertinggal disinkronkan ke `[r]` berdasarkan HO-272/HO-341: BS-08, BS-09, UJ-05, SE-07, PW-04.
 - `gofmt -l`, `go vet ./...`, `go build ./...`, `git diff --check` bersih sebelum perubahan sesi ini.
 - Belum diverifikasi: uji impor bank end-to-end di browser, review sesi bersih (HO-332/333/341), antislop-ui (hanya bila owner minta), UI reset sesi (SE-07), uji beban LAN.
+
+### HO-343 | 2026-12-17 | Claude | Uji alur ujian ujung ke ujung (admin, siswa, laporan) di server nyata
+Status: verifikasi saja, tanpa perubahan kode. Tidak ada commit untuk entri ini.
+
+Cara: server `go run ./cmd/server` di :8080 (DB `cbt_go`), browser lewat playwright-cli (sesi admin dan sesi siswa terpisah). Data sementara: admin `zz-e2e-admin` (disisipkan lewat SQL dengan hash `auth.Hash`), ujian `ZZ E2E Ujian Matematika` (id 15, Matematika, rombel VII-A Demo, 3 soal PG, durasi 30 menit, token terbit), siswa `ZZ-E2E-001` (PIN mapel Matematika kelas 7). Semua data sementara dihapus sesudahnya (ujian, sesi, siswa, admin, sesi_login); `log_aktivitas` sengaja dibiarkan. Server dihentikan dengan SIGTERM.
+
+Hasil (semua sesuai harapan):
+- Admin: buat ujian, soal, rombel, token; `/admin/kesiapan` menandai ujian baru "Siap" (3 soal, 1 rombel, 39 peserta) dan ujian lama tanpa soal "Perlu perbaikan".
+- Siswa: login NIS+PIN mapel; beranda hanya memuat ujian Matematika; token salah -> 403 "Token salah"; token benar -> sesi, layar penuh, timer 30 menit; soal dan opsi teracak; jawaban tersimpan di tabel `jawaban` (3 baris) saat dikerjakan.
+- Monitor admin saat berjalan: "Mengerjakan 1, Belum masuk 38".
+- Kumpulkan: `skor_otomatis` 4.00 dari 6 (2 benar, 1 salah sengaja), `nilai_akhir` 67, `status_koreksi` final, `cara_selesai` siswa. Halaman "Jawaban terkirim".
+- Sesudah selesai: mulai ulang tidak membuat sesi baru (satu baris `sesi_ujian`), POST jawaban -> 409 `sudah_selesai` dan isi jawaban di DB tidak berubah, muat soal -> 409.
+- Laporan: rekap, ekspor XLSX dan CSV, cetak hasil, daftar hadir, berita acara, analisis butir, `/admin/laporan`, pelanggaran, pratinjau, ruang, kesiapan semuanya HTTP 200 dengan tipe isi benar.
+- Reset sesi admin (`POST /admin/ujian/15/susulan` aksi `reset`): sesi dan jawaban terhapus, siswa bisa mulai lagi.
+- Pelanggaran: duplikat dalam 3 detik diabaikan (JedaDedup); pelanggaran ke-3 -> `keluar_paksa`; `POST /api/staf/sesi/{id}/buka-kunci` mengembalikan `sedang_ujian` dengan hitungan 0; `tambah-waktu` dan `paksa-selesai` (cara `paksa_pengawas`) berhasil.
+- Log server: 0 baris ERROR, WARN, atau panic. Konsol browser: 0 galat.
+
+Belum diverifikasi: tampilan 360 px dan tema gelap pada alur siswa (tidak diulang sesi ini); alur guru di browser (tanpa sandi guru; aturan admin-saja hanya teruji di Go, `TestUjian_JadwalHanyaAdmin`); soal essay, menjodohkan, dan koreksi essay; kursi dan ruang pada daftar hadir (siswa uji tanpa kursi); dua perangkat sekaligus dan kerja offline; uji beban LAN dan gladi (owner). Satu siswa dan satu ujian saja.
