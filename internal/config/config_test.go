@@ -118,3 +118,35 @@ func TestConfig_AppEnv(t *testing.T) {
 		}
 	})
 }
+
+func TestConfig_BuktiAplikasi(t *testing.T) {
+	t.Setenv("DATABASE_DSN", "u:p@tcp(localhost:3306)/x")
+	t.Setenv("BUKTI_APLIKASI", "")
+	t.Setenv("APK_SIDIK", "")
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.DirektoriAPK != "./data/apk" {
+		t.Fatalf("APK_DIR bawaan = %q", c.DirektoriAPK)
+	}
+	if c.BuktiAplikasi != BuktiWajib || c.SidikAPK != nil {
+		t.Fatalf("default = %q %v, ingin wajib tanpa sidik tambahan", c.BuktiAplikasi, c.SidikAPK)
+	}
+	t.Setenv("BUKTI_APLIKASI", "ua")
+	t.Setenv("APK_SIDIK", "FD:04:CC:61:45:AA:C6:51:7A:D7:72:C2:16:3B:F1:FB:8C:FC:A1:27:78:A4:F8:70:E0:1B:05:E6:46:6E:D9:EE, 51ba1ccf5ece70b6842e2c8d29708b3a710232aa3108f8763f8ccd6b999496c8")
+	if c, err = Load(); err != nil {
+		t.Fatal(err)
+	}
+	if c.BuktiAplikasi != BuktiUA || len(c.SidikAPK) != 2 || c.SidikAPK[0] != "fd04cc6145aac6517ad772c2163bf1fb8cfca12778a4f870e01b05e6466ed9ee" {
+		t.Fatalf("dapat %q %v", c.BuktiAplikasi, c.SidikAPK)
+	}
+	for k, v := range map[string]string{"BUKTI_APLIKASI": "longgar", "APK_SIDIK": "abc"} {
+		t.Run(k, func(t *testing.T) {
+			t.Setenv(k, v)
+			if _, err := Load(); err == nil {
+				t.Fatalf("%s=%q harus ditolak", k, v)
+			}
+		})
+	}
+}

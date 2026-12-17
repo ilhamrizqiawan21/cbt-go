@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Tema.Ujian" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/latar</item>
+        <item name="android:colorPrimary">@color/primer</item>
+        <item name="android:colorAccent">@color/primer</item>
+        <item name="android:statusBarColor">@color/latar</item>
+        <item name="android:navigationBarColor">@color/latar</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:textColorPrimary">@color/teks</item>
+        <item name="android:textColorSecondary">@color/teks_redup</item>
+    </style>
+
+    <style name="Teks" />
+
+    <style name="Teks.Judul">
+        <item name="android:textSize">22sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/teks</item>
+    </style>
+
+    <style name="Teks.Isi">
+        <item name="android:textSize">16sp</item>
+        <item name="android:lineSpacingMultiplier">1.3</item>
+        <item name="android:textColor">@color/teks_redup</item>
+    </style>
+
+    <style name="Tombol" parent="android:Widget.Material.Button.Borderless">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="Tombol.Utama">
+        <item name="android:background">@drawable/latar_tombol_utama</item>
+        <item name="android:textColor">@color/teks_primer</item>
+    </style>
+
+    <style name="Tombol.Kedua">
+        <item name="android:background">@drawable/latar_tombol_kedua</item>
+        <item name="android:textColor">@color/primer</item>
+    </style>
+</resources>

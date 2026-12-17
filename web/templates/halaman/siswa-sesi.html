@@ -4,7 +4,8 @@
   class="ujian"
   data-sesi-id="{{.Ujian.SesiID}}"
   data-ujian-id="{{.Ujian.UjianID}}"
-  data-perangkat="{{.Perangkat}}"
+  data-perangkat="{{.Perangkat}}"{{if .Aplikasi}}
+  data-aplikasi="1"{{end}}
   data-jeda-sinkron="{{.JedaSinkron}}"
   data-jeda-detak="{{.JedaDetak}}"{{if .Pratinjau}}
   data-pratinjau="1"
@@ -98,6 +99,27 @@
     <button id="konfirmasi-selesai" type="button" class="tombol tombol-selesai tombol-sentuh">Selesai dan kumpulkan</button>
   </div>
 </dialog>
+
+{{if .Aplikasi}}<dialog id="dlg-keluar" class="dialog dialog-selesai dialog-atas" aria-labelledby="dlg-keluar-judul">
+  <form id="form-keluar" novalidate>
+    <div class="kepala">
+      <h2 id="dlg-keluar-judul" class="judul-kartu">Keluar dari aplikasi ujian?</h2>
+    </div>
+    <div class="isi">
+      <p>Minta pengawas mengetik PIN keluar. Setelah keluar, ujianmu terkunci dan hanya bisa dilanjutkan setelah pengawas membukanya.</p>
+      <p class="meta">Jawaban yang sudah tersimpan tidak hilang.</p>
+      <div class="field">
+        <label class="label" for="pin-keluar">PIN keluar dari pengawas</label>
+        <input id="pin-keluar" type="password" inputmode="numeric" enterkeyhint="go" maxlength="6" class="input input-sentuh" autocomplete="off" aria-describedby="galat-keluar">
+      </div>
+      <p id="galat-keluar" class="peringatan-galat" role="alert" hidden></p>
+    </div>
+    <div class="kaki">
+      <button id="batal-keluar" type="button" class="tombol tombol-sentuh">Kembali ke soal</button>
+      <button id="konfirmasi-keluar" type="submit" class="tombol tombol-bahaya tombol-sentuh">Keluar dan kunci ujian</button>
+    </div>
+  </form>
+</dialog>{{end}}
 
 <template id="ikon-peringatan"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-triangle-alert"></use></svg></template>
 

@@ -160,6 +160,12 @@ type Deps struct {
 	SesiSiswa PembacaSesiSiswa
 	// PW-01 (G-069): halaman monitor pengawas. Diisi layananSesi di main.go.
 	Monitor PembacaMonitor
+	// EB-07 (G-127): BUKTI_APLIKASI=wajib. true = setiap siswa wajib APK sekolah yang lolos
+	// key attestation (Pelaku.AplikasiTerverifikasi), laptop dan HP sama; false = EB-03.
+	WajibBuktiAplikasi bool
+	// EB-04: direktori berkas cbt-ujian-<versi>.apk (APK_DIR). Kosong/tidak ada = halaman
+	// unduh menyatakan aplikasi belum tersedia.
+	DirektoriAPK string
 }
 
 // PembacaMonitor adalah bagian *sesi.LayananDB untuk halaman monitor (PW-01).

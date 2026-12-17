@@ -31,6 +31,9 @@ type LayananSesi interface {
 type Deps struct {
 	Log  *slog.Logger
 	Sesi LayananSesi
+	// Bukti APK asli (EB-07, G-127; ditambahkan di luar kontrak AU-12a). Bukti nil = rute
+	// /api/aplikasi/* tidak dipasang dan /api/sesi/* tidak digerbang (tes lama).
+	Bukti *Bukti
 }
 
 // Kontrak fungsi (diimplementasikan eksekutor):

@@ -4,6 +4,8 @@
   var akar = document.getElementById("akar-ujian");
   // UJ-03: pratinjau guru/admin tanpa sesi (stub di pratinjau.js).
   var pratinjau = !!akar && akar.dataset.pratinjau === "1";
+  // EB-02 (G-123): dibuka dari APK sekolah; kunci layar native menggantikan gerbang layar penuh.
+  var aplikasi = !pratinjau && !!akar && akar.dataset.aplikasi === "1" && !!window.CBTGoUjian;
   if (!akar || (pratinjau ? !window.CBT_PRATINJAU : typeof window.CBT_ANTREAN !== "function" || typeof window.CBT_PELANGGARAN !== "function")) {
     return;
   }
@@ -230,7 +232,7 @@
   }
 
   var pemicu = pratinjau ? window.CBT_PRATINJAU.pemicu : window.CBT_PEMICU_PELANGGARAN(pelapor.lapor, {
-    layarPenuh: tampilLayarPenuh,
+    layarPenuh: aplikasi ? null : tampilLayarPenuh,
     aktif: ujianAktif,
     beriTahu: function (pesan) {
       tampilToast(pesan);
@@ -439,6 +441,9 @@
       return;
     }
     diambilAlih = true;
+    if (aplikasi) {
+      window.CBTGoUjian.selesaiKunci();
+    }
     pelapor.kosongkan();
     hentikanSemuaPolling();
     bukaLayar(layarDiambilAlih, "judul-diambil-alih");
@@ -1190,6 +1195,87 @@
       elBatalSelesai.disabled = true;
       selesaikanDenganAntre();
     });
+  }
+
+  // EB-02 (G-124): tombol kembali di APK membuka dialog PIN keluar. PIN benar mengunci sesi
+  // di server; sesi yang sudah tidak aktif/selesai boleh langsung ditinggalkan.
+  var dlgKeluar = document.getElementById("dlg-keluar");
+  var mengirimKeluar = false;
+
+  function galatKeluar(teks) {
+    var el = document.getElementById("galat-keluar");
+    el.textContent = teks;
+    el.hidden = !teks;
+  }
+
+  function tinggalkanUjian() {
+    selesai = true;
+    hentikanSemuaPolling();
+    pelapor.kosongkan();
+    window.CBTGoUjian.selesaiKunci();
+    window.location.replace("/siswa");
+  }
+
+  if (aplikasi && dlgKeluar) {
+    var elPinKeluar = document.getElementById("pin-keluar");
+    var elKonfirmasiKeluar = document.getElementById("konfirmasi-keluar");
+    window.CBTGoUjianMintaKeluar = function () {
+      if (dlgKeluar.open || selesai || diambilAlih) {
+        return;
+      }
+      if (dlgSelesai && dlgSelesai.open) {
+        dlgSelesai.close();
+      }
+      elPinKeluar.value = "";
+      galatKeluar("");
+      dlgKeluar.showModal();
+      elPinKeluar.focus();
+    };
+    document.getElementById("batal-keluar").addEventListener("click", function () {
+      dlgKeluar.close();
+    });
+    document.getElementById("form-keluar").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (mengirimKeluar) {
+        return;
+      }
+      var pin = elPinKeluar.value.trim();
+      if (!/^[0-9]{6}$/.test(pin)) {
+        galatKeluar("PIN keluar terdiri dari 6 angka.");
+        elPinKeluar.focus();
+        return;
+      }
+      mengirimKeluar = true;
+      elKonfirmasiKeluar.disabled = true;
+      galatKeluar("");
+      kirimJSON("/api/sesi/" + sesiId + "/keluar-aplikasi", "POST", { pin: pin }).then(function (res) {
+        var kode = res.body && res.body.error ? res.body.error.kode : "";
+        if (res.ok || (res.status === 403 && kode === "sesi_tidak_aktif") || (res.status === 409 && kode === "sudah_selesai")) {
+          tinggalkanUjian();
+          return;
+        }
+        if (res.status === 429) {
+          galatKeluar("Terlalu banyak PIN salah. Tunggu 5 menit, lalu minta pengawas mencoba lagi.");
+        } else if (res.status === 403) {
+          galatKeluar("PIN salah. Minta pengawas mengetik ulang PIN keluar dari halaman monitor.");
+        } else {
+          galatKeluar("PIN belum bisa diperiksa. Pastikan HP tersambung ke Wi-Fi sekolah, lalu coba lagi.");
+        }
+        elPinKeluar.value = "";
+        elPinKeluar.focus();
+      }).catch(function () {
+        galatKeluar("PIN belum bisa diperiksa. Pastikan HP tersambung ke Wi-Fi sekolah, lalu coba lagi.");
+      }).then(function () {
+        mengirimKeluar = false;
+        elKonfirmasiKeluar.disabled = false;
+      });
+    });
+  }
+
+  if (aplikasi) {
+    window.CBTGoUjianLapor = pemicu.laporAplikasi;
+    window.CBTGoUjianJeda = pemicu.jedaAplikasi;
+    window.CBTGoUjian.mulaiKunci();
   }
 
   bersihkanCacheSesiLain();

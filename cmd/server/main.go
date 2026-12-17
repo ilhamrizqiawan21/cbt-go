@@ -28,6 +28,7 @@ import (
 	"cbt-go/internal/laporan"
 	"cbt-go/internal/master"
 	"cbt-go/internal/penilaian"
+	"cbt-go/internal/perangkat"
 	"cbt-go/internal/sesi"
 	"cbt-go/internal/tampilan"
 	"cbt-go/internal/ujian"
@@ -172,6 +173,21 @@ func run(log *slog.Logger) error {
 		Monitor:    layananSesi,
 		Pemulai:    pemulai,
 	}
+	// EB-07 (G-127): bukti APK asli. APK_SIDIK kosong = hanya kunci rilis.
+	sidikAPK := cfg.SidikAPK
+	if len(sidikAPK) == 0 {
+		sidikAPK = []string{perangkat.SidikAPKRilis}
+	}
+	bukti := &apisiswa.Bukti{
+		Wajib:  cfg.BuktiAplikasi == config.BuktiWajib,
+		Aturan: perangkat.AturanBukti{Sidik: sidikAPK},
+		Tandai: func(ctx context.Context, sesiLoginID uint64) error {
+			return auth.TandaiAplikasiTerverifikasi(ctx, conn, sesiLoginID)
+		},
+	}
+	halamanDeps.WajibBuktiAplikasi = bukti.Wajib
+	halamanDeps.DirektoriAPK = cfg.DirektoriAPK
+	log.Info("bukti aplikasi", "mode", cfg.BuktiAplikasi, "jumlah_sidik", len(sidikAPK))
 	if os.Getenv("CBT_BACKUP_MANUAL") == "1" {
 		halamanDeps.PermintaanBackup = "/var/lib/cbt-backup-permintaan/jalankan"
 	}
@@ -184,7 +200,7 @@ func run(log *slog.Logger) error {
 			Cfg:      cfg,
 			Renderer: rend,
 			Rute: func(mux *http.ServeMux) {
-				pasangRute(mux, halamanDeps, apisiswa.Deps{Log: log, Sesi: layananSesi}, apistaf.Deps{Log: log, Monitor: layananSesi, Sesi: layananSesi})
+				pasangRute(mux, halamanDeps, apisiswa.Deps{Log: log, Sesi: layananSesi, Bukti: bukti}, apistaf.Deps{Log: log, Monitor: layananSesi, Sesi: layananSesi})
 			},
 			Sesi: auth.Sesi(penyimpan, cfg.CookieSecure, log),
 		}),

@@ -753,7 +753,7 @@ func mulaiServer(binary, root, dsn, alamat string) (*serverProcess, error) {
 	env := make([]string, 0, len(os.Environ())+4)
 	for _, item := range os.Environ() {
 		kunci, _, ok := strings.Cut(item, "=")
-		if ok && (kunci == "DATABASE_DSN" || kunci == "TEST_DATABASE_DSN" || kunci == "ADDR" || kunci == "AUTO_MIGRATE" || kunci == "APP_ENV" || kunci == "COOKIE_SECURE") {
+		if ok && (kunci == "DATABASE_DSN" || kunci == "TEST_DATABASE_DSN" || kunci == "ADDR" || kunci == "AUTO_MIGRATE" || kunci == "APP_ENV" || kunci == "COOKIE_SECURE" || kunci == "BUKTI_APLIKASI") {
 			continue
 		}
 		env = append(env, item)
@@ -764,6 +764,8 @@ func mulaiServer(binary, root, dsn, alamat string) (*serverProcess, error) {
 		"AUTO_MIGRATE=true",
 		"APP_ENV=produksi",
 		"COOKIE_SECURE=false",
+		// Uji browser (Playwright) memerankan siswa laptop; bukti APK (EB-07) diuji di HP nyata.
+		"BUKTI_APLIKASI=ua",
 	)
 	cmd := exec.Command(binary)
 	cmd.Dir = root

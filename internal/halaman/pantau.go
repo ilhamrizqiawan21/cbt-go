@@ -25,6 +25,7 @@ type PembacaPantau interface {
 var labelJenisPelanggaran = map[string]string{
 	"pindah_tab": "Pindah tab", "blur": "Keluar jendela",
 	"keluar_fullscreen": "Keluar layar penuh", "copy_paste": "Salin atau tempel",
+	"lepas_sematan": "Lepas sematan layar", // EB-06: APK, langsung mengunci ujian
 }
 
 func labelJenis(j string) string {
@@ -122,7 +123,7 @@ type selPelanggaran struct {
 // kelasBadgeJenis memilih warna badge menurut bobot pelanggaran.
 func kelasBadgeJenis(j string) string {
 	switch j {
-	case "copy_paste":
+	case "copy_paste", "lepas_sematan":
 		return "st-terkunci"
 	case "keluar_fullscreen", "blur":
 		return "st-menunggu"
@@ -149,6 +150,8 @@ func ikonKatJenis(j string) (ikon, kat string) {
 		return "i-eye-off", "kat-peringatan"
 	case "pindah_tab":
 		return "i-layers", "kat-ujian"
+	case "lepas_sematan":
+		return "i-lock-open", "kat-bahaya"
 	}
 	return "i-shield-alert", "kat-pelanggaran"
 }
@@ -255,7 +258,7 @@ func tanganiPelanggaran(d Deps, awalan ...string) http.HandlerFunc {
 			jawabGalatEssay(w, d, err, "muat opsi pelanggaran")
 			return
 		}
-		for _, j := range []string{"pindah_tab", "blur", "keluar_fullscreen", "copy_paste"} {
+		for _, j := range []string{"pindah_tab", "blur", "keluar_fullscreen", "copy_paste", "lepas_sematan"} {
 			data.DaftarJenis = append(data.DaftarJenis, opsiKelompok{Nilai: j, Label: labelJenis(j)})
 		}
 		fh := data.Filter

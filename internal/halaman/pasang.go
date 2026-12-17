@@ -206,6 +206,9 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("POST /admin/pengaturan/logo/reset", hanyaAdmin(tanganiLogoReset(d, logo, &muLogo)))
 	}
 
+	// EB-04: unduh APK ujian, publik (dipasang sebelum siswa bisa masuk).
+	mux.HandleFunc("GET /unduh/aplikasi", tanganiUnduhAplikasi(d))
+	mux.HandleFunc("GET /unduh/cbt-ujian.apk", tanganiUnduhAPK(d))
 	mux.HandleFunc("GET /siswa/login", tanganiSiswaLoginGet(d))
 	mux.HandleFunc("POST /siswa/login", tanganiSiswaLoginPost(d))
 	hanyaSiswa := auth.WajibPeranHalaman(terlarang, auth.PeranSiswa)

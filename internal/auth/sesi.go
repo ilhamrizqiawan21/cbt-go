@@ -158,15 +158,17 @@ func (p *penyimpanDB) Cari(ctx context.Context, token string) (Pelaku, error) {
 	var out Pelaku
 	var device, ua sql.NullString
 	var mapel sql.NullInt64
+	var terverifikasi bool
 	err := p.conn.QueryRowContext(ctx, `SELECT sl.id,COALESCE(u.id,s.id),
  CASE WHEN u.id IS NOT NULL THEN u.peran ELSE 'siswa' END,
- COALESCE(u.nama,s.nama),sl.device_token_hash,sl.user_agent,sl.mapel_id
+ COALESCE(u.nama,s.nama),sl.device_token_hash,sl.user_agent,sl.mapel_id,
+ sl.aplikasi_terverifikasi_pada IS NOT NULL
  FROM sesi_login sl
  LEFT JOIN pengguna u ON u.id=sl.pengguna_id
  LEFT JOIN siswa s ON s.id=sl.siswa_id
  WHERE sl.token_hash=? AND sl.kedaluwarsa>NOW()
  AND ((sl.pengguna_id IS NOT NULL AND sl.siswa_id IS NULL AND u.aktif=TRUE)
- OR (sl.pengguna_id IS NULL AND sl.siswa_id IS NOT NULL AND s.aktif=TRUE))`, hashToken(token)).Scan(&out.SesiID, &out.ID, &out.Peran, &out.Nama, &device, &ua, &mapel)
+ OR (sl.pengguna_id IS NULL AND sl.siswa_id IS NOT NULL AND s.aktif=TRUE))`, hashToken(token)).Scan(&out.SesiID, &out.ID, &out.Peran, &out.Nama, &device, &ua, &mapel, &terverifikasi)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Pelaku{}, ErrSesiKedaluwarsa
 	}
@@ -177,9 +179,36 @@ func (p *penyimpanDB) Cari(ctx context.Context, token string) (Pelaku, error) {
 		out.DeviceHash = device.String
 		out.MapelID = uint64(mapel.Int64)
 		out.Jenis = perangkat.Jenis(ua.String)
+		out.Aplikasi = perangkat.Aplikasi(ua.String)
+		out.AplikasiTerverifikasi = terverifikasi
 	}
 	return out, nil
 }
+
+// TandaiAplikasiTerverifikasi menandai sesi login siswa lolos bukti APK asli (EB-07, G-127).
+// Sesi yang sudah tidak ada atau bukan milik siswa -> ErrSesiKedaluwarsa.
+func TandaiAplikasiTerverifikasi(ctx context.Context, conn *sql.DB, sesiLoginID uint64) error {
+	r, err := conn.ExecContext(ctx, "UPDATE sesi_login SET aplikasi_terverifikasi_pada=NOW() WHERE id=? AND siswa_id IS NOT NULL AND kedaluwarsa>NOW()", sesiLoginID)
+	if err != nil {
+		return fmt.Errorf("auth: tandai aplikasi terverifikasi: %w", err)
+	}
+	n, err := r.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("auth: tandai aplikasi terverifikasi: %w", err)
+	}
+	if n == 0 {
+		// MySQL menghitung baris yang berubah: tanda yang sudah sama (detik yang sama) bernilai 0.
+		var ada bool
+		if err := conn.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM sesi_login WHERE id=? AND siswa_id IS NOT NULL AND kedaluwarsa>NOW())", sesiLoginID).Scan(&ada); err != nil {
+			return fmt.Errorf("auth: cek sesi terverifikasi: %w", err)
+		}
+		if !ada {
+			return ErrSesiKedaluwarsa
+		}
+	}
+	return nil
+}
+
 func (p *penyimpanDB) Hapus(ctx context.Context, token string) error {
 	if _, err := p.conn.ExecContext(ctx, "DELETE FROM sesi_login WHERE token_hash=?", hashToken(token)); err != nil {
 		return fmt.Errorf("auth: hapus sesi: %w", err)

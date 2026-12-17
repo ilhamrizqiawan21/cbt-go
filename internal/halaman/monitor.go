@@ -1,6 +1,7 @@
 package halaman
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -26,6 +27,11 @@ type dataMonitor struct {
 	AwalPeran    string
 	BisaUmumkan  bool
 	SudahUmumkan bool
+	PINKeluar    string // EB-02: PIN keluar APK ujian untuk pengawas; kosong bila tidak tersedia
+}
+
+type pembacaPINKeluar interface {
+	PINKeluar(context.Context) (string, error)
 }
 
 func tanganiMonitor(d Deps, awalPeran string) http.HandlerFunc {
@@ -90,6 +96,15 @@ func tanganiMonitor(d Deps, awalPeran string) http.HandlerFunc {
 		}
 		menuAktif, induk := indukHub(awalPeran, "monitor")
 		_, bisaUmumkan := d.Monitor.(pengirimPengumuman)
+		var pinKeluar string
+		if pk, ok := d.Monitor.(pembacaPINKeluar); ok {
+			if pinKeluar, err = pk.PINKeluar(r.Context()); err != nil {
+				pinKeluar = ""
+				if d.Log != nil {
+					d.Log.Error("baca PIN keluar aplikasi", "err", err)
+				}
+			}
+		}
 		if err := d.Renderer.Render(w, http.StatusOK, "monitor", dataMonitor{
 			dataTabUjian: tab,
 			Layout: Layout{
@@ -110,6 +125,7 @@ func tanganiMonitor(d Deps, awalPeran string) http.HandlerFunc {
 			AwalPeran:    awalPeran,
 			BisaUmumkan:  bisaUmumkan,
 			SudahUmumkan: r.URL.Query().Get("pengumuman") == "terkirim",
+			PINKeluar:    pinKeluar,
 		}); err != nil && d.Log != nil {
 			d.Log.Error("render monitor ujian", "ujian_id", ujianID, "err", err)
 		}

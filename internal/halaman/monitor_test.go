@@ -194,3 +194,32 @@ func TestMonitorHalaman(t *testing.T) {
 		}
 	})
 }
+
+// monitorDenganPIN menambah PINKeluar (EB-02, G-124) pada pembaca monitor.
+type monitorDenganPIN struct {
+	monitorHalamanPalsu
+	pin string
+}
+
+func (m *monitorDenganPIN) PINKeluar(context.Context) (string, error) { return m.pin, nil }
+
+// EB-02: monitor menampilkan PIN keluar aplikasi untuk pengawas (admin dan guru).
+func TestMonitorHalaman_PINKeluar(t *testing.T) {
+	m := &monitorDenganPIN{monitorHalamanPalsu: monitorHalamanPalsu{out: sesi.Monitor{UjianID: 5, Judul: "PAS"}}, pin: "482913"}
+	for _, tc := range []struct{ tok, url string }{{"tok-admin", "/admin/ujian/5/monitor"}, {"tok-guru", "/guru/ujian/5/monitor"}} {
+		req := httptest.NewRequest(http.MethodGet, tc.url, nil)
+		req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: tc.tok})
+		rec := httptest.NewRecorder()
+		siapkanRouterMonitor(t, m).ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "PIN keluar aplikasi") || !strings.Contains(rec.Body.String(), "482913") {
+			t.Fatalf("%s: status=%d, PIN keluar tidak tampil", tc.url, rec.Code)
+		}
+	}
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/admin/ujian/5/monitor", nil)
+	req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-admin"})
+	siapkanRouterMonitor(t, &monitorHalamanPalsu{out: sesi.Monitor{UjianID: 5, Judul: "PAS"}}).ServeHTTP(rec, req)
+	if strings.Contains(rec.Body.String(), "PIN keluar aplikasi") {
+		t.Fatal("tanpa PINKeluar, baris PIN tidak boleh tampil")
+	}
+}

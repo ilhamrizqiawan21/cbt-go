@@ -148,13 +148,13 @@ func run(ctx context.Context) error {
 	for _, env := range os.Environ() {
 		key, _, _ := strings.Cut(env, "=")
 		switch key {
-		case "TEST_DATABASE_DSN", "DATABASE_DSN", "ADDR", "UPLOAD_DIR", "APP_ENV", "CBT_BACKUP_MANUAL", "CBT_BACKUP_UNDUH_DIR", "COOKIE_SECURE", "AUTO_MIGRATE":
+		case "TEST_DATABASE_DSN", "DATABASE_DSN", "ADDR", "UPLOAD_DIR", "APP_ENV", "CBT_BACKUP_MANUAL", "CBT_BACKUP_UNDUH_DIR", "COOKIE_SECURE", "AUTO_MIGRATE", "BUKTI_APLIKASI":
 		default:
 			server.Env = append(server.Env, env)
 		}
 	}
 	server.Env = append(server.Env, "DATABASE_DSN="+cfg.FormatDSN(), "ADDR="+alamat, "UPLOAD_DIR="+unggahan,
-		"APP_ENV=produksi", "CBT_BACKUP_UNDUH_DIR="+arsip, "COOKIE_SECURE=false", "AUTO_MIGRATE=false")
+		"APP_ENV=produksi", "CBT_BACKUP_UNDUH_DIR="+arsip, "COOKIE_SECURE=false", "AUTO_MIGRATE=false", "BUKTI_APLIKASI=ua")
 	server.Stdout, server.Stderr = os.Stdout, os.Stderr
 	return server.Run()
 }

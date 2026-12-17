@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dari web/static/css/token.css tema terang (OKLCH dikonversi ke sRGB). Jangan menambah warna lain. -->
+<resources>
+    <color name="latar">#F5F6FC</color>
+    <color name="kartu">#FFFFFF</color>
+    <color name="teks">#171B30</color>
+    <color name="teks_redup">#5E6275</color>
+    <color name="garis">#DEE1EC</color>
+    <color name="primer">#484DD2</color>
+    <color name="teks_primer">#FBFCFF</color>
+    <color name="bahaya">#C9302D</color>
+</resources>

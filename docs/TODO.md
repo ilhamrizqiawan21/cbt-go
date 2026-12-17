@@ -140,6 +140,16 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 | [r] RU-01 | Ruang ujian + penempatan siswa campur jenjang [UI] [DB] | Cl | MS-02 | P0 | G-122, HO-341 |
 | [r] UJ-08 | Cek kesiapan ujian sebelum hari H [UI] [DB] | Cl | UJ-07, RU-01 | P0 | G-122, HO-341 |
 | [r] PW-04b | Berita acara per ruang [UI] [DB] | Cl | RU-01 | P1 | G-122, HO-341 (berita acara per ujian/kelas sudah ada di `laporan.BeritaAcara`) |
+| [x] EB-00 | Toolchain Android + keystore | Cl | – | P1 | G-123, HO-344 |
+| [r] EB-01 | Kerangka APK pembungkus WebView | Cl | EB-00 | P1 | G-123, HO-344 |
+| [r] EB-02 | Penguncian kiosk di APK | Cl | EB-01 | P1 | G-123 |
+| [ ] EB-03 | Pengenalan APK di server + gerbang layar penuh [UI] | Cl | EB-01 | P1 | G-123 |
+| [r] EB-04 | Distribusi APK dari server [UI] | Cl | EB-02, EB-03 | P1 | G-123, G-128, HO-351 |
+| [ ] EB-05 | Uji emulator + HP nyata | Cl+U | EB-04 | P1 | G-123, AC-07 |
+| [r] EB-06 | Lepas sematan = ujian langsung dikunci | Cl | EB-02 | P1 | G-124 |
+| [r] EB-07 | Bukti APK asli (key attestation) + tolak root/emulator/APK diubah | Cl | EB-03 | P1 | G-124, G-127, HO-350 |
+| [ ] EB-08 | Deteksi alat bantu curang (overlay, layar terbagi, aksesibilitas, cermin layar, opsi pengembang) | Cl | EB-02 | P1 | G-124 |
+| [ ] EB-09 | Foto berkala kamera terbuka + monitor pengawas [UI] | Cl | EB-02 | P1 | G-124 |
 
 #### UI-REF Tampilan ringan
 - [x] Hapus garis bawah judul kartu tautan dan uji navigasi keyboard.
@@ -170,6 +180,84 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 #### PW-04b Berita acara per ruang
 - [x] Pilihan ruang di cetak berita acara dan daftar hadir; hitungan hadir/tidak hadir/selesai/terkunci per ruang; baris catatan pengawas
 - [ ] Lanjutan (belum dirinci): berita acara per ruang per sesi waktu yang menggabungkan beberapa ujian jenjang berbeda di ruang yang sama
+
+#### EB Aplikasi ujian Android (APK, pengganti Exambro)
+Tujuan: APK milik sekolah yang membuka server cbt-go saja, terkunci selama ujian, dan dikenali server. Bukan aplikasi native penuh: seluruh UI tetap halaman web yang ada. Hanya Android; iOS di luar scope.
+
+Keputusan owner 2026-12-17 (G-123):
+1. HP **selalu wajib** APK sekolah: siswa HP tanpa penanda ditolak di halaman mulai ujian; laptop tidak terpengaruh
+2. Keluar saat ujian berjalan hanya dengan PIN keluar yang diatur admin, dan dicatat sebagai pelanggaran; di luar ujian bebas
+3. Alamat server bawaan ditanam saat build, bisa diubah di layar setup HP
+4. Android minimum 7 (API 24)
+5. Nama aplikasi dan ikon: nama sekolah + logo dari MS-09b (belum dikonfirmasi owner)
+
+##### EB-00 Toolchain
+- [x] Toolchain dipinjam dari `~/Projects/siata-mobile/.tooling` (JDK 17.0.21, platform 34-36, build-tools 36.0.0, Gradle 9.5, AGP 9.3.1, Kotlin 2.4.20 di cache) lewat `scripts/android-env.sh`; dicatat di `AGENTS.md` bagian Perintah
+- [x] Keystore rilis RSA 4096 di `~/.config/cbt-go/rilis.jks` + `rilis.properties` (600, di luar repo; owner wajib mencadangkan); `.gitignore` menolak `*.jks`, `*.keystore`, `android/local.properties`, `android/**/build`
+- Temuan: CPU mesin ini tanpa VT-x/AMD-V (`/dev/kvm` tidak ada), jadi emulator tidak bisa dipakai. EB-05 dialihkan: uji di HP nyata lewat `adb` (USB debugging), emulator hanya bila ada mesin lain
+
+##### EB-01 Kerangka APK
+- [x] Modul `android/` (Kotlin 2.4.20 eksplisit, AGP 9.3.1, Gradle wrapper 9.5, satu `MainActivity` berbasis `android.app.Activity`, tanpa dependensi runtime; hanya JUnit untuk tes)
+- [x] Layar setup alamat server (`AlamatServer.normalisasi`: http/https, tanpa path/query/fragmen/userinfo, port 1-65535; disimpan di SharedPreferences). Pertama kali dibuka langsung ke alamat bawaan build; setup muncul bila bawaan tidak sah atau lewat "Ubah alamat server" di layar galat
+- [x] WebView: JavaScript + DOM storage aktif, file/content access mati, debugging WebView hanya build debug, tanpa jembatan JS
+- [x] UA = UA WebView bawaan + ` CBTGoUjian/<versiName>`
+- [x] Layar galat koneksi bawaan app (Coba lagi, Ubah alamat server) untuk galat frame utama
+- [x] `make apk` (tes unit + `lintRelease` + `assembleRelease`, verifikasi tanda tangan, SHA-256) menghasilkan `output/cbt-ujian-<versi>.apk`; `make apk-cek` untuk tes + lint debug. Nama, versi, dan alamat bawaan lewat `APK_NAMA`, `APK_VERSI`, `APK_KODE`, `APK_SERVER`
+- Tes: `AlamatServerTest` (6 alamat sah, 13 ditolak).
+- Catatan: tombol kembali Android 13+ lewat `OnBackInvokedCallback` (lint `GestureBackNavigation` menolak `onBackPressed` saja pada target 36). Peringatan lint tersisa: target/compile SDK 37 belum dipakai (platform 37 belum terpasang), `fullBackupContent` (tidak perlu karena `allowBackup=false`).
+- Warna dari `token.css` (OKLCH dikonversi ke sRGB) untuk tema terang dan gelap; ikon vektor lembar jawaban + centang (adaptif di Android 8+).
+
+##### EB-02 Penguncian
+- [x] `FLAG_SECURE` selalu aktif sejak app dibuka (bukan hanya saat ujian), `FLAG_KEEP_SCREEN_ON` + bilah sistem disembunyikan saat kunci. Orientasi potret tidak dikunci (tidak menambah keamanan)
+- [x] Lock task / screen pinning (`startLockTask`) saat halaman ujian aktif; lepas otomatis bila halaman meninggalkan `/siswa/sesi/{id}`. Sematan ditolak/dilepas = panel "Sematkan layar" menutup soal sampai disematkan lagi. Dialog sematan sistem menjeda deteksi halaman (`CBTGoUjianJeda`, maks 30 dtk); Home saat dialog tetap dihitung (`onStop`)
+- [x] Tombol back diblokir saat ujian; navigasi dibatasi ke asal server (`AlamatServer.samaAsal`, termasuk redirect); popup/`window.open`, unduhan, pilih berkas, dan izin kamera/mikrofon ditolak; tekan lama mati dan papan klip dikosongkan saat kunci
+- [x] Multi-window/picture-in-picture dimatikan (`resizeableActivity=false`; diabaikan Android 12+ layar besar, kehilangan fokus tetap dilaporkan)
+- [x] Kehilangan fokus Activity (`onPause`/`onWindowFocusChanged`) dilaporkan lewat `CBTGoUjianLapor` ke `pemicu.laporAplikasi` (cooldown sama), jenis `pindah_tab`/`blur` yang ada
+- [x] Jembatan JS sempit `CBTGoUjian.mulaiKunci()/selesaiKunci()/versi()`; `mulaiKunci` hanya berlaku bila URL aktif = halaman sesi di server yang sama. `ujian.js` melewati gerbang layar penuh bila `data-aplikasi`
+- [x] Perbaikan EB-01: server tak terjangkau dulu layar putih >70 dtk; kini panel "Menghubungkan" lalu layar galat setelah 15 dtk; renderer WebView mati = Activity dibuat ulang
+- [x] Keluar saat ujian: tombol kembali membuka dialog PIN di halaman ujian; `POST /api/sesi/{id}/keluar-aplikasi` (5 salah per siswa lalu 429 5 menit); berhasil = sesi `keluar_paksa` + log `sesi.keluar_aplikasi`, tanpa pelanggaran (G-125); PIN tidak disimpan di APK; PIN tampil di monitor
+- Tes: instrumentasi minimal (FLAG_SECURE terpasang, URL luar ditolak); uji manual di emulator.
+- Batas teknis: tanpa mode device-owner, screen pinning bisa dilepas pengguna pada sebagian versi Android; pelepasan terdeteksi sebagai `blur`/`pindah_tab`, tidak dapat dicegah sepenuhnya.
+
+##### EB-03 Server
+- [ ] `perangkat.Aplikasi(ua) (versi string, ok bool)` mengenali penanda `CBTGoUjian/`; tes tabel termasuk UA palsu dan Exambro
+- [ ] `pelanggaran.js`: gerbang layar penuh dilewati bila halaman ditandai `data-aplikasi="1"` (kiosk native menggantikan Fullscreen API; di WebView `requestFullscreen` tidak berlaku tanpa `onShowCustomView`)
+- [ ] Siswa HP tanpa penanda ditolak di halaman mulai ujian (dan API mulai) dengan pesan + tautan unduh; laptop tidak terpengaruh. Klien dinilai dari UA server, bukan klaim klien
+- [ ] Monitor pengawas menampilkan "Aplikasi v<versi>" / "Browser" per sesi
+- Batas: penanda UA bisa dipalsukan (lihat G-046); ini penghalang, bukan bukti. Penguat opsional (tanda tangan HMAC per perangkat) tidak dikerjakan di v1.
+
+##### EB-04 Distribusi
+- [x] Rute publik `GET /unduh/aplikasi` (halaman: versi, ukuran, SHA-256, langkah pasang "izinkan sumber tidak dikenal", Play Protect, alamat server dari Host) dan `GET /unduh/cbt-ujian.apk` (HO-351)
+- [x] APK dibaca dari direktori data (`APK_DIR`, bawaan `data/apk/`), bukan di-embed ke binary; versi tertinggi `cbt-ujian-<versi>.apk` dipakai; tanpa berkas = halaman menyatakan belum tersedia
+- [x] Versi minimum (`perangkat.VersiAPKMinimal` = 1.2.0) ditegakkan di gerbang ujian server: APK lama mendapat halaman "Perbarui aplikasi ujian" (G-128 menggantikan `/api/aplikasi/versi`: tidak perlu kode APK, berlaku juga untuk APK lama yang sudah terpasang)
+
+##### EB-06 Lepas sematan
+- [x] Jenis `lepas_sematan` di `sesi.JenisSah`; `Catat` langsung `keluar_paksa` untuk jenis ini tanpa menunggu batas; label "Lepas sematan layar" + filter di halaman pelanggaran
+- [x] APK melapor `lepas_sematan` saat lock task hilang selama kunci (cek tiap 1 dtk; sematan yang belum pernah aktif tetap panel Sematkan)
+
+##### EB-07 Bukti APK asli
+- [x] Server memberi tantangan acak; APK membuat kunci Android Keystore dengan attestation atas tantangan itu; server memverifikasi rantai ke root Google, `attestationApplicationId` (paket + digest sertifikat rilis), verified boot. Lolos = sesi login ditandai aplikasi terverifikasi; penanda UA saja tidak cukup untuk HP (HO-350, G-127: `internal/perangkat/bukti.go`, `POST /api/aplikasi/{tantangan,bukti}`, migrasi 00017, `BuktiAplikasi.kt`, `bukti.js`)
+- [x] Mode `BUKTI_APLIKASI=wajib` (bawaan): semua siswa wajib sesi terbukti di konfirmasi, mulai, halaman sesi, dan `/api/sesi/*`; `ua` = perilaku EB-03. Daftar cabut + akar Google tertanam, `make perbarui-bukti-aplikasi`
+- [x] Pemeriksaan lokal (`PemeriksaanPerangkat.kt`, HO-347): su/Magisk/KernelSU (jalur `su`, paket di `<queries>`, `test-keys`), Xposed/LSPosed (paket + kelas `XposedBridge`), Frida (port 27042 + `/proc/self/maps`), emulator (ciri `Build`), `debuggable`; gagal = panel "HP belum memenuhi syarat" dengan alasan, halaman server tidak dimuat. Diperiksa saat buka, saat kembali ke app, dan tiap 10 dtk selama ujian
+- [x] Pematangan (HO-348): debugger/ptrace (`TracerPid`), debugging nirkabel, ruang ganda (UID pengguna sekunder, direktori data bukan milik paket), isi-otomatis dan content capture dimatikan; build rilis ditolak di HP dengan debug USB aktif (terverifikasi di SM-N960F)
+- [ ] Pemeriksaan tanda tangan APK di klien sengaja tidak dibuat: APK yang dipatch ikut mematikannya; buktinya hanya sah lewat attestation server (butir pertama)
+
+##### EB-08 Alat bantu curang
+- [x] Tolak mulai/lanjut bila: layanan aksesibilitas non-sistem aktif (TalkBack bawaan lolos), opsi pengembang/debug USB aktif (hanya build rilis), layar presentasi (HDMI/cast/mirroring); HP lipat dengan layar sampul tidak ikut tertolak
+- [x] Saat ujian: multi-window = soal ditutup + `blur`; Android 12+ `setHideOverlayWindows(true)`; `filterTouchesWhenObscured` di WebView (Android 7-11); pemeriksaan gagal di tengah ujian dilaporkan `blur`
+- Belum diverifikasi di HP: jalur panel blokir (tidak ada layanan aksesibilitas pihak ketiga di HP uji, mengubah pengaturan HP tidak diizinkan), Android 12+ overlay, multi-window
+
+##### EB-09 Foto berkala
+- [ ] Izin kamera wajib di APK sebelum mulai; teks pemberitahuan di halaman konfirmasi
+- [ ] Foto kamera depan 320x240 JPEG saat mulai, selang acak 60-120 dtk, dan saat pelanggaran; antre offline seperti jawaban
+- [ ] `POST /api/sesi/{id}/foto` (batas ukuran, batas laju), simpan di direktori data; monitor pengawas: foto terakhir + riwayat per sesi; hapus otomatis 30 hari
+
+##### EB-05 Uji
+- [ ] HP nyata Android 7-9 dan Android 13+ (emulator tidak tersedia, lihat EB-00): login, ujian penuh, pindah app terhitung, tangkapan layar hitam, URL luar ditolak, putus jaringan lalu sambung
+- [ ] HP nyata minimal dua merek (Samsung, Xiaomi/Oppo) bersama AC-07; hasil ke HANDOFF
+
+File boleh diubah: `android/**`, `Makefile`, `.gitignore`, `internal/perangkat/*`, `web/static/js/{pelanggaran,ujian}.js`, template halaman ujian/mulai/unduh, `internal/halaman` (rute unduh, monitor), `internal/pengaturan` (kunci PIN keluar, hash), `internal/sesi` (verifikasi PIN keluar), `AGENTS.md` (perintah), `docs/{TODO,DECISION,HANDOFF}.md`.
+Di luar scope: iOS, Play Store, MDM/device-owner, deteksi HP kedua, perubahan skema pelanggaran.
 
 ### 0. Platform dan fondasi (`cmd/server`, `internal/httpx`, `internal/db`)
 | ID | Tugas | Eks | Dep | Pri | Rujukan |

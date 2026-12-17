@@ -30,6 +30,7 @@
       <dd class="meta">Bacakan atau tulis di papan untuk siswa</dd>
       {{else}}<dd>Tanpa token</dd>
       <dd class="meta">Siswa langsung masuk tanpa kode</dd>{{end}}
+      {{if .PINKeluar}}<dd class="meta">PIN keluar aplikasi HP: <strong class="angka">{{.PINKeluar}}</strong>. Ujian siswa yang keluar terkunci sampai Anda membukanya.</dd>{{end}}
     </div>
     <div>
       <dt id="label-tutup-ujian">Ujian ditutup dalam</dt>
