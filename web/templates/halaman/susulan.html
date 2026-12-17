@@ -3,6 +3,7 @@
 <h1 class="judul-halaman">{{.Ujian.Judul}}</h1>
 {{template "tab-ujian" .}}
 {{if .Pesan}}<template data-toast="sukses">{{.Pesan}}</template>{{end}}
+{{if .BolehJadwal}}
 <form class="kartu form-halaman" method="post">
   <h2 class="judul-kartu">Jadwalkan ujian susulan</h2>
   {{if .Daftar}}
@@ -37,6 +38,18 @@
   <button class="tombol" type="submit" data-kirim aria-label="Batalkan susulan {{.Nama}}">Batalkan susulan</button>
 </form>
 {{end}}{{end}}
+{{else}}
+<section class="kartu" aria-labelledby="judul-susulan-guru">
+  <h2 class="judul-kartu" id="judul-susulan-guru">Jadwal susulan</h2>
+  <p class="meta">Jadwal susulan diatur admin. Hubungi admin kurikulum bila ada siswa yang perlu susulan.</p>
+  {{$ada := false}}{{range .Daftar}}{{if .Mulai}}{{$ada = true}}{{end}}{{end}}
+  {{if $ada}}
+  <ul>
+    {{range .Daftar}}{{if .Mulai}}<li>{{.Nama}} · {{.Mulai.Format "02/01/2006 15:04"}} sampai {{.Selesai.Format "02/01/2006 15:04"}} WIB</li>{{end}}{{end}}
+  </ul>
+  {{else}}<p>Belum ada siswa yang dijadwalkan susulan.</p>{{end}}
+</section>
+{{end}}
 
 <div class="bilah-alat">
   <h2 class="judul-kartu">Sesi peserta</h2>

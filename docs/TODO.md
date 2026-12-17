@@ -135,6 +135,11 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [r] UI-REF | Portal, login, dasbor dan navigasi staf responsif [UI] | Cx | – | – | HO-334, HO-335 |
+| [r] SE-11 | Ujian tanpa soal tidak bisa dimulai [DB] | Cl | SE-02 | P0 | G-122, HO-341 |
+| [r] UJ-07 | Jadwal ujian hanya admin [UI] [DB] | Cl | UJ-01 | P0 | G-122, HO-341 |
+| [r] RU-01 | Ruang ujian + penempatan siswa campur jenjang [UI] [DB] | Cl | MS-02 | P0 | G-122, HO-341 |
+| [r] UJ-08 | Cek kesiapan ujian sebelum hari H [UI] [DB] | Cl | UJ-07, RU-01 | P0 | G-122, HO-341 |
+| [r] PW-04b | Berita acara per ruang [UI] [DB] | Cl | RU-01 | P1 | G-122, HO-341 (berita acara per ujian/kelas sudah ada di `laporan.BeritaAcara`) |
 
 #### UI-REF Tampilan ringan
 - [x] Hapus garis bawah judul kartu tautan dan uji navigasi keyboard.
@@ -143,6 +148,28 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 - [x] Tes wajib navigasi keyboard, hasil kosong, login gagal, pemulihan, 360/1280 px dan kedua tema.
 - File boleh diubah di web/static (css/app.css, js/sidebar.js), web/templates (halaman landing, login, siswa-login, partial bar-publik, header, sidebar), scripts/audit-ui/navigasi.js serta catatan TODO dan HANDOFF.
 - Di luar lingkup meliputi sesi ujian, kontrak, data, dan otorisasi.
+
+#### SE-11 Ujian tanpa soal
+- [x] Tes regresi `TestMulai_TanpaSoal` gagal dulu (sesi terbuat), lalu `Mulai` cek `EXISTS soal` sesudah cek jadwal
+- [x] Halaman siswa 409 "Soal ujian ini belum siap. Beri tahu pengawas ruangan."; fixture tes sesi diberi satu soal bawaan
+- File: `internal/sesi/{layanan,mulai}.go`, tes sesi/laporan/halaman terkait.
+
+#### UJ-07 Jadwal hanya admin
+- [x] Domain: `Buat`, `Ubah`, `Hapus`, `AturKelas`, `AturToken`, `Jadwalkan`/`BatalkanSusulan` menolak guru (403, `akses.WajibAdmin`)
+- [x] Halaman guru: daftar ujian mapel yang diampu tanpa tombol buat/ubah/hapus, tab Kelas/Token, dialog jadwal; halaman susulan baca saja
+- [x] Tes domain dan halaman; tes lama yang memakai guru sebagai pembuat ujian dialihkan ke admin
+
+#### RU-01 Ruang dan penempatan
+- [x] Migrasi 00016 `ruang`, `penempatan_ruang` (+ referensi pemulihan); domain CRUD ruang, penempatan otomatis campur jenjang, pindah/tukar kursi
+- [x] Halaman `/admin/ruang`: daftar ruang, denah bangku per ruang, siswa belum ditempatkan, cetak daftar peserta ruang
+- [x] Tes: algoritma (7/8/9 seimbang, dua jenjang, satu jenjang dominan, kapasitas kurang), penempatan ulang saat sesi berjalan ditolak, audit, halaman
+
+#### UJ-08 Cek kesiapan
+- [x] Halaman `/admin/kesiapan`: per ujian yang belum selesai cek soal, rombel, PIN mapel per jenjang, jadwal bentrok rombel, pengampu; ringkasan ruang dan kursi
+
+#### PW-04b Berita acara per ruang
+- [x] Pilihan ruang di cetak berita acara dan daftar hadir; hitungan hadir/tidak hadir/selesai/terkunci per ruang; baris catatan pengawas
+- [ ] Lanjutan (belum dirinci): berita acara per ruang per sesi waktu yang menggabungkan beberapa ujian jenjang berbeda di ruang yang sama
 
 ### 0. Platform dan fondasi (`cmd/server`, `internal/httpx`, `internal/db`)
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
@@ -534,8 +561,8 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | Cl | BS-02 | P1 | Rincian di bawah (`#### BS-05`); status `perlu rinci`; tunduk pada BS-07; pola impor siswa MS-03b |
 | [~] BS-06 | Salin soal antarujian | Cl | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI belum (P1, status `perlu rinci`, rincian di `#### BS-06`) |
 | [x] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | Cl | BS-02, NL-02, GV-01 | P0 | HO-218, review HO-219 (G-082) |
-| [ ] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | Dibekukan G-011 (B3 tidak dicentang owner); tanpa rincian sampai dicentang |
-| [ ] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | Dibekukan G-011 dan G-027 (B2 tidak didukung v1); tanpa rincian sampai dicentang |
+| [r] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | Domain selesai di HO-272 (G-107), menunggu review; renderer siswa belum ada |
+| [r] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | Domain selesai di HO-272 (G-107), menunggu review; renderer siswa belum ada |
 | [x] BS-10 | Soal `essay_kertas` [UI] | Cl | BS-02, GV-04 | P0 | HO-214, review HO-215 |
 | [r] BS-11 | Bank soal mandiri: tabel `bank_soal`, CRUD, data lengkap (level, tag, pembahasan, sumber, tingkat), filter [UI] [DB] | Cl | BS-02 | P1 | G-114; rincian `#### BS-11` |
 | [r] BS-12 | Ambil soal dari bank ke ujian (salinan beku) dan simpan soal ujian ke bank [UI] [DB] | Cl | BS-11 | P1 | HO-333, menunggu review
@@ -687,7 +714,7 @@ Keputusan G-114. Riwayat: HO-315 (menunggu review). Adaptasi: tipe/kunci/editor 
 | [x] UJ-02 | Penugasan kelas ke ujian [UI] | Cl | UJ-01, MS-01 | P0 | UJ-02a [x] ([tiket](tiket/UJ-02a.md), HO-066, review HO-068); UJ-02b [x] (HO-202, HO-203) |
 | [r] UJ-03 | Pratinjau ujian sebagai siswa [UI] | Cl | UJ-01, BS-02, UI-03 | P1 | HO-333, menunggu review
 | [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
-| [ ] UJ-05 | Susulan per siswa (B6) | Cl | SE-02, GV-01 | P2 | – |
+| [r] UJ-05 | Susulan per siswa (B6) | Cl | SE-02, GV-01 | P2 | HO-272 (G-107), UI susulan HO-341; menunggu review |
 | [x] UJ-06 | Verifikasi token ujian saat mulai | G | UJ-04, UJ-01 | P0 | [UJ-06](tiket/UJ-06.md) (pembatasan 5 salah/menit, G-044, HO-078, review HO-081; perbandingan sudah di SE-02) |
 
 #### UJ-01 Ujian
@@ -756,7 +783,7 @@ Riwayat: Gemini 2026-12-08, HO-078, review HO-081; handler HTTP/UI di AU-12.
 | [x] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | [SE-04](tiket/SE-04.md), HO-101, review HO-103 |
 | [x] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | [SE-05](tiket/SE-05.md), G-057, HO-127, review HO-131 (pemasangan main.go: PL-15) |
 | [x] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | [SE-06](tiket/SE-06.md), G-059, HO-135, review HO-139 |
-| [ ] SE-07 | Reset sesi siswa oleh admin [UI] | Cl | SE-02 | P1 | – |
+| [r] SE-07 | Reset sesi siswa oleh admin [UI] | Cl | SE-02 | P1 | `sesi.ResetSesi` di HO-272; menunggu review, UI belum diverifikasi |
 | [x] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | [SE-08](tiket/SE-08.md), HO-101, review HO-103 |
 | [x] SE-09 | API muat soal sesi (tanpa kunci, terurut seed) [DB] | G | SE-02, SE-03, BS-01 | P0 | [SE-09](tiket/SE-09.md) (domain, HO-105, HO-107, review HO-106, HO-109, G-053; handler bersama AU-12) |
 | [x] SE-10 | Tambah waktu + paksa selesai (domain) ⚡ [DB] | C | SE-04 | P0 | [SE-10](tiket/SE-10.md) (HO-108, review HO-110, G-052; event RT-04/RT-05) |
@@ -999,7 +1026,7 @@ Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan t
 | [x] PW-01 | Halaman monitor per ujian [UI] | G | RT-02, SE-08, UI-02 | P0 | [PW-01](tiket/PW-01.md) (G-069; HO-170; REVISI HO-172; LULUS HO-174) |
 | [x] PW-02 | Aksi buka kunci, paksa selesai, tambah waktu [UI] | G | SE-06, SE-10, PW-01 | P0 | [PW-02](tiket/PW-02.md) (G-070; HO-176; LULUS HO-179) |
 | [ ] PW-03 | Peran pengawas tersendiri (B5) | Cl | GV-01 | P2 | – |
-| [ ] PW-04 | Berita acara ujian (B7) [UI] | Cl | PW-01 | P1 | – |
+| [r] PW-04 | Berita acara ujian (B7) [UI] | Cl | PW-01 | P1 | `laporan.BeritaAcara` (HO-272), per ruang di PW-04b (HO-341); menunggu review |
 
 #### PW-01 Monitor
 Riwayat: LULUS HO-174.

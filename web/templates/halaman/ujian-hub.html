@@ -10,6 +10,7 @@
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg>
       <span>Kelola soal dan kunci</span>
     </a>
+    {{if eq .Awal "/admin"}}
     <button class="tombol" type="button" data-muat-dialog="{{.URLUbah}}">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
       <span>Ubah</span>
@@ -18,6 +19,7 @@
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
       <span>Hapus</span>
     </button>
+    {{end}}
   </div>
 </div>
 
@@ -44,8 +46,10 @@
   </section>
 </div>
 
+{{if eq .Awal "/admin"}}
 <dialog class="dialog dialog-konfirmasi" id="dlg-ujian-hapus" aria-labelledby="duh-judul">
   <div class="isi"><h2 class="judul-kartu" id="duh-judul" data-judul-dialog>Hapus ujian?</h2><p>Penugasan kelas ikut terhapus. Ujian yang sudah punya sesi siswa tidak bisa dihapus.</p></div>
   <div class="kaki"><button class="tombol" type="button" data-tutup-dialog>Batal</button><form method="post" action="{{.Awal}}/ujian/{{.Ujian.ID}}/hapus"><button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus ujian</button></form></div>
 </dialog>
+{{end}}
 {{end}}

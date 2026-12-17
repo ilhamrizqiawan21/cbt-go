@@ -135,6 +135,18 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.Handle("GET /admin/siswa/impor/template.xlsx", hanyaAdmin(tanganiImporTemplate(d, master.FormatXLSX)))
 	mux.Handle("POST /admin/siswa/impor", hanyaAdmin(tanganiImporPratinjau(d)))
 	mux.Handle("POST /admin/siswa/impor/simpan", hanyaAdmin(tanganiImporSimpan(d)))
+	if k, ok := d.KelolaUjian.(pemeriksaKesiapan); ok {
+		mux.Handle("GET /admin/kesiapan", hanyaAdmin(tanganiKesiapan(d, k)))
+	}
+	if d.Ruang != nil {
+		mux.Handle("GET /admin/ruang", hanyaAdmin(tanganiRuangDaftar(d)))
+		mux.Handle("POST /admin/ruang", hanyaAdmin(tanganiRuangSimpan(d, true)))
+		mux.Handle("POST /admin/ruang/tempatkan", hanyaAdmin(tanganiRuangTempatkan(d)))
+		mux.Handle("POST /admin/ruang/pindah", hanyaAdmin(tanganiRuangPindah(d)))
+		mux.Handle("GET /admin/ruang/{id}", hanyaAdmin(tanganiRuangDenah(d)))
+		mux.Handle("POST /admin/ruang/{id}", hanyaAdmin(tanganiRuangSimpan(d, false)))
+		mux.Handle("POST /admin/ruang/{id}/hapus", hanyaAdmin(tanganiRuangHapus(d)))
+	}
 	if d.PINMapel != nil {
 		mux.Handle("GET /admin/pin-ujian", hanyaAdmin(tanganiPINUjian(d)))
 		mux.Handle("POST /admin/pin-ujian", hanyaAdmin(tanganiPINUjian(d)))

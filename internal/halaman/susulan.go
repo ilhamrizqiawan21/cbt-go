@@ -25,6 +25,8 @@ type dataSusulan struct {
 	Peserta []sesi.BarisMonitor
 	AdaSesi bool
 	Pesan   string
+	// BolehJadwal: hanya admin yang menjadwalkan atau membatalkan susulan (UJ-07, G-122).
+	BolehJadwal bool
 }
 
 func tanganiSusulan(d Deps, awal string, l pengelolaSusulan) http.HandlerFunc {
@@ -59,7 +61,7 @@ func tanganiSusulan(d Deps, awal string, l pengelolaSusulan) http.HandlerFunc {
 		data := dataSusulan{
 			Layout: Layout{Judul: "Susulan dan reset", Pelaku: p, Menu: MenuUntuk(p.Peran, menuSusulan),
 				Remah: remahStaf(awal, indukSusulan, Remah{Label: mon.Judul, Href: fmt.Sprintf("%s/ujian/%d", awal, id)}, Remah{Label: "Susulan dan reset"})},
-			dataTabUjian: tab, Daftar: daftar, Peserta: mon.Baris,
+			dataTabUjian: tab, Daftar: daftar, Peserta: mon.Baris, BolehJadwal: p.Peran == auth.PeranAdmin,
 		}
 		for _, peserta := range mon.Baris {
 			data.AdaSesi = data.AdaSesi || peserta.SesiID != 0

@@ -76,6 +76,11 @@ const (
 	AksiTahunAjaranHapus Aksi = "tahun_ajaran.hapus" // TA-01: detail {nama, semester}
 	AksiPINMapelGanti    Aksi = "pin_mapel.ganti"    // objek mapel, detail {tingkat, sesi_dicabut}; tanpa PIN
 	AksiSiswaPetaRombel  Aksi = "siswa.peta_rombel"  // TA-02: objek tahun_ajaran, detail {jumlah, pasangan}; tanpa NIS/nama
+	AksiRuangBuat        Aksi = "ruang.buat"         // RU-01: objek ruang, detail {nama, jumlah_bangku}
+	AksiRuangUbah        Aksi = "ruang.ubah"         // RU-01: detail {nama_lama, bangku_lama, nama, jumlah_bangku}
+	AksiRuangHapus       Aksi = "ruang.hapus"        // RU-01: detail {nama, siswa_dilepas}
+	AksiRuangTempatkan   Aksi = "ruang.tempatkan"    // RU-01: penempatan otomatis, detail {siswa, ruang, sejenjang, sendiri}
+	AksiRuangPindah      Aksi = "ruang.pindah"       // RU-01: objek siswa, detail {ruang_id, kursi, tukar_dengan}
 )
 
 // Kejadian masuk dan keluar (AU-14). Login gagal tidak menyimpan username/NIS/PIN yang diketik.

@@ -165,7 +165,7 @@ func (l *Layanan) Buat(ctx context.Context, p auth.Pelaku, m Masukan) (Ujian, er
 	if err != nil {
 		return Ujian{}, err
 	}
-	if err := l.akses.BolehKelolaMapel(ctx, p, m.MapelID); err != nil {
+	if err := akses.WajibAdmin(p); err != nil {
 		return Ujian{}, err
 	}
 
@@ -240,7 +240,7 @@ func (l *Layanan) Ubah(ctx context.Context, p auth.Pelaku, id uint64, m Masukan)
 	if err != nil {
 		return Ujian{}, err
 	}
-	if err := l.akses.BolehKelolaUjian(ctx, p, id); err != nil {
+	if err := akses.WajibAdmin(p); err != nil {
 		return Ujian{}, err
 	}
 
@@ -254,24 +254,6 @@ func (l *Layanan) Ubah(ctx context.Context, p auth.Pelaku, id uint64, m Masukan)
 		}
 		if err != nil {
 			return fmt.Errorf("ujian: kunci untuk ubah: %w", err)
-		}
-
-		if lama.MapelID != m.MapelID {
-			if err := l.akses.BolehKelolaMapel(ctx, p, m.MapelID); err != nil {
-				return err
-			}
-			if p.Peran == auth.PeranGuru {
-				var boleh bool
-				if err := tx.QueryRowContext(ctx, `SELECT EXISTS (
-                    SELECT 1 FROM ujian u JOIN guru_mapel gm ON gm.mapel_id = ?
-                    WHERE u.id = ? AND gm.pengguna_id = ? AND `+akses.SyaratRombelUjian("u")+`
-                )`, m.MapelID, id, p.ID).Scan(&boleh); err != nil {
-					return fmt.Errorf("ujian: cek cakupan mapel baru: %w", err)
-				}
-				if !boleh {
-					return akses.ErrTidakBerwenang
-				}
-			}
 		}
 
 		ta := lama.TahunAjaranID
@@ -346,7 +328,7 @@ func (l *Layanan) Ubah(ctx context.Context, p auth.Pelaku, id uint64, m Masukan)
 
 // Hapus menghapus ujian bila belum memiliki baris sesi_ujian apa pun.
 func (l *Layanan) Hapus(ctx context.Context, p auth.Pelaku, id uint64) error {
-	if err := l.akses.BolehKelolaUjian(ctx, p, id); err != nil {
+	if err := akses.WajibAdmin(p); err != nil {
 		return err
 	}
 
@@ -453,7 +435,7 @@ func (l *Layanan) DaftarSaring(ctx context.Context, p auth.Pelaku, f Filter) ([]
 
 // AturToken menerbitkan token acak baru (aktif=true) atau menonaktifkan token (aktif=false).
 func (l *Layanan) AturToken(ctx context.Context, p auth.Pelaku, id uint64, aktif bool) (string, error) {
-	if err := l.akses.BolehKelolaUjian(ctx, p, id); err != nil {
+	if err := akses.WajibAdmin(p); err != nil {
 		return "", err
 	}
 

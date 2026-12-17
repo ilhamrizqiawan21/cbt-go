@@ -266,6 +266,10 @@ func tanganiSiswaMulai(d Deps) http.HandlerFunc {
 			renderKonfirmasiSiswa(w, d, http.StatusForbidden, pelaku, u, "Ujian ini belum dibuka atau sudah ditutup.", "")
 			return
 		}
+		if errors.Is(err, sesi.ErrBelumAdaSoal) {
+			renderKonfirmasiSiswa(w, d, http.StatusConflict, pelaku, u, "Soal ujian ini belum siap. Beri tahu pengawas ruangan.", "")
+			return
+		}
 		if errors.Is(err, sesi.ErrTokenLama) {
 			renderKonfirmasiSiswa(w, d, http.StatusConflict, pelaku, u, "Ujian ini sedang dikerjakan di perangkat lain. Masuk ulang di perangkat ini untuk melanjutkan di sini.", "")
 			return

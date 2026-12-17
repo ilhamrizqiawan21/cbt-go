@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,7 +20,7 @@ import (
 type pembacaLaporanCetak interface {
 	Leger(context.Context, auth.Pelaku, laporan.FilterLeger) (laporan.Leger, error)
 	RekapUjian(context.Context, auth.Pelaku, laporan.FilterRekapUjian) ([]laporan.BarisRentang, error)
-	BeritaAcara(context.Context, auth.Pelaku, uint64, uint64) (laporan.BeritaAcara, error)
+	BeritaAcara(context.Context, auth.Pelaku, uint64, uint64, uint64) (laporan.BeritaAcara, error)
 	RekapPelanggaran(context.Context, auth.Pelaku, uint64) ([]laporan.BarisRekapPelanggaran, error)
 	JawabanCetak(context.Context, auth.Pelaku, uint64, uint64) ([]laporan.BarisJawabanCetak, error)
 }
@@ -29,9 +30,14 @@ type dataLaporanCetak struct {
 	dataTabUjian
 	Kop, Subjudul, Galat, Bentuk, Dari, Sampai, Tipe string
 	// TanggalCetak tampil di blok tanda tangan laporan cetak, mis. "11 Desember 2026".
-	TanggalCetak     string
-	Kelas            []master.Kelas
-	KelasID          uint64
+	TanggalCetak string
+	Kelas        []master.Kelas
+	KelasID      uint64
+	// RuangID menyaring daftar hadir dan berita acara per ruang (PW-04b); PilihanRuang
+	// mengisi pemilihnya dan URLRuang adalah aksi formulir pemilih itu.
+	RuangID          uint64
+	PilihanRuang     []master.Ruang
+	URLRuang         string
 	SesiID           uint64
 	Kolom            []string
 	Baris            [][]string
@@ -83,6 +89,7 @@ func tanganiLaporanCetak(d Deps, awal string, l pembacaLaporanCetak) http.Handle
 		data.Awal = awal
 		data.SesiID, _ = strconv.ParseUint(q.Get("sesi"), 10, 64)
 		data.KelasID, _ = strconv.ParseUint(q.Get("kelas"), 10, 64)
+		data.RuangID, _ = strconv.ParseUint(q.Get("ruang"), 10, 64)
 		judul := "Laporan"
 		status := http.StatusOK
 		var err error
@@ -277,10 +284,46 @@ func muatCetakUjian(ctx context.Context, d Deps, p auth.Pelaku, awal string, l p
 		return "", err
 	}
 	out.Subjudul = rekap.Judul
+	perRuang := jenis == "hadir" || jenis == "berita-acara"
+	if perRuang && d.Ruang != nil {
+		if out.PilihanRuang, err = d.Ruang.DaftarRuang(ctx); err != nil {
+			return "", err
+		}
+		out.URLRuang = awal + "/ujian/" + strconv.FormatUint(id, 10) + "/cetak/" + jenis
+	}
+	if out.RuangID != 0 && !perRuang {
+		out.RuangID = 0
+	}
+	var kursiNIS map[string]int
+	if out.RuangID != 0 {
+		if d.Ruang == nil {
+			return "", galat.ErrTidakDitemukan
+		}
+		denah, err := d.Ruang.DenahRuang(ctx, out.RuangID)
+		if err != nil {
+			return "", err
+		}
+		out.Subjudul = rekap.Judul + " · " + denah.Ruang.Nama
+		kursiNIS = map[string]int{}
+		for _, b := range denah.Bangku {
+			for _, s := range []*master.SiswaKursi{b.Kiri, b.Kanan} {
+				if s != nil {
+					kursiNIS[s.NIS] = s.Kursi
+				}
+			}
+		}
+	}
 	for _, j := range jenisLaporanUjian {
 		href := awal + "/ujian/" + strconv.FormatUint(id, 10) + "/cetak/" + j.Kode
+		v := url.Values{}
 		if out.KelasID != 0 && j.Kode != "pelanggaran" {
-			href += "?kelas=" + strconv.FormatUint(out.KelasID, 10)
+			v.Set("kelas", strconv.FormatUint(out.KelasID, 10))
+		}
+		if out.RuangID != 0 && (j.Kode == "hadir" || j.Kode == "berita-acara") {
+			v.Set("ruang", strconv.FormatUint(out.RuangID, 10))
+		}
+		if len(v) > 0 {
+			href += "?" + v.Encode()
 		}
 		out.JenisNav = append(out.JenisNav, jenisLaporanNav{Label: j.Label, Href: href, Aktif: j.Kode == jenis})
 	}
@@ -336,12 +379,23 @@ func muatCetakUjian(ctx context.Context, d Deps, p auth.Pelaku, awal string, l p
 		return "Hasil ujian", nil
 	case "hadir":
 		out.Kolom = []string{"NIS", "Nama", "Kelas", "Kehadiran", "Tanda tangan"}
-		for _, b := range rekap.Baris {
+		baris := rekap.Baris
+		if kursiNIS != nil {
+			// PW-04b: hanya peserta yang duduk di ruang ini, urut nomor kursi.
+			out.Kolom = append([]string{"Kursi"}, out.Kolom...)
+			baris = slices.DeleteFunc(slices.Clone(baris), func(b laporan.BarisRekap) bool { return kursiNIS[b.NIS] == 0 })
+			slices.SortStableFunc(baris, func(a, b laporan.BarisRekap) int { return kursiNIS[a.NIS] - kursiNIS[b.NIS] })
+		}
+		for _, b := range baris {
 			hadir := "Tidak hadir"
 			if b.Status != "belum_ikut" && b.Status != "belum_mulai" {
 				hadir = "Hadir"
 			}
-			out.Baris = append(out.Baris, []string{b.NIS, b.Nama, b.Kelas, hadir, ""})
+			sel := []string{b.NIS, b.Nama, b.Kelas, hadir, ""}
+			if kursiNIS != nil {
+				sel = append([]string{strconv.Itoa(kursiNIS[b.NIS])}, sel...)
+			}
+			out.Baris = append(out.Baris, sel)
 		}
 		return "Daftar hadir", nil
 	case "pelanggaran":
@@ -355,12 +409,14 @@ func muatCetakUjian(ctx context.Context, d Deps, p auth.Pelaku, awal string, l p
 		}
 		return "Rekap pelanggaran", nil
 	case "berita-acara":
-		hasil, err := l.BeritaAcara(ctx, p, id, out.KelasID)
+		hasil, err := l.BeritaAcara(ctx, p, id, out.KelasID, out.RuangID)
 		if err != nil {
 			return "", err
 		}
 		out.Ringkasan = []string{hasil.Mapel + " · " + hasil.Jenis, "Mulai " + waktuLog(hasil.Mulai), "Selesai " + waktuLog(hasil.Selesai),
-			fmt.Sprintf("%d peserta · %d hadir · %d tidak hadir · %d pelanggaran", hasil.Peserta, hasil.Hadir, hasil.TidakHadir, hasil.Pelanggaran)}
+			fmt.Sprintf("%d peserta · %d hadir · %d tidak hadir · %d selesai · %d terkunci · %d pelanggaran",
+				hasil.Peserta, hasil.Hadir, hasil.TidakHadir, hasil.SesiSelesai, hasil.Terkunci, hasil.Pelanggaran),
+			"Catatan pengawas: ......................................................................................"}
 		out.Kolom = []string{"NIS", "Nama", "Kelas", "Jumlah pelanggaran"}
 		for _, b := range hasil.Bermasalah {
 			out.Baris = append(out.Baris, []string{b.NIS, b.Nama, b.Kelas, strconv.Itoa(b.Pelanggaran)})

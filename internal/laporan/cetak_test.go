@@ -145,20 +145,35 @@ func TestBeritaAcara(t *testing.T) {
 	_ = d
 	exec(t, c, "INSERT INTO pelanggaran(sesi_id,jenis) VALUES (?,'blur'),(?,'blur'),(?,'tab')", sb, sb, sa)
 	l := layanan(c)
-	got, err := l.BeritaAcara(context.Background(), admin, f.ujian, 0)
-	if err != nil || got.Peserta != 4 || got.Hadir != 2 || got.TidakHadir != 2 || got.Pelanggaran != 3 || len(got.Bermasalah) != 2 || got.Bermasalah[0].Nama != "Budi" || got.Mapel != "Matematika" {
+	got, err := l.BeritaAcara(context.Background(), admin, f.ujian, 0, 0)
+	if err != nil || got.Peserta != 4 || got.Hadir != 2 || got.TidakHadir != 2 || got.SesiSelesai != 1 || got.Terkunci != 1 || got.Pelanggaran != 3 || len(got.Bermasalah) != 2 || got.Bermasalah[0].Nama != "Budi" || got.Mapel != "Matematika" {
 		t.Fatalf("got %+v err %v", got, err)
 	}
-	perKelas, err := l.BeritaAcara(context.Background(), admin, f.ujian, f.kelasB)
+	// PW-04b: per ruang hanya menghitung peserta ujian yang duduk di ruang itu.
+	r1 := exec(t, c, "INSERT INTO ruang(nama,jumlah_bangku) VALUES ('Ruang 1',10)")
+	r2 := exec(t, c, "INSERT INTO ruang(nama,jumlah_bangku) VALUES ('Ruang 2',10)")
+	exec(t, c, "INSERT INTO penempatan_ruang(siswa_id,ruang_id,kursi) VALUES (?,?,1),(?,?,2),(?,?,1),(?,?,2)", a, r1, d, r1, b, r2, e, r2)
+	perRuang, err := l.BeritaAcara(context.Background(), admin, f.ujian, 0, r1)
+	if err != nil || perRuang.Peserta != 2 || perRuang.Hadir != 1 || perRuang.TidakHadir != 1 || perRuang.SesiSelesai != 1 || perRuang.Terkunci != 0 || perRuang.Pelanggaran != 1 {
+		t.Fatalf("ruang 1 %+v err %v", perRuang, err)
+	}
+	perRuang, err = l.BeritaAcara(context.Background(), admin, f.ujian, 0, r2)
+	if err != nil || perRuang.Peserta != 2 || perRuang.Hadir != 1 || perRuang.Terkunci != 1 || len(perRuang.Bermasalah) != 1 || perRuang.Bermasalah[0].Nama != "Budi" {
+		t.Fatalf("ruang 2 %+v err %v", perRuang, err)
+	}
+	if _, err := l.BeritaAcara(context.Background(), admin, f.ujian, 0, 999); !errors.Is(err, galat.ErrTidakDitemukan) {
+		t.Fatalf("ruang tidak ada: %v", err)
+	}
+	perKelas, err := l.BeritaAcara(context.Background(), admin, f.ujian, f.kelasB, 0)
 	if err != nil || perKelas.Peserta != 1 || perKelas.Hadir != 0 || perKelas.TidakHadir != 1 {
 		t.Fatalf("kelas B %+v err %v", perKelas, err)
 	}
 	kelasLain := exec(t, c, "INSERT INTO kelas(nama,tingkat) VALUES ('X-Z',10)")
-	if _, err := l.BeritaAcara(context.Background(), admin, f.ujian, kelasLain); !errors.Is(err, galat.ErrTidakDitemukan) {
+	if _, err := l.BeritaAcara(context.Background(), admin, f.ujian, kelasLain, 0); !errors.Is(err, galat.ErrTidakDitemukan) {
 		t.Fatalf("kelas bukan peserta: %v", err)
 	}
 	lain := exec(t, c, "INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('guru-lain2','x','Lain','guru')")
-	if _, err := l.BeritaAcara(context.Background(), auth.Pelaku{ID: lain, Peran: auth.PeranGuru}, f.ujian, 0); err == nil {
+	if _, err := l.BeritaAcara(context.Background(), auth.Pelaku{ID: lain, Peran: auth.PeranGuru}, f.ujian, 0, 0); err == nil {
 		t.Fatal("guru bukan pengampu harus ditolak")
 	}
 }

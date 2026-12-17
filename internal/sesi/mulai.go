@@ -95,6 +95,14 @@ func (l *LayananDB) Mulai(ctx context.Context, p Perangkat, ujianID uint64, toke
 		if !dalamJadwal {
 			return ErrDiLuarJadwal
 		}
+		// SE-11: sesi baru tidak boleh dibuka untuk ujian yang belum punya soal.
+		var adaSoal bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM soal WHERE ujian_id=?)`, ujianID).Scan(&adaSoal); err != nil {
+			return err
+		}
+		if !adaSoal {
+			return ErrBelumAdaSoal
+		}
 		if token.Valid && subtle.ConstantTimeCompare([]byte(strings.ToUpper(strings.TrimSpace(tokenUjian))), []byte(strings.ToUpper(token.String))) != 1 {
 			return ErrTokenUjianSalah
 		}
@@ -152,7 +160,7 @@ func (l *LayananDB) Mulai(ctx context.Context, p Perangkat, ujianID uint64, toke
 		return err
 	})
 	if err != nil {
-		for _, sentinel := range []error{ErrBukanPeserta, ErrSudahSelesai, ErrTokenLama, ErrSesiTidakAktif, ErrDiLuarJadwal, ErrTokenUjianSalah} {
+		for _, sentinel := range []error{ErrBukanPeserta, ErrSudahSelesai, ErrTokenLama, ErrSesiTidakAktif, ErrDiLuarJadwal, ErrTokenUjianSalah, ErrBelumAdaSoal} {
 			if errors.Is(err, sentinel) {
 				return Info{}, sentinel
 			}

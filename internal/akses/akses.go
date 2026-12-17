@@ -36,6 +36,15 @@ func (a *Pemeriksa) cekAksesGuru(ctx context.Context, p auth.Pelaku, konteks, qu
 	return nil
 }
 
+// WajibAdmin menolak semua peran selain admin. Dipakai untuk penjadwalan ujian
+// (UJ-07, G-122): jadwal, rombel peserta, token, dan susulan hanya diatur admin.
+func WajibAdmin(p auth.Pelaku) error {
+	if p.Peran != auth.PeranAdmin {
+		return ErrTidakBerwenang
+	}
+	return nil
+}
+
 // BolehKelolaMapel mengizinkan admin tanpa query, dan guru hanya bila mengampu mapel tersebut.
 func (a *Pemeriksa) BolehKelolaMapel(ctx context.Context, p auth.Pelaku, mapelID uint64) error {
 	return a.cekAksesGuru(

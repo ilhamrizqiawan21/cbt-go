@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"cbt-go/internal/akses"
 	"cbt-go/internal/audit"
 	"cbt-go/internal/auth"
 	"cbt-go/internal/db"
@@ -70,7 +71,7 @@ func (l *LayananDB) Jadwalkan(ctx context.Context, oleh auth.Pelaku, j JadwalSus
 	if !j.Selesai.After(j.Mulai) {
 		return 0, ErrJendelaSusulan
 	}
-	if err := l.akses.BolehKelolaUjian(ctx, oleh, j.UjianID); err != nil {
+	if err := akses.WajibAdmin(oleh); err != nil {
 		return 0, err
 	}
 	var catatanDB any
@@ -164,7 +165,7 @@ func (l *LayananDB) BatalkanSusulan(ctx context.Context, oleh auth.Pelaku, ujian
 	if ujianID == 0 || siswaID == 0 {
 		return ErrInputTidakSah
 	}
-	if err := l.akses.BolehKelolaUjian(ctx, oleh, ujianID); err != nil {
+	if err := akses.WajibAdmin(oleh); err != nil {
 		return err
 	}
 	err := db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {

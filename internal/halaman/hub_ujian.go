@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"cbt-go/internal/auth"
@@ -61,6 +62,10 @@ func buatTabUjian(awal string, u ujian.Ujian, namaMapel, status, kelasSt, aktif 
 		{Label: "Nilai essay", Href: dasar + "/nilai-essay", Ikon: "i-pen-line"},
 		{Label: "Rekap", Href: dasar + "/rekap", Ikon: "i-chart-column"},
 		{Label: "Analisis", Href: dasar + "/analisis", Ikon: "i-activity"},
+	}
+	if awal != "/admin" {
+		// UJ-07 (G-122): rombel peserta dan token diatur admin, jadi guru tidak diberi tab itu.
+		tab = slices.DeleteFunc(tab, func(t tabHub) bool { return t.Label == "Kelas" || t.Label == "Token" })
 	}
 	for i := range tab {
 		tab[i].Aktif = tab[i].Label == aktif

@@ -22,7 +22,10 @@ Akun admin dan guru.
 - Siswa tidak dihapus bila sudah punya sesi ujian. Gunakan `aktif=false`.
 
 ## mapel, guru_mapel
-Guru hanya boleh mengelola ujian dan soal dengan `mapel_id` yang ada di `guru_mapel` miliknya. Admin bebas.
+Guru hanya boleh mengelola soal dengan `mapel_id` yang ada di `guru_mapel` miliknya. Sejak UJ-07 (G-122) jadwal ujian (buat, ubah, hapus, rombel, token, susulan) hanya diatur admin; guru pengampu melihat ujian mapelnya, mengisi soal, memantau, dan menilai.
+
+## ruang, penempatan_ruang
+Ruang ujian fisik (00016, RU-01, G-122). `ruang.nama` unik, `jumlah_bangku` 1..100, dua kursi per bangku. `penempatan_ruang` menyimpan satu kursi per siswa (PK `siswa_id`, `UNIQUE (ruang_id, kursi)`) untuk satu periode ujian dan berlaku untuk semua ujian sampai diatur ulang. Kursi bernomor 1..`jumlah_bangku*2`; bangku = `(kursi+1) DIV 2`, ganjil di kiri. Penempatan otomatis (`master.TempatkanOtomatis`) memasangkan jenjang berbeda per bangku dan ditolak saat ada sesi `sedang_ujian`/`keluar_paksa`. Hapus siswa atau ruang ikut menghapus kursinya (CASCADE).
 
 ## pin_mapel
 PIN login siswa per mapel dan tingkat (00010). PK `(mapel_id, tingkat)`, `UNIQUE (tingkat, pin)` sehingga NIS + PIN menentukan mapel. PIN 6 digit acak disimpan apa adanya (seperti `ujian.token_ujian`) agar admin/TU bisa melihatnya; dibuat otomatis oleh `master.DaftarPINMapel`, diganti lewat `BangkitkanPINMapel`.

@@ -358,6 +358,8 @@ func tanganiUjianDaftar(d Deps, awal string) http.HandlerFunc {
 		data := dataUjian{PesanSukses: pesanUjianMap[q.Get("pesan")]}
 
 		switch {
+		case pelaku.Peran != auth.PeranAdmin:
+			// UJ-07 (G-122): dialog jadwal, rombel, token, dan hapus hanya untuk admin.
 		case q.Get("tambah") == "1":
 			data.DialogFormBuka, data.FormTambah = true, true
 			data.FormAction = awal + "/ujian"

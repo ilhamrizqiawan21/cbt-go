@@ -16,6 +16,12 @@
   </div>
   {{template "tab-ujian" .}}
   {{if .JenisNav}}<nav class="pilih-jenis laporan-kontrol" aria-label="Jenis laporan ujian"><ul>{{range .JenisNav}}<li><a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Label}}</a></li>{{end}}</ul></nav>{{end}}
+  {{if .PilihanRuang}}<form class="bilah-alat pilih-ruang-laporan laporan-kontrol" method="get" action="{{.URLRuang}}" aria-label="Saring per ruang">
+    {{if .KelasID}}<input type="hidden" name="kelas" value="{{.KelasID}}">{{end}}
+    <div class="field"><label class="label" for="pilih-ruang">Ruang</label>
+    <select class="select" id="pilih-ruang" name="ruang"><option value="">Semua ruang</option>{{range .PilihanRuang}}<option value="{{.ID}}"{{if eq .ID $.RuangID}} selected{{end}}>{{.Nama}}</option>{{end}}</select></div>
+    <button class="tombol" type="submit">Tampilkan</button>
+  </form>{{end}}
   {{if $rekap}}
   <form class="kartu panel-leger laporan-kontrol" method="get" action="{{.Awal}}/laporan" aria-labelledby="pl-leger">
     <input type="hidden" name="jenis" value="leger">

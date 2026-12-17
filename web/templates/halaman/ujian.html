@@ -7,10 +7,10 @@
 <div class="kepala-halaman">
   <div>
     <h1 class="judul-halaman">Ujian</h1>
-    {{if .TotalSemua}}<p class="meta"><span class="angka">{{.Tabel.Info.Total}}</span>{{if .AdaFilter}} dari <span class="angka">{{.TotalSemua}}</span>{{end}} ujian</p>{{end}}
+    {{if .TotalSemua}}<p class="meta"><span class="angka">{{.Tabel.Info.Total}}</span>{{if .AdaFilter}} dari <span class="angka">{{.TotalSemua}}</span>{{end}} ujian{{if ne .Awal "/admin"}} · jadwal disusun admin, Anda mengisi soalnya{{end}}</p>{{end}}
   </div>
   <div class="aksi-kepala">
-    {{if and .PilihanMapel .TotalSemua}}
+    {{if and .PilihanMapel .TotalSemua (eq .Awal "/admin")}}
     {{template "tombol-tambah-ujian" .}}
     {{end}}
   </div>
@@ -121,12 +121,14 @@
             <a class="tombol tombol-ikon tombol-kecil" href="{{$.Awal}}/ujian/{{.ID}}/soal" aria-label="Kelola soal {{.Judul}}" title="Kelola soal dan kunci jawaban">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg>
             </a>
+            {{if eq $.Awal "/admin"}}
             <button class="tombol tombol-ikon tombol-kecil" type="button" data-muat-dialog="{{.URLUbah}}" aria-label="Ubah {{.Judul}}" title="Ubah {{.Judul}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
             </button>
             <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-ujian-hapus" data-aksi="{{$.Awal}}/ujian/{{.ID}}/hapus" data-judul="Hapus ujian {{.Judul}}?" aria-label="Hapus {{.Judul}}" title="Hapus {{.Judul}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
             </button>
+            {{end}}
           </span>
         </td>
       </tr>
@@ -149,7 +151,10 @@
     <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg>
   </div>
   <p>Belum ada ujian</p>
-  {{if .PilihanMapel}}
+  {{if ne .Awal "/admin"}}
+  <p class="meta">{{if .PilihanMapel}}Admin belum menjadwalkan ujian untuk mata pelajaran yang Anda ampu. Soal bisa disiapkan lebih dulu di bank soal.{{else}}Belum ada mata pelajaran yang Anda ampu. Minta admin menugaskan Anda di halaman Mapel.{{end}}</p>
+  {{if .PilihanMapel}}<a class="tombol" href="{{.Awal}}/bank-soal">Buka bank soal</a>{{end}}
+  {{else if .PilihanMapel}}
   {{template "tombol-tambah-ujian" .}}
   {{else}}
   <p class="meta">{{if eq .Awal "/admin"}}Tambahkan mata pelajaran sebelum membuat ujian.{{else}}Belum ada mata pelajaran yang Anda ampu.{{end}}</p>
@@ -160,6 +165,7 @@
 
 {{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 
+{{if eq .Awal "/admin"}}
 <dialog class="dialog dialog-form-ujian" id="dlg-ujian-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="duf-judul">
   <form method="post" action="{{.FormAction}}">
     <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}">
@@ -298,4 +304,5 @@
 </dialog>
 
 {{template "dialog-hapus" (dict "ID" "dlg-ujian-hapus" "Kueri" .Tabel.Kueri.Bawa "Buka" .DialogHapusBuka "Judul" (printf "Hapus ujian %s?" .HapusJudul) "Teks" "Penugasan kelas ikut terhapus. Ujian yang sudah punya sesi siswa tidak bisa dihapus." "Galat" .GalatHapus "Aksi" (printf "%s/ujian/%d/hapus" .Awal .HapusID) "Tombol" "Hapus ujian")}}
+{{end}}
 {{end}}

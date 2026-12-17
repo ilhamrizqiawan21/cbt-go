@@ -1390,3 +1390,41 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
 =======
 >>>>>>> 78fc514633ce5c076f58aefff099a6c99d144ed5
 }
+
+/* RU-01 ruang ujian: tanda jenjang dan denah bangku (G-122). Warna jenjang memakai token chart. */
+.tag-jenjang { --kat: var(--chart-1); display: inline-flex; align-items: center; gap: var(--s-1); padding: 0 var(--s-2); border-left: 3px solid var(--kat); border-radius: var(--radius-control); background: color-mix(in oklab, var(--kat) 12%, var(--card)); color: var(--foreground); font-size: var(--text-xs); line-height: 22px; white-space: nowrap; }
+[data-tingkat="8"] { --kat: var(--chart-3); }
+[data-tingkat="9"] { --kat: var(--chart-6); }
+.komposisi-jenjang { display: inline-flex; flex-wrap: wrap; gap: var(--s-1); }
+.denah-ruang { list-style: none; margin: var(--s-3) 0 var(--s-6); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s-3); }
+.bangku { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
+.bangku[data-sejenjang] { border-color: var(--warning); box-shadow: inset 0 0 0 1px var(--warning); }
+.bangku-kepala { display: flex; justify-content: space-between; gap: var(--s-2); color: var(--muted-foreground); font-size: var(--text-sm); }
+.bangku-kepala .status-peringatan { color: var(--warning-text); font-weight: 600; }
+.kursi { --kat: var(--border); display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); min-height: 44px; padding: var(--s-1) var(--s-2); border-left: 3px solid var(--kat); border-radius: var(--radius-control); background: color-mix(in oklab, var(--kat) 8%, var(--card)); }
+.kursi[data-tingkat="7"] { --kat: var(--chart-1); }
+.kursi[data-tingkat="8"] { --kat: var(--chart-3); }
+.kursi[data-tingkat="9"] { --kat: var(--chart-6); }
+.legenda-jenjang { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+.kursi-nomor { color: var(--muted-foreground); font-size: var(--text-sm); text-align: center; }
+.kursi-isi { display: grid; min-width: 0; }
+.kursi-nama { font-weight: 600; overflow-wrap: anywhere; }
+.kursi-kosong { grid-column: 2 / -1; color: var(--muted-foreground); font-size: var(--text-sm); }
+.status-peringatan { color: var(--warning-text); }
+.catatan-kartu.status-bahaya { color: var(--destructive-text); }
+.pilih-ruang-laporan { align-items: end; margin-bottom: var(--s-4); }
+.pilih-ruang-laporan .field { min-width: min(240px, 100%); }
+
+/* UJ-08 cek kesiapan (G-122). */
+.daftar-kesiapan { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
+.kepala-kesiapan { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--s-2); }
+.kepala-kesiapan .judul-kartu { margin: 0; }
+.daftar-cek-kesiapan { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-2); }
+.daftar-cek-kesiapan li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--radius-control); background: color-mix(in oklab, var(--st, var(--border)) 10%, var(--card)); }
+.daftar-cek-kesiapan [data-tingkat-masalah="bahaya"] { --st: var(--destructive); }
+.daftar-cek-kesiapan [data-tingkat-masalah="peringatan"] { --st: var(--warning); }
+.daftar-cek-kesiapan [data-tingkat-masalah="siap"] { --st: var(--success); }
+.daftar-cek-kesiapan [data-tingkat-masalah="bahaya"] > .ikon { color: var(--destructive-text); }
+.daftar-cek-kesiapan [data-tingkat-masalah="peringatan"] > .ikon { color: var(--warning-text); }
+.daftar-cek-kesiapan [data-tingkat-masalah="siap"] > .ikon { color: var(--success-text); }
+@media (max-width: 480px) { .daftar-cek-kesiapan li { grid-template-columns: auto minmax(0, 1fr); } .daftar-cek-kesiapan li > .tombol { grid-column: 2; justify-self: start; } }

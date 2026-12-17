@@ -14,7 +14,8 @@ import (
 func TestPengumuman_AlurSatuUjianDanSemua(t *testing.T) {
 	t.Parallel()
 	f := mulaiBaru(t)
-	l, guru := susulanLayanan(t, f)
+	l, _ := susulanLayanan(t, f)
+	guru := auth.Pelaku{ID: f.g, Peran: auth.PeranGuru} // pengampu mapel ujian
 	ctx := context.Background()
 	v := f.mulai(t)
 	if got, err := l.PengumumanBaru(ctx, f.p, v.SesiID, 0); err != nil || len(got) != 0 {
@@ -54,7 +55,8 @@ func TestPengumuman_AlurSatuUjianDanSemua(t *testing.T) {
 func TestPengumuman_Otorisasi(t *testing.T) {
 	t.Parallel()
 	f := mulaiBaru(t)
-	l, guru := susulanLayanan(t, f)
+	l, _ := susulanLayanan(t, f)
+	guru := auth.Pelaku{ID: f.g, Peran: auth.PeranGuru} // pengampu mapel ujian (guru_mapel dari susulanLayanan)
 	ctx := context.Background()
 	if _, err := l.Umumkan(ctx, guru, 0, "semua"); !errors.Is(err, akses.ErrTidakBerwenang) {
 		t.Fatalf("guru ke semua: %v", err)

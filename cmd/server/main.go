@@ -152,6 +152,7 @@ func run(log *slog.Logger) error {
 		Mapel:     masterLayanan,
 
 		PINMapel:     masterLayanan,
+		Ruang:        masterLayanan,
 		KelolaUjian:  ujianLayanan,
 		Soal:         layananSoal,
 		BankSoal:     layananSoal.Bank(),

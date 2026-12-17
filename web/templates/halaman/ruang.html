@@ -1,0 +1,156 @@
+{{define "layout"}}admin{{end}}
+{{define "tombol-tambah-ruang"}}<button class="tombol{{if .}} tombol-utama{{end}}" type="button" data-buka-dialog="dlg-ruang-form" data-aksi="/admin/ruang" data-judul="Tambah ruang" data-isi-bangku="20">
+  <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+  <span>Tambah ruang</span>
+</button>{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <div>
+    <h1 class="judul-halaman">Ruang ujian</h1>
+    <p class="meta">Satu bangku untuk dua siswa beda jenjang. Penempatan berlaku untuk semua ujian sampai diatur ulang.</p>
+  </div>
+  <div class="aksi-kepala">
+    {{if .Daftar}}
+    {{template "tombol-tambah-ruang" false}}
+    <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-tempatkan">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
+      <span>Tempatkan siswa otomatis</span>
+    </button>
+    {{end}}
+  </div>
+</div>
+
+{{if .PesanGalat}}<div class="peringatan-galat" role="alert">{{.PesanGalat}}</div>{{end}}
+
+<div class="blok-daftar">
+{{if .Daftar}}
+<dl class="kartu strip-ringkas" aria-label="Ringkasan ruang dan kursi">
+  <div><dt>Ruang</dt><dd>{{.Ringkas.JumlahRuang}}</dd></div>
+  <div><dt>Kursi</dt><dd{{if .KurangKursi}} class="status-bahaya"{{end}}>{{.Ringkas.Kursi}}</dd></div>
+  <div><dt>Siswa aktif</dt><dd>{{.Ringkas.SiswaAktif}}</dd></div>
+  <div><dt>Belum punya kursi</dt><dd{{if .Ringkas.Belum}} class="status-peringatan"{{end}}>{{len .Ringkas.Belum}}</dd></div>
+</dl>
+{{if .KurangKursi}}
+<p class="catatan-kartu status-bahaya" role="status"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-triangle-alert"></use></svg><span>Kursi kurang <strong>{{.KurangKursi}}</strong>. Tambah ruang atau jumlah bangku sebelum menempatkan siswa.</span></p>
+{{else if and .Ringkas.Belum .SudahAdaKursi}}
+<p class="catatan-kartu" role="status"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-info"></use></svg><span>Ada siswa aktif yang belum punya kursi, misalnya siswa baru. Beri kursi kosong satu per satu di bawah, atau jalankan penempatan otomatis ulang.</span></p>
+{{else if not .SudahAdaKursi}}
+<p class="catatan-kartu" role="status"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-info"></use></svg><span>Belum ada siswa yang ditempatkan. Setelah semua ruang ditambahkan, tekan <strong>Tempatkan siswa otomatis</strong>.</span></p>
+{{end}}
+
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel">
+    <thead>
+      <tr>
+        <th scope="col">No</th>
+        <th scope="col" class="kiri">Ruang</th>
+        <th scope="col">Bangku</th>
+        <th scope="col">Kursi terisi</th>
+        <th scope="col" class="kiri">Isi per jenjang</th>
+        <th scope="col">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Daftar}}
+      <tr>
+        <td class="no" data-label="No">{{.Nomor}}</td>
+        <td class="kiri" data-utama data-label="Ruang"><a class="tautan-judul" href="/admin/ruang/{{.ID}}"><strong>{{.Nama}}</strong></a></td>
+        <td data-label="Bangku"><span class="angka">{{.JumlahBangku}}</span></td>
+        <td data-label="Kursi terisi"><span class="angka">{{.Terisi}} / {{.Kursi}}</span></td>
+        <td class="kiri" data-label="Isi per jenjang">{{if .Komposisi}}<span class="komposisi-jenjang">{{range .Komposisi}}<span class="tag-jenjang" data-tingkat="{{.Tingkat}}">Kelas {{.Tingkat}}: <span class="angka">{{.Jumlah}}</span></span>{{end}}</span>{{else}}<span class="meta">Kosong</span>{{end}}</td>
+        <td class="kolom-aksi" data-label="Aksi">
+          <span class="aksi">
+            <a class="tombol tombol-ikon tombol-kecil" href="/admin/ruang/{{.ID}}" aria-label="Lihat denah dan cetak daftar {{.Nama}}" title="Denah dan daftar peserta">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
+            </a>
+            <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-ruang-form" data-aksi="/admin/ruang/{{.ID}}" data-judul="Ubah ruang" data-isi-nama="{{.Nama}}" data-isi-bangku="{{.JumlahBangku}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
+            </button>
+            <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-ruang-hapus" data-aksi="/admin/ruang/{{.ID}}/hapus" data-judul="Hapus {{.Nama}}?" aria-label="Hapus {{.Nama}}" title="Hapus {{.Nama}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
+            </button>
+          </span>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+
+{{if and .BelumTampil .SudahAdaKursi}}
+<section class="kartu" aria-labelledby="judul-belum-kursi">
+  <h2 class="judul-kartu" id="judul-belum-kursi">Belum punya kursi</h2>
+  <p class="meta">{{len .Ringkas.Belum}} siswa aktif{{if .BelumLebih}}, {{len .BelumTampil}} pertama ditampilkan{{end}}. Beri kursi kosong, atau jalankan penempatan otomatis ulang.</p>
+  <div class="tabel-bungkus tabel-responsif">
+    <table class="tabel">
+      <thead><tr><th scope="col">NIS</th><th scope="col" class="kiri">Nama</th><th scope="col">Kelas</th><th scope="col">Aksi</th></tr></thead>
+      <tbody>
+        {{range .BelumTampil}}
+        <tr>
+          <td data-label="NIS"><span class="angka">{{.NIS}}</span></td>
+          <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
+          <td data-label="Kelas">{{.Kelas}}</td>
+          <td class="kolom-aksi" data-label="Aksi"><button class="tombol tombol-kecil" type="button" data-buka-dialog="dlg-pindah" data-judul="Beri kursi untuk {{.Nama}}" data-isi-siswa_id="{{.SiswaID}}" aria-label="Beri kursi untuk {{.Nama}}">Beri kursi</button></td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}
+
+{{else}}
+<div class="kartu kosong kat-ujian">
+  <div class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-door-open"></use></svg>
+  </div>
+  <p>Belum ada ruang ujian</p>
+  <p class="meta">Tambahkan setiap ruang beserta jumlah bangkunya. Setelah itu siswa aktif ({{.Ringkas.SiswaAktif}}) bisa ditempatkan otomatis dengan teman sebangku beda jenjang.</p>
+  {{template "tombol-tambah-ruang" true}}
+</div>
+{{end}}
+</div>
+
+{{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
+
+<dialog class="dialog" id="dlg-ruang-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="drf-judul">
+  <form method="post" action="{{if .FormAction}}{{.FormAction}}{{else}}/admin/ruang{{end}}">
+    <div class="isi">
+      <h2 class="judul-kartu" id="drf-judul" data-judul-dialog>{{if or .FormTambah (not .DialogFormBuka)}}Tambah ruang{{else}}Ubah ruang{{end}}</h2>
+      {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
+      <div class="field"{{if .GalatNama}} data-galat{{end}}>
+        <label class="label wajib" for="fr-nama">Nama ruang</label>
+        <input class="input" id="fr-nama" name="nama" maxlength="60" autocomplete="off" required placeholder="Ruang 1" value="{{.FormNama}}"{{if .GalatNama}} aria-invalid="true" aria-describedby="gr-nama"{{end}}>
+        {{if .GalatNama}}<p class="galat" id="gr-nama">{{.GalatNama}}</p>{{end}}
+      </div>
+      <div class="field"{{if .GalatBangku}} data-galat{{end}}>
+        <label class="label wajib" for="fr-bangku">Jumlah bangku</label>
+        <input class="input" id="fr-bangku" name="bangku" type="number" inputmode="numeric" min="1" max="100" required data-bawaan="20" value="{{.FormBangku}}" aria-describedby="br-bangku{{if .GalatBangku}} gr-bangku{{end}}"{{if .GalatBangku}} aria-invalid="true"{{end}}>
+        <p class="meta" id="br-bangku">Satu bangku untuk dua siswa, jadi 20 bangku = 40 kursi.</p>
+        {{if .GalatBangku}}<p class="galat" id="gr-bangku">{{.GalatBangku}}</p>{{end}}
+      </div>
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan ruang</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog dialog-konfirmasi" id="dlg-tempatkan"{{if .DialogTempat}} open data-buka-otomatis{{end}} aria-labelledby="dtp-judul">
+  <div class="isi">
+    <h2 class="judul-kartu" id="dtp-judul">Tempatkan siswa otomatis?</h2>
+    <p>Semua <strong>{{.Ringkas.SiswaAktif}}</strong> siswa aktif diberi kursi di <strong>{{.Ringkas.JumlahRuang}}</strong> ruang ({{.Ringkas.Kursi}} kursi). Teman sebangku dipasangkan beda jenjang, urut kelas lalu nama.</p>
+    {{if .SudahAdaKursi}}<p class="meta">Penempatan lama diganti seluruhnya. Daftar ruang yang sudah dicetak perlu dicetak ulang.</p>{{end}}
+    {{if .GalatTempat}}<div class="peringatan-galat" role="alert">{{.GalatTempat}}</div>{{end}}
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
+    <form method="post" action="/admin/ruang/tempatkan"><button class="tombol tombol-utama" type="submit" data-kirim>Tempatkan sekarang</button></form>
+  </div>
+</dialog>
+
+{{template "dialog-hapus" (dict "ID" "dlg-ruang-hapus" "Buka" false "Judul" "Hapus ruang?" "Teks" "Siswa yang duduk di ruang ini kehilangan kursinya dan perlu ditempatkan ulang." "Galat" "" "Aksi" "/admin/ruang" "Tombol" "Hapus ruang")}}
+
+{{template "dialog-pindah-kursi" .}}
+{{end}}

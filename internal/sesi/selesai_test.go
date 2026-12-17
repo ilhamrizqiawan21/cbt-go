@@ -13,6 +13,7 @@ import (
 
 func selesaiSeed(t *testing.T, f *mulaiFixture, id uint64) {
 	t.Helper()
+	f.hapusSoalFixture(t)
 	q := mulaiExec(t, f.c, "INSERT INTO soal(ujian_id,urutan,tipe,pertanyaan,kunci,bobot) VALUES (?,1,'pg',? ,?,2)", f.u, "Soal uji", `"A"`)
 	mulaiExec(t, f.c, "INSERT INTO jawaban(sesi_id,soal_id,isi,versi) VALUES (?,?,?,1)", id, q, `"A"`)
 }
@@ -155,6 +156,7 @@ func TestSelesai_PenilaianGagalRollback(t *testing.T) {
 	t.Parallel()
 	f := mulaiBaru(t)
 	id := f.mulai(t).SesiID
+	f.hapusSoalFixture(t)
 	mulaiExec(t, f.c, "INSERT INTO soal(ujian_id,urutan,tipe,pertanyaan,kunci,bobot) VALUES (?,1,'pg',?,?,2)", f.u, "Soal rusak", `{}`)
 	out, err := f.l.Selesai(context.Background(), f.p, id)
 	if err == nil || out != (sesi.Info{}) {

@@ -13109,7 +13109,6 @@ Bukti: gofmt bersih, vet auth+sesi bersih, `CBT_WAJIB_DB=1 go test ./internal/au
 Belum diverifikasi: `make check` penuh, `make test-race`, tampilan kartu monitor di browser (butuh build ulang dan restart server :8080, migrasi 00014 ke `cbt_go`), apakah Chrome Android masih menawarkan simpan sandi pada PIN.
 Keputusan terkait: G-117, G-116
 
-<<<<<<< HEAD
 ### HO-327 | 2026-12-13 | Codex | Redesain pamflet Ilham
 Status: hasil siap dibagikan, belum ditinjau Claude. Permintaan owner di luar antrean.
 Sumber: lima PNG dalam `~/Downloads/pamflet-ilham`. Hasil: `output/pamflet-ilham/`, berisi lima PNG 1080 × 1350, satu ZIP, dan pratinjau. Folder sumber berada di luar area tulis sesi.
@@ -13192,8 +13191,6 @@ Browser (Playwright, server sementara :8081 pada DB cbt_go, data uji ZZ-UJI suda
 Belum diverifikasi: cache soal UI-09 di browser (butuh sesi siswa), pratinjau sesudah pemisahan `pratinjau.js` (hanya tes HTML), tema gelap bank/impor/pratinjau penuh, XLSX hasil Excel asli, gate antislop-ui, `make test-race`, suite penuh.
 Risiko: batas JS siswa naik 4 KB; muat ulang halaman saat server mati total tetap gagal (HTTP LAN tanpa service worker); gambar soal tidak ikut impor/ekspor.
 
-=======
->>>>>>> 78fc514633ce5c076f58aefff099a6c99d144ed5
 ### HO-334 | 2026-12-16 | Codex | UI-REF Tampilan portal dan panel staf
 
 Status [r] menunggu review Claude. Permintaan langsung owner di luar antrean. Tidak ada commit.
@@ -13319,7 +13316,6 @@ ok  	cbt-go/internal/tampilan	0.003s
 ok  	cbt-go/internal/halaman	0.807s
 ~~~
 git diff --check exit 0. Suite make check penuh belum diulang untuk penghapusan satu aturan CSS ini.
-<<<<<<< HEAD
 
 ### HO-336 | 2026-12-16 | Codex | UI-REF Commit dan push atas instruksi owner
 Commit 78fc514633ce5c076f58aefff099a6c99d144ed5 pada origin/platform/pl-11 terverifikasi git ls-remote. Hanya 11 file UI-REF dari HO-334 dan HO-335. Salinan sementara digunakan karena .git lokal hanya bisa dibaca. HEAD lokal tetap 9f1be34 dan staging tidak berubah. Catatan ini hanya lokal.
@@ -13414,5 +13410,26 @@ Status: handoff atas permintaan owner. HO-337 memuat audit, HO-338 perbaikan dan
 - Lab terpisah di http://127.0.0.1:18090/healthz merespons HTTP 200 dengan status ok. Gunakan port 18090 untuk akun dan data sintetis. Jalur reproduksi ada di scripts/demo-lengkap/README.md. Manifest akses dan CSV latihan berada di /tmp/cbt-demo-lengkap.1hHmtN/, dengan izin privat. Berkas sementara bisa dibersihkan sistem.
 - make check dan make test-race sebelumnya meluluskan masing-masing 24 paket dengan MySQL wajib. Build dan pemindaian simbol rentan tercatat pada HO-338. Smoke test lab dan verifikasi cakupan guru tercatat pada HO-339. Pada giliran handoff hanya pemeriksaan listener, /healthz, dan diff yang diulang.
 - Baca rekaman sesi dengan `XDG_STATE_HOME="$PWD/bin/.local-state" python3 ~/.agents/skills/session-handoff/scripts/handoff.py show` dari root workspace. Review terpisah belum terjadi. Backup manual systemd di lab, rekonstruksi rombel lama yang ambigu, dan penerapan produksi belum diverifikasi.
-=======
->>>>>>> 78fc514633ce5c076f58aefff099a6c99d144ed5
+
+### HO-341 | 2026-12-16 | Claude | SE-11, UJ-07, RU-01, UJ-08, PW-04b
+Status: [r] semua item, menunggu review terpisah. Inspeksi alur bersama owner; keputusan di G-122.
+
+- SE-11: `sesi.Mulai` menolak ujian tanpa soal (`ErrBelumAdaSoal`, 409, pesan siswa "Soal ujian ini belum siap"). Bukti gagal dulu: `TestMulai_TanpaSoal` mendapat sesi `sedang_ujian` untuk ujian 0 soal. Fixture tes sesi diberi satu soal bawaan (`hapusSoalFixture` untuk tes yang menyusun soal sendiri).
+- UJ-07: `akses.WajibAdmin` pada `ujian.Buat/Ubah/Hapus/AturToken/AturKelas` dan `sesi.Jadwalkan/BatalkanSusulan`; cabang guru yang mati di `Ubah`/`AturKelas` dihapus. Halaman guru tanpa tombol buat/ubah/hapus, tab Kelas/Token, dialog jadwal; susulan baca saja. Bukti gagal: `TestUjian_JadwalHanyaAdmin` (guru pengampu Buat = nil). Tes lama pembuat-guru dialihkan ke admin.
+- RU-01: migrasi 00016 `ruang`, `penempatan_ruang` (+ hash referensi pemulihan, diuji `TestMigrasi_PulihSetelahDDL`). `master/ruang_susun.go` memasangkan jenjang dengan sisa terbanyak per bangku. Halaman `/admin/ruang` (ringkasan, kursi kurang, belum punya kursi, beri/pindah/tukar kursi) dan `/admin/ruang/{id}` (denah berwarna per jenjang, cetak daftar peserta berkop). Ikon `i-door-open` (Lucide) ditambah ke sprite.
+- UJ-08: `ujian.Kesiapan` + `/admin/kesiapan`: tanpa soal, tanpa rombel, PIN mapel per jenjang belum ada (bahaya); jadwal bentrok rombel, mapel tanpa pengampu (peringatan); ringkasan ruang dan kursi.
+- PW-04b: `laporan.BeritaAcara` menerima `ruangID`, menghitung selesai dan terkunci; daftar hadir dan berita acara punya pemilih ruang, daftar hadir per ruang urut kursi; baris catatan pengawas.
+- Juga: enam baris penanda konflik merge sisa commit c2aaf65 di berkas ini dihapus (isi HEAD utuh, sisi lawan kosong).
+- Bukti: `gofmt -l .` kosong, `go vet ./...` ok, `CBT_WAJIB_DB=1 go test -count=1 -p 4 ./...` exit 0 (24 paket ok, antara lain internal/sesi 265.9s, internal/master 334.6s, internal/ujian 75.3s, internal/laporan 74.2s, internal/halaman 20.6s).
+- Browser (playwright-cli, server :8080 DB cbt_go, akun fixture-admin/fixture-guru-demo): 360 dan 1280 px, terang dan gelap, tanpa scroll horizontal, console 0 galat untuk /guru/ujian, hub dan susulan guru, /admin/ruang (kosong, kursi kurang, terisi), denah, cetak (media print), /admin/kesiapan, hadir dan berita acara ?ruang=1. Data cbt_go berubah: 9 ruang (Ruang 1..8 @20 bangku, Ruang 9 @5) dan 327 siswa ditempatkan, 0 bangku sejenjang (dicek SQL); satu tukar kursi di Ruang 1.
+- Belum diverifikasi: make test-race (tidak dijalankan sesi ini; SE-11 menyentuh sesi tanpa goroutine/kunci baru), review terpisah, delivery gate antislop (tidak dipanggil owner), uji beban LAN (owner, uji nyata).
+- Terbuka: berita acara per ruang per sesi waktu yang menggabungkan beberapa ujian beda jenjang di satu ruang; peran pengawas per ruang (P2, belum dijawab owner); kartu login belum menampilkan ruang dan kursi.
+
+### HO-342 | 2026-12-17 | Claude | Penutupan sesi: test-race HO-333 dan HO-341, sinkron status TODO
+Status: pemeriksaan saja, tanpa perubahan perilaku. Tidak ada commit.
+
+- `CBT_WAJIB_DB=1 make test-race` (seluruh paket, DB cbt_go): 23 paket ok, `internal/master` gagal satu tes (`TestAdmin_ResetSandi`: "hash harus cocok sandi baru"), tanpa laporan data race. Diulang: `go test -race -count=15 -run TestAdmin_ResetSandi ./internal/master` ok; `go test -race -count=1 ./internal/master` penuh ok (197s). Penyebab kegagalan pertama belum terbukti (diduga flaky di bawah beban penuh). Tes kini mencetak `err` dan panjang hash/sandi dari `auth.Cocok` agar kejadian berikutnya bisa ditelusuri (`internal/master/admin_test.go`).
+- Telaah baca kode HO-341 (`sesi/mulai.go`, `ujian/ujian.go`, `akses.WajibAdmin`, `master/ruang_susun.go`, migrasi 00016): tidak ada temuan. Ini bukan review sesi bersih; review terpisah tetap menunggu.
+- `docs/TODO.md`: status tertinggal disinkronkan ke `[r]` berdasarkan HO-272/HO-341: BS-08, BS-09, UJ-05, SE-07, PW-04.
+- `gofmt -l`, `go vet ./...`, `go build ./...`, `git diff --check` bersih sebelum perubahan sesi ini.
+- Belum diverifikasi: uji impor bank end-to-end di browser, review sesi bersih (HO-332/333/341), antislop-ui (hanya bila owner minta), UI reset sesi (SE-07), uji beban LAN.

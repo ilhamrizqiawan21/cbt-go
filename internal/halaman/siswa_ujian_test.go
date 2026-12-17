@@ -240,6 +240,7 @@ func TestSiswaMulai(t *testing.T) {
 		{"ErrTokenUjianSalah", sesi.ErrTokenUjianSalah, http.StatusForbidden, "Token salah. Tanyakan token ke pengawas ruangan.", ""},
 		{"GalatTunggu", &sesi.GalatTunggu{Sisa: 59*time.Second + 10*time.Millisecond}, http.StatusTooManyRequests, "Terlalu banyak token salah. Coba lagi dalam 60 detik.", "60"},
 		{"ErrDiLuarJadwal", sesi.ErrDiLuarJadwal, http.StatusForbidden, "Ujian ini belum dibuka atau sudah ditutup.", ""},
+		{"ErrBelumAdaSoal", sesi.ErrBelumAdaSoal, http.StatusConflict, "Soal ujian ini belum siap. Beri tahu pengawas ruangan.", ""},
 		{"ErrTokenLama", sesi.ErrTokenLama, http.StatusConflict, "Ujian ini sedang dikerjakan di perangkat lain. Masuk ulang di perangkat ini untuk melanjutkan di sini.", ""},
 	} {
 		t.Run(tc.nama, func(t *testing.T) {

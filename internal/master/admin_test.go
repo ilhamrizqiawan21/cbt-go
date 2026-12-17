@@ -108,8 +108,8 @@ func TestAdmin_ResetSandi(t *testing.T) {
 	if err := conn.QueryRow("SELECT password_hash FROM pengguna WHERE id=?", lain.ID).Scan(&hash); err != nil {
 		t.Fatal(err)
 	}
-	if ok, _ := auth.Cocok(hash, baru); !ok {
-		t.Fatal("hash harus cocok sandi baru")
+	if ok, err := auth.Cocok(hash, baru); !ok {
+		t.Fatalf("hash harus cocok sandi baru (err=%v, panjang hash=%d, panjang sandi=%d)", err, len(hash), len(baru))
 	}
 	if hitungSesiLogin(t, conn, lain.ID) != 0 {
 		t.Fatal("sesi login harus dihapus")
