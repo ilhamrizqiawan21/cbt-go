@@ -133,6 +133,11 @@ func TestEksporMenu_PDFDanExcel(t *testing.T) {
 				if !bytes.HasPrefix(body, []byte("%PDF-")) {
 					t.Errorf("body bukan PDF valid")
 				}
+				// G-131: daftar ujian (9 kolom) lanskap, ekspor lain di sini paling banyak 8 kolom.
+				lanskap := strings.Contains(tc.path, "/ujian/ekspor.pdf")
+				if got := bytes.Contains(body, []byte("0 0 841.89 595.28")); got != lanskap {
+					t.Errorf("lanskap=%v mau %v", got, lanskap)
+				}
 			} else {
 				if ct := rec.Header().Get("Content-Type"); ct != "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" {
 					t.Errorf("Content-Type=%q bukan XLSX", ct)

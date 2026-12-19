@@ -42,6 +42,18 @@ func tanganiEksporPINUjian(d Deps, pdf bool) http.HandlerFunc {
 	}
 }
 
+// maksBarisEksporLog membatasi satu unduhan log aktivitas (log terbaru lebih dulu) agar
+// ekspor tanpa saringan periode tidak memuat seluruh riwayat ke memori.
+const maksBarisEksporLog = 5000
+
+// batasiLogEkspor memotong baris ke maksBarisEksporLog dan melaporkan bila ada yang tidak ikut.
+func batasiLogEkspor(baris []laporan.BarisLog, total int) ([]laporan.BarisLog, bool) {
+	if len(baris) > maksBarisEksporLog {
+		baris = baris[:maksBarisEksporLog]
+	}
+	return baris, total > len(baris)
+}
+
 func tanganiEksporLog(d Deps, pdf bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		pelaku, ok := auth.PelakuDari(r.Context())
@@ -59,7 +71,8 @@ func tanganiEksporLog(d Deps, pdf bool) http.HandlerFunc {
 		f.PenggunaID, _ = strconv.ParseUint(q.Get("pelaku"), 10, 64)
 
 		var semua []laporan.BarisLog
-		for {
+		total := 0
+		for len(semua) < maksBarisEksporLog {
 			hasil, err := d.LogAktivitas.DaftarLog(r.Context(), pelaku, f)
 			switch {
 			case errors.Is(err, galat.ErrTidakValid):
@@ -70,6 +83,7 @@ func tanganiEksporLog(d Deps, pdf bool) http.HandlerFunc {
 				return
 			}
 			semua = append(semua, hasil.Baris...)
+			total = hasil.Total
 			if f.Halaman >= hasil.JumlahHalaman || len(hasil.Baris) == 0 {
 				break
 			}
@@ -90,7 +104,11 @@ func tanganiEksporLog(d Deps, pdf bool) http.HandlerFunc {
 			}
 		}
 		tabel := tabelEkspor(d, "Log aktivitas", "Log aktivitas", sub)
+		semua, terpotong := batasiLogEkspor(semua, total)
 		tabel.Ringkasan = []string{fmt.Sprintf("%d aktivitas", len(semua))}
+		if terpotong {
+			tabel.Ringkasan = []string{fmt.Sprintf("%d aktivitas terbaru dari %d. Persempit periode atau kelompok untuk mengunduh sisanya.", len(semua), total)}
+		}
 		tabel.Kolom = []string{"No", "Waktu (WIB)", "Pelaku", "Aksi", "Objek", "Rincian"}
 		for i, b := range semua {
 			s := susunBarisLog(b)

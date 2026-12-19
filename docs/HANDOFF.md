@@ -13607,3 +13607,64 @@ Bukti: `go test -count=1 -run TestPratinjauUjianHalaman ./internal/halaman/` ok 
 Belum diverifikasi: tangkapan layar ulang di browser owner sesudah restart + `Ctrl+Shift+R`; review terpisah.
 Keputusan terkait: G-130
 Lanjutan: owner restart `make run` lalu hard refresh (`Ctrl+Shift+R`) pada `/guru/pratinjau-soal`.
+
+### HO-357 | 2026-12-19 | Claude | Tindak lanjut review: kunci Benar/Salah PDF bank soal, orientasi PDF, batas ekspor log
+Status: menunggu review
+Dikerjakan: menindaklanjuti review atas commit `4d0a626` dan `a00147e`.
+- Bug: PDF bank soal menulis kunci "–" untuk soal Benar/Salah. Susunan sel dipisah ke `isiSoalPDF` dan kunci `benar`/`salah` kini tercetak "Benar"/"Salah".
+- Orientasi PDF (G-131): potret bila kolom <= 8, lanskap bila lebih; ukuran huruf menyesuaikan. Halaman `laporan-cetak` ikut lanskap lewat `@page lanskap` dan kelas `.cetak-lanskap`.
+- Ekspor log aktivitas dibatasi 5.000 baris terbaru (`maksBarisEksporLog`); ringkasan PDF/Excel menyebut jumlah total dan meminta saringan dipersempit bila terpotong.
+- APK: perilaku penjaga `Kunci.bolehLepasDariJembatan` dipertahankan; panggilan `selesaiKunci()` di `ujian.js` tetap ada untuk APK lama. Komentar tambahan di `ujian.js` dibatalkan karena membuat JS halaman siswa tepat 61440 byte (batas G-128 < 60 KB); penjelasan cukup di `Kunci.kt`.
+File: `internal/laporan/{pdf_tabel,pdf_tabel_test}.go`, `internal/halaman/{bank_massal,ekspor_menu,ekspor_menu_test,laporan_cetak,ekspor_pdf_internal_test}.go`, `web/templates/halaman/laporan-cetak.html`, `web/static/css/app.css`, `docs/DECISION.md`, `docs/HANDOFF.md`.
+Bukti: `gofmt -l` bersih, `go vet ./internal/halaman ./internal/laporan` ok, `go test -run PDF ./internal/laporan` ok, `go test -run 'IsiSoalPDF|BatasiLogEkspor|Ekspor|Cetak|Laporan|BankSoal|Pratinjau' ./internal/halaman` ok, `./gradlew testDebugUnitTest` ok.
+Belum diverifikasi: cetak leger dan rekap lanskap di browser; review terpisah.
+Keputusan terkait: G-131
+Lanjutan: build ulang binary, buka laporan leger/rekap, cek PDF dan Ctrl+P lanskap.
+
+### HO-358 | 2026-12-19 | Claude | APK 1.2.1 dengan kunci rilis baru
+Status: menunggu review
+Dikerjakan: versi APK dinaikkan ke 1.2.1 (versionCode 4) di `android/gradle.properties` dan `Makefile`. Keystore rilis lama tidak ditemukan (git, `/mnt/Data`, seluruh partisi sistem); atas keputusan owner dibuat kunci baru (G-132), sidik server `perangkat.SidikAPKRilis` diganti, `perangkat.VersiAPKMinimal` naik ke 1.2.1. Keystore dicadangkan ke `/mnt/Data/cadangan-proyek/env/cbt-go/keystore-rilis/` (600). APK disalin ke `data/apk/` (APK_DIR bawaan) untuk halaman `/unduh/aplikasi`.
+File: `android/gradle.properties`, `Makefile`, `internal/perangkat/{bukti,aplikasi}.go`, `docs/DECISION.md`, `docs/HANDOFF.md`.
+Bukti: `make apk` ok (tes unit + lintRelease + R8), `output/cbt-ujian-1.2.1.apk` 56448 byte, Signer `CN=CBT Ujian Sekolah` SHA-256 `e7a4619f5476239cf350e08b63bcd70f2cd589dbeefd620a9fa759ece7d4a4aa`, SHA-256 berkas `99ab605152794146386a8a984c75198dfb88872d93d42f6e8ee5dc7a73b6f1be`; `aapt2`: `id.cbtgo.ujian` 1.2.1/4, izin INTERNET + HIDE_OVERLAY_WINDOWS. `go test ./internal/perangkat ./internal/config` ok, tes unduh/gerbang versi `internal/halaman` ok. `CBT_WAJIB_DB=1 make check`: 22 paket ok; `internal/tampilan` gagal karena komentar `ujian.js` (dibatalkan, lalu ok); `internal/master` habis waktu 10 menit saat build APK berjalan bersamaan, diulang sendiri ok (318 s).
+Belum diverifikasi: pasang di HP nyata (EB-05) dan bukti attestation dengan kunci baru; salinan keystore di luar laptop.
+Keputusan terkait: G-132
+Lanjutan: build ulang binary server (sidik baru), owner menyalin keystore ke penyimpanan di luar laptop, uji APK di HP.
+
+### HO-359 | 2026-12-19 | Codex | AUDIT: pencarian bug alur ujian, nilai, bank soal dan PDF
+Status: audit atas permintaan owner, temuan menunggu triase. Basis `a00147e` beserta perubahan lokal saat pemeriksaan. Hanya menambahkan entri HANDOFF. Tidak mengambil item antrean atau mengubah kode, tes repo, migrasi, keputusan, dan status TODO.
+Metode: data sintetis. Handler dan templat asli dengan layanan tiruan melalui Go test overlay, tes domain pada DB MySQL sementara, Chromium headless dengan halaman hasil render dan JS asli, respons API disimulasikan. Uji sesi pada 360 dan 1280 px. Hasil di kedua lebar sama. Nomor baris merujuk ke salinan kerja yang diuji.
+
+**Prioritas tinggi**
+
+1. **Tambahan waktu bisa hilang.** Beri tambahan 5 menit ketika perangkat menampilkan sisa 3 detik, antrean kosong, sebelum sinkron berikutnya (5 detik). Chromium memanggil `soal → selesai` tanpa konfirmasi siswa. Uji domain MySQL secara terpisah menghasilkan `sisa awal 3, sesudah tambahan 303, POST selesai -> selesai (siswa)` setelah menunggu 3 detik. `web/static/js/ujian.js:373,1151–1161` memakai jalur yang sama dengan pengumpulan manual, `internal/sesi/selesai.go:38–48` menerima pengumpulan dini. Bedakan pengumpulan otomatis dan manual. Untuk pengumpulan otomatis, cek batas waktu DB dalam transaksi yang sama dan kembalikan sisa waktu jika sesi masih aktif.
+2. **Nilai esai terlewat setelah koreksi.** Masukkan `0003` dan `1` pada dua sel kosong. JS menerima angka berawalan nol, server menolak bagian bulat lebih dari tiga digit. Pada respons 400, kolom tersembunyi `awal_22_12` sudah berisi `1` meski belum ada penyimpanan. Koreksi hanya `0003` menjadi `3` dan simpan. `TestHuntEssay` menghasilkan `HTTP 400 -> 303` dan `ingin 2 skor, dapat 1`. Skor kedua dilewati. Pertahankan nilai asal DB terpisah dari isian ulang dan samakan validasi. Lihat `internal/halaman/nilai_essay.go:167–187`, `web/templates/halaman/nilai-essay.html:86–89`, `web/static/js/nilai-essay.js:18–22`, `internal/penilaian/essay_impor.go:85`.
+3. **Soal tidak dimuat lagi setelah koneksi pulih.** Tanpa cache, tiga GET soal pertama mengembalikan 503, jeda acak ditetapkan 0,9 detik. Detak detik ke-15 berhasil sebelum percobaan keempat. Sampai detik ke-48 masih `Memuat soal... Tersimpan`, hanya tiga GET soal walau detak dan sinkron sudah berhasil. `web/static/js/ujian.js:281–286,979,1089,1334–1347` membatalkan timer pemuatan saat operasi lain berhasil. Pisahkan timer dan pastikan GET diulang hingga soal tersedia atau sesi berakhir.
+
+**Temuan lain**
+
+4. **Jawaban kedaluwarsa dikirim berulang.** Pilih jawaban saat tersisa satu detik. Simulasikan 403 `waktu_habis` pada sinkron. Dalam 30 detik ada 4 POST jawaban, 0 POST selesai, antrean masih berisi jawaban. `web/static/js/ujian.js:849–851,1138–1161` menunggu antrean kosong meskipun server sudah menolak. Ikuti `docs/API.md:179` dengan menghentikan pengiriman ulang dan meminta finalisasi sekali. Pekerja otomatis server masih bisa menyelesaikan sesi kemudian.
+5. **Opsi E mengakibatkan 404 saat Ubah.** Baca CSV PG A–E berkunci E lewat `bank.BacaButir` dan `bank.Validasi`. Buka form ubah di bank dan di ujian memakai butir tersebut. `TestHuntPG` menghasilkan HTTP 404 pada keduanya, kontrol A–D menghasilkan 200. `internal/bank/impor_baca.go:268–292` menerima E, `internal/halaman/soal.go:276,353` membatasi empat opsi, `internal/halaman/bank_soal.go:350` menganggap butir tidak ditemukan. Sesuaikan jumlah opsi sepanjang alur tampil dan simpan.
+6. **Kelas berbeda pada ujian lama.** Selesaikan ujian di X-A, petakan rombel ke XI-A dengan `PetakanRombel`. `TestHuntKelas` pada MySQL menghasilkan `rekap=X-A, papan=XI-A`. `internal/penilaian/essay.go:103` memakai kelas sekarang. Gunakan riwayat peserta seperti `internal/laporan/rekap.go:20` untuk papan nilai ujian tersebut.
+7. **Konfirmasi menjodohkan menyesatkan.** Isi satu dari dua pasangan pada satu-satunya soal, lalu buka dialog pengumpulan. Hasil `[ 'n1', '' ] Semua soal sudah dijawab.` di `web/static/js/ujian.js:469–471,1209–1216`. Penilaian mensyaratkan semua pasangan di `internal/penilaian/skor.go:49–55`. Bedakan isian sebagian dan lengkap saat konfirmasi.
+8. **Status simpan mendahului pengiriman.** Sesaat setelah memilih A, status `Tersimpan` walau antrean lokal berisi versi 1 dan baru GET soal yang terjadi. `web/static/js/ujian.js:255–264,792–809` mengabaikan jumlah antrean ketika masih daring dalam jeda pengiriman. Tampilkan status menunggu sampai server mengakui jawaban.
+9. **Tulisan Arab hilang dari PDF.** Buat tabel enam kolom bank soal melalui `laporan.TulisPDFTabel`. Hasil `pdftotext -layout` untuk “Tuliskan الكتاب dalam bahasa Indonesia.” menjadi “Tuliskan ...... dalam bahasa Indonesia.” Pemetaan karakter dan Helvetica di `internal/laporan/pdf_tabel.go:61,271–312` perlu dukungan huruf Arab, penyambungan aksara dan arah teks.
+10. **Pertanyaan panjang terpotong di PDF.** Satu sel berisi AWAL, 600 pengulangan “kalimat uji ”, dan AKHIR, masih di bawah batas 10.000 karakter. Pada dua halaman hanya terbaca 330 kata “kalimat” dan tidak ada AKHIR. `internal/laporan/pdf_tabel.go:70,344–352` hanya memindahkan seluruh baris sekali. Pecah isi baris yang lebih tinggi dari area cetak dan teruskan ke halaman berikutnya.
+11. **Papan nilai melambat saat mengetik.** Untuk lima soal esai per siswa, empat pengukuran sinkron event input menghasilkan 5–6 ms pada 45 siswa, 77–115 ms pada 180 siswa, 543–593 ms pada 450 siswa. Angka lokal, saat tes Go juga berjalan. `web/static/js/nilai-essay.js:50–56,105–106` memindai semua sel dan mencari nilai awal dari seluruh form untuk setiap sel tiap ketukan. Simpan referensi nilai awal, validasi sel yang berubah, dan akumulasikan jumlah perubahan.
+
+**Pemeriksaan repo**
+
+- `CBT_WAJIB_DB=1 make check` dengan DSN uji resmi, setelah koneksi sandbox ditolak dan dijalankan kembali dengan akses MySQL lokal. Gofmt dan vet lulus. Tes keluar 2 dari make, 22 paket ok, 5 tanpa tes, 2 gagal. Keluaran relevan dari pemeriksaan penuh dan pengulangan `CBT_WAJIB_DB=1 go test -count=1 -p 1 ./internal/audit ./internal/tampilan` berturut-turut
+
+```text
+--- FAIL: TestAudit_NilaiNull (17.01s)
+    audit_test.go:112: Catat gagal: audit: catat sesi.buka_kunci: context deadline exceeded
+--- FAIL: TestAnggaranAset_HalamanSiswa (0.00s)
+    anggaran_aset_test.go:44: total JS mentah = 61440 byte, harus kurang dari 61440
+make: *** [Makefile:18: test] Error 1
+
+ok  	cbt-go/internal/audit	9.808s
+ok  	cbt-go/internal/tampilan	0.017s
+```
+
+- Tes audit juga lulus sendiri dalam 5,39 detik. Batas 10 detik dimulai sebelum pembuatan DB uji di `internal/audit/audit_test.go:100–108`. Penyebab pasti timeout belum terisolasi. Selama audit perubahan lokal empat baris komentar `ujian.js` tidak lagi ada di diff, total aset terakhir 61.124 byte. Codex tidak mengubah berkas itu. `node --check` lulus pada 20 berkas JS. `git diff --check` bersih.
+- DoD A.2 dan UI untuk implementasi tidak berlaku pada audit ini. Tes reproduksi sementara, tanpa mutasi aplikasi. Belum diverifikasi melalui alur browser ke server langsung, APK fisik, tes race, seluruh suite ulang setelah perubahan lokal, atau review perbaikan. Tidak ada perbaikan maupun commit.

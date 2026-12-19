@@ -36,12 +36,15 @@ func TestTulisPDFTabel(t *testing.T) {
 	kasus := []struct {
 		nama          string
 		kolom, baris  int
+		lanskap       bool
 		banyakHalaman bool
 	}{
-		{"potret", 5, 10, false},
-		{"potret banyak kolom", 12, 10, false},
-		{"banyak baris", 5, 150, true},
-		{"kosong", 5, 0, false},
+		{"potret", 5, 10, false, false},
+		{"potret tepat batas", 8, 10, false, false},
+		{"lanskap 9 kolom", 9, 10, true, false},
+		{"lanskap banyak kolom", 14, 10, true, false},
+		{"banyak baris", 5, 150, false, true},
+		{"kosong", 5, 0, false, false},
 	}
 	for _, k := range kasus {
 		var buf bytes.Buffer
@@ -52,11 +55,10 @@ func TestTulisPDFTabel(t *testing.T) {
 		if !bytes.HasPrefix(b, []byte("%PDF-")) || !bytes.Contains(b, []byte("%%EOF")) {
 			t.Fatalf("%s: bukan PDF sah", k.nama)
 		}
-		if !bytes.Contains(b, []byte("0 0 595.28 841.89")) {
-			t.Errorf("%s: harap ukuran A4 potret (595.28 x 841.89)", k.nama)
-		}
-		if bytes.Contains(b, []byte("0 0 841.89 595.28")) {
-			t.Errorf("%s: tidak boleh lanskap", k.nama)
+		potret := bytes.Contains(b, []byte("0 0 595.28 841.89"))
+		lanskap := bytes.Contains(b, []byte("0 0 841.89 595.28"))
+		if lanskap != k.lanskap || potret == k.lanskap {
+			t.Errorf("%s: potret=%v lanskap=%v, harap lanskap=%v", k.nama, potret, lanskap, k.lanskap)
 		}
 		if k.banyakHalaman && jumlahHalaman(b) < 2 {
 			t.Errorf("%s: harap lebih dari satu halaman", k.nama)

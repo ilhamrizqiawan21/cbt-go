@@ -2,6 +2,7 @@ package halaman
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -214,6 +215,41 @@ func tanganiBankSoalEkspor(d Deps, pm pengelolaBankMassal, format bank.FormatBer
 	}
 }
 
+// isiSoalPDF menyusun sel Pertanyaan (berikut opsi PG) dan Kunci satu butir untuk PDF bank soal.
+func isiSoalPDF(s bank.Soal, br barisSoal) (tanya, kunci string) {
+	tanya, kunci = s.Pertanyaan, "–"
+	switch {
+	case len(br.Opsi) > 0:
+		opsi := make([]string, len(br.Opsi))
+		for i, op := range br.Opsi {
+			opsi[i] = op.ID + ". " + op.Teks
+		}
+		tanya += "\n" + strings.Join(opsi, "\n")
+		if br.KunciPG != "" {
+			kunci = br.KunciPG
+		}
+	case len(br.Pasangan) > 0:
+		pas := make([]string, len(br.Pasangan))
+		for i, p := range br.Pasangan {
+			pas[i] = p.Kiri + " => " + p.Kanan
+		}
+		kunci = strings.Join(pas, "\n")
+	case s.Tipe == bank.TipeBenarSalah:
+		var bs string
+		if err := json.Unmarshal(s.Kunci, &bs); err == nil {
+			switch bs {
+			case "benar":
+				kunci = "Benar"
+			case "salah":
+				kunci = "Salah"
+			}
+		}
+	case s.Tipe.EssayDinilaiGuru():
+		kunci = "Manual"
+	}
+	return tanya, kunci
+}
+
 // tanganiBankSoalEksporPDF mengunduh butir bank soal sesuai saringan halaman sebagai PDF A4 potret.
 func tanganiBankSoalEksporPDF(d Deps, pm pengelolaBankMassal) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -255,26 +291,7 @@ func tanganiBankSoalEksporPDF(d Deps, pm pengelolaBankMassal) http.HandlerFunc {
 		tabel.Ringkasan = []string{fmt.Sprintf("%d soal", len(butir))}
 		tabel.Kolom = []string{"No", "Mapel", "Tipe", "Pertanyaan", "Kunci", "Bobot"}
 		for i, b := range butir {
-			tanya := b.Pertanyaan
-			kunci := "–"
-			if len(baris[i].Opsi) > 0 {
-				var opsi []string
-				for _, op := range baris[i].Opsi {
-					opsi = append(opsi, op.ID+". "+op.Teks)
-				}
-				tanya += "\n" + strings.Join(opsi, "\n")
-				if baris[i].KunciPG != "" {
-					kunci = baris[i].KunciPG
-				}
-			} else if len(baris[i].Pasangan) > 0 {
-				var pas []string
-				for _, p := range baris[i].Pasangan {
-					pas = append(pas, p.Kiri+" => "+p.Kanan)
-				}
-				kunci = strings.Join(pas, "\n")
-			} else if b.Tipe == bank.TipeEssayKertas || b.Tipe == bank.TipeEssayKetik {
-				kunci = "Manual"
-			}
+			tanya, kunci := isiSoalPDF(soal[i], baris[i])
 			tabel.Baris = append(tabel.Baris, []string{
 				strconv.Itoa(i + 1),
 				b.NamaMapel,

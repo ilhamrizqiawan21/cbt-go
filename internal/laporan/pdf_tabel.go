@@ -41,11 +41,23 @@ const (
 	lebarMaksKol = 70.0
 )
 
-// TulisPDFTabel menyusun laporan tabel sebagai PDF A4 potret: kop sekolah berlogo, judul,
-// ringkasan, tabel berkepala berwarna dengan baris selang-seling dan kepala berulang tiap
-// halaman, blok tanda tangan, serta nomor halaman.
+// BatasKolomPotret: tabel dengan kolom lebih dari ini (rekap ujian, leger nilai, analisis butir,
+// daftar ujian, papan nilai essay yang soalnya banyak) dicetak A4 lanskap agar tetap terbaca;
+// tabel yang lebih sempit tetap A4 potret (G-131, menggantikan G-130 butir 2).
+const BatasKolomPotret = 8
+
+// LanskapPDF melaporkan apakah tabel berkolom jmlKolom dicetak A4 lanskap.
+func LanskapPDF(jmlKolom int) bool { return jmlKolom > BatasKolomPotret }
+
+// TulisPDFTabel menyusun laporan tabel sebagai PDF A4: kop sekolah berlogo, judul, ringkasan,
+// tabel berkepala berwarna dengan baris selang-seling dan kepala berulang tiap halaman, blok
+// tanda tangan, serta nomor halaman. Potret, kecuali kolom lebih dari BatasKolomPotret.
 func TulisPDFTabel(w io.Writer, t Tabel, o OpsiPDF) error {
-	pdf := fpdf.New("P", "mm", "A4", "")
+	orient := "P"
+	if LanskapPDF(len(t.Kolom)) {
+		orient = "L"
+	}
+	pdf := fpdf.New(orient, "mm", "A4", "")
 	tr := pdf.UnicodeTranslatorFromDescriptor("")
 	judulDok := t.Judul
 	if t.Instansi != "" {
@@ -236,10 +248,14 @@ func kolomTengah(t Tabel, c int) bool {
 	return t.Kolom[c] != "Nama" && t.Kolom[c] != "Ujian"
 }
 
+// ukuranTabelPDF mengecilkan huruf, padding, dan tinggi baris saat kolom padat: potret 7-8
+// kolom, atau lanskap lebih dari 12 kolom (leger dengan banyak mapel, analisis butir).
 func ukuranTabelPDF(jmlKolom int) (font, pad, tinggi float64) {
 	switch {
-	case jmlKolom > 8:
+	case jmlKolom > 12:
 		return 7.0, 1.1, 3.8
+	case jmlKolom > BatasKolomPotret:
+		return 8.0, 1.4, 4.2
 	case jmlKolom > 6:
 		return 7.5, 1.4, 4.2
 	default:

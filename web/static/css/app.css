@@ -850,6 +850,9 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
   .laporan-cetak tr { break-inside: avoid; }
 
   @page { size: A4 portrait; margin: 15mm 12mm 18mm; @bottom-center { content: "Halaman " counter(page) " dari " counter(pages); font-size: 8pt; color: #444; } }
+  /* G-131: tabel lebih dari 8 kolom (rekap, leger, analisis) dicetak lanskap, sama dengan PDF. */
+  @page lanskap { size: A4 landscape; }
+  .laporan-cetak.cetak-lanskap { page: lanskap; }
   body.cetak-kartu { background: white; color: black; }
   body.cetak-kartu .sidebar, body.cetak-kartu .topbar, body.cetak-kartu .wilayah-toast,
   body.cetak-kartu .konten > *:not(.area-kartu) { display: none !important; }

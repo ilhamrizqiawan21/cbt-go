@@ -4,7 +4,7 @@
   {{if .URLPDF}}<a class="tombol tombol-utama" href="{{.URLPDF}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg><span>Unduh PDF</span></a>{{end}}
 </div>{{end}}
 {{define "konten"}}
-<section class="laporan-cetak">
+<section class="laporan-cetak{{if .Lanskap}} cetak-lanskap{{end}}">
   {{$rekap := eq .Bentuk "rekap"}}
   {{$leger := eq .Bentuk "leger"}}
   <div class="kepala-halaman laporan-kontrol">

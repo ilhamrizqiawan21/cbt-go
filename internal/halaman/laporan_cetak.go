@@ -51,6 +51,9 @@ type dataLaporanCetak struct {
 	TautanBaris []string
 }
 
+// Lanskap: cetak browser mengikuti orientasi PDF yang sama (G-131).
+func (d dataLaporanCetak) Lanskap() bool { return laporan.LanskapPDF(len(d.Kolom)) }
+
 type jenisLaporanNav struct {
 	Label, Href string
 	Aktif       bool
