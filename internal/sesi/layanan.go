@@ -160,6 +160,9 @@ type Layanan interface {
 	// Selesai (SE-04) oleh siswa, hanya dari sedang_ujian. Dua panggilan paralel:
 	// satu menang, yang lain mendapat ErrSudahSelesai. Nilai dihitung di transaksi yang sama.
 	Selesai(ctx context.Context, p Perangkat, sesiID uint64) (Info, error)
+	// SelesaiOtomatis seperti Selesai, tetapi hanya mengakhiri sesi bila batas
+	// waktu DB sudah lewat; bila belum, sesi tetap dan Info memuat sisa terbaru.
+	SelesaiOtomatis(ctx context.Context, p Perangkat, sesiID uint64) (Info, error)
 
 	// Detak (SE-08) memperbarui terakhir_aktif bila NULL atau lebih lama dari JedaDetak.
 	// Sesi bukan sedang_ujian -> ErrSesiTidakAktif.

@@ -13668,3 +13668,24 @@ ok  	cbt-go/internal/tampilan	0.017s
 
 - Tes audit juga lulus sendiri dalam 5,39 detik. Batas 10 detik dimulai sebelum pembuatan DB uji di `internal/audit/audit_test.go:100–108`. Penyebab pasti timeout belum terisolasi. Selama audit perubahan lokal empat baris komentar `ujian.js` tidak lagi ada di diff, total aset terakhir 61.124 byte. Codex tidak mengubah berkas itu. `node --check` lulus pada 20 berkas JS. `git diff --check` bersih.
 - DoD A.2 dan UI untuk implementasi tidak berlaku pada audit ini. Tes reproduksi sementara, tanpa mutasi aplikasi. Belum diverifikasi melalui alur browser ke server langsung, APK fisik, tes race, seluruh suite ulang setelah perubahan lokal, atau review perbaikan. Tidak ada perbaikan maupun commit.
+
+### HO-360 | 2026-12-19 | Claude | Perbaikan 11 temuan audit HO-359
+Status: menunggu review
+Dikerjakan: owner "silahkan perbaiki"; #9 "Kerjakan dengan Amiri". Tes regresi ditulis sebelum perbaikan untuk #1, #2, #5, #6 (RED terkonfirmasi untuk #2, #5, #6).
+- #1 Tambahan waktu hilang: pengumpulan karena hitung mundur memakai `POST /api/sesi/{id}/selesai?otomatis=1` -> `sesi.SelesaiOtomatis`. Server membaca `NOW()>=batas_waktu` di transaksi yang sama; bila belum habis sesi tidak berubah dan respons 200 `sedang_ujian` + sisa terbaru. `ujian.js` menutup layar waktu habis, menyetel timer, menyalakan ulang polling (`mulaiPolling`). Pengumpulan manual tetap `Selesai`.
+- #2 Nilai esai terlewat: kolom `awal_*` dirender dari nilai DB (`selEssay.Asal`), bukan isian; validasi klien disamakan dengan server (bagian bulat maks 3 digit).
+- #3 Soal tidak dimuat lagi: timer muat soal terpisah (`timerMuat`, `jadwalkanMuat`) yang tidak dibatalkan oleh detak/sinkron yang berhasil.
+- #4 Jawaban kedaluwarsa dikirim berulang: setelah sinkron ditolak `waktu_habis`, antrean tidak ditunggu lagi; `selesai` langsung dipanggil (`tolakWaktu`).
+- #5 Opsi E 404 saat Ubah: form soal PG memuat opsi E opsional (`FormOpsi [5]`, `HurufOpsi = bank.IDOpsiPGMaks`), kunci harus salah satu opsi terisi; pratinjau menyembunyikan E yang kosong.
+- #6 Kelas papan nilai: `Papan` memakai `peserta.PetaSQL` (riwayat peserta) seperti rekap.
+- #7 Konfirmasi menjodohkan: soal menjodohkan dihitung terjawab hanya bila semua pasangan kiri terisi.
+- #8 Status simpan: "Menyimpan" selama antrean lokal belum di-ACK.
+- #9 Arab di PDF: Amiri TTF di-embed (`internal/laporan/font/`, 317 KB, OFL), shaping bentuk sajian + lam-alif + urutan visual (`pdf_arab.go`); teks Latin tetap Helvetica; paragraf yang diawali huruf Arab rata kanan; harakat ditulis sebelum hurufnya (advance nol Amiri).
+- #10 Sel PDF panjang: baris lebih tinggi dari satu halaman dipecah per garis dan diteruskan ke halaman berikutnya dengan kepala tabel berulang.
+- #11 Papan nilai lambat: nilai awal dibaca sekali ke `Map`; tiap ketukan hanya sel itu yang divalidasi, jumlah galat/berubah diakumulasi.
+- Batas JS halaman siswa 60 -> 64 KB (G-133). `scripts/fixture-sesi.go` diperbaiki: ujian dibuat oleh admin sintetis (sebelumnya gagal "akses: tidak berwenang" sejak jadwal hanya admin).
+File: `internal/sesi/{selesai,layanan,selesai_test}.go`, `internal/apisiswa/{api,kontrak,api_test}.go`, `internal/halaman/{nilai_essay,nilai_essay_test,soal,soal_test,bank_soal}.go`, `internal/penilaian/{essay,essay_test}.go`, `internal/laporan/{pdf_tabel,pdf_tabel_test,pdf_arab,pdf_arab_internal_test}.go`, `internal/laporan/font/{amiri-regular.ttf,OFL-Amiri.txt}`, `internal/tampilan/anggaran_aset_test.go`, `web/static/js/{ujian,nilai-essay,soal}.js`, `web/templates/halaman/nilai-essay.html`, `web/templates/partial/editor-soal.html`, `scripts/fixture-sesi.go`, `docs/{API,DECISION,HANDOFF}.md`.
+Bukti: `CBT_WAJIB_DB=1 make check` lulus (gofmt, vet, 24 paket ok, tanpa FAIL). Browser (Playwright, fixture `:18088`, DB fixture diubah langsung): #1 tambah 300 detik saat timer 4 detik -> `POST selesai?otomatis=1`, sesi tetap `sedang_ujian`, timer 04:55; habis sungguhan -> `selesai`/`waktu_habis`, halaman terkirim. #3 tiga GET soal 503 -> soal termuat pada percobaan keempat. #4 jawaban 403 `waktu_habis` -> `selesai` langsung dipanggil, tanpa pengiriman ulang berulang. #8 "Menyimpan" lalu "Tersimpan". #2 papan esai: `0003` ditandai galat di klien, hitungan berubah benar. PDF Arab dirender `pdftoppm` dan diperiksa visual (huruf tersambung, harakat tepat).
+Belum diverifikasi: #7 di browser (fixture hanya punya satu pasangan); #11 diukur pada 450 siswa; #9 pada bidi kompleks (angka/Latin panjang di tengah kalimat Arab); APK fisik; `make test-race`.
+Keputusan terkait: G-133
+Lanjutan: review terpisah; uji papan nilai 450 siswa dan PDF bank soal Arab nyata.

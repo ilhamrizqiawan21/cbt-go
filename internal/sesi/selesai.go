@@ -11,6 +11,17 @@ import (
 )
 
 func (l *LayananDB) Selesai(ctx context.Context, p Perangkat, sesiID uint64) (Info, error) {
+	return l.selesai(ctx, p, sesiID, false)
+}
+
+// SelesaiOtomatis dipanggil klien saat hitung mundurnya habis (HO-359 #1). Batas
+// waktu dibaca ulang di transaksi yang sama: bila pengawas sudah menambah waktu,
+// sesi tidak diubah dan Info berisi sisa_detik terbaru.
+func (l *LayananDB) SelesaiOtomatis(ctx context.Context, p Perangkat, sesiID uint64) (Info, error) {
+	return l.selesai(ctx, p, sesiID, true)
+}
+
+func (l *LayananDB) selesai(ctx context.Context, p Perangkat, sesiID uint64, otomatis bool) (Info, error) {
 	if p.DeviceHash == "" {
 		return Info{}, ErrInputTidakSah
 	}
@@ -34,6 +45,11 @@ func (l *LayananDB) Selesai(ctx context.Context, p Perangkat, sesiID uint64) (In
 		}
 		if !device.Valid || device.String != p.DeviceHash {
 			return ErrTokenLama
+		}
+		if otomatis && !habis.Bool && status == StatusSedangUjian {
+			var err error
+			out, err = bacaInfo(ctx, tx, sesiID)
+			return err
 		}
 		cara := CaraSiswa
 		if habis.Bool {

@@ -534,3 +534,30 @@ func TestSoalHalaman_Gambar(t *testing.T) {
 		t.Fatalf("media guru: status %d, header %v", w.Code, w.Header())
 	}
 }
+
+// HO-359 #5: PG berlima (opsi E, G-103) dari impor harus bisa dibuka dan disimpan lewat form ubah.
+func TestSoalHalaman_UbahPGLimaOpsi(t *testing.T) {
+	sp := &soalHalamanPalsu{daftar: []bank.Soal{{
+		ID: 4, UjianID: 7, Urutan: 1, Tipe: bank.TipePG, Pertanyaan: "Lama", ArahTeks: "ltr",
+		Opsi:  json.RawMessage(`[{"id":"A","teks":"Satu"},{"id":"B","teks":"Dua"},{"id":"C","teks":"Tiga"},{"id":"D","teks":"Empat"},{"id":"E","teks":"Lima"}]`),
+		Kunci: json.RawMessage(`"E"`), BobotSeratus: 200,
+	}}}
+	h := routerSoal(t, sp, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodGet, "/guru/ujian/7/soal?ubah=4", "", "tok-guru"))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `value="Lima"`) || !strings.Contains(rec.Body.String(), `value="E" checked`) {
+		t.Fatalf("GET ubah = %d", rec.Code)
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/guru/ujian/7/soal/4", formPG(map[string]string{"opsi_E": "Lima", "kunci": "E"}), "tok-guru"))
+	var opsi []bank.OpsiPG
+	if rec.Code != http.StatusSeeOther || json.Unmarshal(sp.masukan.Opsi, &opsi) != nil || len(opsi) != 5 || string(sp.masukan.Kunci) != `"E"` {
+		t.Fatalf("POST lima: status=%d masukan=%s %s", rec.Code, sp.masukan.Opsi, sp.masukan.Kunci)
+	}
+	sp.panggilUbah = 0
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/guru/ujian/7/soal/4", formPG(map[string]string{"kunci": "E"}), "tok-guru"))
+	if rec.Code != http.StatusBadRequest || sp.panggilUbah != 0 {
+		t.Fatalf("kunci E tanpa opsi E: status=%d panggil=%d", rec.Code, sp.panggilUbah)
+	}
+}

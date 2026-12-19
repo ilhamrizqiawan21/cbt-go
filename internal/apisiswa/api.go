@@ -188,7 +188,11 @@ func (a api) jawaban(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, i
 }
 
 func (a api) selesai(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, id uint64) {
-	out, err := a.Sesi.Selesai(r.Context(), p, id)
+	akhiri := a.Sesi.Selesai
+	if r.URL.Query().Get("otomatis") == "1" {
+		akhiri = a.Sesi.SelesaiOtomatis
+	}
+	out, err := akhiri(r.Context(), p, id)
 	if err != nil {
 		a.galat(w, r, err)
 		return

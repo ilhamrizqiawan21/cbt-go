@@ -19,6 +19,7 @@ const pesanEssayTersimpan = "Nilai essay disimpan"
 type selEssay struct {
 	Nama  string // skor_{sesi}_{soal}
 	Awal  string // awal_{sesi}_{soal}
+	Asal  string // nilai tersimpan di DB; tetap dipakai di awal_* saat render ulang (HO-359 #2)
 	Nilai string
 	Galat string
 }
@@ -87,6 +88,7 @@ func susunBarisEssay(papan penilaian.PapanEssay) []barisNilaiEssay {
 			sel := selEssay{Nama: fmt.Sprintf("skor_%d_%d", b.SesiID, s.ID), Awal: fmt.Sprintf("awal_%d_%d", b.SesiID, s.ID)}
 			if v := b.Skor[s.ID]; v != nil {
 				sel.Nilai = formatSkor(*v)
+				sel.Asal = sel.Nilai
 			}
 			baris.Sel = append(baris.Sel, sel)
 		}

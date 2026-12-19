@@ -77,15 +77,15 @@ type dataSoal struct {
 	BisaGambar      bool
 	HapusGambar     bool
 	GalatGambar     string
-	FormOpsi        [4]string
+	FormOpsi        [5]string // A-D wajib, E opsional (G-103)
 	FormKunci       string
 	GalatUmum       string
 	GalatPertanyaan string
 	GalatArah       string
 	GalatBobot      string
-	GalatOpsi       [4]string
+	GalatOpsi       [5]string
 	GalatKunci      string
-	HurufOpsi       [4]string
+	HurufOpsi       [5]string
 	FormKiri        []itemJodohForm
 	FormKanan       []itemJodohForm
 	FormKunciJodoh  []string
@@ -99,7 +99,7 @@ type dataSoal struct {
 
 func renderSoal(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataSoal) {
 	data.BisaGambar = d.GambarSoal != nil
-	data.HurufOpsi = [4]string{"A", "B", "C", "D"}
+	data.HurufOpsi = bank.IDOpsiPGMaks
 	if data.FormTipe == "" {
 		data.FormTipe = bank.TipePG
 	}
@@ -273,7 +273,7 @@ func isiFormSoal(data *dataSoal, s bank.Soal) bool {
 		return false
 	}
 	var opsi []bank.OpsiPG
-	if json.Unmarshal(s.Opsi, &opsi) != nil || len(opsi) != 4 {
+	if json.Unmarshal(s.Opsi, &opsi) != nil || len(opsi) < 4 || len(opsi) > len(data.FormOpsi) {
 		return false
 	}
 	for i := range opsi {
@@ -326,7 +326,7 @@ func bacaDasarFormSoal(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool)
 	if data.FormBobot == "" {
 		data.FormBobot = "2.00"
 	}
-	for i, id := range bank.IDOpsiPG {
+	for i, id := range bank.IDOpsiPGMaks {
 		data.FormOpsi[i] = r.PostForm.Get("opsi_" + id)
 	}
 	masukan := bank.MasukanSoal{Tipe: data.FormTipe, Pertanyaan: data.FormPertanyaan, ArahTeks: data.FormArah}
@@ -350,12 +350,18 @@ func bacaFormPG(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
 	data.FormKunci = r.PostForm.Get("kunci")
 	masukan.Tipe = bank.TipePG
 	masukan.Kunci = json.RawMessage(strconv.Quote(data.FormKunci))
-	opsi := make([]bank.OpsiPG, 4)
-	for i, id := range bank.IDOpsiPG {
-		opsi[i] = bank.OpsiPG{ID: id, Teks: data.FormOpsi[i]}
-		if utf8.RuneCountInString(strings.TrimSpace(data.FormOpsi[i])) < 1 {
+	opsi := make([]bank.OpsiPG, 0, len(bank.IDOpsiPGMaks))
+	kunciAda := false
+	for i, id := range bank.IDOpsiPGMaks {
+		kosong := utf8.RuneCountInString(strings.TrimSpace(data.FormOpsi[i])) < 1
+		if kosong && i >= len(bank.IDOpsiPG) {
+			continue // opsi E boleh kosong
+		}
+		if kosong {
 			data.GalatOpsi[i] = "Opsi wajib diisi."
 		}
+		opsi = append(opsi, bank.OpsiPG{ID: id, Teks: data.FormOpsi[i]})
+		kunciAda = kunciAda || data.FormKunci == id
 	}
 	var errJSON error
 	masukan.Opsi, errJSON = json.Marshal(opsi)
@@ -363,8 +369,8 @@ func bacaFormPG(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
 		data.GalatUmum = "Form soal tidak dapat diproses."
 		return masukan, false
 	}
-	if data.FormKunci != "A" && data.FormKunci != "B" && data.FormKunci != "C" && data.FormKunci != "D" {
-		data.GalatKunci = "Pilih kunci jawaban A sampai D."
+	if !kunciAda {
+		data.GalatKunci = "Pilih kunci jawaban dari opsi yang terisi."
 	}
 	if !validDasar || data.GalatKunci != "" {
 		data.GalatUmum = "Periksa isian soal dan opsi."

@@ -16,7 +16,9 @@
     }
     form.querySelectorAll("[data-opsi-soal]").forEach(function (input) {
       var tujuan = form.querySelector('[data-pratinjau-teks="' + input.dataset.opsiSoal + '"]');
-      if (tujuan) tujuan.textContent = input.value || "Opsi belum diisi";
+      if (!tujuan) return;
+      tujuan.textContent = input.value || "Opsi belum diisi";
+      if (!input.required) tujuan.closest("li").hidden = !input.value;
     });
     form.querySelectorAll("[data-pratinjau-opsi]").forEach(function (item) {
       item.classList.toggle("terpilih", Array.from(kunci).some(function (radio) {

@@ -83,7 +83,7 @@
           </th>
           {{range $i, $sel := .Sel}}{{$kol := index $.Kolom $i}}
           <td class="kolom-skor-essay" data-label="Soal {{$kol.Urutan}} · maks {{desimal $kol.BobotTeks}}"{{if $sel.Galat}} data-galat{{end}}>
-            <input type="hidden" name="{{$sel.Awal}}" value="{{$sel.Nilai}}">
+            <input type="hidden" name="{{$sel.Awal}}" value="{{$sel.Asal}}">
             <label class="sr-only" for="{{$sel.Nama}}">Skor {{$nama}} soal {{$kol.Urutan}}</label>
             <div class="input-skor-essay">
               <input class="input angka" id="{{$sel.Nama}}" name="{{$sel.Nama}}" inputmode="decimal" autocomplete="off" placeholder="0-{{desimal $kol.BobotTeks}}" data-kolom="{{$i}}" data-maks="{{$kol.BobotTeks}}" value="{{$sel.Nilai}}"{{if $sel.Galat}} aria-invalid="true" aria-describedby="g-{{$sel.Nama}}"{{end}}>

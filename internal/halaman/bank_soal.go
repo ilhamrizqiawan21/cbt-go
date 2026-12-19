@@ -112,7 +112,7 @@ func labelTipeBank(t bank.Tipe) string {
 
 func renderBankSoal(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataBankSoal) {
 	data.BisaGambar = d.GambarSoal != nil
-	data.HurufOpsi = [4]string{"A", "B", "C", "D"}
+	data.HurufOpsi = bank.IDOpsiPGMaks
 	if data.FormTipe == "" {
 		data.FormTipe = bank.TipePG
 	}

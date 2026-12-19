@@ -14,11 +14,15 @@
   var barisList = Array.prototype.slice.call(form.querySelectorAll("[data-baris-essay]"));
   var inputList = Array.prototype.slice.call(form.querySelectorAll(".input-skor-essay input[data-maks]"));
   var sedangSubmit = false;
+  // HO-359 #11: nilai awal dibaca sekali; tiap ketukan hanya sel itu yang dihitung ulang.
+  var keadaan = new Map();
+  var jumlahGalat = 0;
+  var jumlahBerubah = 0;
 
   function parseAngka(raw) {
     var s = String(raw || "").trim().replace(",", ".");
     if (s === "") return { kosong: true, sah: true, nilai: 0 };
-    if (!/^\d+(\.\d{1,2})?$/.test(s)) return { kosong: false, sah: false, nilai: 0 };
+    if (!/^\d{1,3}(\.\d{1,2})?$/.test(s)) return { kosong: false, sah: false, nilai: 0 };
     return { kosong: false, sah: true, nilai: parseFloat(s) };
   }
 
@@ -47,14 +51,24 @@
     return true;
   }
 
-  function hitungPerubahan() {
-    var berubah = 0;
-    var galat = 0;
-    inputList.forEach(function (inp) {
-      if (!validasiInput(inp)) galat++;
-      var awal = form.querySelector('input[name="' + inp.name.replace("skor_", "awal_") + '"]');
-      if (awal && inp.value.trim() !== awal.value.trim()) berubah++;
-    });
+  function perbaruiSel(inp) {
+    var k = keadaan.get(inp);
+    var salah = !validasiInput(inp);
+    var berubah = inp.value.trim() !== k.awal;
+    jumlahGalat += salah - k.salah;
+    jumlahBerubah += berubah - k.berubah;
+    k.salah = salah;
+    k.berubah = berubah;
+  }
+
+  function hitungPerubahan(inp) {
+    if (inp) {
+      perbaruiSel(inp);
+    } else {
+      inputList.forEach(perbaruiSel);
+    }
+    var galat = jumlahGalat;
+    var berubah = jumlahBerubah;
     if (statusSimpan) {
       if (galat > 0) {
         statusSimpan.textContent = galat + " skor perlu diperbaiki sebelum disimpan.";
@@ -102,8 +116,13 @@
     }
   }
 
+  inputList.forEach(function (inp) {
+    var awal = form.querySelector('input[name="' + inp.name.replace("skor_", "awal_") + '"]');
+    keadaan.set(inp, { awal: awal ? awal.value.trim() : "", salah: false, berubah: false });
+  });
+
   form.addEventListener("input", function (ev) {
-    if (ev.target.matches(".input-skor-essay input[data-maks]")) hitungPerubahan();
+    if (keadaan.has(ev.target)) hitungPerubahan(ev.target);
     if (ev.target === cari) saringBaris();
   });
   form.addEventListener("change", function (ev) {
@@ -116,7 +135,7 @@
     var inp = wadah ? wadah.querySelector("input[data-maks]") : null;
     if (!inp) return;
     inp.value = tombol.dataset.isiMaks;
-    hitungPerubahan();
+    hitungPerubahan(inp);
     fokusBerikut(inp, 1);
   });
   form.addEventListener("keydown", function (ev) {

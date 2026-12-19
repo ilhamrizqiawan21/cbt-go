@@ -172,3 +172,32 @@ func TestSelesai_PenilaianGagalRollback(t *testing.T) {
 		t.Fatalf("rollback gagal %s %v %v", status, selesai, nilai)
 	}
 }
+
+// HO-359 #1: pengumpulan otomatis klien tidak boleh mengakhiri sesi yang batas
+// waktunya sudah diperpanjang pengawas; server mengembalikan sisa waktu terbaru.
+func TestSelesaiOtomatis_BelumHabisMengembalikanSisa(t *testing.T) {
+	t.Parallel()
+	f := mulaiBaru(t)
+	v := f.mulai(t)
+	mulaiExec(t, f.c, "UPDATE sesi_ujian SET batas_waktu=NOW()+INTERVAL 300 SECOND WHERE id=?", v.SesiID)
+	out, err := f.l.SelesaiOtomatis(context.Background(), f.p, v.SesiID)
+	if err != nil || out.Status != sesi.StatusSedangUjian || out.SisaDetik < 290 {
+		t.Fatalf("%+v %v", out, err)
+	}
+	var status string
+	var selesai sql.NullTime
+	if err := f.c.QueryRow("SELECT status,selesai_pada FROM sesi_ujian WHERE id=?", v.SesiID).Scan(&status, &selesai); err != nil || status != "sedang_ujian" || selesai.Valid {
+		t.Fatalf("berubah %s %v %v", status, selesai, err)
+	}
+}
+
+func TestSelesaiOtomatis_SudahHabisMenyelesaikan(t *testing.T) {
+	t.Parallel()
+	f := mulaiBaru(t)
+	v := f.mulai(t)
+	mulaiExec(t, f.c, "UPDATE sesi_ujian SET batas_waktu=NOW()-INTERVAL 1 SECOND WHERE id=?", v.SesiID)
+	out, err := f.l.SelesaiOtomatis(context.Background(), f.p, v.SesiID)
+	if err != nil || out.Status != sesi.StatusSelesai || out.CaraSelesai != sesi.CaraWaktuHabis {
+		t.Fatalf("%+v %v", out, err)
+	}
+}

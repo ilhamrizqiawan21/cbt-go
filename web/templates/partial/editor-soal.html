@@ -77,7 +77,7 @@
       {{else}}
       <fieldset class="field opsi-editor">
         <legend class="label wajib">Pilihan jawaban</legend>
-        <p class="meta">Pilih satu kunci jawaban.</p>
+        <p class="meta">Pilih satu kunci jawaban. Opsi E boleh dikosongkan.</p>
         {{range $i, $id := .FormOpsi}}{{$h := index $.HurufOpsi $i}}
         <div class="opsi-baris"{{if index $.GalatOpsi $i}} data-galat{{end}}>
           <label class="opsi-kunci" title="Jadikan {{$h}} sebagai kunci">
@@ -85,8 +85,8 @@
             <span class="penanda">{{$h}}</span>
           </label>
           <div class="field">
-            <label class="sr-only" for="soal-opsi-{{$i}}">Opsi {{$h}}</label>
-            <input class="input" id="soal-opsi-{{$i}}" name="opsi_{{$h}}" value="{{$id}}" maxlength="2000" required data-opsi-soal="{{$h}}">
+            <label class="sr-only" for="soal-opsi-{{$i}}">Opsi {{$h}}{{if eq $h "E"}} (opsional){{end}}</label>
+            <input class="input" id="soal-opsi-{{$i}}" name="opsi_{{$h}}" value="{{$id}}" maxlength="2000"{{if eq $h "E"}} placeholder="Opsional"{{else}} required{{end}} data-opsi-soal="{{$h}}">
             {{if index $.GalatOpsi $i}}<p class="galat">{{index $.GalatOpsi $i}}</p>{{end}}
           </div>
         </div>
@@ -104,7 +104,7 @@
         {{end}}
         {{if eq .FormTipe "menjodohkan"}}<div class="pratinjau-jodoh" data-pratinjau-jodoh></div>{{else if eq .FormTipe "essay_kertas"}}<p class="meta">Jawab soal ini di lembar jawaban kertas.</p>{{else}}
         <ul class="opsi pratinjau-opsi">
-          {{range $i, $id := .FormOpsi}}{{$h := index $.HurufOpsi $i}}<li><div class="opsi-pratinjau-baris{{if eq $.FormKunci $h}} terpilih{{end}}" data-pratinjau-opsi="{{$h}}"><span class="penanda">{{$h}}</span><span data-pratinjau-teks="{{$h}}">{{$id}}</span></div></li>{{end}}
+          {{range $i, $id := .FormOpsi}}{{$h := index $.HurufOpsi $i}}<li{{if and (eq $h "E") (not $id)}} hidden{{end}}><div class="opsi-pratinjau-baris{{if eq $.FormKunci $h}} terpilih{{end}}" data-pratinjau-opsi="{{$h}}"><span class="penanda">{{$h}}</span><span data-pratinjau-teks="{{$h}}">{{$id}}</span></div></li>{{end}}
         </ul>
         {{end}}
       </section>

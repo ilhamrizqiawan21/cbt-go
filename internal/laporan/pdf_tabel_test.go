@@ -3,6 +3,7 @@ package laporan_test
 import (
 	"bytes"
 	"fmt"
+	osexec "os/exec"
 	"strings"
 	"testing"
 
@@ -71,5 +72,48 @@ func TestTulisPDFTabel_LogoRusakDiabaikan(t *testing.T) {
 	var buf bytes.Buffer
 	if err := laporan.TulisPDFTabel(&buf, tabelPDFUji(4, 3), laporan.OpsiPDF{Logo: []byte("bukan gambar")}); err != nil {
 		t.Fatalf("logo rusak harus dilewati: %v", err)
+	}
+}
+
+func teksPDF(t *testing.T, pdf []byte) string {
+	t.Helper()
+	jalur, err := osexec.LookPath("pdftotext")
+	if err != nil {
+		t.Skip("pdftotext tidak tersedia")
+	}
+	cmd := osexec.Command(jalur, "-layout", "-", "-")
+	cmd.Stdin = bytes.NewReader(pdf)
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(out)
+}
+
+// HO-359 #9: huruf Arab tertulis dengan font Amiri, bukan diganti titik.
+func TestTulisPDFTabel_HurufArab(t *testing.T) {
+	tb := laporan.Tabel{Judul: "Bank soal", Kolom: []string{"No", "Tipe", "Pertanyaan", "Kunci", "Bobot", "Arah"},
+		Baris: [][]string{{"1", "Essay", "Tuliskan الكتاب dalam bahasa Indonesia.", "-", "2", "ltr"}, {"2", "PG", "ما هذا؟", "A", "2", "rtl"}}}
+	var buf bytes.Buffer
+	if err := laporan.TulisPDFTabel(&buf, tb, laporan.OpsiPDF{}); err != nil {
+		t.Fatal(err)
+	}
+	teks := teksPDF(t, buf.Bytes())
+	if strings.Contains(teks, "Tuliskan ......") || !strings.Contains(teks, "Tuliskan") || !strings.Contains(teks, "Indonesia.") || !strings.ContainsFunc(teks, func(r rune) bool { return r >= 0x0600 && r <= 0x06FF || r >= 0xFE70 && r <= 0xFEFF }) {
+		t.Fatalf("teks Arab hilang:\n%s", teks)
+	}
+}
+
+// HO-359 #10: sel yang lebih tinggi dari satu halaman diteruskan ke halaman berikutnya.
+func TestTulisPDFTabel_SelPanjangDiteruskan(t *testing.T) {
+	isi := "AWAL " + strings.Repeat("kalimat uji ", 600) + "AKHIR"
+	tb := laporan.Tabel{Judul: "Bank soal", Kolom: []string{"No", "Pertanyaan", "Kunci"}, Baris: [][]string{{"1", isi, "A"}, {"2", "Soal berikut", "B"}}}
+	var buf bytes.Buffer
+	if err := laporan.TulisPDFTabel(&buf, tb, laporan.OpsiPDF{}); err != nil {
+		t.Fatal(err)
+	}
+	teks := teksPDF(t, buf.Bytes())
+	if n := strings.Count(teks, "kalimat"); n != 600 || !strings.Contains(teks, "AKHIR") || !strings.Contains(teks, "Soal berikut") {
+		t.Fatalf("isi terpotong: %d kata kalimat, AKHIR ada=%v", n, strings.Contains(teks, "AKHIR"))
 	}
 }

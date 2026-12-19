@@ -61,6 +61,9 @@
   var selesai = false;
   var waktuHabis = false;
   var menungguSelesai = false;
+  var tolakWaktu = false;
+  var timerMuat = null;
+  var muatDetik = 0;
   var sedangKirim = false;
   var kirimLagi = false;
   var offline = false;
@@ -258,7 +261,7 @@
     if (offline) {
       teks = "Offline, " + jml + " jawaban menunggu";
       kelas = "lencana lencana-aksen";
-    } else if (sedangKirim) {
+    } else if (sedangKirim || jml) {
       teks = "Menyimpan";
       kelas = "lencana lencana-netral";
     }
@@ -388,6 +391,8 @@
       clearTimeout(timerRetrySelesai);
       timerRetrySelesai = null;
     }
+    clearTimeout(timerMuat);
+    timerMuat = null;
     if (intervalSinkron) {
       clearInterval(intervalSinkron);
       intervalSinkron = null;
@@ -467,7 +472,7 @@
       return false;
     }
     if (soal.tipe === "menjodohkan") {
-      return typeof isi === "object" && Object.keys(isi).length > 0;
+      return typeof isi === "object" && Object.keys(isi).length >= ((soal.opsi || {}).kiri || [1]).length;
     }
     return true;
   }
@@ -847,6 +852,7 @@
       return true;
     }
     if (status === 403 && kode === "waktu_habis") {
+      tolakWaktu = true;
       tanganiWaktuHabis();
       return true;
     }
@@ -976,11 +982,12 @@
         if (res.status >= 500) {
           setOffline(true);
           terapkanDariCache();
-          jadwalkanBackoff(muatSoal);
+          jadwalkanMuat();
         }
         return;
       }
       setOffline(false);
+      muatDetik = 0;
       var data = res.body;
       if (!data) {
         return;
@@ -1005,8 +1012,21 @@
     }).catch(function () {
       setOffline(true);
       terapkanDariCache();
-      jadwalkanBackoff(muatSoal);
+      jadwalkanMuat();
     });
+  }
+
+  // HO-359 #3: timer muat terpisah dari backoff sinkron agar tidak dibatalkan
+  // saat detak/sinkron lain berhasil; diulang sampai soal termuat.
+  function jadwalkanMuat() {
+    if (timerMuat || diambilAlih || selesai) {
+      return;
+    }
+    muatDetik = Math.min(30, muatDetik * 2 || 2);
+    timerMuat = setTimeout(function () {
+      timerMuat = null;
+      muatSoal();
+    }, (muatDetik + Math.random()) * 1000);
   }
 
   function sinkronSekarang() {
@@ -1093,7 +1113,15 @@
   }
 
   function kirimSelesai() {
-    return kirimJSON("/api/sesi/" + sesiId + "/selesai", "POST").then(function (res) {
+    return kirimJSON("/api/sesi/" + sesiId + "/selesai" + (waktuHabis ? "?otomatis=1" : ""), "POST").then(function (res) {
+      if (res.ok && res.body && res.body.status === "sedang_ujian") {
+        // HO-359 #1: pengawas menambah waktu, server belum mengakhiri sesi.
+        waktuHabis = menungguSelesai = tolakWaktu = false;
+        tutupSemuaLayar();
+        setelTimer(res.body.sisa_detik);
+        mulaiPolling();
+        return;
+      }
       if (res.ok || (res.status === 409 && res.body && res.body.error && res.body.error.kode === "sudah_selesai")) {
         pindahKeTerkirim();
         return;
@@ -1135,12 +1163,12 @@
       });
       return;
     }
-    if (antrean.jumlahAntre() > 0) {
+    if (antrean.jumlahAntre() > 0 && !tolakWaktu) {
       sinkronSekarang().then(function () {
         if (diambilAlih || selesai) {
           return;
         }
-        if (antrean.jumlahAntre() === 0 && !offline && !terkunci) {
+        if ((antrean.jumlahAntre() === 0 || tolakWaktu) && !offline && !terkunci) {
           kirimSelesai();
         } else {
           jadwalkanRetrySelesai();
@@ -1330,19 +1358,24 @@
     return;
   }
   muatSoal();
-  intervalTimer = setInterval(renderTimer, 1000);
-  intervalSinkron = setInterval(function () {
-    if (diambilAlih || selesai || waktuHabis || menungguSelesai) {
-      return;
-    }
-    if (terkunci) {
-      muatSoal();
-    } else if (!offline) {
-      sinkronSekarang();
-    }
-  }, jedaSinkronMs);
-  intervalDetak = setInterval(function () {
-    kirimDetak();
-    muatPengumuman();
-  }, jedaDetakMs);
+  mulaiPolling();
+
+  function mulaiPolling() {
+    hentikanSemuaPolling();
+    intervalTimer = setInterval(renderTimer, 1000);
+    intervalSinkron = setInterval(function () {
+      if (diambilAlih || selesai || waktuHabis || menungguSelesai) {
+        return;
+      }
+      if (terkunci) {
+        muatSoal();
+      } else if (!offline) {
+        sinkronSekarang();
+      }
+    }, jedaSinkronMs);
+    intervalDetak = setInterval(function () {
+      kirimDetak();
+      muatPengumuman();
+    }, jedaDetakMs);
+  }
 })();
