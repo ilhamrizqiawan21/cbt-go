@@ -45,8 +45,8 @@ db-down:
 
 ## apk: APK ujian Android bertanda tangan rilis (EB-01, G-123); butuh toolchain scripts/android-env.sh
 ## Timpa: make apk APK_VERSI=1.0.1 APK_KODE=2 APK_NAMA="CBT MTsN 1" APK_SERVER=http://10.0.0.2:8080/
-APK_VERSI ?= 1.2.0
-APK_KODE ?= 3
+APK_VERSI ?= 1.2.1
+APK_KODE ?= 4
 APK_NAMA ?= CBT Ujian
 APK_SERVER ?= http://192.168.1.10:8080/
 apk:

@@ -27,7 +27,7 @@ import (
 const PaketAPK = "id.cbtgo.ujian"
 
 // SidikAPKRilis: SHA-256 sertifikat penanda tangan APK rilis (keystore di luar repo, EB-00).
-const SidikAPKRilis = "fd04cc6145aac6517ad772c2163bf1fb8cfca12778a4f870e01b05e6466ed9ee"
+const SidikAPKRilis = "e7a4619f5476239cf350e08b63bcd70f2cd589dbeefd620a9fa759ece7d4a4aa"
 
 //go:embed data/akar-google.json
 var akarGoogleJSON []byte

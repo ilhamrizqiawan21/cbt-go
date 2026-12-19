@@ -11,8 +11,9 @@ import (
 const PenandaAplikasi = "CBTGoUjian/"
 
 // VersiAPKMinimal: APK di bawah versi ini ditolak di gerbang ujian dengan ajakan memperbarui
-// (EB-04). 1.2.0 = versi pertama dengan bukti APK asli (EB-07).
-const VersiAPKMinimal = "1.2.0"
+// (EB-04). 1.2.1 = versi pertama bertanda tangan kunci rilis baru (G-132; kunci 1.2.0 hilang)
+// dan dengan penjaga jembatan selesaiKunci.
+const VersiAPKMinimal = "1.2.1"
 
 const maksPanjangVersi = 20
 
