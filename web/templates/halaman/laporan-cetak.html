@@ -12,6 +12,10 @@
       <h1 class="judul-halaman">{{if $rekap}}Laporan{{else}}{{.Judul}}{{end}}</h1>
       {{if $rekap}}<p class="meta">Semua ujian tampil di bawah. Atur saringan untuk mempersempit, lalu unduh sebagai PDF atau Excel.</p>{{else if $leger}}<p class="meta"><a href="{{.Awal}}/laporan">Kembali ke laporan</a>.</p>{{else if eq .Bentuk "pelanggaran"}}{{end}}
     </div>
+    {{if and $rekap (eq .Awal "/guru")}}<a class="tombol" href="/guru/analisis">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-activity"></use></svg>
+      <span>Analisis butir soal</span>
+    </a>{{end}}
     {{if and .Kolom (not $rekap)}}{{template "bilah-unduh" .}}{{end}}
   </div>
   {{template "tab-ujian" .}}
@@ -23,6 +27,21 @@
     <button class="tombol" type="submit">Tampilkan</button>
   </form>{{end}}
   {{if $rekap}}
+  <form class="kartu panel-saringan laporan-kontrol" method="get" action="{{.Awal}}/laporan" aria-labelledby="pl-rekap">
+    <h2 class="judul-kartu" id="pl-rekap">Rekap ujian</h2>
+    <div class="grid-saringan">
+      <div class="field"><label class="label" for="rk-dari">Dari tanggal</label><input class="input" type="date" id="rk-dari" name="dari" value="{{.Dari}}"></div>
+      <div class="field"><label class="label" for="rk-sampai">Sampai tanggal</label><input class="input" type="date" id="rk-sampai" name="sampai" value="{{.Sampai}}"></div>
+      <div class="field"><label class="label" for="rk-kelas">Kelas</label>
+      <select class="select" id="rk-kelas" name="kelas"><option value="">Semua kelas</option>{{range .Kelas}}<option value="{{.ID}}"{{if eq .ID $.KelasID}} selected{{end}}>{{.Nama}}</option>{{end}}</select></div>
+      <div class="field"><label class="label" for="rk-tipe">Jenis ujian</label>
+      <select class="select" id="rk-tipe" name="tipe"><option value="">Semua jenis</option>{{range .PilihanTipe}}<option value="{{.}}"{{if eq . $.Tipe}} selected{{end}}>{{.}}</option>{{end}}</select></div>
+    </div>
+    <div class="bilah-alat">
+      <button class="tombol tombol-utama" type="submit">Terapkan saringan</button>
+      <a class="tombol" href="{{.Awal}}/laporan">Atur ulang</a>
+    </div>
+  </form>
   <form class="kartu panel-leger laporan-kontrol" method="get" action="{{.Awal}}/laporan" aria-labelledby="pl-leger">
     <input type="hidden" name="jenis" value="leger">
     <div class="kepala-panel-laporan">
@@ -39,23 +58,8 @@
       <button class="tombol tombol-utama" type="submit" name="format" value="pdf"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg><span>Ekspor PDF</span></button>
     </div>
     {{else}}
-    <p class="meta">Belum ada kelas. Tambahkan kelas dulu di menu Kelas.</p>
+    <p class="meta">{{if eq .Awal "/admin"}}Belum ada kelas. Tambahkan kelas dulu di menu Kelas.{{else}}Belum ada kelas. Hubungi admin sekolah.{{end}}</p>
     {{end}}
-  </form>
-  <form class="kartu panel-saringan laporan-kontrol" method="get" action="{{.Awal}}/laporan" aria-labelledby="pl-rekap">
-    <h2 class="judul-kartu" id="pl-rekap">Rekap ujian</h2>
-    <div class="grid-saringan">
-      <div class="field"><label class="label" for="rk-dari">Dari tanggal</label><input class="input" type="date" id="rk-dari" name="dari" value="{{.Dari}}"></div>
-      <div class="field"><label class="label" for="rk-sampai">Sampai tanggal</label><input class="input" type="date" id="rk-sampai" name="sampai" value="{{.Sampai}}"></div>
-      <div class="field"><label class="label" for="rk-kelas">Kelas</label>
-      <select class="select" id="rk-kelas" name="kelas"><option value="">Semua kelas</option>{{range .Kelas}}<option value="{{.ID}}"{{if eq .ID $.KelasID}} selected{{end}}>{{.Nama}}</option>{{end}}</select></div>
-      <div class="field"><label class="label" for="rk-tipe">Jenis ujian</label>
-      <select class="select" id="rk-tipe" name="tipe"><option value="">Semua jenis</option>{{range .PilihanTipe}}<option value="{{.}}"{{if eq . $.Tipe}} selected{{end}}>{{.}}</option>{{end}}</select></div>
-    </div>
-    <div class="bilah-alat">
-      <button class="tombol tombol-utama" type="submit">Terapkan saringan</button>
-      <a class="tombol" href="{{.Awal}}/laporan">Atur ulang</a>
-    </div>
   </form>
   {{end}}
   {{if .Galat}}<p class="peringatan-galat" role="alert">{{.Galat}}</p>{{end}}

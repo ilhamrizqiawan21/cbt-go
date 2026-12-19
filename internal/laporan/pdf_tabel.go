@@ -39,18 +39,13 @@ const (
 	padSel       = 1.8
 	tinggiGaris  = 4.6
 	lebarMaksKol = 70.0
-	batasKolPotr = 6 // lebih dari ini = lanskap
 )
 
-// TulisPDFTabel menyusun laporan tabel sebagai PDF A4: kop sekolah berlogo, judul, ringkasan,
-// tabel berkepala berwarna dengan baris selang-seling dan kepala berulang tiap halaman, blok
-// tanda tangan, serta nomor halaman. Lanskap otomatis bila kolom banyak.
+// TulisPDFTabel menyusun laporan tabel sebagai PDF A4 potret: kop sekolah berlogo, judul,
+// ringkasan, tabel berkepala berwarna dengan baris selang-seling dan kepala berulang tiap
+// halaman, blok tanda tangan, serta nomor halaman.
 func TulisPDFTabel(w io.Writer, t Tabel, o OpsiPDF) error {
-	orient := "P"
-	if len(t.Kolom) > batasKolPotr {
-		orient = "L"
-	}
-	pdf := fpdf.New(orient, "mm", "A4", "")
+	pdf := fpdf.New("P", "mm", "A4", "")
 	tr := pdf.UnicodeTranslatorFromDescriptor("")
 	judulDok := t.Judul
 	if t.Instansi != "" {
@@ -241,7 +236,19 @@ func kolomTengah(t Tabel, c int) bool {
 	return t.Kolom[c] != "Nama" && t.Kolom[c] != "Ujian"
 }
 
+func ukuranTabelPDF(jmlKolom int) (font, pad, tinggi float64) {
+	switch {
+	case jmlKolom > 8:
+		return 7.0, 1.1, 3.8
+	case jmlKolom > 6:
+		return 7.5, 1.4, 4.2
+	default:
+		return 8.5, padSel, tinggiGaris
+	}
+}
+
 func tulisTabel(pdf *fpdf.Fpdf, tr func(string) string, t Tabel, lebar, batasBawah float64) {
+	ukuranFont, pad, tinggi := ukuranTabelPDF(len(t.Kolom))
 	lk := lebarKolom(pdf, t, lebar)
 	tengah := make([]bool, len(t.Kolom))
 	for c := range tengah {
@@ -251,12 +258,12 @@ func tulisTabel(pdf *fpdf.Fpdf, tr func(string) string, t Tabel, lebar, batasBaw
 	pdf.SetDrawColor(pdfWarnaGaris[0], pdfWarnaGaris[1], pdfWarnaGaris[2])
 
 	baris := func(sel []string, tebal bool, minTinggi float64) float64 {
-		pdf.SetFont("Helvetica", map[bool]string{true: "B", false: ""}[tebal], 8.5)
+		pdf.SetFont("Helvetica", map[bool]string{true: "B", false: ""}[tebal], ukuranFont)
 		maks := 1
 		for c, s := range sel {
-			maks = max(maks, len(bungkus(pdf, tr(s), lk[c]-2*padSel)))
+			maks = max(maks, len(bungkus(pdf, tr(s), lk[c]-2*pad)))
 		}
-		return max(float64(maks)*tinggiGaris+2*padSel-1, minTinggi)
+		return max(float64(maks)*tinggi+2*pad-1, minTinggi)
 	}
 	gambar := func(sel []string, y, h float64, kepala, zebra bool) {
 		x := marginSisi
@@ -270,26 +277,26 @@ func tulisTabel(pdf *fpdf.Fpdf, tr func(string) string, t Tabel, lebar, batasBaw
 				pdf.SetFillColor(pdfWarnaKepala[0], pdfWarnaKepala[1], pdfWarnaKepala[2])
 				pdf.Rect(x, y, lk[c], h, "DF")
 				pdf.SetTextColor(255, 255, 255)
-				pdf.SetFont("Helvetica", "B", 8.5)
+				pdf.SetFont("Helvetica", "B", ukuranFont)
 			case zebra:
 				pdf.SetFillColor(pdfWarnaZebra[0], pdfWarnaZebra[1], pdfWarnaZebra[2])
 				pdf.Rect(x, y, lk[c], h, "DF")
 				pdf.SetTextColor(pdfWarnaTeks[0], pdfWarnaTeks[1], pdfWarnaTeks[2])
-				pdf.SetFont("Helvetica", "", 8.5)
+				pdf.SetFont("Helvetica", "", ukuranFont)
 			default:
 				pdf.Rect(x, y, lk[c], h, "D")
 				pdf.SetTextColor(pdfWarnaTeks[0], pdfWarnaTeks[1], pdfWarnaTeks[2])
-				pdf.SetFont("Helvetica", "", 8.5)
+				pdf.SetFont("Helvetica", "", ukuranFont)
 			}
 			rata := "L"
 			if kepala || tengah[c] {
 				rata = "C"
 			}
-			larik := bungkus(pdf, tr(s), lk[c]-2*padSel)
-			atas := y + (h-float64(len(larik))*tinggiGaris)/2 // pusatkan secara vertikal
+			larik := bungkus(pdf, tr(s), lk[c]-2*pad)
+			atas := y + (h-float64(len(larik))*tinggi)/2 // pusatkan secara vertikal
 			for i, ln := range larik {
-				pdf.SetXY(x+padSel, atas+float64(i)*tinggiGaris)
-				pdf.CellFormat(lk[c]-2*padSel, tinggiGaris, ln, "", 0, rata, false, 0, "")
+				pdf.SetXY(x+pad, atas+float64(i)*tinggi)
+				pdf.CellFormat(lk[c]-2*pad, tinggi, ln, "", 0, rata, false, 0, "")
 			}
 			x += lk[c]
 		}

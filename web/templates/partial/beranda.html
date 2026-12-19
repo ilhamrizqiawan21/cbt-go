@@ -16,10 +16,17 @@
       <span>Impor siswa</span>
     </a>
     {{end}}
+    {{if .URLTambah}}
     <a class="tombol tombol-utama" href="{{.URLTambah}}">
       <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-plus"></use></svg>
       <span>Tambah ujian</span>
     </a>
+    {{else}}
+    <a class="tombol tombol-utama" href="{{.Awal}}/perlu-dinilai">
+      <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-pen-line"></use></svg>
+      <span>Perlu dinilai</span>
+    </a>
+    {{end}}
   </div>
 </div>
 
@@ -48,6 +55,16 @@
     <div class="nilai" data-angka="pelanggaran">{{if .AdaDasbor}}{{.PelanggaranLive}}{{else}}–{{end}}</div>
     <p class="meta">{{if .TerkunciLive}}<span class="teks-bahaya"><span class="angka" data-angka="terkunci">{{.TerkunciLive}}</span> siswa terkunci</span>{{else}}di ujian yang berlangsung{{end}}</p>
   </a>
+  {{if not .Admin}}
+  <a class="kartu kartu-ringkas kartu-tautan kat-essay" href="{{.Awal}}/perlu-dinilai">
+    <div class="kepala">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-pen-line"></use></svg></span>
+      <span>Essay menunggu</span>
+    </div>
+    <div class="nilai" data-angka="essay">{{if .AdaDasbor}}{{.EssayMenunggu}}{{else}}–{{end}}</div>
+    <p class="meta">lembar jawaban belum dinilai</p>
+  </a>
+  {{else}}
   <div class="kartu kartu-ringkas kat-essay">
     <div class="kepala">
       <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-pen-line"></use></svg></span>
@@ -56,6 +73,7 @@
     <div class="nilai" data-angka="essay">{{if .AdaDasbor}}{{.EssayMenunggu}}{{else}}–{{end}}</div>
     <p class="meta">lembar jawaban belum dinilai</p>
   </div>
+  {{end}}
 </section>
 
 <div class="grid-utama-beranda">
@@ -154,7 +172,7 @@
     {{else}}
     <div class="kosong kosong-ringkas">
       <p class="meta">Tidak ada ujian yang dijadwalkan.</p>
-      <a class="tombol tombol-kecil" href="{{.URLTambah}}">Jadwalkan ujian</a>
+      {{if .URLTambah}}<a class="tombol tombol-kecil" href="{{.URLTambah}}">Jadwalkan ujian</a>{{else}}<a class="tombol tombol-kecil" href="{{.Awal}}/bank-soal">Siapkan soal di bank</a>{{end}}
     </div>
     {{end}}
   </section>
@@ -294,7 +312,7 @@
     {{else}}
     <div class="kosong kosong-ringkas">
       <p class="meta">Belum ada ujian terjadwal dalam 7 hari ke depan.</p>
-      <a class="tombol tombol-kecil" href="{{.URLTambah}}">Jadwalkan ujian</a>
+      {{if .URLTambah}}<a class="tombol tombol-kecil" href="{{.URLTambah}}">Jadwalkan ujian</a>{{else}}<p class="meta">Jadwal ujian diatur oleh admin sekolah.</p>{{end}}
     </div>
     {{end}}
   </section>

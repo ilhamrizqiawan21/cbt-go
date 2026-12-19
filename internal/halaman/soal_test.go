@@ -279,6 +279,27 @@ func TestSoalHalaman_ValidasiMenjodohkan(t *testing.T) {
 	}
 }
 
+func TestSoalHalaman_MenjodohkanIDKosongOtomatis(t *testing.T) {
+	v := url.Values{
+		"tipe":       {"menjodohkan"},
+		"pertanyaan": {"Pasangkan istilah"},
+		"arah_teks":  {"ltr"},
+		"bobot":      {"2"},
+		"kiri_id":    {"", ""},
+		"kiri_teks":  {"Satu", "Dua"},
+		"kanan_id":   {"", ""},
+		"kanan_teks": {"Jawaban satu", "Jawaban dua"},
+		"kunci":      {"n2", "n1"},
+	}
+	sp := &soalHalamanPalsu{}
+	h := routerSoal(t, sp, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/guru/ujian/7/soal", v.Encode(), "tok-guru"))
+	if rec.Code != http.StatusSeeOther || sp.panggilBuat != 1 {
+		t.Fatalf("status=%d panggil=%d body=%s", rec.Code, sp.panggilBuat, rec.Body.String())
+	}
+}
+
 func TestSoalHalaman_DaftarMenjodohkanEscape(t *testing.T) {
 	opsi, kunci := opsiJodohJSON()
 	sp := &soalHalamanPalsu{daftar: []bank.Soal{{

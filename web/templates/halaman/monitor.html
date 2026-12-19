@@ -9,7 +9,7 @@
     </div>
     <div class="kepala-monitor-kanan">
       {{if .BisaUmumkan}}
-      <a class="tombol" href="{{.AwalPeran}}/ujian/{{.Monitor.UjianID}}/susulan">Susulan dan reset</a>
+      <a class="tombol" href="{{.AwalPeran}}/ujian/{{.Monitor.UjianID}}/susulan">{{if eq .Pelaku.Peran "admin"}}Susulan dan reset{{else}}Susulan &amp; reset siswa{{end}}</a>
       <button type="button" class="tombol" data-buka-dialog="dlg-pengumuman">
         <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-send"></use></svg><span>Kirim pengumuman</span>
       </button>
@@ -103,8 +103,12 @@
         <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
       </div>
       <p><strong>Belum ada peserta untuk ujian ini</strong></p>
+      {{if eq .Pelaku.Peran "admin"}}
       <p class="meta">Peserta muncul setelah kelas ditetapkan untuk ujian ini.</p>
       <a class="tombol tombol-kecil" href="{{.AwalPeran}}/ujian?kelas={{.Monitor.UjianID}}">Atur kelas peserta</a>
+      {{else}}
+      <p class="meta">Peserta muncul setelah admin sekolah menetapkan kelas untuk ujian ini.</p>
+      {{end}}
     </div>
 
     <div id="kosong-saring" class="kartu kosong" hidden>

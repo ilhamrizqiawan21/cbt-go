@@ -12,11 +12,13 @@
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
     </button>
   </div>
+  {{if gt (len .Menu) 10}}
   <label class="cari-menu" hidden>
     <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
     <input type="search" aria-label="Cari menu" placeholder="Cari menu" autocomplete="off" aria-controls="daftar-menu">
   </label>
   <p class="hasil-menu" aria-live="polite"></p>
+  {{end}}
   <nav id="daftar-menu" class="sidebar-nav" aria-label="Menu utama">
     {{$grup := ""}}
     {{range .Menu}}
@@ -32,8 +34,15 @@
   </nav>
   {{if .Pelaku.Nama}}
   <div class="sidebar-bawah">
+    {{if eq .Pelaku.Peran "guru"}}
+    <a class="sidebar-profil" href="/guru/profil" title="Profil dan mapel saya">
+      <span class="sidebar-pengguna sidebar-teks">{{.Pelaku.Nama}}</span>
+      <span class="sidebar-peran sidebar-teks">Guru · Lihat profil</span>
+    </a>
+    {{else}}
     <div class="sidebar-pengguna sidebar-teks">{{.Pelaku.Nama}}</div>
-    <div class="sidebar-peran sidebar-teks">{{.Pelaku.Peran}}</div>
+    <div class="sidebar-peran sidebar-teks">{{if eq .Pelaku.Peran "admin"}}Admin{{else}}{{.Pelaku.Peran}}{{end}}</div>
+    {{end}}
   </div>
   {{end}}
 </aside>

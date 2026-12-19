@@ -5,6 +5,10 @@
     <h1 class="judul-halaman">Log aktivitas</h1>
     <p class="meta">Jejak tindakan admin, guru, dan kejadian masuk. Waktu dalam WIB.</p>
   </div>
+  {{if .Baris}}<div class="aksi-ekspor" role="group" aria-label="Unduh log aktivitas">
+    <button type="submit" class="tombol tombol-ikon pdf" form="f-log" formaction="/admin/log/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></button>
+    <button type="submit" class="tombol tombol-ikon excel" form="f-log" formaction="/admin/log/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></button>
+  </div>{{end}}
 </div>
 
 <div class="blok-daftar">
@@ -26,7 +30,7 @@
 </section>
 {{end}}
 
-<form method="get" action="/admin/log" class="bilah-alat bilah-filter" aria-label="Saring log">
+<form method="get" action="/admin/log" id="f-log" class="bilah-alat bilah-filter" aria-label="Saring log">
   <div>
     <label class="sr-only" for="f-log-pelaku">Pelaku</label>
     <select class="select select-auto" id="f-log-pelaku" name="pelaku">

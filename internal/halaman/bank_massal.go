@@ -214,6 +214,80 @@ func tanganiBankSoalEkspor(d Deps, pm pengelolaBankMassal, format bank.FormatBer
 	}
 }
 
+// tanganiBankSoalEksporPDF mengunduh butir bank soal sesuai saringan halaman sebagai PDF A4 potret.
+func tanganiBankSoalEksporPDF(d Deps, pm pengelolaBankMassal) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		k, galatKueri := bacaKueri(r.URL.Query(), spesBankSoal)
+		f, sah := saringDariKueri(k)
+		if galatKueri != "" || !sah {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+		butir, err := pm.DaftarSemua(r.Context(), pelaku, f)
+		if err != nil {
+			if status, lanjut := jawabGalatBank(w, d, err, "ekspor pdf bank soal"); lanjut {
+				d.Renderer.Galat(w, status)
+			}
+			return
+		}
+		soal := make([]bank.Soal, len(butir))
+		for i, b := range butir {
+			soal[i] = b.SebagaiSoal()
+		}
+		baris, err := susunBarisSoal(soal)
+		if err != nil {
+			if d.Log != nil {
+				d.Log.Error("susun baris pdf bank soal", "err", err)
+			}
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+		sub := "Semua butir bank soal"
+		if k.AdaFilter() {
+			sub = "Sesuai saringan aktif"
+		}
+		tabel := tabelEkspor(d, "Bank soal", "Bank soal", sub)
+		tabel.Ringkasan = []string{fmt.Sprintf("%d soal", len(butir))}
+		tabel.Kolom = []string{"No", "Mapel", "Tipe", "Pertanyaan", "Kunci", "Bobot"}
+		for i, b := range butir {
+			tanya := b.Pertanyaan
+			kunci := "–"
+			if len(baris[i].Opsi) > 0 {
+				var opsi []string
+				for _, op := range baris[i].Opsi {
+					opsi = append(opsi, op.ID+". "+op.Teks)
+				}
+				tanya += "\n" + strings.Join(opsi, "\n")
+				if baris[i].KunciPG != "" {
+					kunci = baris[i].KunciPG
+				}
+			} else if len(baris[i].Pasangan) > 0 {
+				var pas []string
+				for _, p := range baris[i].Pasangan {
+					pas = append(pas, p.Kiri+" => "+p.Kanan)
+				}
+				kunci = strings.Join(pas, "\n")
+			} else if b.Tipe == bank.TipeEssayKertas || b.Tipe == bank.TipeEssayKetik {
+				kunci = "Manual"
+			}
+			tabel.Baris = append(tabel.Baris, []string{
+				strconv.Itoa(i + 1),
+				b.NamaMapel,
+				labelTipeBank(b.Tipe),
+				tanya,
+				kunci,
+				formatBobotForm(b.BobotSeratus),
+			})
+		}
+		kirimPDFTabel(w, r, d, tabel, "bank-soal")
+	}
+}
+
 // IDTerpilihAda dipakai template untuk mempertahankan centang saat halaman dirender ulang karena galat.
 func (d dataBankSoal) IDTerpilihAda(id uint64) bool {
 	for _, x := range d.IDTerpilih {

@@ -2,20 +2,28 @@
 {{define "konten"}}
 <div class="kepala-halaman">
   <div>
-    <h1 class="judul-halaman">Bank soal</h1>
-    <p class="meta">{{if .Admin}}Soal dari semua guru, per mapel dan tingkat.{{else}}Soal milik Anda, siap dipakai ulang di banyak ujian.{{end}}</p>
+    <h1 class="judul-halaman">{{if .UntukUjian}}Ambil soal dari bank{{else}}Bank soal{{end}}</h1>
+    <p class="meta">{{if .UntukUjian}}Centang soal yang ingin dimasukkan{{if .JudulUntukUjian}} ke <strong>{{.JudulUntukUjian}}</strong>{{end}}, lalu klik <strong>Masukkan ke ujian</strong>.{{else if .Admin}}Soal dari semua guru, per mapel dan tingkat.{{else}}Soal milik Anda, siap dipakai ulang di banyak ujian.{{end}}</p>
   </div>
-  {{if .PilihanMapel}}
+  {{if .UntukUjian}}
+  <div class="aksi-kepala">
+    <a class="tombol" href="{{.Awal}}/ujian/{{.UntukUjian}}/soal">Kembali ke soal ujian</a>
+  </div>
+  {{else if .PilihanMapel}}
   {{if .BankMassal}}
   <div class="aksi-kepala" role="group" aria-label="Impor dan ekspor bank soal">
     <a class="tombol" href="{{.TautImpor}}">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg>
       <span>Impor</span>
     </a>
-    <a class="tombol" href="{{.TautEksporXLSX}}" download>
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg>
-      <span>Ekspor Excel</span>
-    </a>
+    <div class="aksi-ekspor" role="group" aria-label="Unduh PDF dan Excel bank soal">
+      <a class="tombol tombol-ikon pdf" href="{{.TautEksporPDF}}" aria-label="Ekspor PDF" title="Ekspor PDF" download>
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg>
+      </a>
+      <a class="tombol tombol-ikon excel" href="{{.TautEksporXLSX}}" aria-label="Ekspor Excel" title="Ekspor Excel" download>
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg>
+      </a>
+    </div>
     <a class="tombol" href="{{.TautEksporCSV}}" download>
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg>
       <span>Ekspor CSV</span>
@@ -123,14 +131,21 @@
 {{if .UntukUjian}}<input type="hidden" name="untuk" value="{{.UntukUjian}}">{{end}}
 <div class="kartu bilah-massal" role="group" aria-label="Aksi untuk soal terpilih">
   {{if .GalatMassal}}<p class="peringatan-galat" role="alert">{{.GalatMassal}}</p>{{end}}
-  {{if .UntukUjian}}<p class="meta">Memilih soal untuk ujian. Centang soal, lalu tekan Jalankan. <a href="{{.Awal}}/ujian/{{.UntukUjian}}/soal">Kembali ke soal ujian</a>.</p>{{end}}
+  {{if .UntukUjian}}
+  <div class="bilah-massal-isi">
+    <p class="meta jumlah-terpilih" aria-live="polite"><span class="angka" data-jumlah-terpilih>0</span> soal dicentang{{if .JudulUntukUjian}} untuk <strong>{{.JudulUntukUjian}}</strong>{{end}}</p>
+    <input type="hidden" name="aksi" value="ke-ujian">
+    <input type="hidden" name="ujian_id" value="{{.UntukUjian}}">
+    <button class="tombol tombol-utama" type="submit" data-kirim>Masukkan ke ujian</button>
+  </div>
+  {{else}}
   <div class="bilah-massal-isi">
     <p class="meta jumlah-terpilih" aria-live="polite"><span class="angka" data-jumlah-terpilih>0</span> soal dicentang</p>
     <div class="field">
       <label class="label" for="bm-aksi">Aksi untuk soal dicentang</label>
       <select class="select" id="bm-aksi" name="aksi" data-aksi-massal>
         <option value="">Pilih aksi</option>
-        <option value="ke-ujian"{{if .UntukUjian}} selected{{end}}>Masukkan ke ujian</option>
+        <option value="ke-ujian">Masukkan ke ujian</option>
         <option value="tingkat">Ubah tingkat</option>
         <option value="level">Ubah level kognitif</option>
         <option value="tag-tambah">Tambah tag</option>
@@ -145,7 +160,7 @@
       <label class="label" for="bm-ujian">Ujian tujuan</label>
       <select class="select" id="bm-ujian" name="ujian_id">
         <option value="">Pilih ujian</option>
-        {{range .PilihanUjian}}<option value="{{.ID}}"{{if eq (print .ID) $.UntukUjian}} selected{{end}}>{{.Label}}</option>{{end}}
+        {{range .PilihanUjian}}<option value="{{.ID}}">{{.Label}}</option>{{end}}
       </select>
     </div>
     <div class="field" data-untuk-aksi="tingkat">
@@ -169,6 +184,7 @@
     </div>
     <button class="tombol tombol-utama" type="submit" data-kirim>Jalankan</button>
   </div>
+  {{end}}
 </div>
 {{end}}
 <div class="tabel-bungkus tabel-soal tabel-responsif tabel-bank">

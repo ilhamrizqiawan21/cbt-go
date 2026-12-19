@@ -436,6 +436,34 @@ func bacaFormJodoh(r *http.Request, data *dataSoal) (bank.MasukanSoal, bool) {
 		validDasar = false
 		data.GalatUmum = "Jumlah baris kanan harus 1 sampai 50."
 	}
+	terpakai := map[string]bool{}
+	for _, it := range data.FormKiri {
+		if id := strings.TrimSpace(it.ID); id != "" {
+			terpakai[id] = true
+		}
+	}
+	for _, it := range data.FormKanan {
+		if id := strings.TrimSpace(it.ID); id != "" {
+			terpakai[id] = true
+		}
+	}
+	isiID := func(items []itemJodohForm, awalan string) {
+		n := 1
+		for i := range items {
+			if strings.TrimSpace(items[i].ID) != "" {
+				continue
+			}
+			for terpakai[fmt.Sprintf("%s%d", awalan, n)] {
+				n++
+			}
+			id := fmt.Sprintf("%s%d", awalan, n)
+			items[i].ID = id
+			terpakai[id] = true
+			n++
+		}
+	}
+	isiID(data.FormKiri, "k")
+	isiID(data.FormKanan, "n")
 	seen := map[string]bool{}
 	for i := range data.FormKiri {
 		if !idJodohSah(data.FormKiri[i].ID) {

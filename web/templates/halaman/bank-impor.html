@@ -71,24 +71,25 @@
     {{template "form-impor-bank" .}}
   </section>
   <section class="kartu" aria-labelledby="ip-format">
-    <h2 class="judul-kartu" id="ip-format">Format berkas</h2>
-    <p class="meta">Satu baris satu soal, maksimal {{.MaksBaris}} baris dan {{.MaksMB}} MB. Unduh template yang sudah berisi contoh tiap tipe.</p>
+    <h2 class="judul-kartu" id="ip-format">Cara mengisi berkas</h2>
+    <p class="meta">Impor ini opsional (cocok bila soalnya banyak). Bila hanya beberapa soal, Anda bisa langsung mengetiknya di halaman Bank soal atau tab Soal ujian.</p>
+    <p class="meta">Satu baris satu soal, maksimal {{.MaksBaris}} baris dan {{.MaksMB}} MB. Unduh template yang sudah berisi contoh tiap tipe:</p>
     <div class="bilah-alat">
       <a class="tombol tombol-excel" href="{{.TemplateXLSX}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg><span>Template Excel</span></a>
       <a class="tombol" href="{{.TemplateCSV}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg><span>Template CSV</span></a>
     </div>
     <dl class="daftar-format">
-      <dt>tipe</dt><dd><code>pg</code>, <code>menjodohkan</code>, atau <code>essay_kertas</code></dd>
-      <dt>pertanyaan</dt><dd>Teks soal. Wajib.</dd>
-      <dt>a sampai e</dt><dd>Pilihan jawaban. A sampai D wajib untuk <code>pg</code>; E opsional.</dd>
-      <dt>kunci</dt><dd>Huruf kunci untuk <code>pg</code>.</dd>
-      <dt>pasangan</dt><dd>Untuk <code>menjodohkan</code>, satu pasangan per baris sel: <code>kiri =&gt; kanan</code>.</dd>
-      <dt>pengecoh</dt><dd>Pilihan kanan tambahan, satu per baris sel.</dd>
-      <dt>bobot</dt><dd>Poin soal. Kosong berarti 2.</dd>
-      <dt>arah</dt><dd><code>ltr</code> atau <code>rtl</code> untuk teks Arab.</dd>
-      <dt>tingkat, level, tag, sumber, pembahasan</dt><dd>Data soal. Boleh kosong. Level C1 sampai C6, tag dipisah koma.</dd>
+      <dt>Tipe soal (<code>tipe</code>)</dt><dd>Isi <code>pg</code> (pilihan ganda), <code>menjodohkan</code>, atau <code>essay_kertas</code> (essay kertas).</dd>
+      <dt>Pertanyaan (<code>pertanyaan</code>)</dt><dd>Teks soal. Wajib diisi.</dd>
+      <dt>Pilihan A sampai E</dt><dd>A sampai D wajib untuk pilihan ganda; E boleh kosong.</dd>
+      <dt>Kunci (<code>kunci</code>)</dt><dd>Huruf jawaban benar untuk pilihan ganda (contoh: <code>A</code>).</dd>
+      <dt>Pasangan (<code>pasangan</code>)</dt><dd>Khusus soal menjodohkan: tulis satu pasangan per baris di dalam sel, contoh <code>Jakarta =&gt; DKI</code>.</dd>
+      <dt>Pengecoh (<code>pengecoh</code>)</dt><dd>Opsional. Jawaban kanan tambahan untuk soal menjodohkan, satu per baris sel.</dd>
+      <dt>Bobot (<code>bobot</code>)</dt><dd>Poin soal. Bila dikosongkan otomatis diisi 2.</dd>
+      <dt>Arah teks (<code>arah</code>)</dt><dd>Boleh kosong (normal). Isi <code>rtl</code> hanya untuk teks Arab (kanan ke kiri).</dd>
+      <dt>Kolom tambahan (boleh kosong)</dt><dd>Tingkat kelas, level kognitif (C1 sampai C6), tag (pisahkan dengan koma), sumber, dan pembahasan.</dd>
     </dl>
-    <p class="meta">Gambar tidak ikut diimpor. Tambahkan gambar lewat editor soal.</p>
+    <p class="meta">Gambar tidak ikut diimpor. Tambahkan gambar lewat tombol ubah soal setelah diimpor.</p>
   </section>
 </div>
 {{end}}

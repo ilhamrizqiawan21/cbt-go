@@ -155,9 +155,11 @@ func tanganiBeranda(d Deps, templat string, pathAktif string) http.HandlerFunc {
 			},
 			Admin:       admin,
 			Awal:        pathAktif,
-			URLTambah:   pathAktif + "/ujian?tambah=1",
 			TanggalIni:  kini,
 			JumlahUjian: len(daftar),
+		}
+		if admin {
+			data.URLTambah = pathAktif + "/ujian?tambah=1"
 		}
 
 		namaMapel := map[uint64]string{}
@@ -366,7 +368,7 @@ func isiTindakanBeranda(data *dataBeranda, daftar []ujian.Ujian, kini time.Time,
 				tambah(tindakan{Ikon: "i-triangle-alert", Jenis: "st-menunggu", Prioritas: 1,
 					Teks: "belum ada soal", Href: url("soal"), Tombol: "Tambah soal"})
 			}
-			if s.JumlahKelas == 0 {
+			if data.Admin && s.JumlahKelas == 0 {
 				tambah(tindakan{Ikon: "i-triangle-alert", Jenis: "st-menunggu", Prioritas: 1,
 					Teks: "belum ada kelas peserta", Href: data.Awal + "/ujian", Tombol: "Atur kelas"})
 			}

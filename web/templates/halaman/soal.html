@@ -25,19 +25,23 @@
     </a>{{end}}
   </div>
   <div class="aksi-kepala" role="group" aria-label="Tambah soal">
-    <span class="meta label-aksi">Tambah soal:</span>
-    <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=essay_kertas">
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
-      <span>Essay kertas</span>
-    </a>
-    <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=menjodohkan">
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
-      <span>Menjodohkan</span>
-    </a>
     <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
-      <span>Pilihan ganda</span>
+      <span>Tambah pilihan ganda</span>
     </a>
+    <details class="menu-tambah-soal">
+      <summary class="tombol">Tipe lain</summary>
+      <div class="menu-tambah-isi">
+        <a class="tombol tombol-hantu" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=menjodohkan">
+          <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+          <span>Menjodohkan</span>
+        </a>
+        <a class="tombol tombol-hantu" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=essay_kertas">
+          <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+          <span>Essay kertas</span>
+        </a>
+      </div>
+    </details>
   </div>
 </div>
 

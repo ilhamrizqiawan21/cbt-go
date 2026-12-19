@@ -26,6 +26,7 @@ type selEssay struct {
 type barisNilaiEssay struct {
 	penilaian.BarisEssay
 	StatusLabel string
+	StatusKelas string
 	Sel         []selEssay
 }
 
@@ -37,10 +38,13 @@ type kolomNilaiEssay struct {
 type dataNilaiEssay struct {
 	Layout
 	dataTabUjian
-	Kolom       []kolomNilaiEssay
-	Baris       []barisNilaiEssay
-	PesanSukses string
-	GalatUmum   string
+	Kolom          []kolomNilaiEssay
+	Baris          []barisNilaiEssay
+	DaftarKelas    []string
+	JumlahFinal    int
+	JumlahMenunggu int
+	PesanSukses    string
+	GalatUmum      string
 }
 
 func labelStatusKoreksi(s string) string {
@@ -71,7 +75,14 @@ func susunKolomEssay(papan penilaian.PapanEssay) []kolomNilaiEssay {
 func susunBarisEssay(papan penilaian.PapanEssay) []barisNilaiEssay {
 	out := make([]barisNilaiEssay, len(papan.Baris))
 	for i, b := range papan.Baris {
-		baris := barisNilaiEssay{BarisEssay: b, StatusLabel: labelStatusKoreksi(b.StatusKoreksi)}
+		kelas := "st-netral"
+		switch b.StatusKoreksi {
+		case "final":
+			kelas = "st-selesai"
+		case "menunggu_essay":
+			kelas = "st-menunggu"
+		}
+		baris := barisNilaiEssay{BarisEssay: b, StatusLabel: labelStatusKoreksi(b.StatusKoreksi), StatusKelas: kelas}
 		for _, s := range papan.Soal {
 			sel := selEssay{Nama: fmt.Sprintf("skor_%d_%d", b.SesiID, s.ID), Awal: fmt.Sprintf("awal_%d_%d", b.SesiID, s.ID)}
 			if v := b.Skor[s.ID]; v != nil {
@@ -82,6 +93,23 @@ func susunBarisEssay(papan penilaian.PapanEssay) []barisNilaiEssay {
 		out[i] = baris
 	}
 	return out
+}
+
+func isiRingkasanEssay(data *dataNilaiEssay) {
+	adaKelas := map[string]bool{}
+	data.DaftarKelas = nil
+	data.JumlahFinal, data.JumlahMenunggu = 0, 0
+	for _, b := range data.Baris {
+		if b.StatusKoreksi == "final" {
+			data.JumlahFinal++
+		} else {
+			data.JumlahMenunggu++
+		}
+		if b.Kelas != "" && !adaKelas[b.Kelas] {
+			adaKelas[b.Kelas] = true
+			data.DaftarKelas = append(data.DaftarKelas, b.Kelas)
+		}
+	}
 }
 
 func tanganiNilaiEssay(d Deps, awal string) http.HandlerFunc {
@@ -183,6 +211,7 @@ func jawabGalatEssay(w http.ResponseWriter, d Deps, err error, konteks string) {
 }
 
 func renderNilaiEssay(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataNilaiEssay) {
+	isiRingkasanEssay(data)
 	w.Header().Set("Cache-Control", "no-store")
 	if tab, err := muatTabUjian(context.Background(), d, pelaku, awal, data.Ujian, "Nilai essay", ""); err == nil {
 		data.dataTabUjian = tab

@@ -13528,3 +13528,82 @@ Temuan mesin build: crash acak lintas program. Kernel mencatat general protectio
 Belum diverifikasi: bukti APK rilis ujung ke ujung (HP uji wajib debug USB untuk adb; rilis menolak HP itu); uji pasang lewat halaman unduh di browser HP (Play Protect/izin sumber tidak dikenal); HP lain.
 Keputusan terkait: G-127, G-128
 Lanjutan: owner: uji rilis di HP dengan Opsi pengembang mati lewat Wi-Fi sekolah; tes RAM dengan root (`sudo memtester 6G 2` atau Memtest86+ dari GRUB); review EB-04/EB-07; EB-09 foto berkala (belum ada: tanpa izin kamera di APK, tanpa endpoint).
+
+### HO-352 | 2026-12-19 | Antigravity | UX Guru (G-129)
+Status: menunggu review
+Dikerjakan: penyederhanaan sidebar guru dan alur pengerjaan agar ramah guru non-teknis, atas persetujuan owner ("kerjakan semua" setelah inspeksi).
+- Sidebar guru diringkas dari 9 menjadi 6 menu sesuai urutan kerja harian (`Beranda`, `Ujian saya`, `Monitor ujian`, `Perlu dinilai`, `Laporan`, `Bank soal`). `/guru/pelanggaran` menyorot `Monitor ujian`, `/guru/analisis` menyorot `Laporan`, `/guru/profil` dipindah ke tautan nama pengguna di bawah sidebar. Kotak cari menu disembunyikan untuk sidebar ringkas (`<= 10` item). Label peran admin/guru dirapikan.
+- Beranda guru: menyembunyikan tombol `Tambah ujian` dan `Jadwalkan ujian` (`URLTambah` kosong untuk non-admin), mengganti tombol utama menjadi `Perlu dinilai`, menjadikan kartu `Essay menunggu` dapat diklik ke `/guru/perlu-dinilai`, dan menyaring tindakan `Atur kelas` agar hanya tampil untuk admin.
+- Memperbaiki teks/tautan jebakan sisa sebelum G-122: `monitor.html` (hapus tautan mati `Atur kelas peserta` untuk guru, label `Susulan & reset siswa`), `susulan.html` (`Reset semua sesi` hanya untuk admin), `rekap.html` (arahkan ke admin bila peserta kosong), `laporan-cetak.html` (panel `Rekap ujian` dipindah ke atas `Leger nilai`, tambah tombol `Analisis butir soal` untuk guru, perbaiki pesan kelas kosong), `profil-guru.html` (`mengisi soal dan memantau ujian`), `nilai-essay.html` (`tab Soal ujian atau bank soal`), `ujian-hub.html` (seragamkan `Pratinjau sebagai siswa`), `pantau.html` (tambah tombol `Catatan pelanggaran`), `nilai-essay-impor.html` (perbaiki `{{2000}}` -> `2.000`).
+- Soal menjodohkan: `kiri_id`/`kanan_id` diubah menjadi `hidden` dan dibuat otomatis di `web/static/js/soal.js` serta cadangan server di `internal/halaman/soal.go` (hanya bila kosong; validasi ID eksplisit tidak sah tetap dipertahankan). Dropdown kunci menampilkan teks sisi kiri dan sisi kanan langsung tanpa kode ID.
+- Mode `Ambil dari bank` (`?untuk=<id>`): menyembunyikan impor/ekspor, tombol tambah soal, dan dropdown 9 aksi massal; menampilkan satu bar fokus dengan tombol `Masukkan ke ujian` dan tautan `Kembali ke soal ujian`.
+- `soal.html`: merapikan tombol tambah soal menjadi satu tombol utama (`Tambah pilihan ganda`) + `<details class="menu-tambah-soal">` (`Tipe lain`: Menjodohkan, Essay kertas), responsif di layar sempit.
+- `bank-impor.html`: menyederhanakan bahasa panduan impor ke bahasa Indonesia yang lebih awam.
+File: `internal/halaman/{menu,beranda,bank_soal,soal}.go`, `internal/halaman/{halaman_test,menu_segera_test,beranda_test,soal_test,bank_massal_test}.go`, `web/templates/partial/{sidebar,beranda,editor-soal}.html`, `web/templates/halaman/{monitor,susulan,rekap,laporan-cetak,profil-guru,nilai-essay,ujian-hub,pantau,bank-soal,soal,bank-impor,nilai-essay-impor}.html`, `web/static/js/soal.js`, `web/static/css/app.css`, `docs/{DECISION,HANDOFF}.md`.
+Bukti:
+- `gofmt -l` pada berkas Go yang diubah: bersih.
+- `go vet ./...`: exit 0.
+- `node --check web/static/js/soal.js`: exit 0.
+- `make check`: exit 0 (26 paket ber-tes lulus, termasuk `internal/halaman` 19.663s dan `internal/tampilan` 0.025s).
+- `make build`: exit 0 (`bin/cbt-go`).
+- Cek em dash pada baris tambahan (`git diff ... | grep "^+" | grep "—"`): `NO_EM_DASH`.
+Belum diverifikasi:
+- Tes integrasi DB (`CBT_WAJIB_DB=1`): MySQL tidak berjalan di lingkungan sandbox (`dial tcp 127.0.0.1:3306: connect: connection refused`, socket `/run/mysqld` tidak ada).
+- Uji klik dan tangkapan layar browser nyata (360 px dan 1280 px, terang dan gelap): belum dijalankan karena MySQL tidak tersedia untuk menyalakan server demo/fixture.
+- Review terpisah belum dilakukan.
+Keputusan terkait: G-122, G-129
+Lanjutan: jalankan server demo/fixture saat MySQL aktif untuk uji browser 360/1280 px (terang/gelap) pada sidebar guru, beranda, editor menjodohkan, dan mode ambil dari bank; lakukan review terpisah sebelum commit.
+
+### HO-353 | 2026-12-19 | Antigravity | Pratinjau soal, PDF Portrait A4, Ekspor PDF bank soal (G-130)
+Status: menunggu review
+Dikerjakan:
+- **Pratinjau soal jadi menu sendiri**: tambah item sidebar `Pratinjau soal` (`i-eye`) di `/guru/pratinjau-soal` (menu guru kini 7 item, diletakkan sesudah `Ujian saya`) dan `/admin/pratinjau-soal` (menu admin kini 19 item, sesudah `Bank soal`). Halaman `web/templates/halaman/pratinjau-pilih.html` + `tanganiPratinjauPilih` (`internal/halaman/soal_bank.go`) menampilkan daftar ujian beserta jumlah soal dan tombol langsung `Laptop` / `HP` (`?dari=menu` membuat tombol kembali mengarah ke halaman menu pratinjau).
+- **Semua laporan PDF A4 potret**: `internal/laporan/pdf_tabel.go` selalu memakai `fpdf.New("P", "mm", "A4", "")` (menghapus peralihan otomatis ke lanskap `batasKolPotr`). Menambahkan `ukuranTabelPDF` agar font, padding, dan tinggi baris menyesuaikan rapi bila kolom > 6 (`7.5 pt`) atau > 8 (`7.0 pt`). `web/static/css/app.css` `@page` diperjelas menjadi `size: A4 portrait`. Ekspor Excel tidak diubah.
+- **Ekspor PDF bank soal**: menambah `GET /admin/bank-soal/ekspor.pdf` dan `GET /guru/bank-soal/ekspor.pdf` (`tanganiBankSoalEksporPDF` di `internal/halaman/bank_massal.go`) memakai `tabelEkspor` + `kirimPDFTabel` (A4 potret) dengan kolom `No`, `Mapel`, `Tipe`, `Pertanyaan`, `Kunci`, `Bobot`, serta tombol `.aksi-ekspor` PDF di `web/templates/halaman/bank-soal.html`.
+File: `internal/laporan/{pdf_tabel,pdf_tabel_test}.go`, `internal/halaman/{menu,pasang,soal_bank,bank_massal,bank_soal,halaman_test,bank_massal_test}.go`, `web/templates/halaman/{pratinjau-pilih,bank-soal}.html`, `web/static/css/app.css`, `docs/{DECISION,HANDOFF}.md`.
+Bukti:
+- `gofmt`, `go vet ./...`, `go test -count=1 ./...` (`make check`): lulus 26 paket ber-tes (termasuk `internal/laporan` 0.099s, `internal/halaman` 16.640s, `internal/tampilan` 0.049s).
+- `TestTulisPDFTabel`: semua kasus termasuk 12 kolom menghasilkan A4 potret (`595.28 x 841.89`) dan bukan lanskap.
+- `TestBankEksporHalaman`: ekspor PDF bank soal mengembalikan `%PDF-`, `application/pdf`, A4 potret, dan 403 untuk siswa.
+- `TestPratinjauUjianHalaman`: menguji `/guru/pratinjau-soal` dan `?dari=menu` kembali ke `/guru/pratinjau-soal`.
+- `make build`: menghasilkan `bin/cbt-go`.
+- Cek em dash pada baris tambahan & `pratinjau-pilih.html`: bersih.
+Belum diverifikasi:
+- Uji visual PDF hasil unduhan (terutama tabel lebar seperti Leger nilai / Daftar ujian pada A4 potret) dan uji klik browser nyata karena MySQL tidak berjalan di sandbox.
+- Tes integrasi DB (`CBT_WAJIB_DB=1`) dan review terpisah sebelum commit.
+Keputusan terkait: G-129, G-130
+Lanjutan: restart `make run` di host, periksa tampilan halaman `Pratinjau soal`, unduh PDF bank soal dan satu laporan berkolom banyak untuk mengecek keterbacaan A4 potret; review terpisah sebelum commit.
+
+### HO-354 | 2026-12-19 | Antigravity | Perbaikan kolom Pratinjau soal
+Status: menunggu review
+Dikerjakan: memperbaiki tombol `Laptop` dan `HP` yang bertumpuk pada tabel halaman `/guru/pratinjau-soal` (ditemukan dari tangkapan layar owner). Akar masalah: kelas `.aksi` memakai `grid-auto-columns: var(--control-h-sm)` khusus tombol ikon persegi sehingga tombol berteks menyempit dan saling menumpuk. Diganti menjadi `.aksi-baris.aksi-pratinjau` (`flex-wrap: nowrap; justify-content: center; gap: var(--s-2); white-space: nowrap`) dan ikon dihapus (sebelumnya `HP` memakai `i-eye` yang kurang tepat dan sprite belum memiliki `i-smartphone`).
+File: `web/templates/halaman/pratinjau-pilih.html`, `web/static/css/app.css`, `docs/HANDOFF.md`.
+Bukti: `go test -count=1 -run TestPratinjauUjianHalaman ./internal/halaman/` ok (`0.102s`), `go test -count=1 ./internal/tampilan/` ok (`0.016s`).
+Belum diverifikasi: tangkapan layar ulang setelah restart server owner; review terpisah.
+Keputusan terkait: G-130
+Lanjutan: owner restart `make run` dan muat ulang `/guru/pratinjau-soal` (hard refresh bila CSS masih di-cache).
+
+### HO-355 | 2026-12-19 | Antigravity | Kemudahan input nilai essay
+Status: menunggu review
+Dikerjakan: memperbaiki halaman `/guru/ujian/{id}/nilai-essay` berdasarkan tangkapan layar owner ("input nilai essay belum mudah").
+- Input skor diperkecil dari selebar kolom (~500 px) menjadi `6.25rem` (`text-align: center; tabular-nums`) dengan teks `/ <bobot>` tepat di samping angka dan placeholder `0-<bobot>`, sehingga jarak mata dari nama siswa ke angka dekat.
+- Menambah tombol pintas `Maks` di samping tiap kolom skor (klik langsung mengisi nilai maksimal lalu memindahkan fokus ke siswa berikutnya).
+- Menambah ringkasan progres di atas tabel (`X dari Y siswa final · Z belum dinilai`), badge warna `st-selesai` / `st-menunggu` pada status, serta highlight latar lembut `--warning` pada baris siswa yang belum dinilai (`tr[data-belum]`).
+- Menambah `web/static/js/nilai-essay.js`: pencarian nama/NIS, saringan kelas (bila > 1 kelas), centang `Hanya belum dinilai`, navigasi `Enter` / panah atas-bawah antar siswa pada kolom soal yang sama, validasi rentang langsung, hitungan perubahan belum disimpan, dan peringatan `beforeunload`.
+- Menambah bilah simpan menempel (`.bar-simpan-essay`, `position: sticky; bottom: 0`) agar tombol `Simpan nilai` selalu terlihat tanpa scroll sampai bawah.
+- Token warna diperbaiki agar memakai token resmi `token.css` (`--warning`, `--warning-text`, `--destructive-text`, tanpa hex hardcode).
+- Memperbaiki kelas `.nowrap` yang tidak ada menjadi `.tanpa-patah`.
+File: `internal/halaman/{nilai_essay,nilai_essay_test}.go`, `web/templates/halaman/nilai-essay.html`, `web/static/js/nilai-essay.js`, `web/static/css/app.css`, `docs/HANDOFF.md`.
+Bukti: `gofmt`, `go vet ./internal/halaman/...`, `node --check web/static/js/nilai-essay.js`, `go test -count=1 -run TestNilaiEssay ./internal/halaman/` ok, `go test -count=1 ./internal/tampilan/` ok.
+Belum diverifikasi: tangkapan layar ulang di browser (360/1280 px, terang/gelap) setelah restart server; review terpisah.
+Keputusan terkait: G-129
+Lanjutan: owner restart `make run` dan cek halaman `/guru/ujian/7/nilai-essay` (hard refresh bila aset di-cache).
+
+### HO-356 | 2026-12-19 | Antigravity | Perbaikan alignment tengah kolom Pratinjau soal
+Status: menunggu review
+Dikerjakan: menindaklanjuti tangkapan layar owner (`/guru/pratinjau-soal`) di mana tombol `Laptop` dan `HP` menempel ke kanan (pusat ~1796 px) sementara header `Pratinjau` berada di tengah (~1717 px). Penyebab: `<span class="aksi-baris aksi-pratinjau">` masih mewarisi `justify-content: flex-end` dari `.aksi-baris` bila CSS baru belum termuat/tertimpa. Diganti menjadi `<span class="aksi-pratinjau">` berdiri sendiri dengan `display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); flex-wrap: nowrap; white-space: nowrap;` di dalam `td` yang sudah `text-align: center`.
+File: `web/templates/halaman/pratinjau-pilih.html`, `web/static/css/app.css`, `docs/HANDOFF.md`.
+Bukti: `go test -count=1 -run TestPratinjauUjianHalaman ./internal/halaman/` ok (`0.097s`), `go test -count=1 ./internal/tampilan/` ok (`0.017s`).
+Belum diverifikasi: tangkapan layar ulang di browser owner sesudah restart + `Ctrl+Shift+R`; review terpisah.
+Keputusan terkait: G-130
+Lanjutan: owner restart `make run` lalu hard refresh (`Ctrl+Shift+R`) pada `/guru/pratinjau-soal`.

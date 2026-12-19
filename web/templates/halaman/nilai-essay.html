@@ -8,12 +8,21 @@
 </div>
 
 {{template "tab-ujian" .}}
-<p class="meta"><span class="angka">{{len .Baris}}</span> siswa selesai · <span class="angka">{{len .Kolom}}</span> soal essay kertas</p>
 
 <div class="bilah-alat">
-  <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal">Soal ujian</a>
-  <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/nilai-essay/ekspor.xlsx">Unduh XLSX</a>
-  <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/nilai-essay/impor">Impor dari file</a>
+  <p class="meta ringkas-essay">
+    <strong class="angka">{{.JumlahFinal}}</strong> dari <strong class="angka">{{len .Baris}}</strong> siswa final
+    {{if .JumlahMenunggu}} · <span class="badge st-menunggu"><span class="angka">{{.JumlahMenunggu}}</span> belum dinilai</span>{{end}}
+    · <span class="angka">{{len .Kolom}}</span> soal essay kertas
+  </p>
+  <div class="dorong">
+    <a class="tombol tombol-kecil" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal">Soal ujian</a>
+    <a class="tombol tombol-kecil" href="{{.Awal}}/ujian/{{.Ujian.ID}}/nilai-essay/impor">Impor dari file</a>
+    {{if .Baris}}<div class="aksi-ekspor" role="group" aria-label="Unduh nilai essay">
+      <a class="tombol tombol-ikon pdf" href="{{.Awal}}/ujian/{{.Ujian.ID}}/nilai-essay/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></a>
+      <a class="tombol tombol-ikon excel" href="{{.Awal}}/ujian/{{.Ujian.ID}}/nilai-essay/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
+    </div>{{end}}
+  </div>
 </div>
 
 {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
@@ -21,7 +30,7 @@
 {{if not .Kolom}}
 <div class="keadaan-kosong">
   <p><strong>Belum ada soal essay kertas</strong></p>
-  <p class="meta">Tambahkan soal essay kertas di bank soal agar nilainya bisa diinput di sini.</p>
+  <p class="meta">Tambahkan soal essay kertas di tab Soal ujian atau di bank soal agar nilainya bisa diinput di sini.</p>
 </div>
 {{else if not .Baris}}
 <div class="keadaan-kosong">
@@ -29,15 +38,35 @@
   <p class="meta">Nilai essay baru bisa diinput setelah siswa menyelesaikan ujian.</p>
 </div>
 {{else}}
-<form method="post" action="{{.Awal}}/ujian/{{.Ujian.ID}}/nilai-essay" class="form-nilai-essay">
-  <p class="meta">Isi skor dari lembar jawaban kertas. Kosongkan sel untuk menandai belum dinilai. Koma atau titik boleh dipakai untuk desimal.</p>
+<form method="post" action="{{.Awal}}/ujian/{{.Ujian.ID}}/nilai-essay" class="form-nilai-essay" data-form-essay>
+  <div class="bilah-alat bilah-filter-essay perlu-js" hidden>
+    <div class="input-grup input-grup-cari">
+      <svg class="ikon ikon-cari" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
+      <label class="sr-only" for="cari-essay">Cari nama atau NIS</label>
+      <input class="input input-cari" id="cari-essay" type="search" placeholder="Cari nama atau NIS" autocomplete="off" data-cari-essay>
+    </div>
+    {{if gt (len .DaftarKelas) 1}}
+    <div>
+      <label class="sr-only" for="kelas-essay">Saring kelas</label>
+      <select class="select select-auto" id="kelas-essay" data-kelas-essay>
+        <option value="">Semua kelas</option>
+        {{range .DaftarKelas}}<option value="{{.}}">{{.}}</option>{{end}}
+      </select>
+    </div>
+    {{end}}
+    <label class="cek cek-saring-essay">
+      <input type="checkbox" data-hanya-belum>
+      <span>Hanya belum dinilai{{if .JumlahMenunggu}} ({{.JumlahMenunggu}}){{end}}</span>
+    </label>
+  </div>
+  <p class="meta petunjuk-essay">Ketik skor lalu tekan <strong>Enter</strong> untuk turun ke siswa berikutnya. Koma atau titik boleh dipakai untuk desimal.</p>
   <div class="tabel-bungkus tabel-nilai-essay tabel-responsif">
     <table class="tabel">
       <thead>
         <tr>
-          <th scope="col">Siswa</th>
+          <th scope="col" class="kiri">Siswa</th>
           {{range .Kolom}}
-          <th scope="col">
+          <th scope="col" class="kolom-skor-essay">
             <span>Soal {{.Urutan}}</span>
             <span class="meta">Maks {{desimal .BobotTeks}}</span>
           </th>
@@ -46,30 +75,37 @@
         </tr>
       </thead>
       <tbody>
-        {{range .Baris}}{{$nama := .Nama}}
-        <tr>
+        {{range .Baris}}{{$nama := .Nama}}{{$belum := ne .StatusKoreksi "final"}}
+        <tr data-baris-essay data-nama="{{.Nama}}" data-nis="{{.NIS}}" data-kelas="{{.Kelas}}"{{if $belum}} data-belum="1"{{end}}>
           <th scope="row" class="kiri" data-utama data-label="Siswa">
             <span>{{.Nama}}</span>
             <span class="meta">{{.NIS}} · {{.Kelas}}</span>
           </th>
-          {{range $i, $sel := .Sel}}
-          <td data-label="Soal {{(index $.Kolom $i).Urutan}} · maks {{desimal (index $.Kolom $i).BobotTeks}}"{{if $sel.Galat}} data-galat{{end}}>
+          {{range $i, $sel := .Sel}}{{$kol := index $.Kolom $i}}
+          <td class="kolom-skor-essay" data-label="Soal {{$kol.Urutan}} · maks {{desimal $kol.BobotTeks}}"{{if $sel.Galat}} data-galat{{end}}>
             <input type="hidden" name="{{$sel.Awal}}" value="{{$sel.Nilai}}">
-            <label class="sr-only" for="{{$sel.Nama}}">Skor {{$nama}}</label>
-            <input class="input angka" id="{{$sel.Nama}}" name="{{$sel.Nama}}" inputmode="decimal" autocomplete="off" value="{{$sel.Nilai}}"{{if $sel.Galat}} aria-invalid="true" aria-describedby="g-{{$sel.Nama}}"{{end}}>
-            {{if $sel.Galat}}<p class="galat" id="g-{{$sel.Nama}}">{{$sel.Galat}}</p>{{end}}
+            <label class="sr-only" for="{{$sel.Nama}}">Skor {{$nama}} soal {{$kol.Urutan}}</label>
+            <div class="input-skor-essay">
+              <input class="input angka" id="{{$sel.Nama}}" name="{{$sel.Nama}}" inputmode="decimal" autocomplete="off" placeholder="0-{{desimal $kol.BobotTeks}}" data-kolom="{{$i}}" data-maks="{{$kol.BobotTeks}}" value="{{$sel.Nilai}}"{{if $sel.Galat}} aria-invalid="true" aria-describedby="g-{{$sel.Nama}}"{{end}}>
+              <span class="meta skor-maks">/ {{desimal $kol.BobotTeks}}</span>
+              <button class="tombol tombol-kecil tombol-hantu tombol-maks perlu-js" type="button" hidden data-isi-maks="{{$kol.BobotTeks}}" aria-label="Isi skor maksimal {{desimal $kol.BobotTeks}} untuk {{$nama}} soal {{$kol.Urutan}}">Maks</button>
+            </div>
+            <p class="galat" id="g-{{$sel.Nama}}" data-galat-lokal{{if not $sel.Galat}} hidden{{end}}>{{$sel.Galat}}</p>
           </td>
           {{end}}
-          <td data-label="Status">{{.StatusLabel}}{{if .NilaiAkhir}} <span class="meta">(nilai {{.NilaiAkhir}})</span>{{end}}</td>
+          <td data-label="Status">
+            <span class="badge {{.StatusKelas}}">{{.StatusLabel}}</span>
+            {{if .NilaiAkhir}} <span class="meta tanpa-patah">(nilai {{.NilaiAkhir}})</span>{{end}}
+          </td>
         </tr>
         {{end}}
       </tbody>
     </table>
+    <p class="kosong-saring-essay meta" data-kosong-essay hidden>Tidak ada siswa yang cocok dengan filter.</p>
   </div>
-  <div class="bilah-alat">
-    <div class="dorong">
-      <button class="tombol tombol-utama" type="submit">Simpan nilai</button>
-    </div>
+  <div class="bar-simpan-essay">
+    <p class="meta" data-status-simpan aria-live="polite">Ubah skor di atas, lalu tekan Simpan nilai.</p>
+    <button class="tombol tombol-utama" type="submit" data-kirim>Simpan nilai</button>
   </div>
 </form>
 {{end}}
@@ -78,3 +114,4 @@
 <template data-toast="sukses">{{.PesanSukses}}</template>
 {{end}}
 {{end}}
+{{define "skrip"}}<script src="{{aset "js/nilai-essay.js"}}" defer></script>{{end}}

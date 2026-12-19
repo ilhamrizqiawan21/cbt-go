@@ -146,6 +146,16 @@ func TestBeranda_Dasbor(t *testing.T) {
 		if strings.Contains(body, `id="judul-aktivitas"`) {
 			t.Fatal("guru tidak boleh melihat log aktivitas")
 		}
+		for _, larang := range []string{"Tambah ujian", "Jadwalkan ujian", "Atur kelas", "belum ada kelas peserta", `class="cari-menu"`} {
+			if strings.Contains(body, larang) {
+				t.Fatalf("beranda guru tidak boleh memuat %q", larang)
+			}
+		}
+		for _, harap := range []string{`href="/guru/perlu-dinilai"`, `href="/guru/profil"`} {
+			if !strings.Contains(body, harap) {
+				t.Fatalf("beranda guru kurang %q", harap)
+			}
+		}
 		if !strings.Contains(potongBagian(t, body, `id="judul-tindakan"`), `/guru/ujian/3/nilai-essay`) {
 			t.Fatal("tindakan guru harus memakai awalan /guru")
 		}

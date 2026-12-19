@@ -10,6 +10,10 @@
     {{if .TotalSemua}}<p class="meta"><span class="angka">{{.Tabel.Info.Total}}</span>{{if .AdaFilter}} dari <span class="angka">{{.TotalSemua}}</span>{{end}} ujian{{if ne .Awal "/admin"}} · jadwal disusun admin, Anda mengisi soalnya{{end}}</p>{{end}}
   </div>
   <div class="aksi-kepala">
+    {{if .TotalSemua}}<div class="aksi-ekspor" role="group" aria-label="Unduh daftar ujian">
+      <button type="submit" class="tombol tombol-ikon pdf" form="f-ujian" formaction="{{.Awal}}/ujian/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></button>
+      <button type="submit" class="tombol tombol-ikon excel" form="f-ujian" formaction="{{.Awal}}/ujian/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></button>
+    </div>{{end}}
     {{if and .PilihanMapel .TotalSemua (eq .Awal "/admin")}}
     {{template "tombol-tambah-ujian" .}}
     {{end}}
@@ -18,7 +22,7 @@
 
 <div class="blok-daftar">
 {{if .TotalSemua}}
-<form method="get" action="{{.Awal}}/ujian" class="kartu filter-ujian" aria-label="Saring ujian">
+<form method="get" action="{{.Awal}}/ujian" id="f-ujian" class="kartu filter-ujian" aria-label="Saring ujian">
   <div class="filter-ujian-utama">
     <div class="field"{{if .Tabel.Galat}} data-galat{{end}}>
       <label class="label" for="f-cari-ujian">Cari ujian</label>

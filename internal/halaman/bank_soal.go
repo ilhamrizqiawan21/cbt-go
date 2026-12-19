@@ -87,7 +87,9 @@ type dataBankSoal struct {
 	IDTerpilih        []uint64
 	PilihanUjian      []pilihanUjianBank
 	UntukUjian        string
+	JudulUntukUjian   string
 	TautImpor         string
+	TautEksporPDF     string
 	TautEksporXLSX    string
 	TautEksporCSV     string
 }
@@ -253,6 +255,7 @@ func muatDataBank(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pe
 	if _, ok := d.BankSoal.(pengelolaBankMassal); ok {
 		data.BankMassal = true
 		data.TautImpor = data.Dasar + "/impor"
+		data.TautEksporPDF = k.URL(data.Dasar+"/ekspor.pdf", nil)
 		data.TautEksporXLSX = k.URL(data.Dasar+"/ekspor.xlsx", nil)
 		data.TautEksporCSV = k.URL(data.Dasar+"/ekspor.csv", nil)
 		data.UntukUjian = strings.TrimSpace(r.FormValue("untuk"))
@@ -263,6 +266,9 @@ func muatDataBank(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pe
 					nama[m.ID] = m.Nama
 				}
 				for _, u := range daftar {
+					if data.UntukUjian != "" && strconv.FormatUint(u.ID, 10) == data.UntukUjian {
+						data.JudulUntukUjian = u.Judul
+					}
 					if n, ada := nama[u.MapelID]; ada && (data.FMapel == "" || data.FMapel == strconv.FormatUint(u.MapelID, 10)) {
 						data.PilihanUjian = append(data.PilihanUjian, pilihanUjianBank{ID: u.ID, Label: u.Judul + " · " + n})
 					}

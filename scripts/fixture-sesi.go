@@ -192,12 +192,12 @@ type fixtureData struct {
 }
 
 const (
-	demoAdminUser     = "fixture-admin"
-	demoAdminPassword = "FixtureAdmin123!"
-	demoGuruUser      = "fixture-guru-demo"
-	demoGuruPassword  = "FixtureGuru123!"
-	demoStudentNIS    = "FIX-DEMO-001"
-	demoStudentPIN    = "864202"
+	demoAdminUser     = "admin"
+	demoAdminPassword = "admin1234567"
+	demoGuruUser      = "guru"
+	demoGuruPassword  = "guru1234"
+	demoStudentNIS    = "10001"
+	demoStudentPIN    = "123456"
 )
 
 func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string, demo bool) (fixtureData, error) {

@@ -40,8 +40,8 @@
             {{range $i, $item := .FormKiri}}
             <div class="jodoh-item-editor" data-jodoh-baris>
               <span class="penanda" data-jodoh-nomor>{{$i}}</span>
-              <div class="field"><label class="sr-only" for="jodoh-kiri-id-{{$i}}">ID kiri {{$i}}</label><input class="input" id="jodoh-kiri-id-{{$i}}" name="kiri_id" value="{{$item.ID}}" maxlength="8" placeholder="ID" required data-jodoh-id>{{if $item.GalatID}}<p class="galat">{{$item.GalatID}}</p>{{end}}</div>
-              <div class="field"><label class="sr-only" for="jodoh-kiri-teks-{{$i}}">Teks kiri {{$i}}</label><input class="input" id="jodoh-kiri-teks-{{$i}}" name="kiri_teks" value="{{$item.Teks}}" maxlength="500" placeholder="Teks kiri" required data-jodoh-teks>{{if $item.GalatTeks}}<p class="galat">{{$item.GalatTeks}}</p>{{end}}</div>
+              <input type="hidden" name="kiri_id" value="{{$item.ID}}" data-jodoh-id>
+              <div class="field"><label class="sr-only" for="jodoh-kiri-teks-{{$i}}">Teks kiri {{$i}}</label><input class="input" id="jodoh-kiri-teks-{{$i}}" name="kiri_teks" value="{{$item.Teks}}" maxlength="500" placeholder="Tulis istilah atau pertanyaan" required data-jodoh-teks>{{if $item.GalatID}}<p class="galat">{{$item.GalatID}}</p>{{end}}{{if $item.GalatTeks}}<p class="galat">{{$item.GalatTeks}}</p>{{end}}</div>
               <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" data-hapus-jodoh aria-label="Hapus baris kiri {{$i}}" title="Hapus baris"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg></button>
             </div>
             {{end}}
@@ -53,8 +53,8 @@
             {{range $i, $item := .FormKanan}}
             <div class="jodoh-item-editor" data-jodoh-baris>
               <span class="penanda" data-jodoh-nomor>{{$i}}</span>
-              <div class="field"><label class="sr-only" for="jodoh-kanan-id-{{$i}}">ID kanan {{$i}}</label><input class="input" id="jodoh-kanan-id-{{$i}}" name="kanan_id" value="{{$item.ID}}" maxlength="8" placeholder="ID" required data-jodoh-id>{{if $item.GalatID}}<p class="galat">{{$item.GalatID}}</p>{{end}}</div>
-              <div class="field"><label class="sr-only" for="jodoh-kanan-teks-{{$i}}">Teks kanan {{$i}}</label><input class="input" id="jodoh-kanan-teks-{{$i}}" name="kanan_teks" value="{{$item.Teks}}" maxlength="500" placeholder="Teks kanan" required data-jodoh-teks>{{if $item.GalatTeks}}<p class="galat">{{$item.GalatTeks}}</p>{{end}}</div>
+              <input type="hidden" name="kanan_id" value="{{$item.ID}}" data-jodoh-id>
+              <div class="field"><label class="sr-only" for="jodoh-kanan-teks-{{$i}}">Teks kanan {{$i}}</label><input class="input" id="jodoh-kanan-teks-{{$i}}" name="kanan_teks" value="{{$item.Teks}}" maxlength="500" placeholder="Tulis jawaban pasangan" required data-jodoh-teks>{{if $item.GalatID}}<p class="galat">{{$item.GalatID}}</p>{{end}}{{if $item.GalatTeks}}<p class="galat">{{$item.GalatTeks}}</p>{{end}}</div>
               <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" data-hapus-jodoh aria-label="Hapus baris kanan {{$i}}" title="Hapus baris"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg></button>
             </div>
             {{end}}
@@ -65,7 +65,7 @@
           <p class="meta">Pilih satu jawaban kanan untuk setiap baris kiri.</p>
           <div data-kunci-jodoh>
             {{range $i, $kunci := .FormKunciJodoh}}
-            <div class="baris-kunci-jodoh" data-kunci-jodoh-baris><span class="penanda" data-jodoh-nomor>{{$i}}</span><span data-kunci-jodoh-kiri>{{with index $.FormKiri $i}}{{.ID}}{{end}}</span><select class="select" name="kunci" required data-kunci-jodoh-select><option value="">Pilih pasangan</option>{{range $.FormKanan}}<option value="{{.ID}}"{{if eq .ID $kunci}} selected{{end}}>{{.ID}} · {{.Teks}}</option>{{end}}</select>{{if index $.GalatKunciJodoh $i}}<p class="galat">{{index $.GalatKunciJodoh $i}}</p>{{end}}</div>
+            <div class="baris-kunci-jodoh" data-kunci-jodoh-baris><span class="penanda" data-jodoh-nomor>{{$i}}</span><span data-kunci-jodoh-kiri>{{with index $.FormKiri $i}}{{if .Teks}}{{.Teks}}{{else}}Baris kiri{{end}}{{end}}</span><select class="select" name="kunci" required data-kunci-jodoh-select><option value="">Pilih pasangan</option>{{range $.FormKanan}}<option value="{{.ID}}"{{if eq .ID $kunci}} selected{{end}}>{{if .Teks}}{{.Teks}}{{else}}Baris kanan{{end}}</option>{{end}}</select>{{if index $.GalatKunciJodoh $i}}<p class="galat">{{index $.GalatKunciJodoh $i}}</p>{{end}}</div>
             {{end}}
           </div>
         </fieldset>
