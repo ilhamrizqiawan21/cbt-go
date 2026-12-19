@@ -4,7 +4,7 @@
 <div class="publik{{if $latar}} landing landing-foto{{end}}">
   {{template "latar-sekolah" $latar}}
   <a class="lompat-konten" href="#isi">Lompat ke form masuk</a>
-  {{template "bar-publik" true}}
+  {{if .Aplikasi}}{{template "bar-publik-apk"}}{{else}}{{template "bar-publik" true}}{{end}}
   <main id="isi" tabindex="-1" class="publik-isi">
     <section class="masuk" aria-labelledby="judul-masuk-siswa">
       <header class="masuk-kepala">
@@ -34,7 +34,7 @@
         </div>
         <button type="submit" class="tombol tombol-utama tombol-sentuh tombol-penuh" data-kirim>Masuk</button>
       </form>
-      <p class="masuk-silang">Guru atau admin? <a href="/login">Masuk dengan akun sekolah</a></p>
+      {{if not .Aplikasi}}<p class="masuk-silang">Guru atau admin? <a href="/login">Masuk dengan akun sekolah</a></p>{{end}}
     </section>
   </main>
 </div>

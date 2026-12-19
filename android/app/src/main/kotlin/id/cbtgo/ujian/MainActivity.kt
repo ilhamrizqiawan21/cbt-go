@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.ActionMode
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -21,6 +22,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -132,7 +134,9 @@ class MainActivity : Activity() {
                 false
             }
         }
-        findViewById<Button>(R.id.tombol_coba_lagi).setOnClickListener { alamat?.let { buka(it) } }
+        findViewById<Button>(R.id.tombol_coba_lagi).setOnClickListener {
+            alamat?.let { buka(AlamatServer.urlMasuk(it)) }
+        }
         findViewById<Button>(R.id.tombol_ubah_alamat).setOnClickListener { tampilSetup() }
         findViewById<Button>(R.id.tombol_sematkan).setOnClickListener { sematkan() }
         findViewById<Button>(R.id.tombol_periksa_lagi).setOnClickListener { periksaPerangkat() }
@@ -182,7 +186,7 @@ class MainActivity : Activity() {
             when {
                 awal == null -> tampilSetup()
                 tersimpan -> tampilWeb()
-                else -> buka(awal)
+                else -> buka(AlamatServer.urlMasuk(awal))
             }
         }
     }
@@ -215,6 +219,7 @@ class MainActivity : Activity() {
             setSupportZoom(false)
             builtInZoomControls = false
             displayZoomControls = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             userAgentString = "$userAgentString $PENANDA_UA/${BuildConfig.VERSION_NAME}"
         }
         // Sentuhan ditolak bila ada jendela lain (overlay) menutupi WebView.
@@ -275,7 +280,8 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 muat.visibility = View.GONE
-                if (panelMuat.visibility == View.VISIBLE) {
+                val server = alamat
+                if (!terblokir && server != null && AlamatServer.samaAsal(server, url) && panelMuat.visibility == View.VISIBLE) {
                     utama.removeCallbacks(batasMuat)
                     tampilWeb()
                 }
@@ -310,7 +316,12 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun selesaiKunci() {
-            utama.post { lepasKunci() }
+            utama.post {
+                val url = web.url ?: return@post
+                if (Kunci.bolehLepasDariJembatan(AlamatServer.halamanUjian(url))) {
+                    lepasKunci()
+                }
+            }
         }
 
         @JavascriptInterface
@@ -552,7 +563,7 @@ class MainActivity : Activity() {
             web.clearHistory()
         }
         alamat = baru
-        buka(baru)
+        buka(AlamatServer.urlMasuk(baru))
     }
 
     private fun beriTahu(pesan: Int) {
@@ -601,7 +612,18 @@ class MainActivity : Activity() {
         if (halamanDimulai) periksaPerangkat()
     }
 
+    // Saat kunci ujian aktif, tutup paksa bilah aksi teks (Salin/Tempel/Telusuri/Terjemahkan).
+    override fun onActionModeStarted(mode: ActionMode?) {
+        if (kunci) {
+            mode?.finish()
+            return
+        }
+        super.onActionModeStarted(mode)
+    }
+
+    @Deprecated("Dipertahankan untuk kompatibilitas Android 7+")
     override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean) {
+        @Suppress("DEPRECATION")
         super.onMultiWindowModeChanged(isInMultiWindowMode)
         if (halamanDimulai) periksaPerangkat()
     }

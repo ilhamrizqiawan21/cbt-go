@@ -377,8 +377,13 @@ func TestPratinjauUjianHalaman(t *testing.T) {
 	rec := kirim(h, reqToken(http.MethodGet, "/guru/ujian/7/pratinjau", "", "tok-guru"))
 	b := rec.Body.String()
 	if rec.Code != http.StatusOK || !strings.Contains(b, `data-pratinjau="1"`) || !strings.Contains(b, `data-url-soal="/guru/ujian/7/pratinjau/soal"`) ||
+		!strings.Contains(b, `data-mode-pratinjau="laptop"`) || !strings.Contains(b, `data-mode-pratinjau="hp"`) || !strings.Contains(b, "Kembali ke soal") ||
 		!strings.Contains(b, "Keluar dari pratinjau") || !strings.Contains(b, "js/pratinjau.js") || strings.Contains(b, "js/pelanggaran.js") || strings.Contains(b, "js/antrean.js") {
 		t.Fatalf("halaman pratinjau = %d, isi tidak sesuai", rec.Code)
+	}
+	hp := kirim(h, reqToken(http.MethodGet, "/guru/ujian/7/pratinjau?mode=hp", "", "tok-guru"))
+	if hp.Code != http.StatusOK || !strings.Contains(hp.Body.String(), `data-perangkat="hp"`) || !strings.Contains(hp.Body.String(), `data-mode-pratinjau="hp" aria-pressed="true"`) {
+		t.Fatalf("pratinjau mode hp = %d, isi tidak sesuai", hp.Code)
 	}
 	if strings.Contains(b, "Ujian <b>") || !strings.Contains(b, "Ujian &lt;b&gt;") {
 		t.Fatalf("judul ujian harus di-escape")

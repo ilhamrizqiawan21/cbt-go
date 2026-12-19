@@ -6,6 +6,10 @@
     <p class="meta">{{.NamaMapel}}{{if .Ujian.Jenis}} · {{.Ujian.Jenis}}{{end}} <span class="badge {{.KelasSt}}">{{.Status}}</span></p>
   </div>
   <div class="aksi-kepala">
+    <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/pratinjau">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
+      <span>Simulasi sebagai siswa</span>
+    </a>
     <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg>
       <span>Kelola soal dan kunci</span>

@@ -80,13 +80,19 @@ func tanganiPratinjauUjian(d Deps, awal string) http.HandlerFunc {
 			http.Redirect(w, r, fmt.Sprintf("%s/ujian/%d/soal?pesan=pratinjau-kosong", awal, ujianID), http.StatusSeeOther)
 			return
 		}
+		modePerangkat := "laptop"
+		if r.URL.Query().Get("mode") == "hp" {
+			modePerangkat = "hp"
+		}
 		tab, _ := muatTabUjian(r.Context(), d, pelaku, awal, u, "Soal", "")
 		w.Header().Set("Cache-Control", "no-store")
 		if err := d.Renderer.Render(w, http.StatusOK, "siswa-sesi", dataSiswaSesi{
 			Layout:    Layout{Judul: "Pratinjau · " + u.Judul, Pelaku: pelaku},
 			Ujian:     sesi.UjianSiswa{UjianID: ujianID, Judul: u.Judul, Mapel: tab.NamaMapel},
-			Perangkat: "laptop",
+			Perangkat: modePerangkat,
 			Pratinjau: true,
+			AcakSoal:  u.AcakSoal,
+			AcakOpsi:  u.AcakOpsi,
 			URLSoal:   fmt.Sprintf("%s/ujian/%d/pratinjau/soal", awal, ujianID),
 			URLKeluar: fmt.Sprintf("%s/ujian/%d/soal", awal, ujianID),
 		}); err != nil && d.Log != nil {

@@ -83,4 +83,11 @@ class AlamatServerTest {
         assertFalse(AlamatServer.halamanUjian("http://192.168.1.10:8080/siswa"))
         assertFalse(AlamatServer.halamanUjian("bukan url"))
     }
+
+    @Test
+    fun urlMasukLangsungKeLoginSiswa() {
+        assertEquals("http://192.168.1.10:8080/siswa/login", AlamatServer.urlMasuk("http://192.168.1.10:8080/"))
+        assertEquals("http://192.168.1.10:8080/siswa/login", AlamatServer.urlMasuk("192.168.1.10:8080"))
+        assertEquals("https://cbt.mtsn1.sch.id/siswa/login", AlamatServer.urlMasuk("https://cbt.mtsn1.sch.id/"))
+    }
 }

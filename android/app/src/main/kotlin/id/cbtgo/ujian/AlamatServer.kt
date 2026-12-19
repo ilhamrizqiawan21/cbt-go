@@ -43,6 +43,12 @@ object AlamatServer {
         return a == b
     }
 
+    /** URL awal aplikasi siswa agar langsung menuju form login siswa, bukan landing portal. */
+    fun urlMasuk(server: String): String {
+        val dasar = normalisasi(server) ?: server.trimEnd('/') + "/"
+        return "${dasar}siswa/login"
+    }
+
     /** True bila url adalah halaman sesi ujian siswa (/siswa/sesi/{id}); kunci hanya berlaku di sana. */
     fun halamanUjian(url: String): Boolean {
         val uri = try {

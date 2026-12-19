@@ -93,6 +93,7 @@
   --shadow-elevated: 0 12px 32px oklch(0.2 0.05 275 / 0.18), 0 2px 6px oklch(0.2 0.05 275 / 0.08);
   --dur-fast: 150ms;
   --dur-panel: 200ms;
+  --dur-page: 220ms;
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   --z-sticky: 10; --z-sidebar: 20; --z-dialog: 50; --z-toast: 60;

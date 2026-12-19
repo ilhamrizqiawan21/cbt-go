@@ -542,6 +542,49 @@
     }
   }
 
+  var POLA_ARAB = /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\s\u060C\u061B\u061F\u0640\u0660-\u0669\u06F0-\u06F9]+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*)/g;
+
+  function isiTeksArab(el, teks, rtl) {
+    teks = teks || "";
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+    POLA_ARAB.lastIndex = 0;
+    var adaArab = POLA_ARAB.test(teks);
+    // Hanya teks yang benar-benar mengandung huruf Arab yang diperbesar dengan font Amiri.
+    // Pilihan berbahasa Indonesia/Latin tetap ukuran normal dan rata kiri.
+    if (rtl && adaArab && !/[A-Za-z]/.test(teks)) {
+      el.setAttribute("dir", "rtl");
+      el.setAttribute("lang", "ar");
+      el.classList.add("arab");
+      el.textContent = teks;
+      return;
+    }
+    el.setAttribute("dir", rtl && adaArab ? "rtl" : "ltr");
+    el.removeAttribute("lang");
+    el.classList.remove("arab");
+    if (!adaArab) {
+      el.textContent = teks;
+      return;
+    }
+    var bagian = teks.split(POLA_ARAB);
+    for (var i = 0; i < bagian.length; i++) {
+      if (!bagian[i]) {
+        continue;
+      }
+      if (i % 2 === 1) {
+        var sp = document.createElement("span");
+        sp.className = "arab";
+        sp.setAttribute("dir", "rtl");
+        sp.setAttribute("lang", "ar");
+        sp.textContent = bagian[i];
+        el.appendChild(sp);
+      } else {
+        el.appendChild(document.createTextNode(bagian[i]));
+      }
+    }
+  }
+
   function renderSoal() {
     if (soalList.length === 0) {
       return;
@@ -561,15 +604,9 @@
       elTombolRagu.setAttribute("aria-pressed", sedangRagu ? "true" : "false");
     }
 
+    var adalahRTL = soal.arah_teks === "rtl";
     if (elPertanyaan) {
-      elPertanyaan.textContent = soal.pertanyaan || "";
-      if (soal.arah_teks === "rtl") {
-        elPertanyaan.setAttribute("dir", "rtl");
-        elPertanyaan.classList.add("arab");
-      } else {
-        elPertanyaan.setAttribute("dir", "ltr");
-        elPertanyaan.classList.remove("arab");
-      }
+      isiTeksArab(elPertanyaan, soal.pertanyaan, adalahRTL);
     }
 
     if (elGambar) {
@@ -635,11 +672,7 @@
         spanKode.textContent = o.id;
 
         var spanTeks = document.createElement("span");
-        spanTeks.textContent = o.teks || "";
-        if (soal.arah_teks === "rtl") {
-          spanTeks.setAttribute("dir", "rtl");
-          spanTeks.className = "arab";
-        }
+        isiTeksArab(spanTeks, o.teks, adalahRTL);
 
         lbl.appendChild(spanKode);
         lbl.appendChild(spanTeks);
@@ -665,11 +698,12 @@
         var lblKiri = document.createElement("label");
         lblKiri.className = "jodoh-kiri";
         lblKiri.setAttribute("for", selId);
-        lblKiri.textContent = itemKiri.teks || "";
+        isiTeksArab(lblKiri, itemKiri.teks, adalahRTL);
 
         var sel = document.createElement("select");
         sel.className = "input input-sentuh";
         sel.id = selId;
+        var kananArab = false;
 
         var optKosong = document.createElement("option");
         optKosong.value = "";
@@ -678,10 +712,19 @@
 
         for (var n = 0; n < kanan.length; n++) {
           var itemKanan = kanan[n];
+          var teksKanan = itemKanan.teks || "";
+          POLA_ARAB.lastIndex = 0;
+          if (!kananArab && POLA_ARAB.test(teksKanan)) {
+            kananArab = true;
+          }
           var opt = document.createElement("option");
           opt.value = itemKanan.id;
-          opt.textContent = itemKanan.teks || "";
+          opt.textContent = teksKanan;
           sel.appendChild(opt);
+        }
+        if (kananArab) {
+          sel.classList.add("arab");
+          sel.setAttribute("dir", "rtl");
         }
 
         sel.value = peta[itemKiri.id] || "";

@@ -19,6 +19,8 @@ type dataSiswaSesi struct {
 	JedaDetak   int
 	// UJ-03: mode pratinjau guru/admin. URLSoal menggantikan API sesi, URLKeluar tujuan tombol selesai.
 	Pratinjau bool
+	AcakSoal  bool
+	AcakOpsi  bool
 	URLSoal   string
 	URLKeluar string
 }

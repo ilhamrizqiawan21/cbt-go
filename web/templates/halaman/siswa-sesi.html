@@ -1,5 +1,21 @@
 {{define "layout"}}siswa{{end}}
 {{define "kerangka"}}
+{{if .Pratinjau}}<div class="pita-pratinjau" role="region" aria-label="Kontrol simulasi ujian">
+  <div class="pita-pratinjau-info">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
+    <p><strong>Pratinjau sebagai siswa.</strong> Tidak ada sesi yang dibuat dan jawaban tidak disimpan.{{if .AcakSoal}} Urutan soal diacak saat ujian.{{else}} Urutan soal tetap.{{end}}{{if .AcakOpsi}} Urutan pilihan diacak saat ujian.{{end}}</p>
+  </div>
+  <div class="pita-pratinjau-aksi">
+    <div class="tab" role="group" aria-label="Mode layar simulasi">
+      <button type="button" data-mode-pratinjau="laptop" aria-pressed="{{if eq .Perangkat "laptop"}}true{{else}}false{{end}}">Laptop</button>
+      <button type="button" data-mode-pratinjau="hp" aria-pressed="{{if eq .Perangkat "hp"}}true{{else}}false{{end}}">HP (412 px)</button>
+    </div>
+    <a class="tombol tombol-kecil" href="{{.URLKeluar}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
+      <span>Kembali ke soal</span>
+    </a>
+  </div>
+</div>{{end}}
 <div id="akar-ujian"
   class="ujian"
   data-sesi-id="{{.Ujian.SesiID}}"
@@ -34,10 +50,6 @@
   <div class="progres" aria-hidden="true"><span id="bilah-progres"></span></div>
 
   <main id="ruang-ujian" class="ujian-isi">
-  {{if .Pratinjau}}<div class="pita-pratinjau" role="note">
-    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
-    <p><strong>Pratinjau sebagai siswa.</strong> Tidak ada sesi yang dibuat dan jawaban tidak disimpan. Urutan soal dan pilihan mengikuti susunan Anda; pada ujian sebenarnya dapat diacak per siswa.</p>
-  </div>{{end}}
     <div id="pita-offline" class="pita-offline" role="status" hidden>
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-wifi-off"></use></svg>
       <span>Koneksi terputus. Jawaban aman di perangkat ini dan akan terkirim otomatis.</span>

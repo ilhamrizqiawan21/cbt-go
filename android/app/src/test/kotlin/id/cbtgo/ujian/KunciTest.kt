@@ -1,6 +1,8 @@
 package id.cbtgo.ujian
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class KunciTest {
@@ -14,5 +16,11 @@ class KunciTest {
     fun keluarTanpaSematanLangsungDikunci() {
         assertEquals("lepas_sematan", Kunci.jenisKeluar(tersemat = false, biasa = "pindah_tab"))
         assertEquals("lepas_sematan", Kunci.jenisKeluar(tersemat = false, biasa = "blur"))
+    }
+
+    @Test
+    fun jembatanTidakBolehLepasDiHalamanUjian() {
+        assertFalse(Kunci.bolehLepasDariJembatan(halamanUjian = true))
+        assertTrue(Kunci.bolehLepasDariJembatan(halamanUjian = false))
     }
 }
