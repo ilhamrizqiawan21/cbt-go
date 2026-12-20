@@ -57,6 +57,20 @@ jobs:
 
           docker exec -i cbt-mysql mysql -h 127.0.0.1 -uroot -proot_dev_only < scripts/init-test-db.sql
 
+          # Akun fixture hanya dapat membaca schema sementara; akun tes tetap tanpa CREATE USER.
+          backup_password=$(openssl rand -hex 16)
+          echo "::add-mask::$backup_password"
+          {
+            printf "CREATE USER 'cbt_test_backup'@'%%' IDENTIFIED BY '%s';\n" "$backup_password"
+            cat <<'SQL'
+          GRANT SELECT ON `cbt\_test\_%`.* TO 'cbt_test_backup'@'%';
+          SQL
+          } | docker exec -i cbt-mysql mysql -h 127.0.0.1 -uroot -proot_dev_only
+          {
+            echo "TEST_DATABASE_BACKUP_USER=cbt_test_backup"
+            echo "TEST_DATABASE_BACKUP_PASSWORD=$backup_password"
+          } >> "$GITHUB_ENV"
+
       - name: Jalankan make check
         run: make check
 

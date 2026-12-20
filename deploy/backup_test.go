@@ -27,11 +27,9 @@ func TestBackupRestoreCycle(t *testing.T) {
 	mustExec(t, conn, `INSERT INTO backup_fixture (id, value) VALUES (1, 'satu'), (2, 'dua')`)
 
 	admin, adminDSN := openAdmin(t)
-	backupUser, backupPassword := createBackupUser(t, admin, source)
-	t.Cleanup(func() { dropUser(t, admin, backupUser) })
+	backupCnf := writeBackupCnf(t, admin, adminDSN, source)
 
 	backupDir := t.TempDir()
-	backupCnf := writeCnf(t, backupUser, backupPassword, adminDSN)
 	restoreCnf := writeCnf(t, mustDBUser(t, adminDSN), mustDBPassword(t, adminDSN), adminDSN)
 	env := map[string]string{
 		"CBT_BACKUP_DB":            source,
@@ -63,8 +61,7 @@ func TestBackupRestoreCycleDenganUnggahan(t *testing.T) {
 	_, sourceDSN := testdb.BaruDSN(t)
 	source := mustDBName(t, sourceDSN)
 	admin, adminDSN := openAdmin(t)
-	backupUser, backupPassword := createBackupUser(t, admin, source)
-	t.Cleanup(func() { dropUser(t, admin, backupUser) })
+	backupCnf := writeBackupCnf(t, admin, adminDSN, source)
 
 	backupDir, uploadDir, restoreDir := t.TempDir(), t.TempDir(), t.TempDir()
 	nama := strings.Repeat("a", 32) + ".png"
@@ -76,7 +73,7 @@ func TestBackupRestoreCycleDenganUnggahan(t *testing.T) {
 		t.Fatal(err)
 	}
 	runScript(t, "cbt-backup.sh", map[string]string{
-		"CBT_BACKUP_DB": source, "CBT_BACKUP_CNF": writeCnf(t, backupUser, backupPassword, adminDSN),
+		"CBT_BACKUP_DB": source, "CBT_BACKUP_CNF": backupCnf,
 		"CBT_BACKUP_DIR": backupDir, "CBT_BACKUP_UPLOAD_DIR": uploadDir, "CBT_BACKUP_SALINAN": "",
 	})
 	target := randomName(t, "cbt_test_pulih_")
@@ -99,12 +96,11 @@ func TestBackupDatabaseTetapTerbitJikaUnggahanGagal(t *testing.T) {
 	_, sourceDSN := testdb.BaruDSN(t)
 	source := mustDBName(t, sourceDSN)
 	admin, adminDSN := openAdmin(t)
-	backupUser, backupPassword := createBackupUser(t, admin, source)
-	t.Cleanup(func() { dropUser(t, admin, backupUser) })
+	backupCnf := writeBackupCnf(t, admin, adminDSN, source)
 
 	dir := t.TempDir()
 	output, err := runScriptResult(t, "cbt-backup.sh", map[string]string{
-		"CBT_BACKUP_DB": source, "CBT_BACKUP_CNF": writeCnf(t, backupUser, backupPassword, adminDSN),
+		"CBT_BACKUP_DB": source, "CBT_BACKUP_CNF": backupCnf,
 		"CBT_BACKUP_DIR": dir, "CBT_BACKUP_UPLOAD_DIR": filepath.Join(t.TempDir(), "hilang"), "CBT_BACKUP_SALINAN": "",
 	})
 	var keluar *exec.ExitError
@@ -320,6 +316,20 @@ func openAdmin(t *testing.T) (*sql.DB, string) {
 		t.Fatalf("ping admin: %v", err)
 	}
 	return db, cfg.FormatDSN()
+}
+
+// CI menyiapkan akun cadangan SELECT-only; uji lokal dapat tetap membuat akun sementara.
+func writeBackupCnf(t *testing.T, admin *sql.DB, adminDSN, dbName string) string {
+	t.Helper()
+	user, password := os.Getenv("TEST_DATABASE_BACKUP_USER"), os.Getenv("TEST_DATABASE_BACKUP_PASSWORD")
+	switch {
+	case user == "" && password == "":
+		user, password = createBackupUser(t, admin, dbName)
+		t.Cleanup(func() { dropUser(t, admin, user) })
+	case user == "" || password == "":
+		t.Fatal("TEST_DATABASE_BACKUP_USER dan TEST_DATABASE_BACKUP_PASSWORD harus diisi bersama")
+	}
+	return writeCnf(t, user, password, adminDSN)
 }
 
 func createBackupUser(t *testing.T, admin *sql.DB, dbName string) (string, string) {

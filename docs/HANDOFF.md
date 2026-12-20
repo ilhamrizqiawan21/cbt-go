@@ -13416,3 +13416,14 @@ Status: handoff atas permintaan owner. HO-337 memuat audit, HO-338 perbaikan dan
 - Baca rekaman sesi dengan `XDG_STATE_HOME="$PWD/bin/.local-state" python3 ~/.agents/skills/session-handoff/scripts/handoff.py show` dari root workspace. Review terpisah belum terjadi. Backup manual systemd di lab, rekonstruksi rombel lama yang ambigu, dan penerapan produksi belum diverifikasi.
 =======
 >>>>>>> 78fc514633ce5c076f58aefff099a6c99d144ed5
+
+### HO-341 | 2026-12-21 | Codex | Perbaikan fixture MySQL CI
+Status: perubahan CI di luar antrean atas permintaan owner; status TODO, rilis, dan deployment tidak diubah.
+
+- `.github/workflows/ci.yml` menyediakan akun baca dengan sandi acak hanya untuk schema sementara `cbt_test_` pada MySQL runner. Akun tes biasa tidak diberi `CREATE USER` atau `SUPER`.
+- `deploy/backup_test.go` menggunakan akun fixture CI untuk tiga tes backup/restore; alur lama tetap tersedia jika variabel fixture belum disetel di lingkungan lokal.
+- `internal/auth/sandi_test.go` membuat constraint hanya pada schema sementara sehingga kegagalan audit tetap menguji rollback hash dan sesi tanpa trigger yang memerlukan `SUPER`. Tes memastikan galat constraint yang benar, tidak ada sandi balik, dan log tidak tersimpan.
+
+Bukti sebelum: GitHub Actions run 49819013352, tiga tes backup gagal dengan MySQL 1227 dan satu tes rollback gagal dengan MySQL 1419.
+Bukti statis sesudah: `git diff --check`, `gofmt -l`, struktur YAML, dan `bash -n` untuk tujuh langkah shell lulus.
+Belum diverifikasi ketika entri dibuat: gerbang tes lengkap dan hasil GitHub Actions untuk commit perbaikan; cabang terpisah tidak memicu workflow push yang dibatasi ke main.
