@@ -13427,3 +13427,9 @@ Status: perubahan CI di luar antrean atas permintaan owner; status TODO, rilis, 
 Bukti sebelum: GitHub Actions run 49819013352, tiga tes backup gagal dengan MySQL 1227 dan satu tes rollback gagal dengan MySQL 1419.
 Bukti statis sesudah: `git diff --check`, `gofmt -l`, struktur YAML, dan `bash -n` untuk tujuh langkah shell lulus.
 Belum diverifikasi ketika entri dibuat: gerbang tes lengkap dan hasil GitHub Actions untuk commit perbaikan; cabang terpisah tidak memicu workflow push yang dibatasi ke main.
+
+### HO-342 | 2026-12-21 | Codex | Stabilkan tes jawaban saat server diputus
+Status: draft PR atas permintaan owner, tidak mengubah status antrean.
+Bukti awal: Actions 50707712960 gagal pada `TestKehilangan_ServerDiputus` dengan `unexpected EOF` saat membaca respons.
+Perubahan hanya pada tes: tandai fase pemutusan lebih dulu, bedakan badan HTTP 200 yang terpotong dan galat sebelum pemutusan, lalu tetap periksa ACK, atomisitas, pemulihan, dan pengiriman ulang. Tambah tes klasifikasi.
+`git diff --check` lulus; pemeriksaan Go penuh menunggu CI draft PR.

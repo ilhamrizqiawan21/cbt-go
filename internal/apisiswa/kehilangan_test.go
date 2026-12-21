@@ -295,6 +295,34 @@ func TestKehilangan_RestartBersih(t *testing.T) {
 	}
 }
 
+func putusSaatHenti(sedangPutus bool, code int, err error) bool {
+	return sedangPutus && err != nil &&
+		(code == 0 || (code == http.StatusOK && errors.Is(err, io.ErrUnexpectedEOF)))
+}
+
+func TestPutusSaatHenti(t *testing.T) {
+	for _, tc := range []struct {
+		nama  string
+		putus bool
+		code  int
+		err   error
+		want  bool
+	}{
+		{"badan terpotong ketika diputus", true, http.StatusOK, io.ErrUnexpectedEOF, true},
+		{"tanpa header ketika diputus", true, 0, io.EOF, true},
+		{"badan terpotong sebelum putus", false, http.StatusOK, io.ErrUnexpectedEOF, false},
+		{"gagal koneksi sebelum putus", false, 0, io.EOF, false},
+		{"HTTP 500 tidak diabaikan", true, http.StatusInternalServerError, io.ErrUnexpectedEOF, false},
+		{"ACK tidak sah tidak diabaikan", true, http.StatusOK, errors.New("ACK invalid"), false},
+	} {
+		t.Run(tc.nama, func(t *testing.T) {
+			if got := putusSaatHenti(tc.putus, tc.code, tc.err); got != tc.want {
+				t.Fatalf("putusSaatHenti() = %t, ingin %t", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestKehilangan_ServerDiputus(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -302,6 +330,7 @@ func TestKehilangan_ServerDiputus(t *testing.T) {
 	f := fixtureKehilangan(t, ctx, conn)
 	srv := rakit(t, conn)
 	var total atomic.Int32
+	var sedangPutus atomic.Bool
 	siap := make(chan struct{})
 	var wg sync.WaitGroup
 	for i := range f.siswa {
@@ -310,8 +339,8 @@ func TestKehilangan_ServerDiputus(t *testing.T) {
 				f.siswa[i].coba = r
 				code, _, err := f.kirim(srv.URL, i, r, sesi.AckOK)
 				if err != nil {
-					if code != 0 {
-						t.Errorf("HTTP sebelum putus: %v", err)
+					if !putusSaatHenti(sedangPutus.Load(), code, err) {
+						t.Errorf("galat HTTP di luar pemutusan yang diharapkan (status=%d): %v", code, err)
 					}
 					return
 				}
@@ -327,6 +356,8 @@ func TestKehilangan_ServerDiputus(t *testing.T) {
 	case <-ctx.Done():
 		t.Error(ctx.Err())
 	}
+	// Publikasikan fase pemutusan sebelum menutup koneksi yang masih membaca badan respons.
+	sedangPutus.Store(true)
 	srv.CloseClientConnections()
 	srv.Close()
 	wg.Wait()
