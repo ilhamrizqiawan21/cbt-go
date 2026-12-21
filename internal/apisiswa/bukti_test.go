@@ -168,3 +168,25 @@ func TestAPI_GerbangBukti(t *testing.T) {
 		})
 	}
 }
+
+// G-135: API sesi menerima browser laptop hanya di alamat khusus laptop.
+func TestAPI_GerbangAlamatLaptop(t *testing.T) {
+	t.Parallel()
+	laptop := &auth.Pelaku{ID: 303, SesiID: 80, Peran: auth.PeranSiswa, Jenis: "laptop", DeviceHash: "d"}
+	hp := &auth.Pelaku{ID: 305, SesiID: 82, Peran: auth.PeranSiswa, Jenis: "hp", DeviceHash: "d"}
+	for _, rt := range ruteSemua {
+		t.Run(rt.nama, func(t *testing.T) {
+			u := siapBukti(true)
+			khusus := perangkat.TandaiAlamatLaptop(u.mux)
+			url := "/api/sesi/5/" + rt.akhir
+			galatUji(t, minta(khusus, rt.method, url, rt.body, "application/json", hp), http.StatusForbidden, httpx.KodeTerlarang)
+			galatUji(t, minta(u.mux, rt.method, url, rt.body, "application/json", laptop), http.StatusForbidden, httpx.KodeTerlarang)
+			if u.layanan.calls != 0 {
+				t.Fatalf("layanan dipanggil %d kali untuk permintaan yang ditolak", u.layanan.calls)
+			}
+			if w := minta(khusus, rt.method, url, rt.body, "application/json", laptop); w.Code == http.StatusForbidden {
+				t.Fatalf("laptop di alamat laptop ditolak: %s", w.Body.String())
+			}
+		})
+	}
+}

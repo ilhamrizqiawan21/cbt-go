@@ -140,6 +140,7 @@ Profil produksi membaca variabel berikut dari environment:
 |---|---|---|
 | `APP_ENV` | `produksi` | Memakai template yang tertanam di binary. |
 | `ADDR` | `:8080` | Alamat HTTP aplikasi. Firewall membatasi aksesnya ke subnet LAN. |
+| `ADDR_LAPTOP` | kosong, atau `:8081` bila ada ujian di laptop sekolah | Alamat khusus laptop sekolah (G-135): browser laptop boleh ujian tanpa APK di alamat ini. HP tetap wajib APK. Wajib ditutup dari Wi-Fi siswa, lihat bagian firewall. |
 | `LOG_LEVEL` | `info` | Tingkat log JSON yang ditulis ke stdout. |
 | `DATABASE_DSN` | DSN `cbt_app` ke `127.0.0.1:3306/cbt_sekolah_go` | Koneksi aplikasi ke MySQL. Pertahankan `parseTime=true`, `loc=Asia%2FJakarta`, `multiStatements=false`, dan `time_zone=%27%2B07%3A00%27`. |
 | `AUTO_MIGRATE` | `true` | Menjalankan migrasi yang tertanam saat aplikasi mulai. |
@@ -177,6 +178,14 @@ Periksa dan hapus aturan lama yang membuka port 22 atau 8080 dari semua alamat. 
 sudo ufw --force enable
 sudo ufw status verbose
 ```
+
+**Alamat khusus laptop (`ADDR_LAPTOP`).** "Situs desktop" di Chrome HP terbaca sebagai laptop, jadi alamat ini harus tertutup dari Wi-Fi siswa. Bila lab memakai subnet sendiri dan alamat asalnya terlihat dari server, buka portnya hanya untuk subnet itu:
+
+```sh
+sudo ufw allow from <subnet-lab> to any port 8081 proto tcp
+```
+
+Bila router lab atau router Wi-Fi memakai NAT, server hanya melihat alamat router. Pasang pemblokiran port 8081 di router Wi-Fi siswa. Uji sebelum ujian: dari HP di Wi-Fi siswa, `http://<ip-server>:8081` harus tidak terbuka.
 
 ## 6. Jalankan sebagai layanan
 

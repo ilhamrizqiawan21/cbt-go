@@ -3,8 +3,8 @@
 Status: **disetujui owner (GV-02, G-055, 2026-12-08)** bersama lembar komponen (`docs/mockups/komponen.html`) dan mockup UI-00.
 
 ## Sumber aturan (urutan prioritas)
-1. Standar global `~/Projects/standar-ui-project/admin-panel-standards/` (aturan 01–11). Tidak disalin ke sini.
-2. Konfigurasi proyek `~/Projects/standar-ui-project/projects/cbt-sekolah/` (theme, overrides, routes). Sekolah dan identitasnya sama, jadi cbt-go memakai konfigurasi itu (G-016).
+1. Standar global `~/Projects/standard-project/admin-panel-standards/` (aturan 01–11). Tidak disalin ke sini.
+2. Konfigurasi proyek `~/Projects/standard-project/projects/cbt-sekolah/` (theme, overrides, routes). Sekolah dan identitasnya sama, jadi cbt-go memakai konfigurasi itu (G-016).
 3. Mockup acuan: `~/Projects/CBT-Sekolah/docs/mockups/` (m1 komponen, m2 admin/guru/siswa). cbt-go mengikuti mockup itu, tidak membuat arah baru.
 4. Filter antislop mode DURING (G-020). Setiap UI ditutup dengan laporan Delivery Gate di HANDOFF.
 

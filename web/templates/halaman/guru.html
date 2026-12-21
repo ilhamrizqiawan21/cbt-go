@@ -7,7 +7,7 @@
   </div>
   <div class="aksi-kepala">
     {{if .Daftar}}<div class="aksi-ekspor" role="group" aria-label="Unduh daftar guru">
-      <a class="tombol tombol-ikon pdf" href="/admin/guru/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></a>
+      <a class="tombol tombol-ikon pdf" href="/admin/guru/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
       <a class="tombol tombol-ikon excel" href="/admin/guru/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
     </div>{{end}}
     <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-guru-form" data-mode="tambah" data-aksi="/admin/guru" data-judul="Tambah guru" data-tombol="Simpan guru">

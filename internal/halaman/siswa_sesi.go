@@ -33,7 +33,7 @@ func tanganiSiswaSesi(d Deps) http.HandlerFunc {
 			return
 		}
 
-		if wajibAplikasi(d, pelaku) {
+		if wajibAplikasi(r.Context(), d, pelaku) {
 			renderWajibAplikasi(w, d, pelaku)
 			return
 		}

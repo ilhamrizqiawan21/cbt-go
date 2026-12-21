@@ -5,13 +5,26 @@
   <p class="meta">{{.Ujian.Mapel}}</p>
 </div>
 
-<section class="kartu kartu-konfirmasi" aria-label="Aturan ujian">
-  <p class="judul-kartu angka">{{.Ujian.JumlahSoal}} soal · {{.Ujian.DurasiMenit}} menit · {{.RentangJam}}</p>
-  <p>{{.TeksPerangkat}}</p>
-  <p class="meta">Jika koneksi terputus, jawaban tetap tersimpan di perangkat ini dan terkirim otomatis saat tersambung lagi.</p>
+{{$ikon := aset "icons/ikon.svg"}}
+<section class="konfirmasi-aturan" aria-label="Aturan ujian">
+  <dl class="kartu fakta-ujian" aria-label="Rincian ujian">
+    <div><dt>Soal</dt><dd>{{.Ujian.JumlahSoal}}</dd></div>
+    <div><dt>Menit</dt><dd>{{.Ujian.DurasiMenit}}</dd></div>
+    <div><dt>Mulai</dt><dd>{{.JamMulai}}</dd></div>
+  </dl>
+  <ul class="aturan-ujian">
+    <li><svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-check"></use></svg><span>Kerjakan di satu perangkat sampai selesai.</span></li>
+    <li><svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-check"></use></svg><span>Jika koneksi terputus, jawaban tetap tersimpan di perangkat ini dan terkirim otomatis saat tersambung lagi.</span></li>
+    <li><svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-check"></use></svg><span>Setelah dikumpulkan, jawaban tidak bisa diubah.</span></li>
+  </ul>
+  <details class="rincian-perangkat">
+    <summary>Aturan perangkat dan jadwal ujian</summary>
+    <p class="meta">{{.TeksPerangkat}}</p>
+    <p class="meta">Jadwal ujian {{.RentangJam}} WIB.</p>
+  </details>
 </section>
 
-<section class="kartu kartu-konfirmasi" aria-label="Mulai ujian">
+<section class="kartu-konfirmasi" aria-label="Mulai ujian">
   {{if .GalatUmum}}
   <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
   {{end}}
@@ -30,6 +43,6 @@
     <p class="meta">{{.TeksJendela}}</p>
     {{end}}
   </form>
-  <a class="tombol tombol-hantu tombol-sentuh" href="/siswa">Kembali ke daftar ujian</a>
+  <a class="tombol tombol-sentuh tombol-penuh" href="/siswa">Kembali ke daftar ujian</a>
 </section>
 {{end}}

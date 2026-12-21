@@ -40,8 +40,14 @@
           <a class="tombol tombol-kecil" href="{{$.Awal}}/ujian/{{.ID}}/soal">Isi soal dulu</a>
           {{else}}
           <span class="aksi-pratinjau">
-            <a class="tombol tombol-kecil" href="{{.HrefLaptop}}" aria-label="Pratinjau laptop {{.Judul}}">Laptop</a>
-            <a class="tombol tombol-kecil" href="{{.HrefHP}}" aria-label="Pratinjau HP {{.Judul}}">HP</a>
+            <a class="tombol tombol-kecil" href="{{.HrefLaptop}}" aria-label="Pratinjau laptop {{.Judul}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-laptop"></use></svg>
+              Laptop
+            </a>
+            <a class="tombol tombol-kecil" href="{{.HrefHP}}" aria-label="Pratinjau HP {{.Judul}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-smartphone"></use></svg>
+              HP
+            </a>
           </span>
           {{end}}
         </td>

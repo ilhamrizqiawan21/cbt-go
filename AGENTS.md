@@ -107,7 +107,7 @@ Rinciannya di `docs/TODO.md` A.1; di sini hanya ringkasan:
 - Jam acuan = jam database (`NOW()`), zona Asia/Jakarta.
 
 **UI**
-- UI WAJIB mengikuti `~/Projects/standar-ui-project` (global + `projects/cbt-sekolah/`) dan lulus skill **antislop-ui** (laporan PASS/FAIL dilampirkan di HANDOFF). Bahasa antarmuka Indonesia.
+- UI WAJIB mengikuti `~/Projects/standard-project` (global + `projects/cbt-sekolah/`) dan lulus skill **antislop-ui** (laporan PASS/FAIL dilampirkan di HANDOFF). Bahasa antarmuka Indonesia.
 
 **Pembuktian dan batas percobaan**
 - Jangan menandai selesai tanpa bukti. "Belum diverifikasi" wajib ditulis jujur.

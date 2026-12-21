@@ -10,7 +10,7 @@
     <div class="kepala-monitor-kanan">
       {{if .BisaUmumkan}}
       <a class="tombol" href="{{.AwalPeran}}/ujian/{{.Monitor.UjianID}}/susulan">{{if eq .Pelaku.Peran "admin"}}Susulan dan reset{{else}}Susulan &amp; reset siswa{{end}}</a>
-      <button type="button" class="tombol" data-buka-dialog="dlg-pengumuman">
+      <button type="button" class="tombol tombol-utama tombol-pengumuman-monitor" data-buka-dialog="dlg-pengumuman">
         <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-send"></use></svg><span>Kirim pengumuman</span>
       </button>
       {{end}}
@@ -149,7 +149,7 @@
 </dialog>
 {{end}}
 
-<dialog id="dlg-kelola" class="dialog" aria-labelledby="kelola-judul">
+<dialog id="dlg-kelola" class="dialog dialog-peserta" aria-labelledby="kelola-judul">
   <div class="isi">
     <div class="bagian-dialog">
       <h2 id="kelola-judul" class="judul-kartu"></h2>
@@ -196,7 +196,7 @@
     </div>
   </div>
   <div class="kaki">
-    <button type="button" id="btn-kelola-tutup" class="tombol tombol-hantu">Tutup</button>
+    <button type="button" id="btn-kelola-tutup" class="tombol tombol-penuh">Tutup</button>
   </div>
 </dialog>
 

@@ -1,14 +1,20 @@
 {{define "layout"}}dasar{{end}}
 {{define "konten"}}
 {{$latar := latarSekolah}}
-<div class="publik{{if $latar}} landing landing-foto{{end}}">
+<div class="publik masuk-siswa{{if $latar}} landing landing-foto{{end}}">
   {{template "latar-sekolah" $latar}}
   <a class="lompat-konten" href="#isi">Lompat ke form masuk</a>
   {{if .Aplikasi}}{{template "bar-publik-apk"}}{{else}}{{template "bar-publik" true}}{{end}}
   <main id="isi" tabindex="-1" class="publik-isi">
     <section class="masuk" aria-labelledby="judul-masuk-siswa">
+      <div class="motif-masuk-siswa" aria-hidden="true">
+        <span>1</span><span class="bulatan">A</span><span class="bulatan">B</span><span class="bulatan terpilih">C</span><span class="bulatan">D</span><span class="bulatan">E</span>
+        <span>2</span><span class="bulatan terpilih">A</span><span class="bulatan">B</span><span class="bulatan">C</span><span class="bulatan">D</span><span class="bulatan">E</span>
+        <span>3</span><span class="bulatan">A</span><span class="bulatan">B</span><span class="bulatan">C</span><span class="bulatan terpilih">D</span><span class="bulatan">E</span>
+        <span>4</span><span class="bulatan">A</span><span class="bulatan terpilih">B</span><span class="bulatan">C</span><span class="bulatan">D</span><span class="bulatan">E</span>
+        <span>5</span><span class="bulatan">A</span><span class="bulatan">B</span><span class="bulatan terpilih">C</span><span class="bulatan">D</span><span class="bulatan">E</span>
+      </div>
       <header class="masuk-kepala">
-        <span class="jalur-ikon" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-graduation-cap"></use></svg></span>
         <div>
           <h1 id="judul-masuk-siswa" class="masuk-judul">Masuk sebagai siswa</h1>
           <p class="meta">Isi NIS dan PIN mapel dari pengawas ruangan.</p>

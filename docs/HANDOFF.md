@@ -13689,3 +13689,61 @@ Bukti: `CBT_WAJIB_DB=1 make check` lulus (gofmt, vet, 24 paket ok, tanpa FAIL). 
 Belum diverifikasi: #7 di browser (fixture hanya punya satu pasangan); #11 diukur pada 450 siswa; #9 pada bidi kompleks (angka/Latin panjang di tengah kalimat Arab); APK fisik; `make test-race`.
 Keputusan terkait: G-133
 Lanjutan: review terpisah; uji papan nilai 450 siswa dan PDF bank soal Arab nyata.
+
+### HO-361 | 2026-12-21 | Codex | Akun demo lokal 8080
+Status: selesai atas permintaan owner. Admin dan guru demo sudah tersedia. Menambahkan NIS sintetis 10001 melalui /admin/siswa ke VIII-A Demo. PIN Matematika kelas 8 dipertahankan karena berlaku bersama. Akun lama dan fixture sementara tidak diubah.
+Bukti HTTP lokal: username=admin 303 /admin, username=guru 303 /guru, nis=10001 401 sebelum ditambahkan. Setelah penambahan, login siswa mengikuti pengalihan hingga 200 http://localhost:8080/siswa. Sesi uji dikeluarkan.
+Lingkup: data lokal saja. Tidak ada perubahan kode, make check dan tes DB otomatis tidak dijalankan. Alur mengerjakan ujian belum diverifikasi.
+
+### HO-362 | 2026-12-21 | Codex | Perataan PIN ujian
+Status: [r] permintaan owner di luar antrean. web/static/css/app.css menghapus penimpaan flex-start agar PIN dan Ganti di tengah kolom. Label kartu ponsel ikut rata tengah. Server lokal dimulai ulang lewat make run.
+Bukti: Chrome /admin/pin-ujian pada 1280 px, 36 sel, selisih maksimum pusat kelompok dari pusat sel 30,35 px menjadi 0,008 px. Pada 360 px PIN dan tombol bertumpuk di tengah. Tangkapan layar kedua ukuran ditinjau dalam tema terang dan gelap, tanpa luapan horizontal. Enter membuka dialog Ganti, Escape dikirim tanpa menyimpan. go build berhasil, tes menu PIN lulus (ok cbt-go/internal/halaman 0.006s), git diff --check bersih.
+Belum diverifikasi: make check penuh, DB otomatis dan pengukuran kontras. Perubahan CSS saja, menunggu review Claude.
+
+### HO-363 | 2026-12-21 | Codex | Tombol perangkat pada daftar pratinjau soal
+Status: [r] permintaan owner di luar antrean. Daftar pratinjau admin dan guru memakai tombol Laptop dan HP sama lebar dengan ikon perangkat dari sprite lokal. Server lokal 8080 dimuat ulang.
+Bukti: go test ./internal/halaman ./web menghasilkan ok cbt-go/internal/halaman dan web tanpa berkas tes. Chrome pada 1280 dan 360 px dalam tema terang dan gelap menunjukkan kedua tombol selebar 98,625 px, tinggi 32 px pada desktop dan 44 px pada ponsel, tanpa luapan horizontal. Tangkapan layar ditinjau dan Enter membuka mode Laptop serta HP yang sesuai. git diff --check bersih.
+Belum diverifikasi: browser peran guru, pengukuran kontras, make check penuh, dan review Claude.
+
+### HO-364 | 2026-12-21 | Codex | Identitas merah untuk PDF
+Status: [r] permintaan owner di luar antrean. Tombol ekspor memakai ikon dokumen berinisial PDF dengan token merah per tema, termasuk aksi berlabel di Laporan. Server lokal 8080 dimuat ulang.
+Bukti: go test ./internal/halaman ./web lulus (ok cbt-go/internal/halaman 16.627s, web tanpa berkas tes). Chrome pada PIN ujian dan Laporan memuat ikon baru di 360 dan 1280 px, terang dan gelap, tanpa luapan horizontal. Tangkapan layar kedua halaman ditinjau. git diff --check bersih.
+Belum diverifikasi: semua halaman ekspor satu per satu, pengukuran rasio kontras, make check penuh, dan review Claude.
+
+### HO-365 | 2026-12-21 | Codex | Posisi gulir sidebar
+Status: [r] permintaan owner di luar antrean. sidebar.js menyimpan posisi gulir panel dan daftar menu di sessionStorage berdasarkan menu peran dan ukuran desktop/ponsel. Posisi dipulihkan setelah navigasi dan saat kembali dari cache riwayat, serta saat filter menu dibersihkan. Server 8080 dimuat ulang.
+Bukti Chrome sebelum perbaikan: 1280 px 211 → 0 dan 360 px 293 → 0. Setelah perbaikan: 1280 px 211 → 211 dan 360 px 293 → 293, tema terang dan gelap. Klik dan Enter pada PIN ujian, tombol Kembali, pencarian dan Escape diuji. Tangkapan layar ditinjau tanpa luapan horizontal. node --check dan git diff --check lulus.
+Belum diverifikasi: make check penuh, fokus otomatis tautan aktif saat laci ponsel dibuka, pengukuran kontras, dan review Claude. Penanda konflik lama pada bagian CSS lain sudah ada di HEAD dan bukan bagian perubahan ini.
+
+### HO-366 | 2026-12-21 | Codex | Desain halaman Akun admin
+Status: [r] permintaan owner di luar antrean. Identitas akun ditampilkan dalam satu kolom dengan nama pengguna di bawah nama. Status aktif dan nonaktif memakai badge, penanda Akun Anda pindah ke identitas, dan Tambah admin membuka dialog dari kepala halaman. Di ponsel status sejajar dengan nama dan aksi berada di kaki kartu. Rute POST dan aturan akun tetap menggunakan handler yang sama. Server lokal 8080 dimuat ulang.
+Bukti: go test ./internal/halaman ./web lulus (ok cbt-go/internal/halaman 16.848s, web tanpa berkas tes). Chrome 360 dan 1280 px dalam kedua tema lulus pemeriksaan luapan, fokus dialog, Escape dan Batal, input wajib, dialog ubah/status/reset, serta pembatasan tamu. Dialog tambah mengirim aksi buat dalam simulasi POST. Tangkapan layar ditinjau. git diff --check bersih.
+Belum diverifikasi: pembuatan akun sungguhan, galat server, keadaan tanpa akun (pemeriksa bukti skill masih menandai keadaan kosong), rasio kontras, make check penuh, dan review Claude.
+
+### HO-367 | 2026-12-21 | Codex | Palet Biru cerah
+Status: [r] permintaan owner di luar antrean. Menambahkan pilihan Biru cerah di sebelah Biru laut, nilai biru-cerah pada validasi master, dan token warna terang/gelap untuk contoh palet dan tema aplikasi. Server 8080 dimuat ulang. Pengaturan warna database utama tidak disimpan ulang.
+Bukti regresi: TestWarnaDasarSahTujuhPilihan gagal sebelum implementasi karena biru-cerah belum sah dan jumlah masih 6. Tes terarah dengan CBT_WAJIB_DB=1 lulus (ok cbt-go/internal/master 11.293s, ok cbt-go/internal/halaman 0.428s). POST /admin/pengaturan pada fixture merespons 303, reload mempertahankan pilihan dan atribut warna. Fixture dihentikan normal. Chrome 360 dan 1280 px dalam kedua tema tanpa luapan horizontal, dengan kontras pasangan yang diuji minimal 4,52:1. Tangkapan layar ditinjau, git diff --check bersih.
+Belum diverifikasi: rangkaian paket lengkap masih berjalan saat pencatatan, make check penuh dan review Claude.
+
+### HO-368 | 2026-12-22 | Claude (lanjutan Codex) | Penerapan mockup Figma: alur siswa, beranda, monitor
+Status: [r] permintaan owner di luar antrean. Acuan: Figma `c0nu2Uq30MlW0phMEKoXcz` (halaman Alur siswa dan Dasbor).
+Bagian Codex (2026-12-21 09:05-09:15, terhenti karena kuota dan belum dicatat): susunan masuk, daftar ujian, konfirmasi, layar soal, peta soal, kumpulkan, terkirim, terkunci, beranda admin/guru, kartu monitor, panel peserta; penanda konflik lama di app.css dibersihkan.
+Bagian Claude: cincin sisa waktu (`data-durasi`, `--sisa`), bendera pada nomor ragu, pita offline selebar kolom ujian, tombol sebelumnya berupa ikon di laptop, progres penilaian essay di beranda guru (`EssayTotal`, `EssayDinilai`), susunan panel peserta, gaya judul dan grafik, radius token 10/16 px (G-134), perbaikan tombol yang menimpa teks di kolom samping beranda.
+Bukti: gofmt, go vet, node --check, git diff --check bersih. Paket yang bergantung pada web/halaman/tampilan dengan CBT_WAJIB_DB=1: 13 dari 14 ok; internal/apisiswa gagal pada `TestKehilangan_ServerDiputus` ("HTTP sebelum putus: unexpected EOF", goyah di bawah beban paralel seperti catatan HO lama), diulang sendirian -count=3 ok. `make check` penuh sebelumnya (sesi Codex, sebelum tambahan Claude) exit 0. Chrome pada server 8080 dengan DB utama, 360 dan 1280 px, terang dan gelap: admin, guru, monitor, panel peserta, masuk siswa, tanpa luapan horizontal dan tanpa galat JS. Layar soal diperiksa lewat pratinjau pada 390 dan 1280 px; cincin dan pita offline ditampilkan dengan mengubah DOM.
+Belum diverifikasi: daftar ujian dan konfirmasi siswa di DB utama (PIN siswa 10001 tidak diketahui), cincin waktu pada sesi ujian sungguhan, kontras setelah perubahan Claude, make check penuh dan make test-race setelah perubahan Claude, laporan antislop-ui, review terpisah.
+Penyimpangan dari mockup: menu, tab ujian, pencarian menu, Paksa selesai, dan ubin data master dipertahankan karena dipakai aplikasi. Warna mengikuti palet tersimpan (Biru cerah), bukan ungu di Figma.
+
+### HO-369 | 2026-12-22 | Claude | Uji alur siswa di HP nyata dan perbaikan tombol Ragu-ragu
+Status: [r] permintaan owner di luar antrean, melanjutkan bagian belum diverifikasi HO-368.
+Dikerjakan: gaya `.tombol:hover` menimpa warna aktif Ragu-ragu; di layar sentuh `:hover` menempel setelah ketukan sehingga teks tidak terbaca. Diperbaiki di `app.css` (`.tombol-ragu[aria-pressed="true"]:hover`).
+Bukti: SM-N960F (Android 10), APK debug 1.2.1, server mode wajib dengan sidik debug, DB utama, ujian 25 dan siswa 10001: bukti aplikasi lolos, lock task PINNED lalu lepas setelah kumpul, cincin waktu, simpan, jawaban offline terkirim setelah tersambung (jaringan diputus lewat DevTools), jawaban pulih setelah muat ulang, kumpul, skor otomatis 2,5 sesuai kunci. APK 1.2.0 tidak bisa ditimpa 1.2.1 (kunci beda, G-132).
+Temuan belum dikerjakan: hiasan A-E di halaman masuk siswa mendorong tombol Masuk ke luar layar di Chrome HP (411x661); halaman unduh tidak menyebut versi 1.2.0 harus dihapus dulu; muat ulang halaman ujian tercatat `pindah_tab`.
+Data uji di DB utama: ujian 25 "Uji APK Matematika VIII-A" beserta satu sesi selesai siswa 10001 (belum dihapus).
+Belum diverifikasi: APK rilis 1.2.1 di HP nyata (menolak debug USB), penguncian setelah tiga pelanggaran, PIN keluar, perbandingan layar dengan Figma, rasio kontras, laporan antislop-ui, review terpisah.
+
+### HO-370 | 2026-12-22 | Claude | EB-10 alamat khusus laptop sekolah
+Status: [r] EB-10, G-135. Rencana disetujui owner.
+Dikerjakan: `ADDR_LAPTOP` (validasi di config), `cmd/server/layani.go` (dua alamat, satu proses, gagal start bila salah satu terpakai), `internal/perangkat/alamat_laptop.go` dipakai gerbang halaman dan `/api/sesi/*`. DEPLOYMENT dan .env.example diperbarui. Aktif di server lokal (`:8081`) lewat `.env`.
+Bukti: tes ditulis dan gagal dulu, lalu lulus. `CBT_WAJIB_DB=1 make check` dan `make test-race` exit 0, 24 paket ok. Binary mode wajib dengan DB sementara: laptop 200 di alamat laptop dan 403 di alamat biasa; Chrome SM-N960F 403 di keduanya; Chrome headless 1280 px dari masuk, token, layar penuh, sampai Jawaban terkirim. API sesi di alamat biasa 403.
+Batas diketahui: User-Agent laptop di alamat laptop lolos, termasuk "Situs desktop" di HP. Port harus ditutup dari Wi-Fi siswa di router; belum dilakukan dan belum diuji di jaringan sekolah.
+Belum diverifikasi: APK di HP dengan binary ini, laptop sekolah sungguhan, review terpisah.

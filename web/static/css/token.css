@@ -84,8 +84,8 @@
 
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px; --s-10: 40px;
 
-  --radius-control: 6px;
-  --radius-card: 8px;
+  --radius-control: 10px;
+  --radius-card: 16px;
   --control-h: 36px;
   --control-h-sm: 32px;
   --touch: 44px;
@@ -226,6 +226,28 @@
   --sidebar-muted: oklch(0.7 0.025 255);
   --sidebar-active: oklch(0.31 0.09 250);
   --sidebar-active-foreground: oklch(0.97 0.01 250);
+}
+
+:root[data-warna-dasar="biru-cerah"],
+.palet[data-warna-dasar="biru-cerah"] {
+  --primary: oklch(0.54 0.16 234);
+  --primary-foreground: oklch(0.99 0.005 234);
+  --sidebar: oklch(0.32 0.09 234);
+  --sidebar-foreground: oklch(0.96 0.01 234);
+  --sidebar-muted: oklch(0.79 0.04 234);
+  --sidebar-active: oklch(0.44 0.12 234);
+  --sidebar-active-foreground: oklch(0.99 0.005 234);
+}
+
+:root[data-warna-dasar="biru-cerah"][data-tema="gelap"],
+:root[data-tema="gelap"] .palet[data-warna-dasar="biru-cerah"] {
+  --primary: oklch(0.79 0.13 230);
+  --primary-foreground: oklch(0.2 0.04 234);
+  --sidebar: oklch(0.19 0.045 234);
+  --sidebar-foreground: oklch(0.94 0.01 234);
+  --sidebar-muted: oklch(0.74 0.035 234);
+  --sidebar-active: oklch(0.35 0.09 234);
+  --sidebar-active-foreground: oklch(0.97 0.01 234);
 }
 
 :root[data-warna-dasar="hijau"],

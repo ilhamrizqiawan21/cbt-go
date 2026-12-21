@@ -13,7 +13,7 @@
       </a>
       {{if .Isi}}
       <div class="aksi-ekspor" role="group" aria-label="Unduh daftar peserta ruang">
-        <a class="tombol tombol-ikon pdf" href="/admin/ruang/{{.Denah.Ruang.ID}}/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></a>
+        <a class="tombol tombol-ikon pdf" href="/admin/ruang/{{.Denah.Ruang.ID}}/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
         <a class="tombol tombol-ikon excel" href="/admin/ruang/{{.Denah.Ruang.ID}}/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
       </div>
       <button class="tombol tombol-utama" type="button" data-cetak-kartu>

@@ -135,7 +135,7 @@ func TestSiswaBeranda(t *testing.T) {
 			t.Fatal("judul ujian tidak di-escape")
 		}
 		for _, want := range []string{
-			`href="/siswa/ujian/1"`, "Mulai",
+			`href="/siswa/ujian/1"`, "Buka ujian",
 			`href="/siswa/sesi/55"`, "Lanjutkan",
 			"Jawaban terkirim",
 			"Dibuka pukul 07.30",
@@ -410,4 +410,51 @@ func TestSiswa_WajibBuktiAplikasi(t *testing.T) {
 			t.Fatalf("status=%d", rec.Code)
 		}
 	})
+}
+
+// G-135: di alamat khusus laptop, browser laptop boleh ujian tanpa APK walau mode wajib.
+// HP tetap ditolak, dan sesi yang sama ditolak lagi di alamat biasa.
+func TestSiswa_AlamatLaptop(t *testing.T) {
+	wib := time.FixedZone("WIB", 7*3600)
+	us := &ujianSiswaPalsu{ambil: map[uint64]sesi.UjianSiswa{
+		1: {UjianID: 1, Judul: "PAS", JumlahSoal: 40, DurasiMenit: 90, Mulai: time.Date(2026, 12, 8, 7, 30, 0, 0, wib), Selesai: time.Date(2026, 12, 8, 9, 0, 0, 0, wib), Jendela: sesi.JendelaTerbuka, BatasPelanggaran: 3},
+	}}
+	kirim := func(jenis string, alamatLaptop bool, pm sesi.Pemulai, req *http.Request) *httptest.ResponseRecorder {
+		h := siapkanRouter(t, halaman.Deps{
+			Penyimpan:          &penyimpanPalsu{sesiByToken: map[string]auth.Pelaku{"tok-siswa": pelakuSiswaTes(jenis)}},
+			UjianSiswa:         us,
+			Pemulai:            pm,
+			Jam:                func() time.Time { return time.Date(2026, 12, 8, 8, 0, 0, 0, wib) },
+			WajibBuktiAplikasi: true,
+		})
+		if alamatLaptop {
+			h = perangkat.TandaiAlamatLaptop(h)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+
+	if rec := kirim("laptop", true, &pemulaiPalsu{}, reqSiswa(http.MethodGet, "/siswa/ujian/1", "")); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "/siswa/ujian/1/mulai") {
+		t.Fatalf("laptop di alamat laptop: status=%d", rec.Code)
+	}
+	pm := &pemulaiPalsu{}
+	if kirim("laptop", true, pm, reqSiswa(http.MethodPost, "/siswa/ujian/1/mulai", "token=")); pm.lastUjian != 1 {
+		t.Fatal("Mulai tidak dipanggil untuk laptop di alamat laptop")
+	}
+	for _, k := range []struct {
+		jenis        string
+		alamatLaptop bool
+	}{{"laptop", false}, {"hp-browser", true}, {"hp-browser", false}, {"hp", true}} {
+		for _, req := range []*http.Request{
+			reqSiswa(http.MethodGet, "/siswa/ujian/1", ""),
+			reqSiswa(http.MethodPost, "/siswa/ujian/1/mulai", "token="),
+			reqSiswa(http.MethodGet, "/siswa/sesi/5", ""),
+		} {
+			pm := &pemulaiPalsu{}
+			if rec := kirim(k.jenis, k.alamatLaptop, pm, req); rec.Code != http.StatusForbidden || pm.lastUjian != 0 {
+				t.Fatalf("%s alamatLaptop=%v %s %s: status=%d mulai=%d", k.jenis, k.alamatLaptop, req.Method, req.URL.Path, rec.Code, pm.lastUjian)
+			}
+		}
+	}
 }

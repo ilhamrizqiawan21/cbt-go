@@ -1,6 +1,7 @@
 package halaman
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -30,6 +31,7 @@ type dataSiswaKonfirmasi struct {
 	Layout
 	Ujian         sesi.UjianSiswa
 	RentangJam    string
+	JamMulai      string
 	TeksPerangkat string
 	BolehMulai    bool
 	TeksJendela   string
@@ -102,7 +104,7 @@ func tanganiSiswaBeranda(d Deps) http.HandlerFunc {
 				item.LabelAksi = "Lanjutkan"
 				item.HrefAksi = fmt.Sprintf("/siswa/sesi/%d", u.SesiID)
 			case u.Jendela == sesi.JendelaTerbuka:
-				item.LabelAksi = "Mulai"
+				item.LabelAksi = "Buka ujian"
 				item.HrefAksi = fmt.Sprintf("/siswa/ujian/%d", u.UjianID)
 			case u.Jendela == sesi.JendelaBelumDibuka:
 				item.TeksStatus = "Dibuka pukul " + formatJamWIB(u.Mulai)
@@ -125,9 +127,13 @@ func tanganiSiswaBeranda(d Deps) http.HandlerFunc {
 // halaman sesi. Mode wajib (EB-07, G-127): setiap siswa butuh sesi login yang lolos bukti APK
 // asli, sehingga browser biasa (termasuk mode "situs desktop" di HP) tertolak. Mode ua
 // (EB-03, G-123): hanya HP tanpa penanda UA yang ditolak; penanda bisa dipalsukan (G-046).
-func wajibAplikasi(d Deps, p auth.Pelaku) bool {
+// G-135: laptop yang masuk lewat ADDR_LAPTOP dikecualikan di kedua mode.
+func wajibAplikasi(ctx context.Context, d Deps, p auth.Pelaku) bool {
 	if perluPerbarui(p) {
 		return true
+	}
+	if perangkat.LaptopSekolah(ctx, p.Jenis, p.Aplikasi) {
+		return false
 	}
 	if d.WajibBuktiAplikasi {
 		return !p.AplikasiTerverifikasi
@@ -198,6 +204,7 @@ func renderKonfirmasiSiswa(w http.ResponseWriter, d Deps, status int, pelaku aut
 		Layout:        Layout{Judul: u.Judul, Pelaku: pelaku},
 		Ujian:         u,
 		RentangJam:    formatRentangUjian(u, kini),
+		JamMulai:      formatJamWIB(u.Mulai),
 		TeksPerangkat: teksPerangkatSiswa(pelaku, u.BatasPelanggaran),
 		BolehMulai:    u.Jendela == sesi.JendelaTerbuka,
 		TeksJendela:   teksJendela,
@@ -221,7 +228,7 @@ func tanganiSiswaKonfirmasi(d Deps) http.HandlerFunc {
 			return
 		}
 
-		if wajibAplikasi(d, pelaku) {
+		if wajibAplikasi(r.Context(), d, pelaku) {
 			renderWajibAplikasi(w, d, pelaku)
 			return
 		}
@@ -269,7 +276,7 @@ func tanganiSiswaMulai(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
 		}
-		if wajibAplikasi(d, pelaku) {
+		if wajibAplikasi(r.Context(), d, pelaku) {
 			renderWajibAplikasi(w, d, pelaku)
 			return
 		}

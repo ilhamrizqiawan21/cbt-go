@@ -21,6 +21,7 @@ type pilihanWarna struct {
 var pilihanWarnaDasar = []pilihanWarna{
 	{"indigo", "Indigo"},
 	{"biru", "Biru laut"},
+	{"biru-cerah", "Biru cerah"},
 	{"teal", "Hijau kebiruan"},
 	{"hijau", "Hijau daun"},
 	{"jingga", "Jingga bata"},

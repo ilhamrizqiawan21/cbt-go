@@ -102,6 +102,16 @@ func TestBeranda_Dasbor(t *testing.T) {
 		}
 	})
 
+	t.Run("guru: progres penilaian essay", func(t *testing.T) {
+		b := potongBagian(t, ambil(t, deps, "/guru", "tok-guru"), `id="judul-essay-beranda"`)
+		// 30 lembar selesai, 5 menunggu: 25 dinilai (83%). Ujian tanpa essay menunggu tidak dihitung.
+		for _, harap := range []string{"5 lembar lagi", "25 dari 30 lembar sudah dinilai", `class="bagian-selesai" x="0%" width="83%"`} {
+			if !strings.Contains(b, harap) {
+				t.Fatalf("kartu essay tidak memuat %s:\n%s", harap, b)
+			}
+		}
+	})
+
 	t.Run("admin: daftar perlu tindakan", func(t *testing.T) {
 		body := ambil(t, deps, "/admin", "tok-admin")
 		b := potongBagian(t, body, `id="judul-tindakan"`)

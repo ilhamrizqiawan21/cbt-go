@@ -1,7 +1,7 @@
 {{define "layout"}}admin{{end}}
 {{define "bilah-unduh"}}<div class="bilah-alat">
   {{if .URLExcel}}<a class="tombol tombol-excel" href="{{.URLExcel}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg><span>Unduh Excel</span></a>{{end}}
-  {{if .URLPDF}}<a class="tombol tombol-utama" href="{{.URLPDF}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg><span>Unduh PDF</span></a>{{end}}
+  {{if .URLPDF}}<a class="tombol pdf" href="{{.URLPDF}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg><span>Unduh PDF</span></a>{{end}}
 </div>{{end}}
 {{define "konten"}}
 <section class="laporan-cetak{{if .Lanskap}} cetak-lanskap{{end}}">
@@ -55,7 +55,7 @@
     </select></div>
     <div class="bilah-alat">
       <button class="tombol tombol-excel" type="submit" name="format" value="xlsx"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg><span>Ekspor Excel</span></button>
-      <button class="tombol tombol-utama" type="submit" name="format" value="pdf"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg><span>Ekspor PDF</span></button>
+      <button class="tombol pdf" type="submit" name="format" value="pdf"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg><span>Ekspor PDF</span></button>
     </div>
     {{else}}
     <p class="meta">{{if eq .Awal "/admin"}}Belum ada kelas. Tambahkan kelas dulu di menu Kelas.{{else}}Belum ada kelas. Hubungi admin sekolah.{{end}}</p>

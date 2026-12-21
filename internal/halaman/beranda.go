@@ -109,10 +109,14 @@ type dataBeranda struct {
 	BelumLive       int
 	PelanggaranLive int
 	EssayMenunggu   int // semua ujian yang tersaring peran
-	BagianLive      []bagianBatang
-	Tindakan        []tindakan
-	TindakanLain    int // jumlah tindakan di luar maksTindakan
-	JumlahTindakan  int
+	// Progres penilaian: hanya ujian yang masih punya essay menunggu.
+	EssayTotal     int
+	EssayDinilai   int
+	BagianEssay    []bagianBatang
+	BagianLive     []bagianBatang
+	Tindakan       []tindakan
+	TindakanLain   int // jumlah tindakan di luar maksTindakan
+	JumlahTindakan int
 
 	// Hanya admin.
 	TotalSiswa     angkaBeranda
@@ -285,7 +289,12 @@ func isiUjianBeranda(data *dataBeranda, daftar []ujian.Ujian, kini time.Time, na
 		})
 		for _, s := range status {
 			data.EssayMenunggu += s.MenungguEssay
+			if s.MenungguEssay > 0 {
+				data.EssayTotal += s.Selesai
+			}
 		}
+		data.EssayDinilai = max(data.EssayTotal-data.EssayMenunggu, 0)
+		data.BagianEssay = bagianKemajuan(laporan.StatusUjian{Peserta: data.EssayTotal, Selesai: data.EssayDinilai})
 	}
 
 	sort.SliceStable(data.Berlangsung, func(i, j int) bool { return data.Berlangsung[i].Selesai.Before(data.Berlangsung[j].Selesai) })

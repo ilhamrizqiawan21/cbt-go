@@ -151,8 +151,8 @@ func TestPengaturan_BatasRune(t *testing.T) {
 	}
 }
 
-func TestWarnaDasarSahEnamPilihan(t *testing.T) {
-	for _, w := range []string{"indigo", "biru", "teal", "hijau", "jingga", "beri"} {
+func TestWarnaDasarSahTujuhPilihan(t *testing.T) {
+	for _, w := range []string{"indigo", "biru", "biru-cerah", "teal", "hijau", "jingga", "beri"} {
 		if !master.WarnaDasarSah(w) {
 			t.Errorf("warna %q seharusnya sah", w)
 		}
@@ -162,7 +162,7 @@ func TestWarnaDasarSahEnamPilihan(t *testing.T) {
 			t.Errorf("warna %q seharusnya ditolak", w)
 		}
 	}
-	if len(master.DaftarWarnaDasar) != 6 {
-		t.Errorf("harap 6 warna, dapat %d", len(master.DaftarWarnaDasar))
+	if len(master.DaftarWarnaDasar) != 7 {
+		t.Errorf("harap 7 warna, dapat %d", len(master.DaftarWarnaDasar))
 	}
 }

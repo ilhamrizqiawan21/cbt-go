@@ -24,9 +24,33 @@
 
   var cari = document.querySelector(".cari-menu input");
   var area = document.querySelector(".area-utama");
+  var nav = document.querySelector(".sidebar-nav");
+  var sidebar = nav && nav.closest(".sidebar");
+  var beranda = nav && nav.querySelector("a[href]");
+
+  function kunciGulir() {
+    return "gulir-sidebar:" + beranda.getAttribute("href") + (layarLebar.matches ? ":desktop" : ":ponsel");
+  }
+
+  function simpanGulir() {
+    if (!beranda || nav.hasAttribute("data-filter")) return;
+    try {
+      sessionStorage.setItem(kunciGulir(), JSON.stringify([sidebar.scrollTop, nav.scrollTop]));
+    } catch (e) { /* Penyimpanan browser bisa dinonaktifkan. */ }
+  }
+
+  function pulihkanGulir() {
+    if (!beranda) return;
+    try {
+      var posisi = JSON.parse(sessionStorage.getItem(kunciGulir()));
+      if (posisi) {
+        sidebar.scrollTop = posisi[0];
+        nav.scrollTop = posisi[1];
+      }
+    } catch (e) { /* Abaikan posisi yang tidak dapat dibaca. */ }
+  }
 
   function filterMenu() {
-    var nav = document.getElementById(cari.getAttribute("aria-controls"));
     var kata = cari.value.trim().toLowerCase();
     var jumlah = 0;
     nav.toggleAttribute("data-filter", !!kata);
@@ -41,11 +65,17 @@
     if (!cari || !cari.value) return;
     cari.value = "";
     filterMenu();
+    pulihkanGulir();
   }
 
   if (cari) {
     cari.closest("label").hidden = false;
-    cari.addEventListener("input", filterMenu);
+    cari.addEventListener("input", function () {
+      var sedangDifilter = nav.hasAttribute("data-filter");
+      if (cari.value.trim() && !sedangDifilter) simpanGulir();
+      filterMenu();
+      if (sedangDifilter && !nav.hasAttribute("data-filter")) pulihkanGulir();
+    });
   }
 
   function sinkronPembuka(id) {
@@ -85,6 +115,11 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll(".sidebar[id]").forEach(function (s) { sinkronPembuka(s.id); });
+    pulihkanGulir();
+  });
+  window.addEventListener("pagehide", simpanGulir);
+  window.addEventListener("pageshow", function (ev) {
+    if (ev.persisted) pulihkanGulir();
   });
   layarLebar.addEventListener("change", function () {
     document.querySelectorAll(".sidebar[id]").forEach(function (s) {

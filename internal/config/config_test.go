@@ -150,3 +150,34 @@ func TestConfig_BuktiAplikasi(t *testing.T) {
 		})
 	}
 }
+
+func TestConfig_AddrLaptop(t *testing.T) {
+	t.Setenv("DATABASE_DSN", "u:p@tcp(localhost:3306)/x")
+	kasus := []struct {
+		nama, addr, laptop string
+		galat              bool
+	}{
+		{"kosong = mati", "", "", false},
+		{"port lain", ":8080", ":8081", false},
+		{"IP lain port sama", "192.168.1.18:8080", "192.168.1.19:8080", false},
+		{"sama persis", ":8080", ":8080", true},
+		{"sama dengan ADDR bawaan", "", ":8080", true},
+		{"semua alamat bentrok port", ":8080", "192.168.1.19:8080", true},
+		{"tanpa port", "", "192.168.1.19", true},
+		{"port bukan angka", "", ":laptop", true},
+		{"port di luar batas", "", ":70000", true},
+	}
+	for _, k := range kasus {
+		t.Run(k.nama, func(t *testing.T) {
+			t.Setenv("ADDR", k.addr)
+			t.Setenv("ADDR_LAPTOP", k.laptop)
+			c, err := Load()
+			if (err != nil) != k.galat {
+				t.Fatalf("err=%v, mau galat=%v", err, k.galat)
+			}
+			if err == nil && c.AddrLaptop != k.laptop {
+				t.Fatalf("AddrLaptop=%q, mau %q", c.AddrLaptop, k.laptop)
+			}
+		})
+	}
+}

@@ -6,7 +6,7 @@
     <p class="meta">Jejak tindakan admin, guru, dan kejadian masuk. Waktu dalam WIB.</p>
   </div>
   {{if .Baris}}<div class="aksi-ekspor" role="group" aria-label="Unduh log aktivitas">
-    <button type="submit" class="tombol tombol-ikon pdf" form="f-log" formaction="/admin/log/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></button>
+    <button type="submit" class="tombol tombol-ikon pdf" form="f-log" formaction="/admin/log/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></button>
     <button type="submit" class="tombol tombol-ikon excel" form="f-log" formaction="/admin/log/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></button>
   </div>{{end}}
 </div>

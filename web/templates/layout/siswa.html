@@ -13,7 +13,7 @@
 </head>
 <body>
 {{block "kerangka" .}}
-<div class="kerangka-siswa">
+<div class="kerangka-siswa{{block "kelas-kerangka" .}}{{end}}">
   {{if .Pelaku.Nama}}
   <header class="ujian-atas">
     <div class="merek">
@@ -29,9 +29,8 @@
         <svg class="ikon ikon-gelap" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-sun"></use></svg>
       </button>
       <form method="post" action="/logout">
-        <button type="submit" class="tombol tombol-sentuh">
+        <button type="submit" class="tombol tombol-ikon tombol-sentuh-ikon" aria-label="Keluar">
           <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-log-out"></use></svg>
-          <span>Keluar</span>
         </button>
       </form>
     </div>

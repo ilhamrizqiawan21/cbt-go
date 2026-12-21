@@ -11,7 +11,7 @@
   </div>
   <div class="aksi-kepala">
     {{if .TotalSemua}}<div class="aksi-ekspor" role="group" aria-label="Unduh daftar ujian">
-      <button type="submit" class="tombol tombol-ikon pdf" form="f-ujian" formaction="{{.Awal}}/ujian/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></button>
+      <button type="submit" class="tombol tombol-ikon pdf" form="f-ujian" formaction="{{.Awal}}/ujian/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></button>
       <button type="submit" class="tombol tombol-ikon excel" form="f-ujian" formaction="{{.Awal}}/ujian/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></button>
     </div>{{end}}
     {{if and .PilihanMapel .TotalSemua (eq .Awal "/admin")}}

@@ -150,6 +150,7 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 | [r] EB-07 | Bukti APK asli (key attestation) + tolak root/emulator/APK diubah | Cl | EB-03 | P1 | G-124, G-127, HO-350 |
 | [ ] EB-08 | Deteksi alat bantu curang (overlay, layar terbagi, aksesibilitas, cermin layar, opsi pengembang) | Cl | EB-02 | P1 | G-124 |
 | [ ] EB-09 | Foto berkala kamera terbuka + monitor pengawas [UI] | Cl | EB-02 | P1 | G-124 |
+| [r] EB-10 | Alamat khusus laptop sekolah (`ADDR_LAPTOP`) | Cl | EB-07 | P1 | G-135, HO-370 |
 
 #### UI-REF Tampilan ringan
 - [x] Hapus garis bawah judul kartu tautan dan uji navigasi keyboard.
@@ -251,6 +252,10 @@ Keputusan owner 2026-12-17 (G-123):
 - [ ] Izin kamera wajib di APK sebelum mulai; teks pemberitahuan di halaman konfirmasi
 - [ ] Foto kamera depan 320x240 JPEG saat mulai, selang acak 60-120 dtk, dan saat pelanggaran; antre offline seperti jawaban
 - [ ] `POST /api/sesi/{id}/foto` (batas ukuran, batas laju), simpan di direktori data; monitor pengawas: foto terakhir + riwayat per sesi; hapus otomatis 30 hari
+
+##### EB-10 Alamat laptop
+- [x] `ADDR_LAPTOP` divalidasi, alamat kedua pada proses yang sama; laptop boleh tanpa APK hanya di alamat itu (halaman dan API), HP tetap ditolak
+- [ ] Sekolah: port laptop ditutup dari Wi-Fi siswa di router, diuji dari HP
 
 ##### EB-05 Uji
 - [ ] HP nyata Android 7-9 dan Android 13+ (emulator tidak tersedia, lihat EB-00): login, ujian penuh, pindah app terhitung, tangkapan layar hitam, URL luar ditolak, putus jaringan lalu sambung

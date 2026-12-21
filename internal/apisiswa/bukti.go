@@ -191,13 +191,15 @@ func (a api) pasangBukti(pasang func(string, http.HandlerFunc)) {
 }
 
 // gerbangBukti menolak API sesi untuk siswa yang belum lolos bukti (mode wajib), sehingga
-// login dari browser biasa tidak dapat mengambil alih sesi ujian lewat API.
+// login dari browser biasa tidak dapat mengambil alih sesi ujian lewat API. Pengecualian:
+// laptop yang masuk lewat alamat khusus laptop (G-135).
 func (a api) gerbangBukti(next http.HandlerFunc) http.HandlerFunc {
 	if a.Bukti == nil || !a.Bukti.Wajib {
 		return next
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		if pelaku, _ := auth.PelakuDari(r.Context()); !pelaku.AplikasiTerverifikasi {
+		pelaku, _ := auth.PelakuDari(r.Context())
+		if !pelaku.AplikasiTerverifikasi && !perangkat.LaptopSekolah(r.Context(), pelaku.Jenis, pelaku.Aplikasi) {
 			httpx.TulisGalat(w, http.StatusForbidden, httpx.KodeTerlarang, PesanWajibAplikasi)
 			return
 		}

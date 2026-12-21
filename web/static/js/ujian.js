@@ -17,7 +17,6 @@
   var jedaDetakMs = (Number(akar.dataset.jedaDetak) || 15) * 1000;
 
   var elStatus = document.getElementById("status-simpan");
-  var elStatusAtas = document.getElementById("status-simpan-atas");
   var elPosisi = document.getElementById("posisi-soal");
   var elTimer = document.getElementById("timer-ujian");
   var elUmumWaktu = document.getElementById("pengumuman-waktu");
@@ -29,7 +28,6 @@
   var elBarBawah = document.getElementById("bar-bawah-hp");
   var elUkuranKurang = document.getElementById("tombol-ukuran-kurang");
   var elUkuranTambah = document.getElementById("tombol-ukuran-tambah");
-  var elNomorJudul = document.getElementById("nomor-soal-judul");
   var elTombolRagu = document.getElementById("tombol-ragu");
   var elPertanyaan = document.getElementById("wadah-pertanyaan");
   var elGambar = document.getElementById("wadah-gambar");
@@ -42,6 +40,10 @@
   var elTombolBerikutLap = document.getElementById("tombol-berikut-laptop");
   var elTombolSelesai = document.getElementById("tombol-selesai");
 
+  var dlgPeta = document.getElementById("dlg-peta-soal");
+  var elKolomUjian = document.getElementById("kolom-ujian");
+  var elBukaPeta = document.getElementById("buka-peta-soal");
+  var elTutupPeta = document.getElementById("tutup-peta-soal");
   var dlgSelesai = document.getElementById("dlg-selesai");
   var elTeksBelum = document.getElementById("teks-belum-dijawab");
   var elGalatSelesai = document.getElementById("galat-selesai");
@@ -223,6 +225,7 @@
     if (!buka) {
       return;
     }
+    tutupPeta();
     if (dlgSelesai && dlgSelesai.open) {
       dlgSelesai.close();
     }
@@ -247,12 +250,7 @@
 
   function perbaruiStatusSimpan() {
     if (pratinjau) {
-      [elStatus, elStatusAtas].forEach(function (el) {
-        if (el) {
-          el.textContent = "Pratinjau";
-          el.className = "lencana lencana-netral" + (el === elStatusAtas ? " status-simpan-atas" : "");
-        }
-      });
+      elStatus.textContent = "Pratinjau";
       return;
     }
     var jml = antrean.jumlahAntre();
@@ -265,14 +263,8 @@
       teks = "Menyimpan";
       kelas = "lencana lencana-netral";
     }
-    if (elStatus) {
-      elStatus.textContent = teks;
-      elStatus.className = kelas;
-    }
-    if (elStatusAtas) {
-      elStatusAtas.textContent = teks;
-      elStatusAtas.className = kelas + " status-simpan-atas";
-    }
+    if (elStatus.textContent !== teks) elStatus.textContent = teks;
+    elStatus.className = kelas;
   }
 
   function setOffline(statusOffline) {
@@ -357,6 +349,7 @@
     }
     var sisa = sisaSekarang();
     elTimer.textContent = formatWaktu(sisa);
+    elTimer.style.setProperty("--sisa", sisa / (akar.dataset.durasi * 60));
     if (sisa <= 300) {
       elTimer.setAttribute("data-kritis", "");
     } else {
@@ -420,6 +413,7 @@
 
   function bukaLayar(layarEl, judulId) {
     tutupSemuaLayar();
+    tutupPeta();
     if (dlgSelesai && dlgSelesai.open) {
       dlgSelesai.close();
     }
@@ -487,64 +481,43 @@
   }
 
   function perbaruiNavigasi() {
-    if (!elGridNomor) {
-      return;
-    }
-    var dijawab = 0;
-    var ragu = 0;
-    var totalWajib = 0;
+    var tombol = elGridNomor.children;
+    var segmen = elProgres.children;
+    var jumlah = { dijawab: 0, ragu: 0, belum: 0, kertas: 0 };
+    var labelStatus = {
+      dijawab: "terjawab",
+      ragu: "ragu-ragu",
+      belum: "belum dijawab",
+      kertas: "di kertas"
+    };
 
-    var tombols = elGridNomor.querySelectorAll("button");
-    for (var i = 0; i < soalList.length; i++) {
-      var s = soalList[i];
-      var btn = tombols[i];
-      var isRagu = antrean.apakahRagu(s.id);
-      var isTerjawab = s.tipe !== "essay_kertas" && apakahTerjawab(s);
+    soalList.forEach(function (soal, i) {
+      var status = "belum";
+      if (antrean.apakahRagu(soal.id)) {
+        status = "ragu";
+      } else if (soal.tipe === "essay_kertas") {
+        status = "kertas";
+      } else if (apakahTerjawab(soal)) {
+        status = "dijawab";
+      }
+      jumlah[status]++;
+      tombol[i].dataset.st = status;
+      tombol[i].setAttribute("aria-label", "Soal " + soal.urutan + ", " + labelStatus[status]);
+      segmen[i].dataset.st = status;
+      if (i === indexAktif) {
+        tombol[i].setAttribute("aria-current", "step");
+        segmen[i].dataset.aktif = "";
+      } else {
+        tombol[i].removeAttribute("aria-current");
+        delete segmen[i].dataset.aktif;
+      }
+    });
 
-      if (s.tipe !== "essay_kertas") {
-        totalWajib++;
-        if (isRagu) {
-          ragu++;
-        }
-        if (isTerjawab) {
-          dijawab++;
-        }
-      } else if (isRagu) {
-        ragu++;
-      }
-
-      if (btn) {
-        if (isRagu) {
-          btn.setAttribute("data-st", "ragu");
-        } else if (isTerjawab) {
-          btn.setAttribute("data-st", "dijawab");
-        } else {
-          btn.removeAttribute("data-st");
-        }
-        if (i === indexAktif) {
-          btn.setAttribute("aria-current", "true");
-        } else {
-          btn.removeAttribute("aria-current");
-        }
-      }
-    }
-
-    if (elRingkasan) {
-      var ringkasan = [];
-      if (totalWajib > 0) {
-        ringkasan.push(dijawab + " dari " + totalWajib + " soal di aplikasi dijawab");
-      }
-      var jumlahKertas = soalList.length - totalWajib;
-      if (jumlahKertas > 0) {
-        ringkasan.push(jumlahKertas + " soal dikerjakan di kertas");
-      }
-      ringkasan.push(ragu + " ditandai ragu");
-      elRingkasan.textContent = ringkasan.join(" · ");
-    }
-    if (elProgres) {
-      var pct = totalWajib > 0 ? Math.round((dijawab / totalWajib) * 100) : 100;
-      elProgres.style.width = pct + "%";
-    }
+    Array.prototype.forEach.call(elRingkasan.children, function (item) {
+      var status = item.dataset.status;
+      item.textContent = jumlah[status] + " " + labelStatus[status];
+      if (status === "kertas") item.hidden = jumlah.kertas === 0;
+    });
   }
 
   var POLA_ARAB = /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\s\u060C\u061B\u061F\u0640\u0660-\u0669\u06F0-\u06F9]+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*)/g;
@@ -599,9 +572,6 @@
 
     if (elPosisi) {
       elPosisi.textContent = "Soal " + (indexAktif + 1) + " dari " + total;
-    }
-    if (elNomorJudul) {
-      elNomorJudul.textContent = "Soal " + soal.urutan;
     }
 
     var sedangRagu = antrean.apakahRagu(soal.id);
@@ -773,26 +743,47 @@
   }
 
   function bangunGridNomor() {
-    if (!elGridNomor) {
-      return;
-    }
-    while (elGridNomor.firstChild) {
-      elGridNomor.removeChild(elGridNomor.firstChild);
-    }
-    for (var i = 0; i < soalList.length; i++) {
+    elGridNomor.replaceChildren();
+    elProgres.replaceChildren();
+    soalList.forEach(function (soal, i) {
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.textContent = String(soalList[i].urutan);
-      btn.setAttribute("aria-label", "Soal " + soalList[i].urutan);
-      btn.addEventListener("click", (function (idx) {
-        return function () {
-          indexAktif = idx;
-          renderSoal();
-        };
-      })(i));
+      btn.textContent = String(soal.urutan);
+      btn.addEventListener("click", function () {
+        indexAktif = i;
+        renderSoal();
+        tutupPeta();
+      });
       elGridNomor.appendChild(btn);
+      elProgres.appendChild(document.createElement("span"));
+    });
+  }
+
+  function bukaPeta() {
+    if (dlgPeta.open || elPanelNav.hidden || akar.hidden || akar.inert) return;
+    dlgPeta.appendChild(elPanelNav);
+    dlgPeta.showModal();
+    elTutupPeta.focus();
+  }
+
+  function tutupPeta() {
+    if (dlgPeta.open) {
+      dlgPeta.close();
+      elKolomUjian.appendChild(elPanelNav);
     }
   }
+
+  dlgPeta.addEventListener("close", function () {
+    if (!dlgPeta.open && elPanelNav.parentNode === dlgPeta) {
+      elKolomUjian.appendChild(elPanelNav);
+    }
+  });
+  dlgPeta.addEventListener("click", function (event) {
+    if (event.target === dlgPeta) tutupPeta();
+  });
+  elBukaPeta.addEventListener("click", bukaPeta);
+  elProgres.addEventListener("click", bukaPeta);
+  elTutupPeta.addEventListener("click", tutupPeta);
 
   function pilihJawaban(soalId, isi) {
     jawabanLokal[soalId] = isi;
@@ -950,6 +941,7 @@
     elKartuSoal.hidden = false;
     elPanelNav.hidden = false;
     elBarBawah.hidden = false;
+    elProgres.hidden = false;
     perbaruiStatusSimpan();
     pelapor.kirimAntrean();
     pemicu.periksa();
@@ -1235,14 +1227,16 @@
         return;
       }
       var belum = 0;
-      for (var i = 0; i < soalList.length; i++) {
-        if (soalList[i].tipe !== "essay_kertas" && !apakahTerjawab(soalList[i])) {
-          belum++;
-        }
-      }
-      if (elTeksBelum) {
-        elTeksBelum.textContent = belum === 0 ? "Semua soal sudah dijawab." : belum + " soal belum dijawab.";
-      }
+      var ragu = 0;
+      soalList.forEach(function (soal) {
+        if (soal.tipe !== "essay_kertas" && !apakahTerjawab(soal)) belum++;
+        if (antrean.apakahRagu(soal.id)) ragu++;
+      });
+      var peringatan = [];
+      if (belum) peringatan.push(belum + " soal di aplikasi belum dijawab");
+      if (ragu) peringatan.push(ragu + " soal masih ragu-ragu");
+      elTeksBelum.textContent = peringatan.length ? peringatan.join(" dan ") + "." : "Semua soal di aplikasi sudah dijawab.";
+      tutupPeta();
       if (elGalatSelesai) {
         elGalatSelesai.hidden = !offline;
       }
@@ -1294,6 +1288,7 @@
       if (dlgKeluar.open || selesai || diambilAlih) {
         return;
       }
+      tutupPeta();
       if (dlgSelesai && dlgSelesai.open) {
         dlgSelesai.close();
       }

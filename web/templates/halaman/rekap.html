@@ -33,7 +33,7 @@
     {{if .Baris}}
     <div class="grup-aksi" role="group" aria-label="Unduh rekap">
       <div class="aksi-ekspor">
-        {{if .BisaCetak}}<a class="tombol tombol-ikon pdf" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/hasil?format=pdf{{if .Rekap.KelasID}}&amp;kelas={{.Rekap.KelasID}}{{end}}" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></a>{{end}}
+        {{if .BisaCetak}}<a class="tombol tombol-ikon pdf" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/hasil?format=pdf{{if .Rekap.KelasID}}&amp;kelas={{.Rekap.KelasID}}{{end}}" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>{{end}}
         <a class="tombol tombol-ikon excel" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/rekap/ekspor.xlsx{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
       </div>
       <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/rekap/ekspor.csv{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Unduh CSV</a>

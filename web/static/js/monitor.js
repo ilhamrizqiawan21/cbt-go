@@ -284,6 +284,7 @@
 
     info.appendChild(nama);
     info.appendChild(sub);
+    no.classList.add("sr-only");
     atas.appendChild(no);
     atas.appendChild(info);
 
@@ -296,7 +297,11 @@
     var ket = document.createElement("span");
     ket.className = "meta";
 
+    var dijawab = document.createElement("span");
+    dijawab.className = "angka kartu-monitor-jumlah";
+
     status.appendChild(lencana);
+    status.appendChild(dijawab);
     status.appendChild(ket);
 
     var bawah = document.createElement("div");
@@ -305,7 +310,6 @@
     var kanan = document.createElement("div");
     kanan.className = "kartu-monitor-kanan meta angka";
 
-    var dijawab = document.createElement("span");
     var pelanggaran = document.createElement("span");
     var waktu = document.createElement("span");
     var jejak = document.createElement("span");
@@ -319,14 +323,18 @@
       bukaDialogKelola(siswaId);
     });
 
-    kanan.appendChild(dijawab);
     kanan.appendChild(pelanggaran);
     kanan.appendChild(jejak);
     kanan.appendChild(waktu);
     bawah.appendChild(kanan);
     bawah.appendChild(aksiBtn);
 
+    var progres = document.createElement("progress");
+    progres.className = "progres-peserta";
+    progres.setAttribute("aria-hidden", "true");
+
     li.appendChild(atas);
+    li.appendChild(progres);
     li.appendChild(status);
     li.appendChild(bawah);
 
@@ -339,6 +347,7 @@
       ket: ket,
       bawah: bawah,
       dijawab: dijawab,
+      progres: progres,
       pelanggaran: pelanggaran,
       jejak: jejak,
       waktu: waktu,
@@ -549,13 +558,13 @@
       setTeks(entri.lencana, cls.label);
       setTeks(entri.ket, teksKetKartu(s, cls));
 
-      if (cls.kunci === "belum") {
-        setTeks(entri.dijawab, "");
-        setTeks(entri.pelanggaran, "");
-      } else {
-        setTeks(entri.dijawab, "Terjawab " + (s.dijawab || 0) + "/" + jumlahSoal);
-        setTeks(entri.pelanggaran, "Pelanggaran " + (s.pelanggaran || 0) + "/" + batasPel);
-      }
+      var jumlahDijawab = s.dijawab || 0;
+      entri.li.dataset.statusPeserta = cls.kunci;
+      entri.progres.max = Math.max(1, jumlahSoal);
+      entri.progres.value = jumlahDijawab;
+      setTeks(entri.dijawab, jumlahDijawab + "/" + jumlahSoal);
+      entri.dijawab.setAttribute("aria-label", jumlahDijawab + " dari " + jumlahSoal + " soal terjawab");
+      setTeks(entri.pelanggaran, cls.kunci === "belum" ? "" : "Pelanggaran " + (s.pelanggaran || 0) + "/" + batasPel);
       setKelas(entri.pelanggaran, s.pelanggaran > 0 && cls.kunci !== "belum" ? "status-peringatan" : "");
       setTeks(entri.jejak, cls.kunci === "belum" ? "" : teksJejak(s));
       setKelas(entri.jejak, "status-peringatan");

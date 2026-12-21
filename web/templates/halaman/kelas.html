@@ -7,7 +7,7 @@
   </div>
   <div class="aksi-kepala">
     {{if .Daftar}}<div class="aksi-ekspor" role="group" aria-label="Unduh daftar kelas">
-      <a class="tombol tombol-ikon pdf" href="/admin/kelas/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></a>
+      <a class="tombol tombol-ikon pdf" href="/admin/kelas/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
       <a class="tombol tombol-ikon excel" href="/admin/kelas/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
     </div>{{end}}
     <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-kelas-form" data-mode="tambah" data-aksi="/admin/kelas" data-judul="Tambah kelas" data-tombol="Simpan kelas">
