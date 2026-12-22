@@ -8,6 +8,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/go-sql-driver/mysql"
+
 	"cbt-go/internal/auth"
 	"cbt-go/internal/galat"
 	"cbt-go/internal/testdb"
@@ -184,14 +186,21 @@ func TestSandi_AuditGagalRollback(t *testing.T) {
 	p := akunSandi(t, conn, "admin", "admin")
 	target := akunSandi(t, conn, "target", "admin")
 	l := auth.BaruLayananSandi(conn)
-	// Trigger hanya di database sementara untuk membuktikan rollback audit.
-	if _, err := conn.Exec(`CREATE TRIGGER tolak_audit BEFORE INSERT ON log_aktivitas FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='uji audit gagal'`); err != nil {
+	// Constraint hanya di database sementara: paksa INSERT audit gagal tanpa SUPER.
+	if _, err := conn.Exec(`ALTER TABLE log_aktivitas ADD CONSTRAINT tolak_audit CHECK (aksi = '')`); err != nil {
 		t.Fatal(err)
 	}
-	if err := l.GantiSandi(ctx, p, "lama-rahasia", "baru-rahasia"); err == nil {
-		t.Fatal("harap gagal")
+	pastikanAuditDitolak := func(err error) {
+		t.Helper()
+		var dbErr *mysql.MySQLError
+		if !errors.As(err, &dbErr) || dbErr.Number != 3819 || !strings.Contains(dbErr.Message, "tolak_audit") {
+			t.Fatalf("harus gagal karena constraint audit: %v", err)
+		}
 	}
-	if out, err := l.ResetSandiAdmin(ctx, p, "target"); err == nil || out.Sandi != "" {
+	pastikanAuditDitolak(l.GantiSandi(ctx, p, "lama-rahasia", "baru-rahasia"))
+	out, err := l.ResetSandiAdmin(ctx, p, "target")
+	pastikanAuditDitolak(err)
+	if out.Sandi != "" {
 		t.Fatal("hasil rahasia tidak boleh keluar saat gagal")
 	}
 	for _, a := range []auth.Pelaku{p, target} {
@@ -201,6 +210,9 @@ func TestSandi_AuditGagalRollback(t *testing.T) {
 		if n := jumlahSandi(t, conn, `SELECT COUNT(*) FROM sesi_login WHERE pengguna_id=?`, a.ID); n != 1 {
 			t.Fatal("sesi tidak rollback")
 		}
+	}
+	if n := jumlahSandi(t, conn, `SELECT COUNT(*) FROM log_aktivitas`); n != 0 {
+		t.Fatalf("audit gagal tetapi %d baris tersimpan", n)
 	}
 }
 func TestSandi_Serentak(t *testing.T) {

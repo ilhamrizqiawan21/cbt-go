@@ -13814,3 +13814,14 @@ Tidak diubah: nama siswa di Monitor; seluruh kartunya sudah bisa diketuk.
 Berkas: `web/static/css/{app,token}.css`, `web/static/js/soal.js`, `web/templates/halaman/{akun-admin,ruang,ujian-hub,susulan,siswa}.html`, `web/templates/partial/editor-soal.html`, `internal/tampilan/perbaikan_sedang_test.go` (baru).
 Bukti: empat tes baru gagal sebelum perbaikan dan lulus sesudahnya. `CBT_WAJIB_DB=1 make check` pada versi akhir exit 0. Chrome headless dengan DB asli, tanpa mengirim formulir selain login admin dan siswa demo: 12 halaman di 360 dan 1280 px, terang dan gelap, tanpa luapan; sisa laporan kontras hanya hiasan lembar jawab dan nama sekolah di panel gelap halaman login (pemeriksa membaca latar yang salah). Bilah Pratinjau 119 px dari 740 px.
 Belum diverifikasi: HP nyata; pembaca layar; palet selain Biru cerah; `make test-race` tidak dijalankan; review terpisah. Temuan kecil belum dikerjakan.
+
+### HO-341 | 2026-12-21 | Codex | Perbaikan fixture MySQL CI
+Status: perubahan CI di luar antrean atas permintaan owner; status TODO, rilis, dan deployment tidak diubah.
+
+- `.github/workflows/ci.yml` menyediakan akun baca dengan sandi acak hanya untuk schema sementara `cbt_test_` pada MySQL runner. Akun tes biasa tidak diberi `CREATE USER` atau `SUPER`.
+- `deploy/backup_test.go` menggunakan akun fixture CI untuk tiga tes backup/restore; alur lama tetap tersedia jika variabel fixture belum disetel di lingkungan lokal.
+- `internal/auth/sandi_test.go` membuat constraint hanya pada schema sementara sehingga kegagalan audit tetap menguji rollback hash dan sesi tanpa trigger yang memerlukan `SUPER`. Tes memastikan galat constraint yang benar, tidak ada sandi balik, dan log tidak tersimpan.
+
+Bukti sebelum: GitHub Actions run 49819013352, tiga tes backup gagal dengan MySQL 1227 dan satu tes rollback gagal dengan MySQL 1419.
+Bukti statis sesudah: `git diff --check`, `gofmt -l`, struktur YAML, dan `bash -n` untuk tujuh langkah shell lulus.
+Belum diverifikasi ketika entri dibuat: gerbang tes lengkap dan hasil GitHub Actions untuk commit perbaikan; cabang terpisah tidak memicu workflow push yang dibatasi ke main.
