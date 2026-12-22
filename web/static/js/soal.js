@@ -171,6 +171,7 @@
         select.name = "kunci";
         select.required = true;
         select.dataset.kunciJodohSelect = "";
+        select.setAttribute("aria-label", "Pasangan untuk " + kiriLabel.textContent);
         var kosong = document.createElement("option");
         kosong.value = "";
         kosong.textContent = "Pilih pasangan";

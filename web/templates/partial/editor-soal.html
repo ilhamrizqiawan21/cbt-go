@@ -65,7 +65,7 @@
           <p class="meta">Pilih satu jawaban kanan untuk setiap baris kiri.</p>
           <div data-kunci-jodoh>
             {{range $i, $kunci := .FormKunciJodoh}}
-            <div class="baris-kunci-jodoh" data-kunci-jodoh-baris><span class="penanda" data-jodoh-nomor>{{$i}}</span><span data-kunci-jodoh-kiri>{{with index $.FormKiri $i}}{{if .Teks}}{{.Teks}}{{else}}Baris kiri{{end}}{{end}}</span><select class="select" name="kunci" required data-kunci-jodoh-select><option value="">Pilih pasangan</option>{{range $.FormKanan}}<option value="{{.ID}}"{{if eq .ID $kunci}} selected{{end}}>{{if .Teks}}{{.Teks}}{{else}}Baris kanan{{end}}</option>{{end}}</select>{{if index $.GalatKunciJodoh $i}}<p class="galat">{{index $.GalatKunciJodoh $i}}</p>{{end}}</div>
+            <div class="baris-kunci-jodoh" data-kunci-jodoh-baris><span class="penanda" data-jodoh-nomor>{{$i}}</span><span data-kunci-jodoh-kiri>{{with index $.FormKiri $i}}{{if .Teks}}{{.Teks}}{{else}}Baris kiri{{end}}{{end}}</span><select class="select" name="kunci" required data-kunci-jodoh-select aria-label="Pasangan untuk {{with index $.FormKiri $i}}{{if .Teks}}{{.Teks}}{{else}}Baris kiri{{end}}{{end}}"><option value="">Pilih pasangan</option>{{range $.FormKanan}}<option value="{{.ID}}"{{if eq .ID $kunci}} selected{{end}}>{{if .Teks}}{{.Teks}}{{else}}Baris kanan{{end}}</option>{{end}}</select>{{if index $.GalatKunciJodoh $i}}<p class="galat">{{index $.GalatKunciJodoh $i}}</p>{{end}}</div>
             {{end}}
           </div>
         </fieldset>

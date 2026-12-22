@@ -84,7 +84,12 @@
     kosongkanGalat(d);
   }
 
-  function focusPertama(d) { var f = d.querySelector("input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled])"); if (f) f.focus(); }
+  // Tombol silang di .kepala dilewati: fokus ke kolom pertama, atau tombol pertama bila tanpa kolom.
+  function focusPertama(d) {
+    function bisa(e) { return !e.disabled && !e.closest(".kepala") && e.getClientRects().length > 0; }
+    var cari = function (s) { return Array.from(d.querySelectorAll(s)).find(bisa); };
+    var f = cari("[autofocus]") || cari("input:not([type=hidden]),select,textarea") || cari("button,a.tombol"); if (f) f.focus();
+  }
 
   function server(d) {
     var form = d.querySelector("form"), pemicu = null;

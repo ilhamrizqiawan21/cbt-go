@@ -39,7 +39,7 @@ func TestUnduhAplikasi(t *testing.T) {
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "http://10.0.0.5:8080/unduh/aplikasi", nil))
 	b := rec.Body.String()
 	sum := sha256.Sum256([]byte("apk terbaru"))
-	for _, ingin := range []string{"Unduh versi 1.10.0 (1 KB)", `href="/unduh/cbt-ujian.apk"`, "cbt-ujian-1.10.0.apk", hex.EncodeToString(sum[:]), "http://10.0.0.5:8080/", perangkat.VersiAPKMinimal} {
+	for _, ingin := range []string{"Unduh versi 1.10.0 (1 KB)", `href="/unduh/cbt-ujian.apk"`, "cbt-ujian-1.10.0.apk", hex.EncodeToString(sum[:]), "http://10.0.0.5:8080/", perangkat.VersiAPKMinimal, "versi 1.2.0 atau lebih lama sudah terpasang, hapus dulu"} {
 		if !strings.Contains(b, ingin) {
 			t.Fatalf("halaman tanpa %q: status=%d\n%s", ingin, rec.Code, b)
 		}

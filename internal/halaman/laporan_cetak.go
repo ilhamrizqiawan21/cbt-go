@@ -29,6 +29,8 @@ type dataLaporanCetak struct {
 	Layout
 	dataTabUjian
 	Kop, Subjudul, Galat, Bentuk, Dari, Sampai, Tipe string
+	// judulUjian mengisi remah pada laporan satu ujian; kosong untuk rekap dan leger.
+	judulUjian string
 	// TanggalCetak tampil di blok tanda tangan laporan cetak, mis. "11 Desember 2026".
 	TanggalCetak string
 	Kelas        []master.Kelas
@@ -131,8 +133,13 @@ func tanganiLaporanCetak(d Deps, awal string, l pembacaLaporanCetak) http.Handle
 			jawabGalatEssay(w, d, err, "muat laporan cetak")
 			return
 		}
+		remah := []Remah{{Label: judul}}
+		if data.judulUjian != "" {
+			_, induk := indukHub(awal, "rekap")
+			remah = []Remah{induk, {Label: data.judulUjian, Href: awal + "/ujian/" + r.PathValue("id")}, {Label: judul}}
+		}
 		data.Layout = Layout{Judul: judul, Pelaku: p, Menu: MenuUntuk(p.Peran, r.URL.Path),
-			Remah: remahStaf(awal, Remah{Label: judul})}
+			Remah: remahStaf(awal, remah...)}
 		w.Header().Set("Cache-Control", "no-store")
 		if format := q.Get("format"); format == "xlsx" || format == "pdf" {
 			if status != http.StatusOK || len(data.Baris) == 0 {
@@ -226,7 +233,7 @@ func muatCetakRekap(ctx context.Context, p auth.Pelaku, l pembacaLaporanCetak, a
 		return err
 	}
 	data.Subjudul = subjudulRekap(data)
-	data.Kolom = []string{"Ujian", "Mapel", "Tanggal", "Status", "Peserta", "Dinilai", "Menunggu essay", "Tuntas", "Rata-rata"}
+	data.Kolom = []string{"Ujian", "Mapel", "Tanggal", "Status", "Peserta", "Selesai", "Menunggu essay", "Tuntas", "Rata-rata"}
 	for _, b := range hasil {
 		rata := ""
 		if b.Rata != nil {
@@ -287,7 +294,7 @@ func muatCetakUjian(ctx context.Context, d Deps, p auth.Pelaku, awal string, l p
 	if err != nil {
 		return "", err
 	}
-	out.Subjudul = rekap.Judul
+	out.Subjudul, out.judulUjian = rekap.Judul, rekap.Judul
 	perRuang := jenis == "hadir" || jenis == "berita-acara"
 	if perRuang && d.Ruang != nil {
 		if out.PilihanRuang, err = d.Ruang.DaftarRuang(ctx); err != nil {

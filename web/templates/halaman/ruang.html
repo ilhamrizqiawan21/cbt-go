@@ -15,7 +15,7 @@
       <a class="tombol tombol-ikon pdf" href="/admin/ruang/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
       <a class="tombol tombol-ikon excel" href="/admin/ruang/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
     </div>
-    {{if .SudahAdaKursi}}<button class="tombol tombol-bahaya" type="button" data-buka-dialog="dlg-kosongkan">Kosongkan semua kursi</button>{{end}}
+    {{if .SudahAdaKursi}}<button class="tombol tombol-garis-bahaya" type="button" data-buka-dialog="dlg-kosongkan">Kosongkan semua kursi</button>{{end}}
     {{template "tombol-tambah-ruang" false}}
     <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-tempatkan">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>

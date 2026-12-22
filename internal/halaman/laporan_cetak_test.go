@@ -174,3 +174,26 @@ func TestLaporan_DaftarHadirPerRuang(t *testing.T) {
 		t.Fatalf("ruang tidak ada: %d", rec.Code)
 	}
 }
+
+// Kolom itu berisi jumlah siswa selesai, termasuk yang essay-nya belum dinilai.
+func TestLaporan_KolomJumlahSelesaiTidakDisebutDinilai(t *testing.T) {
+	b := jalankanEssay(routerLaporan(t), reqToken("GET", "/admin/laporan", "", "tok-admin")).Body.String()
+	if !strings.Contains(b, `<th scope="col">Selesai</th>`) || strings.Contains(b, `<th scope="col">Dinilai</th>`) {
+		t.Error("kolom jumlah siswa selesai salah nama")
+	}
+}
+
+func TestLaporan_CetakUjianMenyebutNamaUjian(t *testing.T) {
+	b := jalankanEssay(routerLaporan(t), reqToken("GET", "/admin/ujian/7/cetak/hasil", "", "tok-admin")).Body.String()
+	for _, mau := range []string{
+		`<p class="meta">PTS &lt;b&gt;</p>`,
+		`href="/admin/laporan"`,
+		`href="/admin/ujian/7"`,
+	} {
+		_, kepala, _ := strings.Cut(b, "<main")
+		kepala, _, _ = strings.Cut(kepala, `class="tab-hub"`)
+		if !strings.Contains(kepala, mau) {
+			t.Errorf("kepala halaman cetak tanpa %q", mau)
+		}
+	}
+}

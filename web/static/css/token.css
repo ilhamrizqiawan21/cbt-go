@@ -70,6 +70,7 @@
   --warning-text: oklch(0.47 0.11 70);
   --destructive-text: oklch(0.48 0.19 27);
   --info-text: oklch(0.45 0.13 245);
+  --primary-text: color-mix(in oklab, var(--primary) 85%, black);
 
   --font-ui: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-arab: "Amiri", "Traditional Arabic", serif;
@@ -137,6 +138,7 @@
   --warning-text: var(--warning);
   --destructive-text: var(--destructive);
   --info-text: var(--info);
+  --primary-text: var(--primary);
 
   --shadow-elevated: 0 12px 32px oklch(0 0 0 / 0.5);
 }

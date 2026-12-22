@@ -120,9 +120,11 @@
   <table class="tabel">
     <thead>
       <tr>
-        <th scope="col" class="kolom-pilih">
-          <label class="sr-only" for="pilih-semua-siswa">Pilih semua siswa di halaman ini</label>
-          <input type="checkbox" id="pilih-semua-siswa" data-aksi-massal-semua aria-label="Pilih semua siswa di halaman ini">
+        <th scope="col" class="kolom-pilih pilih-siswa">
+          <label class="cek" for="pilih-semua-siswa">
+            <input type="checkbox" id="pilih-semua-siswa" data-aksi-massal-semua aria-label="Pilih semua siswa di halaman ini">
+            <span class="sr-only">Pilih semua siswa di halaman ini</span>
+          </label>
         </th>
         <th scope="col">No</th>
         {{template "kepala-urut" (dict "K" .KepalaNIS)}}
