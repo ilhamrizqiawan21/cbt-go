@@ -23,6 +23,7 @@ var (
 	ErrBukanPeserta    = fmt.Errorf("sesi: siswa tidak terdaftar di ujian: %w", galat.ErrTidakDitemukan) // 404
 	ErrDiLuarJadwal    = fmt.Errorf("sesi: di luar jadwal ujian: %w", galat.ErrTerlarang)                // 403
 	ErrTokenUjianSalah = fmt.Errorf("sesi: token ujian salah: %w", galat.ErrTerlarang)                   // 403; pembatasan percobaan di UJ-06
+	ErrBelumAdaSoal    = fmt.Errorf("sesi: ujian belum punya soal: %w", galat.ErrKonflik)                // 409, SE-11
 	ErrSudahSelesai    = fmt.Errorf("sesi: %w", galat.ErrSudahSelesai)                                   // 409 sudah_selesai (G-062)
 	ErrInputTidakSah   = fmt.Errorf("sesi: input tidak sah: %w", galat.ErrTidakValid)                    // 400
 	ErrTidakTerkunci   = fmt.Errorf("sesi: sesi tidak sedang terkunci: %w", galat.ErrKonflik)            // 409, SE-06
@@ -159,6 +160,9 @@ type Layanan interface {
 	// Selesai (SE-04) oleh siswa, hanya dari sedang_ujian. Dua panggilan paralel:
 	// satu menang, yang lain mendapat ErrSudahSelesai. Nilai dihitung di transaksi yang sama.
 	Selesai(ctx context.Context, p Perangkat, sesiID uint64) (Info, error)
+	// SelesaiOtomatis seperti Selesai, tetapi hanya mengakhiri sesi bila batas
+	// waktu DB sudah lewat; bila belum, sesi tetap dan Info memuat sisa terbaru.
+	SelesaiOtomatis(ctx context.Context, p Perangkat, sesiID uint64) (Info, error)
 
 	// Detak (SE-08) memperbarui terakhir_aktif bila NULL atau lebih lama dari JedaDetak.
 	// Sesi bukan sedang_ujian -> ErrSesiTidakAktif.

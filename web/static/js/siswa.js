@@ -49,6 +49,8 @@
       if (pesan) {
         pesan.textContent = aksi.value === "luluskan"
           ? n + " siswa kelas 9 akan diluluskan. Akses ujian mereka dinonaktifkan dan riwayat ujian disimpan."
+          : aksi.value === "batal_lulus"
+          ? "Kelulusan " + n + " siswa akan dibatalkan. Mereka kembali aktif di kelas terakhirnya."
           : nama + " akan diterapkan pada " + n + " siswa yang dipilih.";
       }
       dialog.showModal();

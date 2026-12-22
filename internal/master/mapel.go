@@ -16,15 +16,18 @@ import (
 
 	"cbt-go/internal/audit"
 	"cbt-go/internal/db"
+	"cbt-go/internal/galat"
 )
 
 var (
-	ErrMapelTidakAda    = errors.New("master: mapel tidak ada")           // 404
-	ErrKodeMapelDipakai = errors.New("master: kode mapel sudah dipakai")  // 409
-	ErrMapelDipakai     = errors.New("master: mapel masih dipakai ujian") // 409
-	ErrInputMapel       = errors.New("master: input mapel tidak sah")     // 400
-	ErrKKMTidakSah      = errors.New("master: KKM harus 0..100")          // 400
-	ErrBukanGuru        = errors.New("master: pengguna bukan guru aktif") // 400
+	ErrMapelTidakAda    = fmt.Errorf("master: mapel tidak ada: %w", galat.ErrTidakDitemukan)   // 404
+	ErrKodeMapelDipakai = fmt.Errorf("master: kode mapel sudah dipakai: %w", galat.ErrKonflik) // 409
+	ErrMapelDipakai     = fmt.Errorf("master: mapel masih dipakai: %w", galat.ErrKonflik)      // 409
+	// ErrMapelPunyaBankSoal: tidak dipakai ujian, tetapi masih punya butir bank soal (G-137).
+	ErrMapelPunyaBankSoal = fmt.Errorf("master: mapel masih punya bank soal: %w", ErrMapelDipakai)
+	ErrInputMapel         = fmt.Errorf("master: input mapel tidak sah: %w", galat.ErrTidakValid)     // 400
+	ErrKKMTidakSah        = fmt.Errorf("master: KKM harus 0..100: %w", galat.ErrTidakValid)          // 400
+	ErrBukanGuru          = fmt.Errorf("master: pengguna bukan guru aktif: %w", galat.ErrTidakValid) // 400
 )
 
 const (
@@ -208,6 +211,13 @@ func (l *Layanan) Hapus(ctx context.Context, pelakuID, id uint64) error {
 		}
 		if dipakai > 0 {
 			return ErrMapelDipakai
+		}
+		var berbank bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM bank_soal WHERE mapel_id = ?)`, id).Scan(&berbank); err != nil {
+			return fmt.Errorf("master: cek bank soal mapel: %w", err)
+		}
+		if berbank {
+			return ErrMapelPunyaBankSoal
 		}
 		_, err = tx.ExecContext(ctx, `DELETE FROM mapel WHERE id = ?`, id)
 		if nomorMySQL(err) == kodeFKDirujuk {

@@ -295,3 +295,24 @@ func TestEssay_HitungUlangSetelahUbahSoal(t *testing.T) {
 	}
 
 }
+
+// HO-359 #6: papan nilai memakai kelas peserta saat ujian (riwayat), sama seperti rekap,
+// bukan kelas siswa sekarang setelah pemetaan rombel.
+func TestEssay_PapanMemakaiKelasRiwayat(t *testing.T) {
+	t.Parallel()
+	f := nilaiBaru(t)
+	guru := f.pengampu(t)
+	s := f.sesi(t, "selesai")
+	f.soal(t, "essay_kertas", "4.00", nil)
+	var siswa uint64
+	if err := f.c.QueryRow("SELECT siswa_id FROM sesi_ujian WHERE id=?", s).Scan(&siswa); err != nil {
+		t.Fatal(err)
+	}
+	nilaiExec(t, f.c, "INSERT INTO riwayat_peserta_ujian(ujian_id,siswa_id,kelas_id) VALUES (?,?,?)", f.ujian, siswa, f.kelas)
+	baru := nilaiExec(t, f.c, "INSERT INTO kelas(nama,tingkat) VALUES ('Kelas Baru',2)")
+	nilaiExec(t, f.c, "UPDATE siswa SET kelas_id=? WHERE id=?", baru, siswa)
+	p, err := essayLayanan(f).Papan(context.Background(), guru, f.ujian)
+	if err != nil || len(p.Baris) != 1 || p.Baris[0].Kelas != "Kelas Nilai" {
+		t.Fatalf("papan: %+v %v", p.Baris, err)
+	}
+}

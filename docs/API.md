@@ -89,6 +89,8 @@ Soal bergambar menyertakan field opsional `gambar` berisi nama berkas. Klien mem
 
 Request tanpa body; body yang dikirim diabaikan. Klien mengirim jawaban terakhir melalui rute sinkron dan menunggu ACK lebih dahulu. Respons 200 berupa Info; nilai tidak dikirim ke siswa.
 
+Pengumpulan otomatis saat hitung mundur klien habis memakai `POST /api/sesi/{id}/selesai?otomatis=1` (G-133). Server mengakhiri sesi hanya bila batas waktu DB sudah lewat; bila pengawas sudah menambah waktu, sesi tidak diubah dan respons 200 berstatus `sedang_ujian` dengan `sisa_detik` terbaru, lalu klien menutup layar waktu habis dan melanjutkan ujian.
+
 ```json
 {"sesi_id":5,"ujian_id":2,"status":"selesai","cara_selesai":"siswa","batas_waktu":"2026-12-08T10:00:00+07:00","sisa_detik":120,"pelanggaran":0,"batas_pelanggaran":3}
 ```
@@ -167,7 +169,7 @@ v1 tidak memakai WebSocket atau SSE. Semua pembaruan lewat polling HTTP ke rute 
 | Setiap 15 detik (`sesi.JedaDetak`) | `POST /api/sesi/{id}/detak` | Menandai online di monitor |
 | Pelanggaran terdeteksi (AC-03, G-086) | `POST /api/sesi/{id}/pelanggaran` | Antrean `localStorage` `cbt:pelanggaran:{id}` maks 20, dikirim satu per satu berjeda >= 3,1 detik; tetap di antrean bila offline/5xx, dibuang saat terkunci, diambil alih, atau selesai |
 | Saat terkunci | `GET /api/sesi/{id}/soal` setiap 5 detik | Sinkron ditolak `sesi_tidak_aktif` selama terkunci; jawaban tetap di antrean |
-| Selesai | antrean dikosongkan dulu (semua item ber-ACK), lalu `POST /api/sesi/{id}/selesai` | |
+| Selesai | antrean dikosongkan dulu (semua item ber-ACK), lalu `POST /api/sesi/{id}/selesai` (`?otomatis=1` bila dipicu waktu habis) | Setelah sinkron ditolak `waktu_habis`, jawaban tersisa tidak dikirim ulang; `selesai` langsung dipanggil |
 
 Reaksi klien terhadap respons (berlaku untuk semua rute di atas):
 | Respons | Reaksi |

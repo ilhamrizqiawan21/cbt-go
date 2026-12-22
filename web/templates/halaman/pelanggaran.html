@@ -6,7 +6,7 @@
     <p class="meta">Log kecurangan {{if eq .Awal "/guru"}}di ujian mapel Anda{{else}}semua ujian{{end}}. Waktu dalam WIB.</p>
   </div>
   {{if .Baris}}<div class="aksi-ekspor" role="group" aria-label="Unduh pelanggaran">
-    <button type="submit" class="tombol tombol-ikon pdf" form="f-pelanggaran" formaction="{{.Awal}}/pelanggaran/cetak" name="format" value="pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></button>
+    <button type="submit" class="tombol tombol-ikon pdf" form="f-pelanggaran" formaction="{{.Awal}}/pelanggaran/cetak" name="format" value="pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></button>
     <button type="submit" class="tombol tombol-ikon excel" form="f-pelanggaran" formaction="{{.Awal}}/pelanggaran/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></button>
   </div>{{end}}
 </div>
@@ -91,12 +91,12 @@
   <div class="paginasi">
     <p class="meta">Menampilkan {{.MulaiNomor}}-{{.AkhirNomor}} dari {{.Total}} pelanggaran</p>
     <nav aria-label="Halaman">
-      {{if .AdaSebelumnya}}<a class="tombol tombol-ikon tombol-kecil" href="{{.URLSebelumnya}}" aria-label="Halaman sebelumnya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg></a>
-      {{else}}<span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman sebelumnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg></span>{{end}}
+      {{if .AdaSebelumnya}}<a class="tombol tombol-ikon tombol-kecil" href="{{.URLSebelumnya}}" aria-label="Halaman sebelumnya" title="Halaman sebelumnya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg></a>
+      {{else}}<span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman sebelumnya" title="Halaman sebelumnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg></span>{{end}}
       {{range .DaftarHalaman}}<a class="tombol tombol-kecil tombol-ikon" href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Nomor}}</a>
       {{end}}
-      {{if .AdaBerikutnya}}<a class="tombol tombol-ikon tombol-kecil" href="{{.URLBerikutnya}}" aria-label="Halaman berikutnya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></a>
-      {{else}}<span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></span>{{end}}
+      {{if .AdaBerikutnya}}<a class="tombol tombol-ikon tombol-kecil" href="{{.URLBerikutnya}}" aria-label="Halaman berikutnya" title="Halaman berikutnya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></a>
+      {{else}}<span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" title="Halaman berikutnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></span>{{end}}
     </nav>
   </div>
   {{else}}

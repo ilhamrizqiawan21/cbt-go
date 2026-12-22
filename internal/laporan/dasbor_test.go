@@ -53,7 +53,7 @@ func TestDasbor_StatusUjian(t *testing.T) {
 	s := hasil[f.ujian]
 	harap := laporan.StatusUjian{
 		Peserta: 5, BelumMulai: 1, Mengerjakan: 2, Terkunci: 1, Selesai: 1, Online: 2,
-		MenungguEssay: 1, Pelanggaran: 3, JumlahSoal: 2, JumlahKelas: 2, RataNilai: 80, AdaNilai: true,
+		MenungguEssay: 1, Pelanggaran: 3, JumlahSoal: 2, JumlahKelas: 2, NamaKelas: "X-A, X-B", RataNilai: 80, AdaNilai: true,
 	}
 	if s != harap {
 		t.Fatalf("status ujian:\n dapat %+v\n harap %+v", s, harap)

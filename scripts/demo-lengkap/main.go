@@ -100,11 +100,7 @@ func run(ctx context.Context) error {
 	if err := db.Migrate(ctx, conn); err != nil {
 		return err
 	}
-	var sandiAcak [10]byte
-	if _, err := rand.Read(sandiAcak[:]); err != nil {
-		return err
-	}
-	sandi := "Lab-" + hex.EncodeToString(sandiAcak[:])
+	sandi := "demo12345678"
 	hash, err := auth.Hash(sandi)
 	if err != nil {
 		return err
@@ -132,7 +128,7 @@ func run(ctx context.Context) error {
 	}
 	akses, err := json.MarshalIndent(map[string]string{
 		"url": "http://" + alamat, "db_sintetis": nama, "sandi_staf_demo": sandi,
-		"admin": "lab-admin", "guru": "lab-guru", "guru_terbatas": "lab-guru-ipa",
+		"admin": "admin", "guru": "guru", "guru_terbatas": "guru-ipa",
 		"nis_siswa": "LAB-08-001", "pin_siswa": "741082", "token_ujian": "LABVIII",
 		"nis_terkunci": "LAB-08-002", "nis_susulan": "LAB-08-004",
 		"nis_hasil": "LAB-07-004", "pin_hasil": "742073",
@@ -148,13 +144,13 @@ func run(ctx context.Context) error {
 	for _, env := range os.Environ() {
 		key, _, _ := strings.Cut(env, "=")
 		switch key {
-		case "TEST_DATABASE_DSN", "DATABASE_DSN", "ADDR", "UPLOAD_DIR", "APP_ENV", "CBT_BACKUP_MANUAL", "CBT_BACKUP_UNDUH_DIR", "COOKIE_SECURE", "AUTO_MIGRATE":
+		case "TEST_DATABASE_DSN", "DATABASE_DSN", "ADDR", "UPLOAD_DIR", "APP_ENV", "CBT_BACKUP_MANUAL", "CBT_BACKUP_UNDUH_DIR", "COOKIE_SECURE", "AUTO_MIGRATE", "BUKTI_APLIKASI":
 		default:
 			server.Env = append(server.Env, env)
 		}
 	}
 	server.Env = append(server.Env, "DATABASE_DSN="+cfg.FormatDSN(), "ADDR="+alamat, "UPLOAD_DIR="+unggahan,
-		"APP_ENV=produksi", "CBT_BACKUP_UNDUH_DIR="+arsip, "COOKIE_SECURE=false", "AUTO_MIGRATE=false")
+		"APP_ENV=produksi", "CBT_BACKUP_UNDUH_DIR="+arsip, "COOKIE_SECURE=false", "AUTO_MIGRATE=false", "BUKTI_APLIKASI=ua")
 	server.Stdout, server.Stderr = os.Stdout, os.Stderr
 	return server.Run()
 }
@@ -183,9 +179,9 @@ func (p *penulis) exec(q string, args ...any) int64 {
 
 func isiDemo(ctx context.Context, tx *sql.Tx, hash, latar, gambar, logo string) error {
 	p := &penulis{ctx: ctx, tx: tx}
-	admin := p.exec("INSERT INTO pengguna(username,password_hash,nama,peran) VALUES (?,?,'Administrator Lab','admin')", "lab-admin", hash)
-	guru := p.exec("INSERT INTO pengguna(username,password_hash,nama,peran,nip) VALUES (?,?,'Nara Demo','guru','198504152019010001')", "lab-guru", hash)
-	guruIPA := p.exec("INSERT INTO pengguna(username,password_hash,nama,peran,nip) VALUES (?,?,'Dian Demo','guru','198902082021020002')", "lab-guru-ipa", hash)
+	admin := p.exec("INSERT INTO pengguna(username,password_hash,nama,peran) VALUES (?,?,'Administrator Lab','admin')", "admin", hash)
+	guru := p.exec("INSERT INTO pengguna(username,password_hash,nama,peran,nip) VALUES (?,?,'Nara Demo','guru','198504152019010001')", "guru", hash)
+	guruIPA := p.exec("INSERT INTO pengguna(username,password_hash,nama,peran,nip) VALUES (?,?,'Dian Demo','guru','198902082021020002')", "guru-ipa", hash)
 	kelas := [4]int64{}
 	for i, data := range []struct {
 		nama    string

@@ -1,0 +1,60 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <div>
+    <h1 class="judul-halaman">Pratinjau soal</h1>
+    <p class="meta">Pilih ujian untuk mencoba tampilannya seperti yang dilihat siswa di laptop atau HP. Jawaban di pratinjau tidak disimpan.</p>
+  </div>
+</div>
+
+{{if not .Baris}}
+<div class="kartu kosong">
+  <div class="lencana-ikon kat-ujian" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
+  </div>
+  <p><strong>Belum ada ujian</strong></p>
+  <p class="meta">Pratinjau tersedia setelah ujian dijadwalkan dan memiliki soal.</p>
+  <a class="tombol" href="{{.Awal}}/ujian">Buka daftar ujian</a>
+</div>
+{{else}}
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel" aria-label="Ujian yang dapat dipratinjau">
+    <thead>
+      <tr>
+        <th scope="col">Ujian</th>
+        <th scope="col">Mapel</th>
+        <th scope="col">Status</th>
+        {{if .AdaAngka}}<th scope="col">Jumlah soal</th>{{end}}
+        <th scope="col">Pratinjau</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Baris}}
+      <tr>
+        <th scope="row" class="kiri" data-utama data-label="Ujian"><a href="{{$.Awal}}/ujian/{{.ID}}/soal">{{.Judul}}</a></th>
+        <td class="kiri" data-label="Mapel">{{.Mapel}}</td>
+        <td class="kiri" data-label="Status"><span class="badge {{.KelasSt}}">{{.Status}}</span></td>
+        {{if $.AdaAngka}}<td class="kanan angka" data-label="Jumlah soal">{{.JumlahSoal}}</td>{{end}}
+        <td class="kolom-aksi" data-label="Pratinjau">
+          {{if and $.AdaAngka (eq .JumlahSoal 0)}}
+          <a class="tombol tombol-kecil" href="{{$.Awal}}/ujian/{{.ID}}/soal">Isi soal dulu</a>
+          {{else}}
+          <span class="aksi-pratinjau">
+            <a class="tombol tombol-kecil" href="{{.HrefLaptop}}" aria-label="Pratinjau laptop {{.Judul}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-laptop"></use></svg>
+              Laptop
+            </a>
+            <a class="tombol tombol-kecil" href="{{.HrefHP}}" aria-label="Pratinjau HP {{.Judul}}">
+              <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-smartphone"></use></svg>
+              HP
+            </a>
+          </span>
+          {{end}}
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{end}}
+{{end}}

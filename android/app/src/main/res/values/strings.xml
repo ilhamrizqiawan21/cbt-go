@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_judul">Sambungkan ke server ujian</string>
+    <string name="setup_isi">Tulis alamat server CBT sekolah yang diumumkan proktor, misalnya 192.168.1.10:8080. Cukup sekali; alamat ini disimpan di HP.</string>
+    <string name="setup_label">Alamat server</string>
+    <string name="setup_galat">Alamat tidak dikenali. Tulis alamat server saja, misalnya 192.168.1.10:8080, tanpa nama halaman di belakangnya.</string>
+    <string name="setup_simpan">Simpan dan buka ujian</string>
+
+    <string name="galat_judul">Server ujian tidak terjangkau</string>
+    <string name="galat_isi">Pastikan HP tersambung ke Wi-Fi sekolah, lalu coba lagi. Bila tetap gagal, beri tahu proktor di ruangan.</string>
+    <string name="galat_alamat">Alamat yang dicoba: %1$s</string>
+    <string name="galat_coba_lagi">Coba lagi</string>
+    <string name="galat_ubah_alamat">Ubah alamat server</string>
+
+    <string name="memuat">Memuat halaman ujian</string>
+    <string name="muat_hubung">Menghubungkan ke server ujian…</string>
+
+    <string name="sematkan_judul">Sematkan layar untuk melanjutkan</string>
+    <string name="sematkan_isi">Selama ujian, aplikasi ini harus disematkan agar HP tidak bisa berpindah ke aplikasi lain. Soal ditampilkan lagi setelah Anda memilih Sematkan atau Mulai pada pesan yang muncul.</string>
+    <string name="sematkan_tombol">Sematkan layar</string>
+
+    <string name="blok_tautan_luar">Halaman di luar server ujian tidak bisa dibuka.</string>
+    <string name="blok_unduhan">Mengunduh berkas tidak diizinkan di aplikasi ujian.</string>
+    <string name="blok_kembali">Tombol kembali dinonaktifkan selama ujian. Selesaikan ujian atau panggil pengawas.</string>
+    <string name="perangkat_judul">HP belum memenuhi syarat ujian</string>
+    <string name="perangkat_isi">Perbaiki hal berikut, lalu pilih Periksa lagi. Bila tidak bisa diperbaiki, beri tahu proktor di ruangan.</string>
+    <string name="perangkat_periksa_lagi">Periksa lagi</string>
+    <string name="temuan_aksesibilitas">Layanan aksesibilitas aplikasi lain aktif (%1$s). Matikan di Pengaturan, Aksesibilitas.</string>
+    <string name="temuan_opsi_pengembang">Opsi pengembang aktif. Matikan di Pengaturan, Opsi pengembang.</string>
+    <string name="temuan_debug_usb">Debugging USB atau debugging nirkabel aktif. Matikan di Pengaturan, Opsi pengembang.</string>
+    <string name="temuan_root">HP terdeteksi memiliki akses administrator (root). HP seperti ini tidak boleh dipakai untuk ujian.</string>
+    <string name="temuan_emulator">Aplikasi ujian tidak bisa dipakai di emulator. Gunakan HP asli.</string>
+    <string name="temuan_hook">Alat pengubah aplikasi (Xposed, Frida, atau sejenisnya) terdeteksi. Hapus alat itu, lalu periksa lagi.</string>
+    <string name="temuan_debuggable">Aplikasi ujian ini bukan versi resmi sekolah. Pasang ulang dari halaman unduh server sekolah.</string>
+    <string name="temuan_layar_eksternal">Layar HP sedang disalurkan ke layar lain (HDMI, cast, atau mirroring). Putuskan sambungannya.</string>
+    <string name="temuan_multi_window">Aplikasi berada dalam mode layar terbagi atau jendela mengambang. Buka aplikasi ujian satu layar penuh.</string>
+    <string name="temuan_debugger">Aplikasi ujian sedang dipantau alat debugging. Putuskan HP dari komputer atau alat sejenis, lalu periksa lagi.</string>
+    <string name="temuan_ruang_tiruan">Aplikasi ujian berjalan di ruang ganda (Secure Folder, aplikasi kembar, atau aplikasi pengganda). Tutup, lalu buka dari layar utama HP.</string>
+</resources>

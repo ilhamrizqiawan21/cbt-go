@@ -33,6 +33,7 @@ func TestDaftarUjianSiswa_Kelas(t *testing.T) {
 
 	// f.u adalah ujian terbuka (NOW()-10m .. NOW()+2h). Tambah 3 soal dan token.
 	mulaiExec(t, f.c, `UPDATE ujian SET token_ujian = 'ABC123' WHERE id = ?`, f.u)
+	f.hapusSoalFixture(t)
 	for i := 1; i <= 3; i++ {
 		mulaiExec(t, f.c, `INSERT INTO soal(ujian_id, urutan, tipe, pertanyaan, kunci, bobot) VALUES (?, ?, 'essay_kertas', ?, '""', 2.00)`,
 			f.u, i, fmt.Sprintf("Soal %d", i))

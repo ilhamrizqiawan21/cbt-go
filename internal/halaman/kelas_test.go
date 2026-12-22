@@ -356,7 +356,7 @@ func TestKelas_Hapus(t *testing.T) {
 	t.Run("ErrKelasDipakai -> 409 dialog hapus terbuka", func(t *testing.T) {
 		kp := &kelasPalsu{
 			ambil:    map[uint64]master.Kelas{5: {ID: 5, Nama: "8A", Tingkat: 8}},
-			errHapus: master.ErrKelasDipakai,
+			errHapus: master.ErrKelasPunyaSiswa,
 		}
 		h := siapkanRouterKelas(t, kp)
 		rec := httptest.NewRecorder()
@@ -365,7 +365,7 @@ func TestKelas_Hapus(t *testing.T) {
 			t.Fatalf("status=%d, harap 409", rec.Code)
 		}
 		body := rec.Body.String()
-		if !strings.Contains(body, "data-buka-otomatis") || !strings.Contains(body, "Kelas ini masih punya siswa atau dipakai ujian.") {
+		if !strings.Contains(body, "data-buka-otomatis") || !strings.Contains(body, "Kelas ini masih punya siswa.") {
 			t.Fatalf("dialog hapus 409 tidak terbuka atau pesan tidak ada")
 		}
 	})

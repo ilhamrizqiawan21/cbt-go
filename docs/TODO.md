@@ -135,6 +135,22 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [r] UI-REF | Portal, login, dasbor dan navigasi staf responsif [UI] | Cx | – | – | HO-334, HO-335 |
+| [r] SE-11 | Ujian tanpa soal tidak bisa dimulai [DB] | Cl | SE-02 | P0 | G-122, HO-341 |
+| [r] UJ-07 | Jadwal ujian hanya admin [UI] [DB] | Cl | UJ-01 | P0 | G-122, HO-341 |
+| [r] RU-01 | Ruang ujian + penempatan siswa campur jenjang [UI] [DB] | Cl | MS-02 | P0 | G-122, HO-341 |
+| [r] UJ-08 | Cek kesiapan ujian sebelum hari H [UI] [DB] | Cl | UJ-07, RU-01 | P0 | G-122, HO-341 |
+| [r] PW-04b | Berita acara per ruang [UI] [DB] | Cl | RU-01 | P1 | G-122, HO-341 (berita acara per ujian/kelas sudah ada di `laporan.BeritaAcara`) |
+| [x] EB-00 | Toolchain Android + keystore | Cl | – | P1 | G-123, HO-344 |
+| [r] EB-01 | Kerangka APK pembungkus WebView | Cl | EB-00 | P1 | G-123, HO-344 |
+| [r] EB-02 | Penguncian kiosk di APK | Cl | EB-01 | P1 | G-123 |
+| [ ] EB-03 | Pengenalan APK di server + gerbang layar penuh [UI] | Cl | EB-01 | P1 | G-123 |
+| [r] EB-04 | Distribusi APK dari server [UI] | Cl | EB-02, EB-03 | P1 | G-123, G-128, HO-351 |
+| [ ] EB-05 | Uji emulator + HP nyata | Cl+U | EB-04 | P1 | G-123, AC-07 |
+| [r] EB-06 | Lepas sematan = ujian langsung dikunci | Cl | EB-02 | P1 | G-124 |
+| [r] EB-07 | Bukti APK asli (key attestation) + tolak root/emulator/APK diubah | Cl | EB-03 | P1 | G-124, G-127, HO-350 |
+| [ ] EB-08 | Deteksi alat bantu curang (overlay, layar terbagi, aksesibilitas, cermin layar, opsi pengembang) | Cl | EB-02 | P1 | G-124 |
+| [ ] EB-09 | Foto berkala kamera terbuka + monitor pengawas [UI] | Cl | EB-02 | P1 | G-124 |
+| [r] EB-10 | Alamat khusus laptop sekolah (`ADDR_LAPTOP`) | Cl | EB-07 | P1 | G-135, HO-370 |
 
 #### UI-REF Tampilan ringan
 - [x] Hapus garis bawah judul kartu tautan dan uji navigasi keyboard.
@@ -143,6 +159,110 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 - [x] Tes wajib navigasi keyboard, hasil kosong, login gagal, pemulihan, 360/1280 px dan kedua tema.
 - File boleh diubah di web/static (css/app.css, js/sidebar.js), web/templates (halaman landing, login, siswa-login, partial bar-publik, header, sidebar), scripts/audit-ui/navigasi.js serta catatan TODO dan HANDOFF.
 - Di luar lingkup meliputi sesi ujian, kontrak, data, dan otorisasi.
+
+#### SE-11 Ujian tanpa soal
+- [x] Tes regresi `TestMulai_TanpaSoal` gagal dulu (sesi terbuat), lalu `Mulai` cek `EXISTS soal` sesudah cek jadwal
+- [x] Halaman siswa 409 "Soal ujian ini belum siap. Beri tahu pengawas ruangan."; fixture tes sesi diberi satu soal bawaan
+- File: `internal/sesi/{layanan,mulai}.go`, tes sesi/laporan/halaman terkait.
+
+#### UJ-07 Jadwal hanya admin
+- [x] Domain: `Buat`, `Ubah`, `Hapus`, `AturKelas`, `AturToken`, `Jadwalkan`/`BatalkanSusulan` menolak guru (403, `akses.WajibAdmin`)
+- [x] Halaman guru: daftar ujian mapel yang diampu tanpa tombol buat/ubah/hapus, tab Kelas/Token, dialog jadwal; halaman susulan baca saja
+- [x] Tes domain dan halaman; tes lama yang memakai guru sebagai pembuat ujian dialihkan ke admin
+
+#### RU-01 Ruang dan penempatan
+- [x] Migrasi 00016 `ruang`, `penempatan_ruang` (+ referensi pemulihan); domain CRUD ruang, penempatan otomatis campur jenjang, pindah/tukar kursi
+- [x] Halaman `/admin/ruang`: daftar ruang, denah bangku per ruang, siswa belum ditempatkan, cetak daftar peserta ruang
+- [x] Tes: algoritma (7/8/9 seimbang, dua jenjang, satu jenjang dominan, kapasitas kurang), penempatan ulang saat sesi berjalan ditolak, audit, halaman
+
+#### UJ-08 Cek kesiapan
+- [x] Halaman `/admin/kesiapan`: per ujian yang belum selesai cek soal, rombel, PIN mapel per jenjang, jadwal bentrok rombel, pengampu; ringkasan ruang dan kursi
+
+#### PW-04b Berita acara per ruang
+- [x] Pilihan ruang di cetak berita acara dan daftar hadir; hitungan hadir/tidak hadir/selesai/terkunci per ruang; baris catatan pengawas
+- [ ] Lanjutan (belum dirinci): berita acara per ruang per sesi waktu yang menggabungkan beberapa ujian jenjang berbeda di ruang yang sama
+
+#### EB Aplikasi ujian Android (APK, pengganti Exambro)
+Tujuan: APK milik sekolah yang membuka server cbt-go saja, terkunci selama ujian, dan dikenali server. Bukan aplikasi native penuh: seluruh UI tetap halaman web yang ada. Hanya Android; iOS di luar scope.
+
+Keputusan owner 2026-12-17 (G-123):
+1. HP **selalu wajib** APK sekolah: siswa HP tanpa penanda ditolak di halaman mulai ujian; laptop tidak terpengaruh
+2. Keluar saat ujian berjalan hanya dengan PIN keluar yang diatur admin, dan dicatat sebagai pelanggaran; di luar ujian bebas
+3. Alamat server bawaan ditanam saat build, bisa diubah di layar setup HP
+4. Android minimum 7 (API 24)
+5. Nama aplikasi dan ikon: nama sekolah + logo dari MS-09b (belum dikonfirmasi owner)
+
+##### EB-00 Toolchain
+- [x] Toolchain dipinjam dari `~/Projects/siata-mobile/.tooling` (JDK 17.0.21, platform 34-36, build-tools 36.0.0, Gradle 9.5, AGP 9.3.1, Kotlin 2.4.20 di cache) lewat `scripts/android-env.sh`; dicatat di `AGENTS.md` bagian Perintah
+- [x] Keystore rilis RSA 4096 di `~/.config/cbt-go/rilis.jks` + `rilis.properties` (600, di luar repo; owner wajib mencadangkan); `.gitignore` menolak `*.jks`, `*.keystore`, `android/local.properties`, `android/**/build`
+- Temuan: CPU mesin ini tanpa VT-x/AMD-V (`/dev/kvm` tidak ada), jadi emulator tidak bisa dipakai. EB-05 dialihkan: uji di HP nyata lewat `adb` (USB debugging), emulator hanya bila ada mesin lain
+
+##### EB-01 Kerangka APK
+- [x] Modul `android/` (Kotlin 2.4.20 eksplisit, AGP 9.3.1, Gradle wrapper 9.5, satu `MainActivity` berbasis `android.app.Activity`, tanpa dependensi runtime; hanya JUnit untuk tes)
+- [x] Layar setup alamat server (`AlamatServer.normalisasi`: http/https, tanpa path/query/fragmen/userinfo, port 1-65535; disimpan di SharedPreferences). Pertama kali dibuka langsung ke alamat bawaan build; setup muncul bila bawaan tidak sah atau lewat "Ubah alamat server" di layar galat
+- [x] WebView: JavaScript + DOM storage aktif, file/content access mati, debugging WebView hanya build debug, tanpa jembatan JS
+- [x] UA = UA WebView bawaan + ` CBTGoUjian/<versiName>`
+- [x] Layar galat koneksi bawaan app (Coba lagi, Ubah alamat server) untuk galat frame utama
+- [x] `make apk` (tes unit + `lintRelease` + `assembleRelease`, verifikasi tanda tangan, SHA-256) menghasilkan `output/cbt-ujian-<versi>.apk`; `make apk-cek` untuk tes + lint debug. Nama, versi, dan alamat bawaan lewat `APK_NAMA`, `APK_VERSI`, `APK_KODE`, `APK_SERVER`
+- Tes: `AlamatServerTest` (6 alamat sah, 13 ditolak).
+- Catatan: tombol kembali Android 13+ lewat `OnBackInvokedCallback` (lint `GestureBackNavigation` menolak `onBackPressed` saja pada target 36). Peringatan lint tersisa: target/compile SDK 37 belum dipakai (platform 37 belum terpasang), `fullBackupContent` (tidak perlu karena `allowBackup=false`).
+- Warna dari `token.css` (OKLCH dikonversi ke sRGB) untuk tema terang dan gelap; ikon vektor lembar jawaban + centang (adaptif di Android 8+).
+
+##### EB-02 Penguncian
+- [x] `FLAG_SECURE` selalu aktif sejak app dibuka (bukan hanya saat ujian), `FLAG_KEEP_SCREEN_ON` + bilah sistem disembunyikan saat kunci. Orientasi potret tidak dikunci (tidak menambah keamanan)
+- [x] Lock task / screen pinning (`startLockTask`) saat halaman ujian aktif; lepas otomatis bila halaman meninggalkan `/siswa/sesi/{id}`. Sematan ditolak/dilepas = panel "Sematkan layar" menutup soal sampai disematkan lagi. Dialog sematan sistem menjeda deteksi halaman (`CBTGoUjianJeda`, maks 30 dtk); Home saat dialog tetap dihitung (`onStop`)
+- [x] Tombol back diblokir saat ujian; navigasi dibatasi ke asal server (`AlamatServer.samaAsal`, termasuk redirect); popup/`window.open`, unduhan, pilih berkas, dan izin kamera/mikrofon ditolak; tekan lama mati dan papan klip dikosongkan saat kunci
+- [x] Multi-window/picture-in-picture dimatikan (`resizeableActivity=false`; diabaikan Android 12+ layar besar, kehilangan fokus tetap dilaporkan)
+- [x] Kehilangan fokus Activity (`onPause`/`onWindowFocusChanged`) dilaporkan lewat `CBTGoUjianLapor` ke `pemicu.laporAplikasi` (cooldown sama), jenis `pindah_tab`/`blur` yang ada
+- [x] Jembatan JS sempit `CBTGoUjian.mulaiKunci()/selesaiKunci()/versi()`; `mulaiKunci` hanya berlaku bila URL aktif = halaman sesi di server yang sama. `ujian.js` melewati gerbang layar penuh bila `data-aplikasi`
+- [x] Perbaikan EB-01: server tak terjangkau dulu layar putih >70 dtk; kini panel "Menghubungkan" lalu layar galat setelah 15 dtk; renderer WebView mati = Activity dibuat ulang
+- [x] Keluar saat ujian: tombol kembali membuka dialog PIN di halaman ujian; `POST /api/sesi/{id}/keluar-aplikasi` (5 salah per siswa lalu 429 5 menit); berhasil = sesi `keluar_paksa` + log `sesi.keluar_aplikasi`, tanpa pelanggaran (G-125); PIN tidak disimpan di APK; PIN tampil di monitor
+- Tes: instrumentasi minimal (FLAG_SECURE terpasang, URL luar ditolak); uji manual di emulator.
+- Batas teknis: tanpa mode device-owner, screen pinning bisa dilepas pengguna pada sebagian versi Android; pelepasan terdeteksi sebagai `blur`/`pindah_tab`, tidak dapat dicegah sepenuhnya.
+
+##### EB-03 Server
+- [ ] `perangkat.Aplikasi(ua) (versi string, ok bool)` mengenali penanda `CBTGoUjian/`; tes tabel termasuk UA palsu dan Exambro
+- [ ] `pelanggaran.js`: gerbang layar penuh dilewati bila halaman ditandai `data-aplikasi="1"` (kiosk native menggantikan Fullscreen API; di WebView `requestFullscreen` tidak berlaku tanpa `onShowCustomView`)
+- [ ] Siswa HP tanpa penanda ditolak di halaman mulai ujian (dan API mulai) dengan pesan + tautan unduh; laptop tidak terpengaruh. Klien dinilai dari UA server, bukan klaim klien
+- [ ] Monitor pengawas menampilkan "Aplikasi v<versi>" / "Browser" per sesi
+- Batas: penanda UA bisa dipalsukan (lihat G-046); ini penghalang, bukan bukti. Penguat opsional (tanda tangan HMAC per perangkat) tidak dikerjakan di v1.
+
+##### EB-04 Distribusi
+- [x] Rute publik `GET /unduh/aplikasi` (halaman: versi, ukuran, SHA-256, langkah pasang "izinkan sumber tidak dikenal", Play Protect, alamat server dari Host) dan `GET /unduh/cbt-ujian.apk` (HO-351)
+- [x] APK dibaca dari direktori data (`APK_DIR`, bawaan `data/apk/`), bukan di-embed ke binary; versi tertinggi `cbt-ujian-<versi>.apk` dipakai; tanpa berkas = halaman menyatakan belum tersedia
+- [x] Versi minimum (`perangkat.VersiAPKMinimal` = 1.2.0) ditegakkan di gerbang ujian server: APK lama mendapat halaman "Perbarui aplikasi ujian" (G-128 menggantikan `/api/aplikasi/versi`: tidak perlu kode APK, berlaku juga untuk APK lama yang sudah terpasang)
+
+##### EB-06 Lepas sematan
+- [x] Jenis `lepas_sematan` di `sesi.JenisSah`; `Catat` langsung `keluar_paksa` untuk jenis ini tanpa menunggu batas; label "Lepas sematan layar" + filter di halaman pelanggaran
+- [x] APK melapor `lepas_sematan` saat lock task hilang selama kunci (cek tiap 1 dtk; sematan yang belum pernah aktif tetap panel Sematkan)
+
+##### EB-07 Bukti APK asli
+- [x] Server memberi tantangan acak; APK membuat kunci Android Keystore dengan attestation atas tantangan itu; server memverifikasi rantai ke root Google, `attestationApplicationId` (paket + digest sertifikat rilis), verified boot. Lolos = sesi login ditandai aplikasi terverifikasi; penanda UA saja tidak cukup untuk HP (HO-350, G-127: `internal/perangkat/bukti.go`, `POST /api/aplikasi/{tantangan,bukti}`, migrasi 00017, `BuktiAplikasi.kt`, `bukti.js`)
+- [x] Mode `BUKTI_APLIKASI=wajib` (bawaan): semua siswa wajib sesi terbukti di konfirmasi, mulai, halaman sesi, dan `/api/sesi/*`; `ua` = perilaku EB-03. Daftar cabut + akar Google tertanam, `make perbarui-bukti-aplikasi`
+- [x] Pemeriksaan lokal (`PemeriksaanPerangkat.kt`, HO-347): su/Magisk/KernelSU (jalur `su`, paket di `<queries>`, `test-keys`), Xposed/LSPosed (paket + kelas `XposedBridge`), Frida (port 27042 + `/proc/self/maps`), emulator (ciri `Build`), `debuggable`; gagal = panel "HP belum memenuhi syarat" dengan alasan, halaman server tidak dimuat. Diperiksa saat buka, saat kembali ke app, dan tiap 10 dtk selama ujian
+- [x] Pematangan (HO-348): debugger/ptrace (`TracerPid`), debugging nirkabel, ruang ganda (UID pengguna sekunder, direktori data bukan milik paket), isi-otomatis dan content capture dimatikan; build rilis ditolak di HP dengan debug USB aktif (terverifikasi di SM-N960F)
+- [ ] Pemeriksaan tanda tangan APK di klien sengaja tidak dibuat: APK yang dipatch ikut mematikannya; buktinya hanya sah lewat attestation server (butir pertama)
+
+##### EB-08 Alat bantu curang
+- [x] Tolak mulai/lanjut bila: layanan aksesibilitas non-sistem aktif (TalkBack bawaan lolos), opsi pengembang/debug USB aktif (hanya build rilis), layar presentasi (HDMI/cast/mirroring); HP lipat dengan layar sampul tidak ikut tertolak
+- [x] Saat ujian: multi-window = soal ditutup + `blur`; Android 12+ `setHideOverlayWindows(true)`; `filterTouchesWhenObscured` di WebView (Android 7-11); pemeriksaan gagal di tengah ujian dilaporkan `blur`
+- Belum diverifikasi di HP: jalur panel blokir (tidak ada layanan aksesibilitas pihak ketiga di HP uji, mengubah pengaturan HP tidak diizinkan), Android 12+ overlay, multi-window
+
+##### EB-09 Foto berkala
+- [ ] Izin kamera wajib di APK sebelum mulai; teks pemberitahuan di halaman konfirmasi
+- [ ] Foto kamera depan 320x240 JPEG saat mulai, selang acak 60-120 dtk, dan saat pelanggaran; antre offline seperti jawaban
+- [ ] `POST /api/sesi/{id}/foto` (batas ukuran, batas laju), simpan di direktori data; monitor pengawas: foto terakhir + riwayat per sesi; hapus otomatis 30 hari
+
+##### EB-10 Alamat laptop
+- [x] `ADDR_LAPTOP` divalidasi, alamat kedua pada proses yang sama; laptop boleh tanpa APK hanya di alamat itu (halaman dan API), HP tetap ditolak
+- [ ] Sekolah: port laptop ditutup dari Wi-Fi siswa di router, diuji dari HP
+
+##### EB-05 Uji
+- [ ] HP nyata Android 7-9 dan Android 13+ (emulator tidak tersedia, lihat EB-00): login, ujian penuh, pindah app terhitung, tangkapan layar hitam, URL luar ditolak, putus jaringan lalu sambung
+- [ ] HP nyata minimal dua merek (Samsung, Xiaomi/Oppo) bersama AC-07; hasil ke HANDOFF
+
+File boleh diubah: `android/**`, `Makefile`, `.gitignore`, `internal/perangkat/*`, `web/static/js/{pelanggaran,ujian}.js`, template halaman ujian/mulai/unduh, `internal/halaman` (rute unduh, monitor), `internal/pengaturan` (kunci PIN keluar, hash), `internal/sesi` (verifikasi PIN keluar), `AGENTS.md` (perintah), `docs/{TODO,DECISION,HANDOFF}.md`.
+Di luar scope: iOS, Play Store, MDM/device-owner, deteksi HP kedua, perubahan skema pelanggaran.
 
 ### 0. Platform dan fondasi (`cmd/server`, `internal/httpx`, `internal/db`)
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
@@ -534,8 +654,8 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | Cl | BS-02 | P1 | Rincian di bawah (`#### BS-05`); status `perlu rinci`; tunduk pada BS-07; pola impor siswa MS-03b |
 | [~] BS-06 | Salin soal antarujian | Cl | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI belum (P1, status `perlu rinci`, rincian di `#### BS-06`) |
 | [x] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | Cl | BS-02, NL-02, GV-01 | P0 | HO-218, review HO-219 (G-082) |
-| [ ] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | Dibekukan G-011 (B3 tidak dicentang owner); tanpa rincian sampai dicentang |
-| [ ] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | Dibekukan G-011 dan G-027 (B2 tidak didukung v1); tanpa rincian sampai dicentang |
+| [r] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | Domain selesai di HO-272 (G-107), menunggu review; renderer siswa belum ada |
+| [r] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | Domain selesai di HO-272 (G-107), menunggu review; renderer siswa belum ada |
 | [x] BS-10 | Soal `essay_kertas` [UI] | Cl | BS-02, GV-04 | P0 | HO-214, review HO-215 |
 | [r] BS-11 | Bank soal mandiri: tabel `bank_soal`, CRUD, data lengkap (level, tag, pembahasan, sumber, tingkat), filter [UI] [DB] | Cl | BS-02 | P1 | G-114; rincian `#### BS-11` |
 | [r] BS-12 | Ambil soal dari bank ke ujian (salinan beku) dan simpan soal ujian ke bank [UI] [DB] | Cl | BS-11 | P1 | HO-333, menunggu review
@@ -687,7 +807,7 @@ Keputusan G-114. Riwayat: HO-315 (menunggu review). Adaptasi: tipe/kunci/editor 
 | [x] UJ-02 | Penugasan kelas ke ujian [UI] | Cl | UJ-01, MS-01 | P0 | UJ-02a [x] ([tiket](tiket/UJ-02a.md), HO-066, review HO-068); UJ-02b [x] (HO-202, HO-203) |
 | [r] UJ-03 | Pratinjau ujian sebagai siswa [UI] | Cl | UJ-01, BS-02, UI-03 | P1 | HO-333, menunggu review
 | [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
-| [ ] UJ-05 | Susulan per siswa (B6) | Cl | SE-02, GV-01 | P2 | – |
+| [r] UJ-05 | Susulan per siswa (B6) | Cl | SE-02, GV-01 | P2 | HO-272 (G-107), UI susulan HO-341; menunggu review |
 | [x] UJ-06 | Verifikasi token ujian saat mulai | G | UJ-04, UJ-01 | P0 | [UJ-06](tiket/UJ-06.md) (pembatasan 5 salah/menit, G-044, HO-078, review HO-081; perbandingan sudah di SE-02) |
 
 #### UJ-01 Ujian
@@ -756,7 +876,7 @@ Riwayat: Gemini 2026-12-08, HO-078, review HO-081; handler HTTP/UI di AU-12.
 | [x] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | [SE-04](tiket/SE-04.md), HO-101, review HO-103 |
 | [x] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | [SE-05](tiket/SE-05.md), G-057, HO-127, review HO-131 (pemasangan main.go: PL-15) |
 | [x] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | [SE-06](tiket/SE-06.md), G-059, HO-135, review HO-139 |
-| [ ] SE-07 | Reset sesi siswa oleh admin [UI] | Cl | SE-02 | P1 | – |
+| [r] SE-07 | Reset sesi siswa oleh admin [UI] | Cl | SE-02 | P1 | `sesi.ResetSesi` di HO-272; menunggu review, UI belum diverifikasi |
 | [x] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | [SE-08](tiket/SE-08.md), HO-101, review HO-103 |
 | [x] SE-09 | API muat soal sesi (tanpa kunci, terurut seed) [DB] | G | SE-02, SE-03, BS-01 | P0 | [SE-09](tiket/SE-09.md) (domain, HO-105, HO-107, review HO-106, HO-109, G-053; handler bersama AU-12) |
 | [x] SE-10 | Tambah waktu + paksa selesai (domain) ⚡ [DB] | C | SE-04 | P0 | [SE-10](tiket/SE-10.md) (HO-108, review HO-110, G-052; event RT-04/RT-05) |
@@ -999,7 +1119,7 @@ Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan t
 | [x] PW-01 | Halaman monitor per ujian [UI] | G | RT-02, SE-08, UI-02 | P0 | [PW-01](tiket/PW-01.md) (G-069; HO-170; REVISI HO-172; LULUS HO-174) |
 | [x] PW-02 | Aksi buka kunci, paksa selesai, tambah waktu [UI] | G | SE-06, SE-10, PW-01 | P0 | [PW-02](tiket/PW-02.md) (G-070; HO-176; LULUS HO-179) |
 | [ ] PW-03 | Peran pengawas tersendiri (B5) | Cl | GV-01 | P2 | – |
-| [ ] PW-04 | Berita acara ujian (B7) [UI] | Cl | PW-01 | P1 | – |
+| [r] PW-04 | Berita acara ujian (B7) [UI] | Cl | PW-01 | P1 | `laporan.BeritaAcara` (HO-272), per ruang di PW-04b (HO-341); menunggu review |
 
 #### PW-01 Monitor
 Riwayat: LULUS HO-174.

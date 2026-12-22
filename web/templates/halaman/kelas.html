@@ -6,6 +6,10 @@
     {{if .Tabel.TotalSemua}}<p class="meta"><span class="angka">{{.Total}}</span>{{if .Tabel.AdaFilter}} dari <span class="angka">{{.Tabel.TotalSemua}}</span>{{end}} kelas</p>{{end}}
   </div>
   <div class="aksi-kepala">
+    {{if .Daftar}}<div class="aksi-ekspor" role="group" aria-label="Unduh daftar kelas">
+      <a class="tombol tombol-ikon pdf" href="{{.Tabel.Kueri.Ekspor "/admin/kelas/ekspor.pdf"}}" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
+      <a class="tombol tombol-ikon excel" href="{{.Tabel.Kueri.Ekspor "/admin/kelas/ekspor.xlsx"}}" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
+    </div>{{end}}
     <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-kelas-form" data-mode="tambah" data-aksi="/admin/kelas" data-judul="Tambah kelas" data-tombol="Simpan kelas">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
       <span>Tambah kelas</span>

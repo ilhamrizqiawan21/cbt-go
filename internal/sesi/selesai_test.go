@@ -13,6 +13,7 @@ import (
 
 func selesaiSeed(t *testing.T, f *mulaiFixture, id uint64) {
 	t.Helper()
+	f.hapusSoalFixture(t)
 	q := mulaiExec(t, f.c, "INSERT INTO soal(ujian_id,urutan,tipe,pertanyaan,kunci,bobot) VALUES (?,1,'pg',? ,?,2)", f.u, "Soal uji", `"A"`)
 	mulaiExec(t, f.c, "INSERT INTO jawaban(sesi_id,soal_id,isi,versi) VALUES (?,?,?,1)", id, q, `"A"`)
 }
@@ -155,6 +156,7 @@ func TestSelesai_PenilaianGagalRollback(t *testing.T) {
 	t.Parallel()
 	f := mulaiBaru(t)
 	id := f.mulai(t).SesiID
+	f.hapusSoalFixture(t)
 	mulaiExec(t, f.c, "INSERT INTO soal(ujian_id,urutan,tipe,pertanyaan,kunci,bobot) VALUES (?,1,'pg',?,?,2)", f.u, "Soal rusak", `{}`)
 	out, err := f.l.Selesai(context.Background(), f.p, id)
 	if err == nil || out != (sesi.Info{}) {
@@ -168,5 +170,34 @@ func TestSelesai_PenilaianGagalRollback(t *testing.T) {
 	}
 	if status != "sedang_ujian" || selesai.Valid || nilai.Valid {
 		t.Fatalf("rollback gagal %s %v %v", status, selesai, nilai)
+	}
+}
+
+// HO-359 #1: pengumpulan otomatis klien tidak boleh mengakhiri sesi yang batas
+// waktunya sudah diperpanjang pengawas; server mengembalikan sisa waktu terbaru.
+func TestSelesaiOtomatis_BelumHabisMengembalikanSisa(t *testing.T) {
+	t.Parallel()
+	f := mulaiBaru(t)
+	v := f.mulai(t)
+	mulaiExec(t, f.c, "UPDATE sesi_ujian SET batas_waktu=NOW()+INTERVAL 300 SECOND WHERE id=?", v.SesiID)
+	out, err := f.l.SelesaiOtomatis(context.Background(), f.p, v.SesiID)
+	if err != nil || out.Status != sesi.StatusSedangUjian || out.SisaDetik < 290 {
+		t.Fatalf("%+v %v", out, err)
+	}
+	var status string
+	var selesai sql.NullTime
+	if err := f.c.QueryRow("SELECT status,selesai_pada FROM sesi_ujian WHERE id=?", v.SesiID).Scan(&status, &selesai); err != nil || status != "sedang_ujian" || selesai.Valid {
+		t.Fatalf("berubah %s %v %v", status, selesai, err)
+	}
+}
+
+func TestSelesaiOtomatis_SudahHabisMenyelesaikan(t *testing.T) {
+	t.Parallel()
+	f := mulaiBaru(t)
+	v := f.mulai(t)
+	mulaiExec(t, f.c, "UPDATE sesi_ujian SET batas_waktu=NOW()-INTERVAL 1 SECOND WHERE id=?", v.SesiID)
+	out, err := f.l.SelesaiOtomatis(context.Background(), f.p, v.SesiID)
+	if err != nil || out.Status != sesi.StatusSelesai || out.CaraSelesai != sesi.CaraWaktuHabis {
+		t.Fatalf("%+v %v", out, err)
 	}
 }

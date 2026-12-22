@@ -6,6 +6,10 @@
     {{if .Tabel.TotalSemua}}<p class="meta"><span class="angka">{{.Total}}</span>{{if .Tabel.AdaFilter}} dari <span class="angka">{{.Tabel.TotalSemua}}</span>{{end}} mapel</p>{{end}}
   </div>
   <div class="aksi-kepala">
+    {{if .Daftar}}<div class="aksi-ekspor" role="group" aria-label="Unduh daftar mapel">
+      <a class="tombol tombol-ikon pdf" href="{{.Tabel.Kueri.Ekspor "/admin/mapel/ekspor.pdf"}}" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
+      <a class="tombol tombol-ikon excel" href="{{.Tabel.Kueri.Ekspor "/admin/mapel/ekspor.xlsx"}}" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
+    </div>{{end}}
     <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-mapel-form" data-mode="tambah" data-aksi="/admin/mapel" data-judul="Tambah mapel" data-tombol="Simpan mapel">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
       <span>Tambah mapel</span>
@@ -82,14 +86,15 @@
 
 {{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 
-<dialog class="dialog" id="dlg-mapel-kkm" aria-labelledby="kkm-judul">
-  <h2 class="judul-kartu" id="kkm-judul" data-judul-dialog>KKM mapel</h2>
-  <form method="post">
+<dialog class="dialog" id="dlg-mapel-kkm"{{if .DialogKKMBuka}} open data-buka-otomatis{{end}} aria-labelledby="kkm-judul">
+  <h2 class="judul-kartu" id="kkm-judul" data-judul-dialog>KKM {{if .KKMNama}}{{.KKMNama}}{{else}}mapel{{end}}</h2>
+  <form method="post"{{if .DialogKKMBuka}} action="/admin/mapel/{{.KKMID}}/kkm"{{end}}>
     <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}">
     <div class="isi">
       <div class="field">
         <label class="label wajib" for="mapel-kkm">Kriteria ketuntasan minimal</label>
-        <input class="input" id="mapel-kkm" type="number" name="kkm" min="0" max="100" required>
+        <input class="input" id="mapel-kkm" type="number" name="kkm" min="0" max="100" required value="{{.FormKKM}}"{{if .GalatKKM}} aria-invalid="true" aria-describedby="g-mapel-kkm"{{end}}>
+        {{if .GalatKKM}}<p class="galat" id="g-mapel-kkm" role="alert">{{.GalatKKM}}</p>{{end}}
       </div>
     </div>
     <div class="kaki">

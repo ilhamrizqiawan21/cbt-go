@@ -74,11 +74,22 @@ func kirimEksporTabel(w http.ResponseWriter, d Deps, t laporan.Tabel, bagianNama
 	}
 }
 
-func tanganiEksporSiswa(d Deps) http.HandlerFunc {
+// kirimTabelFormat mengirim tabel sebagai PDF berkop atau XLSX sesuai bendera pdf.
+func kirimTabelFormat(w http.ResponseWriter, r *http.Request, d Deps, t laporan.Tabel, pdf bool, bagianNama ...string) {
+	if pdf {
+		kirimPDFTabel(w, r, d, t, bagianNama...)
+		return
+	}
+	kirimEksporTabel(w, d, t, bagianNama...)
+}
+
+func tanganiEksporSiswa(d Deps, pdf ...bool) http.HandlerFunc {
+	pakaiPDF := len(pdf) > 0 && pdf[0]
 	return func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
-		filter, sah := parseFilterSiswa(q.Get("cari"), q.Get("kelas"), "1")
-		if !sah || d.Siswa == nil {
+		filter, galatFilter := bacaFilterSiswa(q.Get)
+		filter.Halaman = 1
+		if galatFilter != "" || d.Siswa == nil {
 			d.Renderer.Galat(w, http.StatusBadRequest)
 			return
 		}
@@ -86,6 +97,14 @@ func tanganiEksporSiswa(d Deps) http.HandlerFunc {
 		tabel.Kolom = []string{"No", "NIS", "Nama", "Kelas", "Status"}
 		if filter.KelasID != 0 {
 			tabel.Subjudul = "Kelas terpilih"
+			if d.Kelas != nil {
+				if k, err := d.Kelas.AmbilKelas(r.Context(), filter.KelasID); err == nil {
+					tabel.Subjudul = "Kelas " + k.Nama
+				}
+			}
+		}
+		if filter.Status != "" {
+			tabel.Subjudul += " · status " + filter.Status
 		}
 		if filter.Cari != "" {
 			tabel.Subjudul += " · pencarian \"" + filter.Cari + "\""
@@ -112,7 +131,7 @@ func tanganiEksporSiswa(d Deps) http.HandlerFunc {
 			filter.Halaman++
 		}
 		tabel.Ringkasan = []string{strconv.Itoa(len(tabel.Baris)) + " siswa"}
-		kirimEksporTabel(w, d, tabel, "daftar-siswa")
+		kirimTabelFormat(w, r, d, tabel, pakaiPDF, "daftar-siswa")
 	}
 }
 
@@ -243,7 +262,8 @@ func subjudulPelanggaran(f laporan.FilterPelanggaran) string {
 	return "Semua periode"
 }
 
-func tanganiEksporNilaiEssay(d Deps) http.HandlerFunc {
+func tanganiEksporNilaiEssay(d Deps, pdf ...bool) http.HandlerFunc {
+	pakaiPDF := len(pdf) > 0 && pdf[0]
 	return func(w http.ResponseWriter, r *http.Request) {
 		p, ok := auth.PelakuDari(r.Context())
 		id, sah := parseIDKelas(r.PathValue("id"))
@@ -261,6 +281,7 @@ func tanganiEksporNilaiEssay(d Deps) http.HandlerFunc {
 			judul = append(judul, "Soal "+strconv.Itoa(s.Urutan))
 		}
 		tabel := tabelEkspor(d, "Nilai essay", "Nilai essay", papan.Judul)
+		tabel.Ringkasan = []string{fmt.Sprintf("%d peserta · %d soal essay", len(papan.Baris), len(papan.Soal))}
 		tabel.Kolom = judul
 		for i, b := range papan.Baris {
 			sel := []string{strconv.Itoa(i + 1), b.NIS, b.Nama, b.Kelas}
@@ -273,6 +294,6 @@ func tanganiEksporNilaiEssay(d Deps) http.HandlerFunc {
 			}
 			tabel.Baris = append(tabel.Baris, sel)
 		}
-		kirimEksporTabel(w, d, tabel, "nilai-essay", "ujian-"+strconv.FormatUint(id, 10))
+		kirimTabelFormat(w, r, d, tabel, pakaiPDF, "nilai-essay", "ujian-"+strconv.FormatUint(id, 10))
 	}
 }

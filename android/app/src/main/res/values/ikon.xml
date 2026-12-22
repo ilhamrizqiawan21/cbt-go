@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Latar ikon peluncur tetap warna primer tema terang di kedua tema. -->
+    <color name="ikon_latar">#484DD2</color>
+</resources>

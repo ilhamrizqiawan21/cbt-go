@@ -36,7 +36,7 @@ func buatUjianMapelSama(t *testing.T, conn *sql.DB, guruID, ujianAsalID uint64, 
 
 	ax := akses.Baru(conn)
 	ul := ujian.BaruLayanan(conn, ax)
-	u, err := ul.Buat(ctx, auth.Pelaku{ID: guruID, Peran: auth.PeranGuru}, ujian.Masukan{
+	u, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 		Judul: judul, MapelID: mapelID, DurasiMenit: 60,
 		Mulai:   time.Date(2026, 12, 11, 8, 0, 0, 0, time.FixedZone("WIB", 7*3600)),
 		Selesai: time.Date(2026, 12, 11, 10, 0, 0, 0, time.FixedZone("WIB", 7*3600)),
@@ -219,7 +219,7 @@ func TestSalin_BedaMapel(t *testing.T) {
 		t.Fatalf("AturGuru B: %v", err)
 	}
 	ul := ujian.BaruLayanan(conn, akses.Baru(conn))
-	uTujuan, err := ul.Buat(ctx, guruA, ujian.Masukan{
+	uTujuan, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 		Judul: "Ujian Beda Mapel", MapelID: mB.ID, DurasiMenit: 60,
 		Mulai:   time.Date(2026, 12, 11, 8, 0, 0, 0, time.FixedZone("WIB", 7*3600)),
 		Selesai: time.Date(2026, 12, 11, 10, 0, 0, 0, time.FixedZone("WIB", 7*3600)),
@@ -464,13 +464,13 @@ func TestSalin_KueriTetap(t *testing.T) {
 		ul := ujian.BaruLayanan(conn, ax)
 		mulai := time.Date(2026, 12, 10, 8, 0, 0, 0, time.FixedZone("WIB", 7*3600))
 		selesai := time.Date(2026, 12, 10, 10, 0, 0, 0, time.FixedZone("WIB", 7*3600))
-		asal, err := ul.Buat(ctx, auth.Pelaku{ID: guruID, Peran: auth.PeranGuru}, ujian.Masukan{
+		asal, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 			Judul: "Asal Q", MapelID: m.ID, DurasiMenit: 60, Mulai: mulai, Selesai: selesai,
 		})
 		if err != nil {
 			t.Fatalf("Buat asal: %v", err)
 		}
-		tujuan, err := ul.Buat(ctx, auth.Pelaku{ID: guruID, Peran: auth.PeranGuru}, ujian.Masukan{
+		tujuan, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 			Judul: "Tujuan Q", MapelID: m.ID, DurasiMenit: 60, Mulai: mulai, Selesai: selesai,
 		})
 		if err != nil {

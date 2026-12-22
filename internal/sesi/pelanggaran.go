@@ -18,6 +18,9 @@ const (
 	JenisBlur             = "blur"
 	JenisKeluarFullscreen = "keluar_fullscreen"
 	JenisCopyPaste        = "copy_paste"
+	// JenisLepasSematan: APK ujian melaporkan sematan layar dilepas saat ujian (EB-06,
+	// G-124). Satu kali langsung mengunci sesi tanpa menunggu batas_pelanggaran.
+	JenisLepasSematan = "lepas_sematan"
 )
 
 // JedaDedup: jenis sama dalam rentang ini dari sesi yang sama diabaikan (A5).
@@ -67,7 +70,8 @@ type HasilPelanggaran struct {
 //     ditulis di bawah kunci baris sesi.
 //  8. Hitung pelanggaran sejak buka kunci terakhir dengan ekspresi YANG SAMA dengan
 //     bacaInfo (ekstrak ke satu konstanta/helper tidak diekspor, dipakai keduanya).
-//     Hitungan >= ujian.batas_pelanggaran (baca tanpa kunci) -> TransisiSah(sedang_ujian,
+//     Hitungan >= ujian.batas_pelanggaran (baca tanpa kunci), atau jenis lepas_sematan
+//     (EB-06), -> TransisiSah(sedang_ujian,
 //     keluar_paksa) lalu `UPDATE sesi_ujian SET status=? WHERE id=? AND status=?`
 //     (konstanta Go sebagai argumen), RowsAffected harus 1.
 //  9. Info lewat bacaInfo(tx) untuk semua hasil sukses (Diabaikan juga).
@@ -81,7 +85,7 @@ type PencatatPelanggaran interface {
 // JenisSah melaporkan apakah jenis termasuk daftar yang diterima.
 func JenisSah(j string) bool {
 	switch j {
-	case JenisPindahTab, JenisBlur, JenisKeluarFullscreen, JenisCopyPaste:
+	case JenisPindahTab, JenisBlur, JenisKeluarFullscreen, JenisCopyPaste, JenisLepasSematan:
 		return true
 	}
 	return false

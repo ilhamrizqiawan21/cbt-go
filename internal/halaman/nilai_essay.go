@@ -19,6 +19,7 @@ const pesanEssayTersimpan = "Nilai essay disimpan"
 type selEssay struct {
 	Nama  string // skor_{sesi}_{soal}
 	Awal  string // awal_{sesi}_{soal}
+	Asal  string // nilai tersimpan di DB; tetap dipakai di awal_* saat render ulang (HO-359 #2)
 	Nilai string
 	Galat string
 }
@@ -26,6 +27,7 @@ type selEssay struct {
 type barisNilaiEssay struct {
 	penilaian.BarisEssay
 	StatusLabel string
+	StatusKelas string
 	Sel         []selEssay
 }
 
@@ -37,10 +39,13 @@ type kolomNilaiEssay struct {
 type dataNilaiEssay struct {
 	Layout
 	dataTabUjian
-	Kolom       []kolomNilaiEssay
-	Baris       []barisNilaiEssay
-	PesanSukses string
-	GalatUmum   string
+	Kolom          []kolomNilaiEssay
+	Baris          []barisNilaiEssay
+	DaftarKelas    []string
+	JumlahFinal    int
+	JumlahMenunggu int
+	PesanSukses    string
+	GalatUmum      string
 }
 
 func labelStatusKoreksi(s string) string {
@@ -57,6 +62,9 @@ func labelStatusKoreksi(s string) string {
 // formatSkor menampilkan satuan seratusan sebagai "2.50" (titik, sama dengan bobot).
 func formatSkor(v int) string { return fmt.Sprintf("%d.%02d", v/100, v%100) }
 
+// skorTampil menampilkan skor dengan koma desimal untuk layar dan isi kolom; ParseSkor menerima keduanya.
+func skorTampil(v int) string { return strings.Replace(formatSkor(v), ".", ",", 1) }
+
 // parseSkorForm memakai aturan bersama dengan impor (penilaian.ParseSkor).
 func parseSkorForm(raw string) (*int, bool) { return penilaian.ParseSkor(raw) }
 
@@ -71,17 +79,42 @@ func susunKolomEssay(papan penilaian.PapanEssay) []kolomNilaiEssay {
 func susunBarisEssay(papan penilaian.PapanEssay) []barisNilaiEssay {
 	out := make([]barisNilaiEssay, len(papan.Baris))
 	for i, b := range papan.Baris {
-		baris := barisNilaiEssay{BarisEssay: b, StatusLabel: labelStatusKoreksi(b.StatusKoreksi)}
+		kelas := "st-netral"
+		switch b.StatusKoreksi {
+		case "final":
+			kelas = "st-selesai"
+		case "menunggu_essay":
+			kelas = "st-menunggu"
+		}
+		baris := barisNilaiEssay{BarisEssay: b, StatusLabel: labelStatusKoreksi(b.StatusKoreksi), StatusKelas: kelas}
 		for _, s := range papan.Soal {
 			sel := selEssay{Nama: fmt.Sprintf("skor_%d_%d", b.SesiID, s.ID), Awal: fmt.Sprintf("awal_%d_%d", b.SesiID, s.ID)}
 			if v := b.Skor[s.ID]; v != nil {
-				sel.Nilai = formatSkor(*v)
+				sel.Nilai = skorTampil(*v)
+				sel.Asal = sel.Nilai
 			}
 			baris.Sel = append(baris.Sel, sel)
 		}
 		out[i] = baris
 	}
 	return out
+}
+
+func isiRingkasanEssay(data *dataNilaiEssay) {
+	adaKelas := map[string]bool{}
+	data.DaftarKelas = nil
+	data.JumlahFinal, data.JumlahMenunggu = 0, 0
+	for _, b := range data.Baris {
+		if b.StatusKoreksi == "final" {
+			data.JumlahFinal++
+		} else {
+			data.JumlahMenunggu++
+		}
+		if b.Kelas != "" && !adaKelas[b.Kelas] {
+			adaKelas[b.Kelas] = true
+			data.DaftarKelas = append(data.DaftarKelas, b.Kelas)
+		}
+	}
 }
 
 func tanganiNilaiEssay(d Deps, awal string) http.HandlerFunc {
@@ -143,7 +176,7 @@ func simpanNilaiEssay(w http.ResponseWriter, r *http.Request, d Deps, pelaku aut
 			sel.Nilai = mentah
 			skor, sah := parseSkorForm(mentah)
 			if !sah || skor != nil && *skor > s.BobotSeratus {
-				sel.Galat = fmt.Sprintf("Skor harus angka 0 sampai %s.", formatSkor(s.BobotSeratus))
+				sel.Galat = fmt.Sprintf("Skor harus angka 0 sampai %s.", skorTampil(s.BobotSeratus))
 				adaGalat = true
 				continue
 			}
@@ -174,6 +207,10 @@ func jawabGalatEssay(w http.ResponseWriter, d Deps, err error, konteks string) {
 		d.Renderer.Galat(w, http.StatusForbidden)
 	case errors.Is(err, galat.ErrTidakDitemukan) || errors.Is(err, ujian.ErrUjianTidakAda):
 		d.Renderer.Galat(w, http.StatusNotFound)
+	case errors.Is(err, galat.ErrTidakValid):
+		d.Renderer.Galat(w, http.StatusBadRequest)
+	case errors.Is(err, galat.ErrKonflik):
+		d.Renderer.Galat(w, http.StatusConflict)
 	default:
 		if d.Log != nil {
 			d.Log.Error(konteks, "err", err)
@@ -183,6 +220,7 @@ func jawabGalatEssay(w http.ResponseWriter, d Deps, err error, konteks string) {
 }
 
 func renderNilaiEssay(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataNilaiEssay) {
+	isiRingkasanEssay(data)
 	w.Header().Set("Cache-Control", "no-store")
 	if tab, err := muatTabUjian(context.Background(), d, pelaku, awal, data.Ujian, "Nilai essay", ""); err == nil {
 		data.dataTabUjian = tab

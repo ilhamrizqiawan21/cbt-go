@@ -53,6 +53,48 @@ func TestSiswaLogin_Get(t *testing.T) {
 			t.Fatalf("status=%d, harap 200", rec.Code)
 		}
 	})
+
+	t.Run("APK: GET / dan /login diarahkan ke /siswa/login", func(t *testing.T) {
+		uaAPK := "Mozilla/5.0 (Linux; Android 14) CBTGoUjian/1.2.0"
+		for _, path := range []string{"/", "/login"} {
+			req := httptest.NewRequest(http.MethodGet, path, nil)
+			req.Header.Set("User-Agent", uaAPK)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/siswa/login" {
+				t.Fatalf("APK GET %s = %d loc=%q, harap 303 /siswa/login", path, rec.Code, rec.Header().Get("Location"))
+			}
+		}
+	})
+
+	t.Run("APK: /siswa/login menyembunyikan tautan guru dan halaman depan", func(t *testing.T) {
+		req := httptest.NewRequest(http.MethodGet, "/siswa/login", nil)
+		req.Header.Set("User-Agent", "Mozilla/5.0 (Linux; Android 14) CBTGoUjian/1.2.0")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status=%d, harap 200", rec.Code)
+		}
+		body := rec.Body.String()
+		if strings.Contains(body, `href="/login"`) {
+			t.Fatal("APK tidak boleh menampilkan tautan login guru/admin")
+		}
+		if strings.Contains(body, `publik-kembali`) {
+			t.Fatal("APK tidak boleh menampilkan tombol kembali ke halaman depan")
+		}
+		if strings.Contains(body, `href="/"`) || strings.Contains(body, "ke halaman depan") {
+			t.Fatal("APK tidak boleh menampilkan tautan atau label ke halaman depan")
+		}
+	})
+
+	t.Run("browser biasa tetap menampilkan tautan guru dan halaman depan", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/siswa/login", nil))
+		body := rec.Body.String()
+		if !strings.Contains(body, `href="/login"`) || !strings.Contains(body, `publik-kembali`) {
+			t.Fatal("browser biasa harus tetap menampilkan tautan login guru dan halaman depan")
+		}
+	})
 }
 
 func TestSiswaLogin_PostDanLogout(t *testing.T) {

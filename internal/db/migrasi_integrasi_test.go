@@ -76,8 +76,8 @@ func TestMigrasi_PulihSetelahDDL(t *testing.T) {
 	conn := testdb.Baru(t)
 	ctx := context.Background()
 	// Bentuk keadaan setelah DDL commit tetapi proses berhenti sebelum mencatat migrasi.
-	if _, err := conn.ExecContext(ctx, "DELETE FROM schema_migrations WHERE versi IN (?,?,?,?,?)",
-		"00010_pin_mapel.sql", "00011_hapus_pin_siswa.sql", "00012_bank_soal.sql", "00014_sesi_jejak_perangkat.sql", "00015_riwayat_peserta_ujian.sql"); err != nil {
+	if _, err := conn.ExecContext(ctx, "DELETE FROM schema_migrations WHERE versi IN (?,?,?,?,?,?)",
+		"00010_pin_mapel.sql", "00011_hapus_pin_siswa.sql", "00012_bank_soal.sql", "00014_sesi_jejak_perangkat.sql", "00015_riwayat_peserta_ujian.sql", "00016_ruang.sql"); err != nil {
 		t.Fatal(err)
 	}
 	selesai := make(chan error, 2)

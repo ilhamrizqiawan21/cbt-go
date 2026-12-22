@@ -26,6 +26,8 @@ var tabelReferensiDDL = map[string]string{
 	"00012_bank_soal.sql:bank_soal":                         "355c4e73b3c6832953e56c57484aa75ba83d8f69de799bb0237e2caed6849041",
 	"00012_bank_soal.sql:bank_soal_tag":                     "dde4004fa3f22e5f31cc455eb26f01a8362b5a30852bc9d77edb94faa5ce1a6e",
 	"00015_riwayat_peserta_ujian.sql:riwayat_peserta_ujian": "64a6d620d3bc07c527295da1cc7f45a80c4bacd4849ef4d2bde71e7cd5405a49",
+	"00016_ruang.sql:ruang":                                 "ddc15b9f319d14036952a9e4bff4ecfcae4893930de1ea1e45cd107120eceaa7",
+	"00016_ruang.sql:penempatan_ruang":                      "5df3478f53b773d7d3c9d2bff42abc35a35d5e08f3347f0a83a3d67525f43ce2",
 }
 
 var kolomReferensiDDL = map[string]string{

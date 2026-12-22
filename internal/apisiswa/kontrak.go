@@ -23,6 +23,7 @@ type LayananSesi interface {
 	Muat(ctx context.Context, p sesi.Perangkat, sesiID uint64) (sesi.Muatan, error)
 	Sinkron(ctx context.Context, p sesi.Perangkat, sesiID uint64, item []sesi.ItemJawaban) (sesi.HasilSinkron, error)
 	Selesai(ctx context.Context, p sesi.Perangkat, sesiID uint64) (sesi.Info, error)
+	SelesaiOtomatis(ctx context.Context, p sesi.Perangkat, sesiID uint64) (sesi.Info, error)
 	Detak(ctx context.Context, p sesi.Perangkat, sesiID uint64) error
 	Catat(ctx context.Context, p sesi.Perangkat, sesiID uint64, jenis string) (sesi.HasilPelanggaran, error)
 }
@@ -31,6 +32,9 @@ type LayananSesi interface {
 type Deps struct {
 	Log  *slog.Logger
 	Sesi LayananSesi
+	// Bukti APK asli (EB-07, G-127; ditambahkan di luar kontrak AU-12a). Bukti nil = rute
+	// /api/aplikasi/* tidak dipasang dan /api/sesi/* tidak digerbang (tes lama).
+	Bukti *Bukti
 }
 
 // Kontrak fungsi (diimplementasikan eksekutor):
@@ -56,7 +60,8 @@ type Deps struct {
 //   - POST /api/sesi/{id}/jawaban      -> body {"item":[...]} (docs/API.md, G-054),
 //     BatasBodyJawaban; "item" wajib ada (null/tiada -> 400); -> Sinkron -> 200
 //     {"ack":[...],"sesi":{...}}.
-//   - POST /api/sesi/{id}/selesai      -> tanpa body (body apa pun diabaikan) -> Selesai
+//   - POST /api/sesi/{id}/selesai      -> tanpa body (body apa pun diabaikan) -> Selesai;
+//     dengan ?otomatis=1 -> SelesaiOtomatis (200 status sedang_ujian bila waktu belum habis).
 //     -> 200 sesi.Info.
 //   - POST /api/sesi/{id}/detak        -> tanpa body -> Detak -> 204 tanpa isi.
 //   - POST /api/sesi/{id}/pelanggaran  -> body {"jenis":"pindah_tab"},

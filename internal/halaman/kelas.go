@@ -354,6 +354,21 @@ func tanganiKelasUbah(d Deps) http.HandlerFunc {
 	}
 }
 
+// pesanKelasDipakai menjelaskan sebab kelas tidak bisa dihapus dan langkah berikutnya.
+func pesanKelasDipakai(err error) string {
+	switch {
+	case errors.Is(err, master.ErrKelasPunyaSiswa):
+		return "Kelas ini masih punya siswa. Pindahkan siswanya ke kelas lain dulu."
+	case errors.Is(err, master.ErrKelasDipakaiUjian):
+		return "Kelas ini masih menjadi peserta ujian. Lepas kelasnya dari ujian itu dulu."
+	case errors.Is(err, master.ErrKelasPunyaRiwayat):
+		return "Kelas ini tercatat di riwayat ujian, jadi tidak bisa dihapus."
+	case errors.Is(err, master.ErrKelasDipakaiGuru):
+		return "Kelas ini masih diajar guru. Lepas kelasnya lewat menu Mapel, tombol Atur guru."
+	}
+	return "Kelas ini masih dipakai, jadi tidak bisa dihapus."
+}
+
 func tanganiKelasHapus(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		pelaku, ok := auth.PelakuDari(r.Context())
@@ -385,7 +400,7 @@ func tanganiKelasHapus(d Deps) http.HandlerFunc {
 				DialogHapusBuka: true,
 				HapusID:         id,
 				HapusNama:       nama,
-				GalatHapus:      "Kelas ini masih punya siswa atau dipakai ujian. Pindahkan siswanya atau lepas dari ujian dulu.",
+				GalatHapus:      pesanKelasDipakai(err),
 			})
 			return
 		}

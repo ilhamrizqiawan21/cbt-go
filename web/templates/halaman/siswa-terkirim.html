@@ -1,4 +1,5 @@
 {{define "layout"}}siswa{{end}}
+{{define "kelas-kerangka"}} kerangka-terkirim{{end}}
 {{define "konten"}}
 <div class="layar-blokir">
   <span class="lencana-ikon st-selesai" aria-hidden="true">
@@ -6,6 +7,6 @@
   </span>
   <h1 class="judul-halaman">Jawaban terkirim</h1>
   <p>Jawaban untuk {{.JudulUjian}} sudah diterima server. Kamu boleh menutup aplikasi. Nilai diumumkan oleh guru.</p>
-  <a class="tombol tombol-sentuh" href="/siswa">Kembali ke beranda</a>
+  <a class="tombol tombol-sentuh tombol-penuh" href="/siswa">Kembali ke beranda</a>
 </div>
 {{end}}

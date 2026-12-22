@@ -13109,7 +13109,6 @@ Bukti: gofmt bersih, vet auth+sesi bersih, `CBT_WAJIB_DB=1 go test ./internal/au
 Belum diverifikasi: `make check` penuh, `make test-race`, tampilan kartu monitor di browser (butuh build ulang dan restart server :8080, migrasi 00014 ke `cbt_go`), apakah Chrome Android masih menawarkan simpan sandi pada PIN.
 Keputusan terkait: G-117, G-116
 
-<<<<<<< HEAD
 ### HO-327 | 2026-12-13 | Codex | Redesain pamflet Ilham
 Status: hasil siap dibagikan, belum ditinjau Claude. Permintaan owner di luar antrean.
 Sumber: lima PNG dalam `~/Downloads/pamflet-ilham`. Hasil: `output/pamflet-ilham/`, berisi lima PNG 1080 × 1350, satu ZIP, dan pratinjau. Folder sumber berada di luar area tulis sesi.
@@ -13192,8 +13191,6 @@ Browser (Playwright, server sementara :8081 pada DB cbt_go, data uji ZZ-UJI suda
 Belum diverifikasi: cache soal UI-09 di browser (butuh sesi siswa), pratinjau sesudah pemisahan `pratinjau.js` (hanya tes HTML), tema gelap bank/impor/pratinjau penuh, XLSX hasil Excel asli, gate antislop-ui, `make test-race`, suite penuh.
 Risiko: batas JS siswa naik 4 KB; muat ulang halaman saat server mati total tetap gagal (HTTP LAN tanpa service worker); gambar soal tidak ikut impor/ekspor.
 
-=======
->>>>>>> 78fc514633ce5c076f58aefff099a6c99d144ed5
 ### HO-334 | 2026-12-16 | Codex | UI-REF Tampilan portal dan panel staf
 
 Status [r] menunggu review Claude. Permintaan langsung owner di luar antrean. Tidak ada commit.
@@ -13319,7 +13316,6 @@ ok  	cbt-go/internal/tampilan	0.003s
 ok  	cbt-go/internal/halaman	0.807s
 ~~~
 git diff --check exit 0. Suite make check penuh belum diulang untuk penghapusan satu aturan CSS ini.
-<<<<<<< HEAD
 
 ### HO-336 | 2026-12-16 | Codex | UI-REF Commit dan push atas instruksi owner
 Commit 78fc514633ce5c076f58aefff099a6c99d144ed5 pada origin/platform/pl-11 terverifikasi git ls-remote. Hanya 11 file UI-REF dari HO-334 dan HO-335. Salinan sementara digunakan karena .git lokal hanya bisa dibaca. HEAD lokal tetap 9f1be34 dan staging tidak berubah. Catatan ini hanya lokal.
@@ -13414,8 +13410,410 @@ Status: handoff atas permintaan owner. HO-337 memuat audit, HO-338 perbaikan dan
 - Lab terpisah di http://127.0.0.1:18090/healthz merespons HTTP 200 dengan status ok. Gunakan port 18090 untuk akun dan data sintetis. Jalur reproduksi ada di scripts/demo-lengkap/README.md. Manifest akses dan CSV latihan berada di /tmp/cbt-demo-lengkap.1hHmtN/, dengan izin privat. Berkas sementara bisa dibersihkan sistem.
 - make check dan make test-race sebelumnya meluluskan masing-masing 24 paket dengan MySQL wajib. Build dan pemindaian simbol rentan tercatat pada HO-338. Smoke test lab dan verifikasi cakupan guru tercatat pada HO-339. Pada giliran handoff hanya pemeriksaan listener, /healthz, dan diff yang diulang.
 - Baca rekaman sesi dengan `XDG_STATE_HOME="$PWD/bin/.local-state" python3 ~/.agents/skills/session-handoff/scripts/handoff.py show` dari root workspace. Review terpisah belum terjadi. Backup manual systemd di lab, rekonstruksi rombel lama yang ambigu, dan penerapan produksi belum diverifikasi.
-=======
->>>>>>> 78fc514633ce5c076f58aefff099a6c99d144ed5
+
+### HO-341 | 2026-12-16 | Claude | SE-11, UJ-07, RU-01, UJ-08, PW-04b
+Status: [r] semua item, menunggu review terpisah. Inspeksi alur bersama owner; keputusan di G-122.
+
+- SE-11: `sesi.Mulai` menolak ujian tanpa soal (`ErrBelumAdaSoal`, 409, pesan siswa "Soal ujian ini belum siap"). Bukti gagal dulu: `TestMulai_TanpaSoal` mendapat sesi `sedang_ujian` untuk ujian 0 soal. Fixture tes sesi diberi satu soal bawaan (`hapusSoalFixture` untuk tes yang menyusun soal sendiri).
+- UJ-07: `akses.WajibAdmin` pada `ujian.Buat/Ubah/Hapus/AturToken/AturKelas` dan `sesi.Jadwalkan/BatalkanSusulan`; cabang guru yang mati di `Ubah`/`AturKelas` dihapus. Halaman guru tanpa tombol buat/ubah/hapus, tab Kelas/Token, dialog jadwal; susulan baca saja. Bukti gagal: `TestUjian_JadwalHanyaAdmin` (guru pengampu Buat = nil). Tes lama pembuat-guru dialihkan ke admin.
+- RU-01: migrasi 00016 `ruang`, `penempatan_ruang` (+ hash referensi pemulihan, diuji `TestMigrasi_PulihSetelahDDL`). `master/ruang_susun.go` memasangkan jenjang dengan sisa terbanyak per bangku. Halaman `/admin/ruang` (ringkasan, kursi kurang, belum punya kursi, beri/pindah/tukar kursi) dan `/admin/ruang/{id}` (denah berwarna per jenjang, cetak daftar peserta berkop). Ikon `i-door-open` (Lucide) ditambah ke sprite.
+- UJ-08: `ujian.Kesiapan` + `/admin/kesiapan`: tanpa soal, tanpa rombel, PIN mapel per jenjang belum ada (bahaya); jadwal bentrok rombel, mapel tanpa pengampu (peringatan); ringkasan ruang dan kursi.
+- PW-04b: `laporan.BeritaAcara` menerima `ruangID`, menghitung selesai dan terkunci; daftar hadir dan berita acara punya pemilih ruang, daftar hadir per ruang urut kursi; baris catatan pengawas.
+- Juga: enam baris penanda konflik merge sisa commit c2aaf65 di berkas ini dihapus (isi HEAD utuh, sisi lawan kosong).
+- Bukti: `gofmt -l .` kosong, `go vet ./...` ok, `CBT_WAJIB_DB=1 go test -count=1 -p 4 ./...` exit 0 (24 paket ok, antara lain internal/sesi 265.9s, internal/master 334.6s, internal/ujian 75.3s, internal/laporan 74.2s, internal/halaman 20.6s).
+- Browser (playwright-cli, server :8080 DB cbt_go, akun fixture-admin/fixture-guru-demo): 360 dan 1280 px, terang dan gelap, tanpa scroll horizontal, console 0 galat untuk /guru/ujian, hub dan susulan guru, /admin/ruang (kosong, kursi kurang, terisi), denah, cetak (media print), /admin/kesiapan, hadir dan berita acara ?ruang=1. Data cbt_go berubah: 9 ruang (Ruang 1..8 @20 bangku, Ruang 9 @5) dan 327 siswa ditempatkan, 0 bangku sejenjang (dicek SQL); satu tukar kursi di Ruang 1.
+- Belum diverifikasi: make test-race (tidak dijalankan sesi ini; SE-11 menyentuh sesi tanpa goroutine/kunci baru), review terpisah, delivery gate antislop (tidak dipanggil owner), uji beban LAN (owner, uji nyata).
+- Terbuka: berita acara per ruang per sesi waktu yang menggabungkan beberapa ujian beda jenjang di satu ruang; peran pengawas per ruang (P2, belum dijawab owner); kartu login belum menampilkan ruang dan kursi.
+
+### HO-342 | 2026-12-17 | Claude | Penutupan sesi: test-race HO-333 dan HO-341, sinkron status TODO
+Status: pemeriksaan saja, tanpa perubahan perilaku. Tidak ada commit.
+
+- `CBT_WAJIB_DB=1 make test-race` (seluruh paket, DB cbt_go): 23 paket ok, `internal/master` gagal satu tes (`TestAdmin_ResetSandi`: "hash harus cocok sandi baru"), tanpa laporan data race. Diulang: `go test -race -count=15 -run TestAdmin_ResetSandi ./internal/master` ok; `go test -race -count=1 ./internal/master` penuh ok (197s). Penyebab kegagalan pertama belum terbukti (diduga flaky di bawah beban penuh). Tes kini mencetak `err` dan panjang hash/sandi dari `auth.Cocok` agar kejadian berikutnya bisa ditelusuri (`internal/master/admin_test.go`).
+- Telaah baca kode HO-341 (`sesi/mulai.go`, `ujian/ujian.go`, `akses.WajibAdmin`, `master/ruang_susun.go`, migrasi 00016): tidak ada temuan. Ini bukan review sesi bersih; review terpisah tetap menunggu.
+- `docs/TODO.md`: status tertinggal disinkronkan ke `[r]` berdasarkan HO-272/HO-341: BS-08, BS-09, UJ-05, SE-07, PW-04.
+- `gofmt -l`, `go vet ./...`, `go build ./...`, `git diff --check` bersih sebelum perubahan sesi ini.
+- Belum diverifikasi: uji impor bank end-to-end di browser, review sesi bersih (HO-332/333/341), antislop-ui (hanya bila owner minta), UI reset sesi (SE-07), uji beban LAN.
+
+### HO-343 | 2026-12-17 | Claude | Uji alur ujian ujung ke ujung (admin, siswa, laporan) di server nyata
+Status: verifikasi saja, tanpa perubahan kode. Tidak ada commit untuk entri ini.
+
+Cara: server `go run ./cmd/server` di :8080 (DB `cbt_go`), browser lewat playwright-cli (sesi admin dan sesi siswa terpisah). Data sementara: admin `zz-e2e-admin` (disisipkan lewat SQL dengan hash `auth.Hash`), ujian `ZZ E2E Ujian Matematika` (id 15, Matematika, rombel VII-A Demo, 3 soal PG, durasi 30 menit, token terbit), siswa `ZZ-E2E-001` (PIN mapel Matematika kelas 7). Semua data sementara dihapus sesudahnya (ujian, sesi, siswa, admin, sesi_login); `log_aktivitas` sengaja dibiarkan. Server dihentikan dengan SIGTERM.
+
+Hasil (semua sesuai harapan):
+- Admin: buat ujian, soal, rombel, token; `/admin/kesiapan` menandai ujian baru "Siap" (3 soal, 1 rombel, 39 peserta) dan ujian lama tanpa soal "Perlu perbaikan".
+- Siswa: login NIS+PIN mapel; beranda hanya memuat ujian Matematika; token salah -> 403 "Token salah"; token benar -> sesi, layar penuh, timer 30 menit; soal dan opsi teracak; jawaban tersimpan di tabel `jawaban` (3 baris) saat dikerjakan.
+- Monitor admin saat berjalan: "Mengerjakan 1, Belum masuk 38".
+- Kumpulkan: `skor_otomatis` 4.00 dari 6 (2 benar, 1 salah sengaja), `nilai_akhir` 67, `status_koreksi` final, `cara_selesai` siswa. Halaman "Jawaban terkirim".
+- Sesudah selesai: mulai ulang tidak membuat sesi baru (satu baris `sesi_ujian`), POST jawaban -> 409 `sudah_selesai` dan isi jawaban di DB tidak berubah, muat soal -> 409.
+- Laporan: rekap, ekspor XLSX dan CSV, cetak hasil, daftar hadir, berita acara, analisis butir, `/admin/laporan`, pelanggaran, pratinjau, ruang, kesiapan semuanya HTTP 200 dengan tipe isi benar.
+- Reset sesi admin (`POST /admin/ujian/15/susulan` aksi `reset`): sesi dan jawaban terhapus, siswa bisa mulai lagi.
+- Pelanggaran: duplikat dalam 3 detik diabaikan (JedaDedup); pelanggaran ke-3 -> `keluar_paksa`; `POST /api/staf/sesi/{id}/buka-kunci` mengembalikan `sedang_ujian` dengan hitungan 0; `tambah-waktu` dan `paksa-selesai` (cara `paksa_pengawas`) berhasil.
+- Log server: 0 baris ERROR, WARN, atau panic. Konsol browser: 0 galat.
+
+Belum diverifikasi: tampilan 360 px dan tema gelap pada alur siswa (tidak diulang sesi ini); alur guru di browser (tanpa sandi guru; aturan admin-saja hanya teruji di Go, `TestUjian_JadwalHanyaAdmin`); soal essay, menjodohkan, dan koreksi essay; kursi dan ruang pada daftar hadir (siswa uji tanpa kursi); dua perangkat sekaligus dan kerja offline; uji beban LAN dan gladi (owner). Satu siswa dan satu ujian saja.
+
+### HO-344 | 2026-12-17 | Claude | EB-00, EB-01
+Status: menunggu review
+Dikerjakan: Rencana aplikasi ujian Android (G-123, bagian EB di TODO) dengan keputusan owner (HP selalu wajib APK, keluar saat ujian dengan PIN admin, alamat bawaan + setup, Android 7+). EB-00: `scripts/android-env.sh` meminjam toolchain `~/Projects/siata-mobile/.tooling` (JDK 17.0.21, SDK 34-36, Gradle 9.5, cache AGP 9.3.1); keystore rilis `~/.config/cbt-go/rilis.{jks,properties}` di luar repo. EB-01: modul `android/` (WebView, layar setup alamat, layar galat koneksi, penanda UA `CBTGoUjian/<versi>`, tema terang/gelap dari token), target `make apk` dan `make apk-cek`.
+File: `android/**`, `scripts/android-env.sh`, `Makefile`, `.gitignore`, `AGENTS.md`, `docs/{TODO,DECISION,HANDOFF}.md`.
+Bukti: `AlamatServerTest` gagal dulu pada stub (`normalisasiAlamatSah FAILED`), lalu lulus (tests=2 failures=0). `make apk`: lintRelease tanpa error (3 peringatan, dicatat di TODO EB-01), `apksigner verify` Signer DN `CN=CBT Ujian Sekolah` SHA-256 `fd04cc61...d9ee`, APK 35 KB, `aapt2 dump badging`: `id.cbtgo.ujian` 1.0.0, minSdk 24, targetSdk 36, satu izin INTERNET, `enableOnBackInvokedCallback=true`.
+Belum diverifikasi: APK belum pernah dijalankan; mesin ini tanpa KVM sehingga emulator tidak bisa dipakai, dan belum ada HP tersambung `adb`. Tampilan layar setup/galat (360 px, terang/gelap, TalkBack) belum dilihat. UA belum dibuktikan sampai ke server. Kotlin bawaan AGP 9 crash (`NoClassDefFoundError` FIR), dipakai `android.builtInKotlin=false` + KGP 2.4.20 seperti siata-mobile.
+Keputusan terkait: G-123
+Lanjutan: owner mencadangkan `~/.config/cbt-go/rilis.*` dan menyiapkan HP Android (USB debugging) untuk uji EB-01/EB-02; Claude mengerjakan EB-02 (penguncian).
+
+### HO-345 | 2026-12-17 | Claude | EB-02 (sebagian), EB-01
+Status: sebagian; PIN keluar belum
+Dikerjakan: Uji pertama APK di HP nyata (Samsung SM-N960F, Android 10, `adb`). Galat EB-01 ditemukan: server tak terjangkau = layar putih tanpa indikator >70 dtk; diperbaiki (panel muat + batas 15 dtk ke layar galat). EB-02: `MainActivity` (FLAG_SECURE selalu, lock task + panel "Sematkan layar", bilah sistem disembunyikan, back/tekan lama mati, papan klip dikosongkan, navigasi satu asal, popup/unduhan/berkas/izin ditolak, lapor fokus ke halaman), `AlamatServer.samaAsal/halamanUjian`, `pelanggaran.js` (`laporAplikasi`, `jedaAplikasi`), `ujian.js` (jembatan, lewati gerbang layar penuh), manifest `resizeableActivity=false`.
+File: `android/app/src/main/**`, `android/app/src/test/**`, `web/static/js/{pelanggaran,ujian}.js`, `docs/{TODO,HANDOFF}.md`.
+Bukti: `AlamatServerTest` gagal dulu pada stub (2 failed) lalu 4 tes lulus; lint debug tanpa error; `go test ./internal/halaman/ ./internal/perangkat/` ok. Di HP (DB `cbt_go`, ujian 13 digeser sementara lalu dipulihkan, sesi 36/37 dan sesi_login 89 dihapus; log audit dibiarkan): screencap 0 byte (FLAG_SECURE); layar galat muncul ~15 dtk; mulai ujian + dialog "Aktifkan Sematkan jendela" = PINNED, 0 pelanggaran (diulang 3x setelah perbaikan jeda); Home saat tersemat tetap di app, 0 pelanggaran; sematan dilepas + Home = 1 `pindah_tab`; panel Sematkan menutup soal dan menyematkan ulang tanpa pelanggaran tambahan; back tetap di `/siswa/sesi/37`; `location.href`/`window.open` ke example.com ditolak; keluar ke beranda = kunci lepas; 3 pelanggaran mengunci sesi dari APK.
+Belum diverifikasi: tampilan visual panel muat/sematkan (screencap diblokir FLAG_SECURE; hanya teks via uiautomator), tema gelap, TalkBack, Android 7-9 dan 13+, merek lain. Pelanggaran #24 (sesi 36, 11:54:35) sekali muncul saat muat halaman pertama setelah pasang ulang APK dan tidak terulang pada 2 pengulangan; sebab belum terbukti (dugaan antrean lama).
+Keputusan terkait: G-123
+Lanjutan: (1) PIN keluar (server: kunci pengaturan + `POST /api/sesi/{id}/keluar-aplikasi` + batas percobaan; app: dialog PIN pada tombol back) — teks konfirmasi siswa sudah menyebut PIN keluar; (2) sisa EB-03 (monitor "Aplikasi v..", `/aplikasi/info`), EB-04 distribusi; (3) build rilis `make apk` dengan alamat server sekolah.
+
+### HO-346 | 2026-12-17 | Claude | EB-02, EB-06
+Status: menunggu review
+Dikerjakan: PIN keluar APK dan lepas sematan = kunci langsung (G-124, rancangan G-125). Server: `internal/sesi/aplikasi.go` (`PINKeluar`, `KeluarAplikasi`), `JenisLepasSematan` + `Catat` mengunci langsung, `audit.AksiSesiKeluarAplikasi`, rute `POST /api/sesi/{id}/keluar-aplikasi` dengan batas PIN salah (`internal/apisiswa/api.go`), PIN di monitor (`internal/halaman/monitor.go`, `monitor.html`), label/ikon/filter `lepas_sematan` (`internal/halaman/pantau.go`). Web: dialog PIN `#dlg-keluar` di `siswa-sesi.html` (hanya APK, `.dialog-atas`), `ujian.js` (`CBTGoUjianMintaKeluar`), `pelanggaran.js` (`lepas_sematan` tanpa cooldown). APK: tombol kembali memanggil dialog PIN, cek sematan tiap 1 dtk.
+File: `internal/sesi/{aplikasi.go,aplikasi_test.go,pelanggaran.go,pelanggaran_catat.go}`, `internal/audit/audit.go`, `internal/apisiswa/{api.go,keluar_test.go}`, `internal/halaman/{monitor.go,monitor_test.go,pantau.go}`, `web/templates/halaman/{monitor,siswa-sesi}.html`, `web/static/js/{ujian,pelanggaran}.js`, `web/static/css/app.css`, `android/app/src/main/kotlin/id/cbtgo/ujian/MainActivity.kt`, `docs/{TODO,DECISION,HANDOFF}.md`.
+Bukti: tes gagal dulu pada stub (3 tes sesi, 1 tes API, 1 tes monitor), lalu `go test ./internal/sesi/ ./internal/apisiswa/ ./internal/halaman/ ./internal/audit/` ok (DB tes aktif); gofmt bersih, `go vet ./internal/... ./cmd/...` ok; APK debug: tes unit + lint + build ok. Di HP (SM-N960F, Android 10, DB `cbt_go`, ujian 13 digeser sementara lalu dipulihkan, sesi 38/39 dan sesi_login 91 dihapus, log audit dibiarkan): tombol kembali membuka dialog PIN (0 pelanggaran, tetap PINNED); PIN salah = pesan "PIN salah", status tetap; PIN benar = lock task NONE, kembali ke beranda, sesi `keluar_paksa`, 0 pelanggaran, log `sesi.keluar_aplikasi` {ujian_id:13}; lepas sematan = pelanggaran pertama `lepas_sematan` langsung `keluar_paksa`; dialog dipindah ke atas setelah tombolnya tertutup keyboard (bawah tombol 1278 < keyboard 1434).
+Belum diverifikasi: batas 5 PIN salah di HP (hanya tes API); tampilan PIN di monitor di browser (hanya tes halaman); visual dialog (screencap diblokir FLAG_SECURE); tema gelap; Android lain. `make check` penuh belum dijalankan.
+Catatan: PIN keluar sekolah sudah dibuat di `pengaturan` cbt_go. Batas layar mati HP uji diubah ke 10 menit tanpa mencatat nilai asli (owner mengembalikan sendiri).
+Keputusan terkait: G-124, G-125
+Lanjutan: EB-08 (alat bantu curang), EB-07 (bukti APK asli), EB-09 (foto berkala); sisa EB-03/EB-04.
+
+### HO-347 | 2026-12-17 | Claude | EB-08, EB-07 (sebagian)
+Status: menunggu review
+Dikerjakan: APK diperketat setelah membandingkan dengan Riyu Exambro 2.0.1 yang terpasang di HP owner (APK ditarik lewat `adb`, dibongkar `aapt2` + `strings`). Temuan: Riyu = Flutter + `flutter_inappwebview` + plugin `kiosk_mode` (`startLockTask`, mekanisme sama dengan APK kita), izin kamera hanya untuk pindai QR ujian, `ACCESS_NOTIFICATION_POLICY` (mode jangan ganggu), ruang tunggu, tanpa pemeriksaan root/aksesibilitas/opsi pengembang yang terlihat di string; jadi APK kita sudah setara atau lebih ketat pada kunci layar, dan celahnya ada di pemeriksaan HP serta bukti keaslian. SEB Android tidak terpasang di HP; perbandingan SEB dari pengetahuan umum (Config Key/Browser Exam Key diverifikasi server), belum diverifikasi sesi ini. Kode: `PemeriksaanPerangkat.kt` (aksesibilitas pihak ketiga, opsi pengembang, debug USB, root, emulator, hook Xposed/Frida, `debuggable`, layar presentasi), panel `panel_perangkat` + pemeriksaan di `MainActivity` (sebelum muat halaman, `onResume`, `onMultiWindowModeChanged`, tiap 10 dtk saat kunci), `setHideOverlayWindows` (izin `HIDE_OVERLAY_WINDOWS`), `filterTouchesWhenObscured`, `<queries>` paket root/hook. Build debug melewati cek opsi pengembang/debug USB/debuggable/emulator agar tetap bisa diuji.
+File: `android/app/src/main/**`, `android/app/src/test/**`, `docs/{TODO,HANDOFF}.md`.
+Bukti: `./gradlew testDebugUnitTest lintDebug assembleDebug` ok (10 tes: 4 alamat + 6 pemeriksaan termasuk tes daftar paket = `<queries>` manifest); APK debug terpasang di SM-N960F, halaman login server tampil (pemeriksaan lolos pada HP bersih).
+Belum diverifikasi: panel blokir di HP (tidak ada layanan aksesibilitas pihak ketiga, perubahan pengaturan HP tidak diizinkan); build rilis (`make apk`) di HP dengan debug USB aktif harus ditolak; Android 12+, multi-window, tampilan panel (FLAG_SECURE menghalangi screencap); `go test` tidak disentuh.
+Keputusan terkait: G-124
+Lanjutan: EB-07 attestation server (tantangan + rantai ke root Google), EB-03 server (tolak HP tanpa penanda UA), EB-09 foto berkala, EB-04 distribusi; opsional: mode jangan ganggu seperti Riyu agar notifikasi tidak memicu `blur`.
+
+
+### HO-348 | 2026-12-17 | Claude | EB-07 (pemeriksaan lokal), EB-08
+Status: menunggu review
+Dikerjakan: pematangan pemeriksaan HP di APK. Baru: debugger/ptrace (`Debug.isDebuggerConnected` + `TracerPid` di `/proc/self/status`, hanya rilis), debugging nirkabel (`adb_wifi_enabled`, hanya rilis), ruang ganda (UID pengguna sekunder untuk Secure Folder/profil kerja/aplikasi kembar, dan direktori data bukan milik paket untuk VirtualApp/Parallel Space; semua build). WebView: isi-otomatis dan penangkap isi layar dimatikan di decor view. Pesan debug USB disesuaikan.
+File: `android/app/src/main/kotlin/id/cbtgo/ujian/{PemeriksaanPerangkat,MainActivity}.kt`, `android/app/src/main/res/values/strings.xml`, `android/app/src/test/kotlin/id/cbtgo/ujian/PemeriksaanPerangkatTest.kt`, `docs/{TODO,HANDOFF}.md`.
+Bukti: `testDebugUnitTest lintDebug assembleDebug` ok (13 tes); `make apk APK_VERSI=1.0.0-uji` ok (tes + lintRelease + R8 + tanda tangan, `output/cbt-ujian-1.0.0-uji.apk`). Di SM-N960F: APK rilis terpasang dan menolak dengan panel "Opsi pengembang aktif" + "Debugging USB atau debugging nirkabel aktif" (teks via uiautomator); tidak ada temuan debugger/ruang ganda palsu pada HP bersih. Setelah itu APK debug dipasang kembali (app dihapus dan dipasang ulang, data app uji hilang).
+Belum diverifikasi: temuan debugger, ruang ganda, dan aksesibilitas pihak ketiga pada HP yang benar-benar memicunya (hanya tes unit fungsi murni); Android 12+, multi-window; efek isi-otomatis/content capture di HP; Secure Folder dengan UID asli. Tidak dikerjakan sengaja: blok IME pihak ketiga, deteksi VPN, daftar aplikasi remote (AnyDesk dsb.): terpasang tidak berarti dipakai, risiko menolak siswa yang jujur lebih besar dari manfaatnya.
+Keputusan terkait: G-124
+Lanjutan: EB-07 attestation server (butir pertama, penghalang klien tidak mengikat), EB-03 sisa, EB-09, EB-04.
+
+### HO-349 | 2026-12-17 | Claude | EB-06, EB-02
+Status: menunggu review
+Dikerjakan: laporan owner "siswa masih bisa pindah tab, aplikasi belum otomatis tersemat, masih bisa buka-tutup aplikasi walau ada warning". Direproduksi di SM-N960F (Android 10): bila sematan aktif, Home diblokir dan melepas sematan (`am task lock stop`) = `lepas_sematan` langsung `keluar_paksa` (pelanggaran #27); jadi jalur tersemat sudah benar. Celahnya: siswa yang menolak/tidak mendapat sematan hanya melihat panel "Sematkan layar" dan keluar-masuk aplikasi dihitung pelanggaran biasa (batas 3). Perbaikan: `Kunci.jenisKeluar` (`Kunci.kt`): meninggalkan aplikasi saat kunci aktif tanpa sematan dilaporkan `lepas_sematan` (langsung dikunci), dipakai di `onPause`, `onStop`, kehilangan fokus; `onResume` meminta sematan lagi otomatis bila belum tersemat. Sematan tetap meminta persetujuan sistem di HP yang belum mengizinkannya; tanpa mode device-owner/allowlist lock task (di luar scope TODO) tidak ada cara membuatnya sepenuhnya otomatis.
+File: `android/app/src/main/kotlin/id/cbtgo/ujian/{Kunci,MainActivity}.kt`, `android/app/src/test/kotlin/id/cbtgo/ujian/KunciTest.kt`, `docs/HANDOFF.md`.
+Bukti: `testDebugUnitTest lintDebug assembleDebug` ok (15 tes; tes `KunciTest` ditulis bersama implementasi, tidak sempat dilihat merah dulu). Di HP (DB `cbt_go`, ujian 13 digeser sementara lalu dipulihkan, sesi 40 + sesi_login 92 + pelanggaran 27 dihapus, log audit dibiarkan): login siswa SIM-2612-001, ujian mulai langsung PINNED tanpa dialog, Home ditolak, unpin = terkunci `lepas_sematan`. Server dev :8080 dijalankan lalu dihentikan.
+Belum diverifikasi: jalur baru (keluar tanpa sematan = kunci langsung dan sematan ulang saat `onResume`) belum dicoba di HP karena HP terputus dari `adb` setelah build; hanya tes unit aturan. APK debug terbaru belum terpasang di HP (yang terpasang build sebelum HO-349). HP lain (Xiaomi/Oppo) yang menampilkan dialog sematan tiap kali belum diuji.
+Keputusan terkait: G-124
+Lanjutan: pasang ulang APK debug, uji jalur tanpa sematan di HP yang meminta dialog, lalu EB-07 attestation.
+
+### HO-350 | 2026-12-17 | Claude | EB-07
+Status: menunggu review
+Dikerjakan: bukti APK asli lewat key attestation Android (G-127). Owner: fokus HP, tutup celah siswa membuka alamat ujian di browser biasa. Server: `internal/perangkat/bukti.go` (`VerifikasiBukti`, `TantanganBukti`, `AsalServer`; rantai ke kunci akar Google, daftar cabut, tingkat TEE/StrongBox, rootOfTrust perangkat keras terkunci + Verified, paket `id.cbtgo.ujian` + sidik penanda tangan), salinan `data/akar-google.json` + `data/cabut-google.json` (1881 seri) dan `make perbarui-bukti-aplikasi`; migrasi 00017 `sesi_login.aplikasi_terverifikasi_pada`; `auth.TandaiAplikasiTerverifikasi`, `Pelaku.AplikasiTerverifikasi`; `POST /api/aplikasi/tantangan` dan `/api/aplikasi/bukti` (`internal/apisiswa/bukti.go`, nonce sekali pakai 2 menit per sesi login, 10/menit per siswa); gerbang `/api/sesi/*` dan halaman konfirmasi/mulai/sesi memakai sesi terbukti di mode `BUKTI_APLIKASI=wajib` (bawaan, semua siswa termasuk laptop), `ua` = perilaku EB-03; `APK_SIDIK` (kosong = kunci rilis). Web: `siswa-wajib-aplikasi.html` keadaan memeriksa/gagal/perbarui + `bukti.js`. APK: `BuktiAplikasi.kt` (asal, tantangan, kunci EC Keystore dengan `setAttestationChallenge`), jembatan `CBTGoUjian.buktikan(nonce)` hanya di server yang sama. Fixture/demo Playwright memakai `BUKTI_APLIKASI=ua`.
+File: `internal/perangkat/{bukti.go,bukti_test.go,data/*,testdata/rantai-sm-n960f.json}`, `migrations/00017_sesi_login_bukti_aplikasi.sql`, `internal/auth/{kontrak.go,sesi.go,sesi_test.go}`, `internal/config/{config.go,config_test.go}`, `internal/apisiswa/{kontrak.go,api.go,bukti.go,bukti_test.go}`, `internal/halaman/{kontrak.go,siswa_ujian.go,siswa_sesi.go,siswa_ujian_test.go}`, `cmd/server/main.go`, `web/templates/halaman/siswa-wajib-aplikasi.html`, `web/static/js/bukti.js`, `web/static/css/app.css`, `android/app/src/main/kotlin/id/cbtgo/ujian/{BuktiAplikasi,MainActivity}.kt`, `android/app/src/test/kotlin/id/cbtgo/ujian/BuktiAplikasiTest.kt`, `scripts/{fixture-sesi.go,demo-lengkap/main.go}`, `Makefile`, `.env.example`, `docs/{DEPLOYMENT,TODO,DECISION,HANDOFF}.md`, `AGENTS.md`. Di luar daftar "File boleh diubah" EB: auth, config, apisiswa, cmd/server, migrasi, scripts (alasan di G-127). `apisiswa/kontrak.go` dan `halaman/kontrak.go` mendapat field baru (Deps.Bukti, Deps.WajibBuktiAplikasi).
+Bukti: `go test ./internal/perangkat/` 23 subtes rantai buatan (HP sah TEE/StrongBox; tantangan asal lain, perangkat lunak, bootloader terbuka, unverified, self-signed, rootOfTrust di daftar lunak, paket lain, UID bersama, tanda tangan ulang, sidik tambahan, tanpa ekstensi, intermediate kedaluwarsa, akar lain, rantai dibalik, leaf saja, sertifikat rusak, dicabut tiap posisi) ok. Uji HP SM-N960F (Android 10, APK debug, server wajib + sidik debug): percobaan pertama DITOLAK `rantai: sertifikat 3 di luar masa berlaku` (HP mengirim akar Google 2016 seri E8FA196314D2FA18, kedaluwarsa 2026-05-24); tes regresi `TestVerifikasiBuktiHPNyata` dengan rantai asli itu gagal dulu, lalu lulus setelah ujung rantai dikenali per kunci tanpa cek masa berlaku. Sesudahnya di HP: GET /siswa/ujian/13 403 -> tantangan 200 -> bukti 204 ("bukti aplikasi lolos" sesi_login 93) -> 200 konfirmasi "HP dengan aplikasi ujian sekolah". curl ke server wajib: UA APK palsu 403 halaman pemeriksaan, laptop 403 halaman unduh, POST mulai 403, `/api/sesi/1/soal` 403 `terlarang`, rantai asli HP diputar ulang 409 (tanpa tantangan) dan 403 `tantangan` (dengan tantangan baru), rantai sampah 403; sesudahnya halaman tetap 403. `go test -race ./internal/apisiswa/ ./internal/perangkat/ ./internal/config/` ok. Android `testDebugUnitTest lintDebug assembleDebug` ok (18 tes; lint 6 temuan lama di build.gradle.kts/manifest). `CBT_WAJIB_DB=1 make check`: gofmt + vet bersih, 25 paket ok, GAGAL `internal/tampilan TestAnggaranAset_HalamanSiswa` total JS 59662 >= 57344; penyebab `ujian.js` +3178 dan `pelanggaran.js` +1034 byte dari HEAD (HO-346, belum di-commit), bukan EB-07 (`bukti.js` tidak dimuat di halaman sesi). Batas tidak dinaikkan: perlu persetujuan owner.
+UI (Playwright + Chrome, server wajib, siswa SIM-2612-003): 360 dan 1280 px, terang dan gelap, empat keadaan (memeriksa, gagal, perbarui aplikasi, unduh untuk laptop): scrollWidth = lebar viewport, tombol 44 px, satu-satunya pesan konsol = status 403 dokumen gerbang (disengaja). Kritik diri: lingkaran ikon tanpa warna (kelas `lencana-primer` tidak punya gaya) dan daftar langkah rata tengah, diperbaiki dengan `[data-gerbang-aplikasi]` (dibatasi ke halaman ini agar layar blokir lain tidak berubah). Antislop-ui tidak dipanggil.
+Data uji: sesi_login 93-127 (siswa 11 dan 13) dihapus; tidak ada sesi_ujian dibuat; migrasi 00017 sudah terpasang di cbt_go.
+Belum diverifikasi: HP selain SM-N960F (Android 12+/13+ dengan RKP, StrongBox, Xiaomi/Oppo); APK rilis (uji memakai APK debug + sidik debug lewat `APK_SIDIK`); HP dengan bootloader terbuka/root nyata (hanya rantai buatan); tampilan gerbang di dalam WebView HP (FLAG_SECURE, hanya teks lewat DevTools); TalkBack. `.env` lokal tidak diubah: `make run` kini bawaan wajib, siswa yang masuk dari browser laptop tertolak.
+Keputusan terkait: G-124, G-127
+Lanjutan: review terpisah EB-07; keputusan owner soal batas JS halaman siswa (naikkan ke 60 KB atau pangkas ujian.js); EB-09 foto berkala, EB-04 distribusi (halaman `/unduh/aplikasi` masih 404).
+
+### HO-351 | 2026-12-17 | Claude | EB-04, EB-07 (lanjutan)
+Status: menunggu review
+Dikerjakan: atas arahan owner ("pilih yang terbaik, pastikan APK siap operasional"). (1) Batas JS halaman siswa 56 -> 60 KB (G-128). (2) EB-04 distribusi: `internal/halaman/unduh_aplikasi.go` (`GET /unduh/aplikasi` publik: versi, ukuran, SHA-256, langkah pasang termasuk Play Protect, alamat server dari Host; `GET /unduh/cbt-ujian.apk` lewat `os.Root`), `APK_DIR` (bawaan `./data/apk`, di-gitignore, versi tertinggi `cbt-ujian-<versi>.apk`), `unduh-aplikasi.html` + CSS; versi minimum `perangkat.VersiAPKMinimal` = 1.2.0 ditegakkan di gerbang ujian (halaman "Perbarui aplikasi ujian", kedua mode). (3) APK rilis 1.2.0 (versionCode 3); `android/gradle.properties` versi + `-XX:+UseParallelGC`. (4) Runbook operator di `docs/DEPLOYMENT.md` bagian "Aplikasi ujian Android".
+File: `internal/halaman/{unduh_aplikasi.go,unduh_aplikasi_test.go,kontrak.go,pasang.go,siswa_ujian.go,siswa_ujian_test.go}`, `internal/perangkat/aplikasi.go`, `internal/config/{config.go,config_test.go}`, `internal/tampilan/anggaran_aset_test.go`, `cmd/server/main.go`, `web/templates/halaman/{unduh-aplikasi,siswa-wajib-aplikasi}.html`, `web/static/css/app.css`, `android/gradle.properties`, `Makefile`, `.gitignore`, `.env.example`, `docs/{DEPLOYMENT,TODO,DECISION,HANDOFF}.md`.
+Bukti: `go test ./internal/halaman/` ok (tes unduh: pilih 1.10.0 di atas 1.2.0, abaikan nama non-versi/direktori/berkas lain, header unduh; tanpa APK = "belum tersedia" + 404; APK 1.0.0 = halaman perbarui di mode ua dan wajib), `./internal/config/`, `./internal/tampilan/` ok. `make apk` (setelah ParallelGC): tes unit + lintRelease + R8 ok, `output/cbt-ujian-1.2.0.apk` 56216 byte, Signer `CN=CBT Ujian Sekolah` SHA-256 `fd04cc61...d9ee`, SHA-256 berkas `d151a657...0d73`; `aapt2`: `id.cbtgo.ujian` 1.2.0/3, minSdk 24, izin INTERNET + HIDE_OVERLAY_WINDOWS; dex memuat `buktikan`, `setAttestationChallenge`, `CBTGoUjian-bukti-1|` (tidak dibuang R8). Server bawaan (wajib, 1 sidik rilis, APK_DIR data/apk): halaman unduh "Unduh versi 1.2.0 (55 KB)", unduhan 200 `application/vnd.android.package-archive` dengan SHA-256 sama. Playwright 360/1280 terang/gelap: scrollWidth = viewport, tidak ada target < 44 px, konsol bersih. HP SM-N960F: APK debug dihapus, APK rilis terpasang (1.2.0/3), menolak dengan panel "HP belum memenuhi syarat ujian" (Opsi pengembang + debug USB aktif), sesuai rancangan. `CBT_WAJIB_DB=1 make check`: 24 paket ok; `deploy` (klien mysql SIGSEGV saat restore) dan `internal/halaman` (Go runtime `fatal error: fault` di `memmove` dalam `text/template`) gagal, keduanya lulus saat diulang (`go test -count=1 ./internal/halaman/ ./deploy/` ok).
+Temuan mesin build: crash acak lintas program. Kernel mencatat general protection fault/segfault sejak 11 Des (kernel 7.0.0-44, berlanjut di -48; 9-10 Des bersih, tanpa perubahan paket pemicu): chrome, claude-desktop, wpscloudsvr, dpkg, mysql, ThreadPoolForeg, plus JVM G1 (3x) dan Go runtime hari ini. Pola ini mengarah ke RAM/perangkat keras, belum terbukti: `memtester` tanpa root hanya mengunci 8 MB (ulimit -l 8192), 0 kegagalan.
+Belum diverifikasi: bukti APK rilis ujung ke ujung (HP uji wajib debug USB untuk adb; rilis menolak HP itu); uji pasang lewat halaman unduh di browser HP (Play Protect/izin sumber tidak dikenal); HP lain.
+Keputusan terkait: G-127, G-128
+Lanjutan: owner: uji rilis di HP dengan Opsi pengembang mati lewat Wi-Fi sekolah; tes RAM dengan root (`sudo memtester 6G 2` atau Memtest86+ dari GRUB); review EB-04/EB-07; EB-09 foto berkala (belum ada: tanpa izin kamera di APK, tanpa endpoint).
+
+### HO-352 | 2026-12-19 | Antigravity | UX Guru (G-129)
+Status: menunggu review
+Dikerjakan: penyederhanaan sidebar guru dan alur pengerjaan agar ramah guru non-teknis, atas persetujuan owner ("kerjakan semua" setelah inspeksi).
+- Sidebar guru diringkas dari 9 menjadi 6 menu sesuai urutan kerja harian (`Beranda`, `Ujian saya`, `Monitor ujian`, `Perlu dinilai`, `Laporan`, `Bank soal`). `/guru/pelanggaran` menyorot `Monitor ujian`, `/guru/analisis` menyorot `Laporan`, `/guru/profil` dipindah ke tautan nama pengguna di bawah sidebar. Kotak cari menu disembunyikan untuk sidebar ringkas (`<= 10` item). Label peran admin/guru dirapikan.
+- Beranda guru: menyembunyikan tombol `Tambah ujian` dan `Jadwalkan ujian` (`URLTambah` kosong untuk non-admin), mengganti tombol utama menjadi `Perlu dinilai`, menjadikan kartu `Essay menunggu` dapat diklik ke `/guru/perlu-dinilai`, dan menyaring tindakan `Atur kelas` agar hanya tampil untuk admin.
+- Memperbaiki teks/tautan jebakan sisa sebelum G-122: `monitor.html` (hapus tautan mati `Atur kelas peserta` untuk guru, label `Susulan & reset siswa`), `susulan.html` (`Reset semua sesi` hanya untuk admin), `rekap.html` (arahkan ke admin bila peserta kosong), `laporan-cetak.html` (panel `Rekap ujian` dipindah ke atas `Leger nilai`, tambah tombol `Analisis butir soal` untuk guru, perbaiki pesan kelas kosong), `profil-guru.html` (`mengisi soal dan memantau ujian`), `nilai-essay.html` (`tab Soal ujian atau bank soal`), `ujian-hub.html` (seragamkan `Pratinjau sebagai siswa`), `pantau.html` (tambah tombol `Catatan pelanggaran`), `nilai-essay-impor.html` (perbaiki `{{2000}}` -> `2.000`).
+- Soal menjodohkan: `kiri_id`/`kanan_id` diubah menjadi `hidden` dan dibuat otomatis di `web/static/js/soal.js` serta cadangan server di `internal/halaman/soal.go` (hanya bila kosong; validasi ID eksplisit tidak sah tetap dipertahankan). Dropdown kunci menampilkan teks sisi kiri dan sisi kanan langsung tanpa kode ID.
+- Mode `Ambil dari bank` (`?untuk=<id>`): menyembunyikan impor/ekspor, tombol tambah soal, dan dropdown 9 aksi massal; menampilkan satu bar fokus dengan tombol `Masukkan ke ujian` dan tautan `Kembali ke soal ujian`.
+- `soal.html`: merapikan tombol tambah soal menjadi satu tombol utama (`Tambah pilihan ganda`) + `<details class="menu-tambah-soal">` (`Tipe lain`: Menjodohkan, Essay kertas), responsif di layar sempit.
+- `bank-impor.html`: menyederhanakan bahasa panduan impor ke bahasa Indonesia yang lebih awam.
+File: `internal/halaman/{menu,beranda,bank_soal,soal}.go`, `internal/halaman/{halaman_test,menu_segera_test,beranda_test,soal_test,bank_massal_test}.go`, `web/templates/partial/{sidebar,beranda,editor-soal}.html`, `web/templates/halaman/{monitor,susulan,rekap,laporan-cetak,profil-guru,nilai-essay,ujian-hub,pantau,bank-soal,soal,bank-impor,nilai-essay-impor}.html`, `web/static/js/soal.js`, `web/static/css/app.css`, `docs/{DECISION,HANDOFF}.md`.
+Bukti:
+- `gofmt -l` pada berkas Go yang diubah: bersih.
+- `go vet ./...`: exit 0.
+- `node --check web/static/js/soal.js`: exit 0.
+- `make check`: exit 0 (26 paket ber-tes lulus, termasuk `internal/halaman` 19.663s dan `internal/tampilan` 0.025s).
+- `make build`: exit 0 (`bin/cbt-go`).
+- Cek em dash pada baris tambahan (`git diff ... | grep "^+" | grep "—"`): `NO_EM_DASH`.
+Belum diverifikasi:
+- Tes integrasi DB (`CBT_WAJIB_DB=1`): MySQL tidak berjalan di lingkungan sandbox (`dial tcp 127.0.0.1:3306: connect: connection refused`, socket `/run/mysqld` tidak ada).
+- Uji klik dan tangkapan layar browser nyata (360 px dan 1280 px, terang dan gelap): belum dijalankan karena MySQL tidak tersedia untuk menyalakan server demo/fixture.
+- Review terpisah belum dilakukan.
+Keputusan terkait: G-122, G-129
+Lanjutan: jalankan server demo/fixture saat MySQL aktif untuk uji browser 360/1280 px (terang/gelap) pada sidebar guru, beranda, editor menjodohkan, dan mode ambil dari bank; lakukan review terpisah sebelum commit.
+
+### HO-353 | 2026-12-19 | Antigravity | Pratinjau soal, PDF Portrait A4, Ekspor PDF bank soal (G-130)
+Status: menunggu review
+Dikerjakan:
+- **Pratinjau soal jadi menu sendiri**: tambah item sidebar `Pratinjau soal` (`i-eye`) di `/guru/pratinjau-soal` (menu guru kini 7 item, diletakkan sesudah `Ujian saya`) dan `/admin/pratinjau-soal` (menu admin kini 19 item, sesudah `Bank soal`). Halaman `web/templates/halaman/pratinjau-pilih.html` + `tanganiPratinjauPilih` (`internal/halaman/soal_bank.go`) menampilkan daftar ujian beserta jumlah soal dan tombol langsung `Laptop` / `HP` (`?dari=menu` membuat tombol kembali mengarah ke halaman menu pratinjau).
+- **Semua laporan PDF A4 potret**: `internal/laporan/pdf_tabel.go` selalu memakai `fpdf.New("P", "mm", "A4", "")` (menghapus peralihan otomatis ke lanskap `batasKolPotr`). Menambahkan `ukuranTabelPDF` agar font, padding, dan tinggi baris menyesuaikan rapi bila kolom > 6 (`7.5 pt`) atau > 8 (`7.0 pt`). `web/static/css/app.css` `@page` diperjelas menjadi `size: A4 portrait`. Ekspor Excel tidak diubah.
+- **Ekspor PDF bank soal**: menambah `GET /admin/bank-soal/ekspor.pdf` dan `GET /guru/bank-soal/ekspor.pdf` (`tanganiBankSoalEksporPDF` di `internal/halaman/bank_massal.go`) memakai `tabelEkspor` + `kirimPDFTabel` (A4 potret) dengan kolom `No`, `Mapel`, `Tipe`, `Pertanyaan`, `Kunci`, `Bobot`, serta tombol `.aksi-ekspor` PDF di `web/templates/halaman/bank-soal.html`.
+File: `internal/laporan/{pdf_tabel,pdf_tabel_test}.go`, `internal/halaman/{menu,pasang,soal_bank,bank_massal,bank_soal,halaman_test,bank_massal_test}.go`, `web/templates/halaman/{pratinjau-pilih,bank-soal}.html`, `web/static/css/app.css`, `docs/{DECISION,HANDOFF}.md`.
+Bukti:
+- `gofmt`, `go vet ./...`, `go test -count=1 ./...` (`make check`): lulus 26 paket ber-tes (termasuk `internal/laporan` 0.099s, `internal/halaman` 16.640s, `internal/tampilan` 0.049s).
+- `TestTulisPDFTabel`: semua kasus termasuk 12 kolom menghasilkan A4 potret (`595.28 x 841.89`) dan bukan lanskap.
+- `TestBankEksporHalaman`: ekspor PDF bank soal mengembalikan `%PDF-`, `application/pdf`, A4 potret, dan 403 untuk siswa.
+- `TestPratinjauUjianHalaman`: menguji `/guru/pratinjau-soal` dan `?dari=menu` kembali ke `/guru/pratinjau-soal`.
+- `make build`: menghasilkan `bin/cbt-go`.
+- Cek em dash pada baris tambahan & `pratinjau-pilih.html`: bersih.
+Belum diverifikasi:
+- Uji visual PDF hasil unduhan (terutama tabel lebar seperti Leger nilai / Daftar ujian pada A4 potret) dan uji klik browser nyata karena MySQL tidak berjalan di sandbox.
+- Tes integrasi DB (`CBT_WAJIB_DB=1`) dan review terpisah sebelum commit.
+Keputusan terkait: G-129, G-130
+Lanjutan: restart `make run` di host, periksa tampilan halaman `Pratinjau soal`, unduh PDF bank soal dan satu laporan berkolom banyak untuk mengecek keterbacaan A4 potret; review terpisah sebelum commit.
+
+### HO-354 | 2026-12-19 | Antigravity | Perbaikan kolom Pratinjau soal
+Status: menunggu review
+Dikerjakan: memperbaiki tombol `Laptop` dan `HP` yang bertumpuk pada tabel halaman `/guru/pratinjau-soal` (ditemukan dari tangkapan layar owner). Akar masalah: kelas `.aksi` memakai `grid-auto-columns: var(--control-h-sm)` khusus tombol ikon persegi sehingga tombol berteks menyempit dan saling menumpuk. Diganti menjadi `.aksi-baris.aksi-pratinjau` (`flex-wrap: nowrap; justify-content: center; gap: var(--s-2); white-space: nowrap`) dan ikon dihapus (sebelumnya `HP` memakai `i-eye` yang kurang tepat dan sprite belum memiliki `i-smartphone`).
+File: `web/templates/halaman/pratinjau-pilih.html`, `web/static/css/app.css`, `docs/HANDOFF.md`.
+Bukti: `go test -count=1 -run TestPratinjauUjianHalaman ./internal/halaman/` ok (`0.102s`), `go test -count=1 ./internal/tampilan/` ok (`0.016s`).
+Belum diverifikasi: tangkapan layar ulang setelah restart server owner; review terpisah.
+Keputusan terkait: G-130
+Lanjutan: owner restart `make run` dan muat ulang `/guru/pratinjau-soal` (hard refresh bila CSS masih di-cache).
+
+### HO-355 | 2026-12-19 | Antigravity | Kemudahan input nilai essay
+Status: menunggu review
+Dikerjakan: memperbaiki halaman `/guru/ujian/{id}/nilai-essay` berdasarkan tangkapan layar owner ("input nilai essay belum mudah").
+- Input skor diperkecil dari selebar kolom (~500 px) menjadi `6.25rem` (`text-align: center; tabular-nums`) dengan teks `/ <bobot>` tepat di samping angka dan placeholder `0-<bobot>`, sehingga jarak mata dari nama siswa ke angka dekat.
+- Menambah tombol pintas `Maks` di samping tiap kolom skor (klik langsung mengisi nilai maksimal lalu memindahkan fokus ke siswa berikutnya).
+- Menambah ringkasan progres di atas tabel (`X dari Y siswa final · Z belum dinilai`), badge warna `st-selesai` / `st-menunggu` pada status, serta highlight latar lembut `--warning` pada baris siswa yang belum dinilai (`tr[data-belum]`).
+- Menambah `web/static/js/nilai-essay.js`: pencarian nama/NIS, saringan kelas (bila > 1 kelas), centang `Hanya belum dinilai`, navigasi `Enter` / panah atas-bawah antar siswa pada kolom soal yang sama, validasi rentang langsung, hitungan perubahan belum disimpan, dan peringatan `beforeunload`.
+- Menambah bilah simpan menempel (`.bar-simpan-essay`, `position: sticky; bottom: 0`) agar tombol `Simpan nilai` selalu terlihat tanpa scroll sampai bawah.
+- Token warna diperbaiki agar memakai token resmi `token.css` (`--warning`, `--warning-text`, `--destructive-text`, tanpa hex hardcode).
+- Memperbaiki kelas `.nowrap` yang tidak ada menjadi `.tanpa-patah`.
+File: `internal/halaman/{nilai_essay,nilai_essay_test}.go`, `web/templates/halaman/nilai-essay.html`, `web/static/js/nilai-essay.js`, `web/static/css/app.css`, `docs/HANDOFF.md`.
+Bukti: `gofmt`, `go vet ./internal/halaman/...`, `node --check web/static/js/nilai-essay.js`, `go test -count=1 -run TestNilaiEssay ./internal/halaman/` ok, `go test -count=1 ./internal/tampilan/` ok.
+Belum diverifikasi: tangkapan layar ulang di browser (360/1280 px, terang/gelap) setelah restart server; review terpisah.
+Keputusan terkait: G-129
+Lanjutan: owner restart `make run` dan cek halaman `/guru/ujian/7/nilai-essay` (hard refresh bila aset di-cache).
+
+### HO-356 | 2026-12-19 | Antigravity | Perbaikan alignment tengah kolom Pratinjau soal
+Status: menunggu review
+Dikerjakan: menindaklanjuti tangkapan layar owner (`/guru/pratinjau-soal`) di mana tombol `Laptop` dan `HP` menempel ke kanan (pusat ~1796 px) sementara header `Pratinjau` berada di tengah (~1717 px). Penyebab: `<span class="aksi-baris aksi-pratinjau">` masih mewarisi `justify-content: flex-end` dari `.aksi-baris` bila CSS baru belum termuat/tertimpa. Diganti menjadi `<span class="aksi-pratinjau">` berdiri sendiri dengan `display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); flex-wrap: nowrap; white-space: nowrap;` di dalam `td` yang sudah `text-align: center`.
+File: `web/templates/halaman/pratinjau-pilih.html`, `web/static/css/app.css`, `docs/HANDOFF.md`.
+Bukti: `go test -count=1 -run TestPratinjauUjianHalaman ./internal/halaman/` ok (`0.097s`), `go test -count=1 ./internal/tampilan/` ok (`0.017s`).
+Belum diverifikasi: tangkapan layar ulang di browser owner sesudah restart + `Ctrl+Shift+R`; review terpisah.
+Keputusan terkait: G-130
+Lanjutan: owner restart `make run` lalu hard refresh (`Ctrl+Shift+R`) pada `/guru/pratinjau-soal`.
+
+### HO-357 | 2026-12-19 | Claude | Tindak lanjut review: kunci Benar/Salah PDF bank soal, orientasi PDF, batas ekspor log
+Status: menunggu review
+Dikerjakan: menindaklanjuti review atas commit `4d0a626` dan `a00147e`.
+- Bug: PDF bank soal menulis kunci "–" untuk soal Benar/Salah. Susunan sel dipisah ke `isiSoalPDF` dan kunci `benar`/`salah` kini tercetak "Benar"/"Salah".
+- Orientasi PDF (G-131): potret bila kolom <= 8, lanskap bila lebih; ukuran huruf menyesuaikan. Halaman `laporan-cetak` ikut lanskap lewat `@page lanskap` dan kelas `.cetak-lanskap`.
+- Ekspor log aktivitas dibatasi 5.000 baris terbaru (`maksBarisEksporLog`); ringkasan PDF/Excel menyebut jumlah total dan meminta saringan dipersempit bila terpotong.
+- APK: perilaku penjaga `Kunci.bolehLepasDariJembatan` dipertahankan; panggilan `selesaiKunci()` di `ujian.js` tetap ada untuk APK lama. Komentar tambahan di `ujian.js` dibatalkan karena membuat JS halaman siswa tepat 61440 byte (batas G-128 < 60 KB); penjelasan cukup di `Kunci.kt`.
+File: `internal/laporan/{pdf_tabel,pdf_tabel_test}.go`, `internal/halaman/{bank_massal,ekspor_menu,ekspor_menu_test,laporan_cetak,ekspor_pdf_internal_test}.go`, `web/templates/halaman/laporan-cetak.html`, `web/static/css/app.css`, `docs/DECISION.md`, `docs/HANDOFF.md`.
+Bukti: `gofmt -l` bersih, `go vet ./internal/halaman ./internal/laporan` ok, `go test -run PDF ./internal/laporan` ok, `go test -run 'IsiSoalPDF|BatasiLogEkspor|Ekspor|Cetak|Laporan|BankSoal|Pratinjau' ./internal/halaman` ok, `./gradlew testDebugUnitTest` ok.
+Belum diverifikasi: cetak leger dan rekap lanskap di browser; review terpisah.
+Keputusan terkait: G-131
+Lanjutan: build ulang binary, buka laporan leger/rekap, cek PDF dan Ctrl+P lanskap.
+
+### HO-358 | 2026-12-19 | Claude | APK 1.2.1 dengan kunci rilis baru
+Status: menunggu review
+Dikerjakan: versi APK dinaikkan ke 1.2.1 (versionCode 4) di `android/gradle.properties` dan `Makefile`. Keystore rilis lama tidak ditemukan (git, `/mnt/Data`, seluruh partisi sistem); atas keputusan owner dibuat kunci baru (G-132), sidik server `perangkat.SidikAPKRilis` diganti, `perangkat.VersiAPKMinimal` naik ke 1.2.1. Keystore dicadangkan ke `/mnt/Data/cadangan-proyek/env/cbt-go/keystore-rilis/` (600). APK disalin ke `data/apk/` (APK_DIR bawaan) untuk halaman `/unduh/aplikasi`.
+File: `android/gradle.properties`, `Makefile`, `internal/perangkat/{bukti,aplikasi}.go`, `docs/DECISION.md`, `docs/HANDOFF.md`.
+Bukti: `make apk` ok (tes unit + lintRelease + R8), `output/cbt-ujian-1.2.1.apk` 56448 byte, Signer `CN=CBT Ujian Sekolah` SHA-256 `e7a4619f5476239cf350e08b63bcd70f2cd589dbeefd620a9fa759ece7d4a4aa`, SHA-256 berkas `99ab605152794146386a8a984c75198dfb88872d93d42f6e8ee5dc7a73b6f1be`; `aapt2`: `id.cbtgo.ujian` 1.2.1/4, izin INTERNET + HIDE_OVERLAY_WINDOWS. `go test ./internal/perangkat ./internal/config` ok, tes unduh/gerbang versi `internal/halaman` ok. `CBT_WAJIB_DB=1 make check`: 22 paket ok; `internal/tampilan` gagal karena komentar `ujian.js` (dibatalkan, lalu ok); `internal/master` habis waktu 10 menit saat build APK berjalan bersamaan, diulang sendiri ok (318 s).
+Belum diverifikasi: pasang di HP nyata (EB-05) dan bukti attestation dengan kunci baru; salinan keystore di luar laptop.
+Keputusan terkait: G-132
+Lanjutan: build ulang binary server (sidik baru), owner menyalin keystore ke penyimpanan di luar laptop, uji APK di HP.
+
+### HO-359 | 2026-12-19 | Codex | AUDIT: pencarian bug alur ujian, nilai, bank soal dan PDF
+Status: audit atas permintaan owner, temuan menunggu triase. Basis `a00147e` beserta perubahan lokal saat pemeriksaan. Hanya menambahkan entri HANDOFF. Tidak mengambil item antrean atau mengubah kode, tes repo, migrasi, keputusan, dan status TODO.
+Metode: data sintetis. Handler dan templat asli dengan layanan tiruan melalui Go test overlay, tes domain pada DB MySQL sementara, Chromium headless dengan halaman hasil render dan JS asli, respons API disimulasikan. Uji sesi pada 360 dan 1280 px. Hasil di kedua lebar sama. Nomor baris merujuk ke salinan kerja yang diuji.
+
+**Prioritas tinggi**
+
+1. **Tambahan waktu bisa hilang.** Beri tambahan 5 menit ketika perangkat menampilkan sisa 3 detik, antrean kosong, sebelum sinkron berikutnya (5 detik). Chromium memanggil `soal → selesai` tanpa konfirmasi siswa. Uji domain MySQL secara terpisah menghasilkan `sisa awal 3, sesudah tambahan 303, POST selesai -> selesai (siswa)` setelah menunggu 3 detik. `web/static/js/ujian.js:373,1151–1161` memakai jalur yang sama dengan pengumpulan manual, `internal/sesi/selesai.go:38–48` menerima pengumpulan dini. Bedakan pengumpulan otomatis dan manual. Untuk pengumpulan otomatis, cek batas waktu DB dalam transaksi yang sama dan kembalikan sisa waktu jika sesi masih aktif.
+2. **Nilai esai terlewat setelah koreksi.** Masukkan `0003` dan `1` pada dua sel kosong. JS menerima angka berawalan nol, server menolak bagian bulat lebih dari tiga digit. Pada respons 400, kolom tersembunyi `awal_22_12` sudah berisi `1` meski belum ada penyimpanan. Koreksi hanya `0003` menjadi `3` dan simpan. `TestHuntEssay` menghasilkan `HTTP 400 -> 303` dan `ingin 2 skor, dapat 1`. Skor kedua dilewati. Pertahankan nilai asal DB terpisah dari isian ulang dan samakan validasi. Lihat `internal/halaman/nilai_essay.go:167–187`, `web/templates/halaman/nilai-essay.html:86–89`, `web/static/js/nilai-essay.js:18–22`, `internal/penilaian/essay_impor.go:85`.
+3. **Soal tidak dimuat lagi setelah koneksi pulih.** Tanpa cache, tiga GET soal pertama mengembalikan 503, jeda acak ditetapkan 0,9 detik. Detak detik ke-15 berhasil sebelum percobaan keempat. Sampai detik ke-48 masih `Memuat soal... Tersimpan`, hanya tiga GET soal walau detak dan sinkron sudah berhasil. `web/static/js/ujian.js:281–286,979,1089,1334–1347` membatalkan timer pemuatan saat operasi lain berhasil. Pisahkan timer dan pastikan GET diulang hingga soal tersedia atau sesi berakhir.
+
+**Temuan lain**
+
+4. **Jawaban kedaluwarsa dikirim berulang.** Pilih jawaban saat tersisa satu detik. Simulasikan 403 `waktu_habis` pada sinkron. Dalam 30 detik ada 4 POST jawaban, 0 POST selesai, antrean masih berisi jawaban. `web/static/js/ujian.js:849–851,1138–1161` menunggu antrean kosong meskipun server sudah menolak. Ikuti `docs/API.md:179` dengan menghentikan pengiriman ulang dan meminta finalisasi sekali. Pekerja otomatis server masih bisa menyelesaikan sesi kemudian.
+5. **Opsi E mengakibatkan 404 saat Ubah.** Baca CSV PG A–E berkunci E lewat `bank.BacaButir` dan `bank.Validasi`. Buka form ubah di bank dan di ujian memakai butir tersebut. `TestHuntPG` menghasilkan HTTP 404 pada keduanya, kontrol A–D menghasilkan 200. `internal/bank/impor_baca.go:268–292` menerima E, `internal/halaman/soal.go:276,353` membatasi empat opsi, `internal/halaman/bank_soal.go:350` menganggap butir tidak ditemukan. Sesuaikan jumlah opsi sepanjang alur tampil dan simpan.
+6. **Kelas berbeda pada ujian lama.** Selesaikan ujian di X-A, petakan rombel ke XI-A dengan `PetakanRombel`. `TestHuntKelas` pada MySQL menghasilkan `rekap=X-A, papan=XI-A`. `internal/penilaian/essay.go:103` memakai kelas sekarang. Gunakan riwayat peserta seperti `internal/laporan/rekap.go:20` untuk papan nilai ujian tersebut.
+7. **Konfirmasi menjodohkan menyesatkan.** Isi satu dari dua pasangan pada satu-satunya soal, lalu buka dialog pengumpulan. Hasil `[ 'n1', '' ] Semua soal sudah dijawab.` di `web/static/js/ujian.js:469–471,1209–1216`. Penilaian mensyaratkan semua pasangan di `internal/penilaian/skor.go:49–55`. Bedakan isian sebagian dan lengkap saat konfirmasi.
+8. **Status simpan mendahului pengiriman.** Sesaat setelah memilih A, status `Tersimpan` walau antrean lokal berisi versi 1 dan baru GET soal yang terjadi. `web/static/js/ujian.js:255–264,792–809` mengabaikan jumlah antrean ketika masih daring dalam jeda pengiriman. Tampilkan status menunggu sampai server mengakui jawaban.
+9. **Tulisan Arab hilang dari PDF.** Buat tabel enam kolom bank soal melalui `laporan.TulisPDFTabel`. Hasil `pdftotext -layout` untuk “Tuliskan الكتاب dalam bahasa Indonesia.” menjadi “Tuliskan ...... dalam bahasa Indonesia.” Pemetaan karakter dan Helvetica di `internal/laporan/pdf_tabel.go:61,271–312` perlu dukungan huruf Arab, penyambungan aksara dan arah teks.
+10. **Pertanyaan panjang terpotong di PDF.** Satu sel berisi AWAL, 600 pengulangan “kalimat uji ”, dan AKHIR, masih di bawah batas 10.000 karakter. Pada dua halaman hanya terbaca 330 kata “kalimat” dan tidak ada AKHIR. `internal/laporan/pdf_tabel.go:70,344–352` hanya memindahkan seluruh baris sekali. Pecah isi baris yang lebih tinggi dari area cetak dan teruskan ke halaman berikutnya.
+11. **Papan nilai melambat saat mengetik.** Untuk lima soal esai per siswa, empat pengukuran sinkron event input menghasilkan 5–6 ms pada 45 siswa, 77–115 ms pada 180 siswa, 543–593 ms pada 450 siswa. Angka lokal, saat tes Go juga berjalan. `web/static/js/nilai-essay.js:50–56,105–106` memindai semua sel dan mencari nilai awal dari seluruh form untuk setiap sel tiap ketukan. Simpan referensi nilai awal, validasi sel yang berubah, dan akumulasikan jumlah perubahan.
+
+**Pemeriksaan repo**
+
+- `CBT_WAJIB_DB=1 make check` dengan DSN uji resmi, setelah koneksi sandbox ditolak dan dijalankan kembali dengan akses MySQL lokal. Gofmt dan vet lulus. Tes keluar 2 dari make, 22 paket ok, 5 tanpa tes, 2 gagal. Keluaran relevan dari pemeriksaan penuh dan pengulangan `CBT_WAJIB_DB=1 go test -count=1 -p 1 ./internal/audit ./internal/tampilan` berturut-turut
+
+```text
+--- FAIL: TestAudit_NilaiNull (17.01s)
+    audit_test.go:112: Catat gagal: audit: catat sesi.buka_kunci: context deadline exceeded
+--- FAIL: TestAnggaranAset_HalamanSiswa (0.00s)
+    anggaran_aset_test.go:44: total JS mentah = 61440 byte, harus kurang dari 61440
+make: *** [Makefile:18: test] Error 1
+
+ok  	cbt-go/internal/audit	9.808s
+ok  	cbt-go/internal/tampilan	0.017s
+```
+
+- Tes audit juga lulus sendiri dalam 5,39 detik. Batas 10 detik dimulai sebelum pembuatan DB uji di `internal/audit/audit_test.go:100–108`. Penyebab pasti timeout belum terisolasi. Selama audit perubahan lokal empat baris komentar `ujian.js` tidak lagi ada di diff, total aset terakhir 61.124 byte. Codex tidak mengubah berkas itu. `node --check` lulus pada 20 berkas JS. `git diff --check` bersih.
+- DoD A.2 dan UI untuk implementasi tidak berlaku pada audit ini. Tes reproduksi sementara, tanpa mutasi aplikasi. Belum diverifikasi melalui alur browser ke server langsung, APK fisik, tes race, seluruh suite ulang setelah perubahan lokal, atau review perbaikan. Tidak ada perbaikan maupun commit.
+
+### HO-360 | 2026-12-19 | Claude | Perbaikan 11 temuan audit HO-359
+Status: menunggu review
+Dikerjakan: owner "silahkan perbaiki"; #9 "Kerjakan dengan Amiri". Tes regresi ditulis sebelum perbaikan untuk #1, #2, #5, #6 (RED terkonfirmasi untuk #2, #5, #6).
+- #1 Tambahan waktu hilang: pengumpulan karena hitung mundur memakai `POST /api/sesi/{id}/selesai?otomatis=1` -> `sesi.SelesaiOtomatis`. Server membaca `NOW()>=batas_waktu` di transaksi yang sama; bila belum habis sesi tidak berubah dan respons 200 `sedang_ujian` + sisa terbaru. `ujian.js` menutup layar waktu habis, menyetel timer, menyalakan ulang polling (`mulaiPolling`). Pengumpulan manual tetap `Selesai`.
+- #2 Nilai esai terlewat: kolom `awal_*` dirender dari nilai DB (`selEssay.Asal`), bukan isian; validasi klien disamakan dengan server (bagian bulat maks 3 digit).
+- #3 Soal tidak dimuat lagi: timer muat soal terpisah (`timerMuat`, `jadwalkanMuat`) yang tidak dibatalkan oleh detak/sinkron yang berhasil.
+- #4 Jawaban kedaluwarsa dikirim berulang: setelah sinkron ditolak `waktu_habis`, antrean tidak ditunggu lagi; `selesai` langsung dipanggil (`tolakWaktu`).
+- #5 Opsi E 404 saat Ubah: form soal PG memuat opsi E opsional (`FormOpsi [5]`, `HurufOpsi = bank.IDOpsiPGMaks`), kunci harus salah satu opsi terisi; pratinjau menyembunyikan E yang kosong.
+- #6 Kelas papan nilai: `Papan` memakai `peserta.PetaSQL` (riwayat peserta) seperti rekap.
+- #7 Konfirmasi menjodohkan: soal menjodohkan dihitung terjawab hanya bila semua pasangan kiri terisi.
+- #8 Status simpan: "Menyimpan" selama antrean lokal belum di-ACK.
+- #9 Arab di PDF: Amiri TTF di-embed (`internal/laporan/font/`, 317 KB, OFL), shaping bentuk sajian + lam-alif + urutan visual (`pdf_arab.go`); teks Latin tetap Helvetica; paragraf yang diawali huruf Arab rata kanan; harakat ditulis sebelum hurufnya (advance nol Amiri).
+- #10 Sel PDF panjang: baris lebih tinggi dari satu halaman dipecah per garis dan diteruskan ke halaman berikutnya dengan kepala tabel berulang.
+- #11 Papan nilai lambat: nilai awal dibaca sekali ke `Map`; tiap ketukan hanya sel itu yang divalidasi, jumlah galat/berubah diakumulasi.
+- Batas JS halaman siswa 60 -> 64 KB (G-133). `scripts/fixture-sesi.go` diperbaiki: ujian dibuat oleh admin sintetis (sebelumnya gagal "akses: tidak berwenang" sejak jadwal hanya admin).
+File: `internal/sesi/{selesai,layanan,selesai_test}.go`, `internal/apisiswa/{api,kontrak,api_test}.go`, `internal/halaman/{nilai_essay,nilai_essay_test,soal,soal_test,bank_soal}.go`, `internal/penilaian/{essay,essay_test}.go`, `internal/laporan/{pdf_tabel,pdf_tabel_test,pdf_arab,pdf_arab_internal_test}.go`, `internal/laporan/font/{amiri-regular.ttf,OFL-Amiri.txt}`, `internal/tampilan/anggaran_aset_test.go`, `web/static/js/{ujian,nilai-essay,soal}.js`, `web/templates/halaman/nilai-essay.html`, `web/templates/partial/editor-soal.html`, `scripts/fixture-sesi.go`, `docs/{API,DECISION,HANDOFF}.md`.
+Bukti: `CBT_WAJIB_DB=1 make check` lulus (gofmt, vet, 24 paket ok, tanpa FAIL). Browser (Playwright, fixture `:18088`, DB fixture diubah langsung): #1 tambah 300 detik saat timer 4 detik -> `POST selesai?otomatis=1`, sesi tetap `sedang_ujian`, timer 04:55; habis sungguhan -> `selesai`/`waktu_habis`, halaman terkirim. #3 tiga GET soal 503 -> soal termuat pada percobaan keempat. #4 jawaban 403 `waktu_habis` -> `selesai` langsung dipanggil, tanpa pengiriman ulang berulang. #8 "Menyimpan" lalu "Tersimpan". #2 papan esai: `0003` ditandai galat di klien, hitungan berubah benar. PDF Arab dirender `pdftoppm` dan diperiksa visual (huruf tersambung, harakat tepat).
+Belum diverifikasi: #7 di browser (fixture hanya punya satu pasangan); #11 diukur pada 450 siswa; #9 pada bidi kompleks (angka/Latin panjang di tengah kalimat Arab); APK fisik; `make test-race`.
+Keputusan terkait: G-133
+Lanjutan: review terpisah; uji papan nilai 450 siswa dan PDF bank soal Arab nyata.
+
+### HO-361 | 2026-12-21 | Codex | Akun demo lokal 8080
+Status: selesai atas permintaan owner. Admin dan guru demo sudah tersedia. Menambahkan NIS sintetis 10001 melalui /admin/siswa ke VIII-A Demo. PIN Matematika kelas 8 dipertahankan karena berlaku bersama. Akun lama dan fixture sementara tidak diubah.
+Bukti HTTP lokal: username=admin 303 /admin, username=guru 303 /guru, nis=10001 401 sebelum ditambahkan. Setelah penambahan, login siswa mengikuti pengalihan hingga 200 http://localhost:8080/siswa. Sesi uji dikeluarkan.
+Lingkup: data lokal saja. Tidak ada perubahan kode, make check dan tes DB otomatis tidak dijalankan. Alur mengerjakan ujian belum diverifikasi.
+
+### HO-362 | 2026-12-21 | Codex | Perataan PIN ujian
+Status: [r] permintaan owner di luar antrean. web/static/css/app.css menghapus penimpaan flex-start agar PIN dan Ganti di tengah kolom. Label kartu ponsel ikut rata tengah. Server lokal dimulai ulang lewat make run.
+Bukti: Chrome /admin/pin-ujian pada 1280 px, 36 sel, selisih maksimum pusat kelompok dari pusat sel 30,35 px menjadi 0,008 px. Pada 360 px PIN dan tombol bertumpuk di tengah. Tangkapan layar kedua ukuran ditinjau dalam tema terang dan gelap, tanpa luapan horizontal. Enter membuka dialog Ganti, Escape dikirim tanpa menyimpan. go build berhasil, tes menu PIN lulus (ok cbt-go/internal/halaman 0.006s), git diff --check bersih.
+Belum diverifikasi: make check penuh, DB otomatis dan pengukuran kontras. Perubahan CSS saja, menunggu review Claude.
+
+### HO-363 | 2026-12-21 | Codex | Tombol perangkat pada daftar pratinjau soal
+Status: [r] permintaan owner di luar antrean. Daftar pratinjau admin dan guru memakai tombol Laptop dan HP sama lebar dengan ikon perangkat dari sprite lokal. Server lokal 8080 dimuat ulang.
+Bukti: go test ./internal/halaman ./web menghasilkan ok cbt-go/internal/halaman dan web tanpa berkas tes. Chrome pada 1280 dan 360 px dalam tema terang dan gelap menunjukkan kedua tombol selebar 98,625 px, tinggi 32 px pada desktop dan 44 px pada ponsel, tanpa luapan horizontal. Tangkapan layar ditinjau dan Enter membuka mode Laptop serta HP yang sesuai. git diff --check bersih.
+Belum diverifikasi: browser peran guru, pengukuran kontras, make check penuh, dan review Claude.
+
+### HO-364 | 2026-12-21 | Codex | Identitas merah untuk PDF
+Status: [r] permintaan owner di luar antrean. Tombol ekspor memakai ikon dokumen berinisial PDF dengan token merah per tema, termasuk aksi berlabel di Laporan. Server lokal 8080 dimuat ulang.
+Bukti: go test ./internal/halaman ./web lulus (ok cbt-go/internal/halaman 16.627s, web tanpa berkas tes). Chrome pada PIN ujian dan Laporan memuat ikon baru di 360 dan 1280 px, terang dan gelap, tanpa luapan horizontal. Tangkapan layar kedua halaman ditinjau. git diff --check bersih.
+Belum diverifikasi: semua halaman ekspor satu per satu, pengukuran rasio kontras, make check penuh, dan review Claude.
+
+### HO-365 | 2026-12-21 | Codex | Posisi gulir sidebar
+Status: [r] permintaan owner di luar antrean. sidebar.js menyimpan posisi gulir panel dan daftar menu di sessionStorage berdasarkan menu peran dan ukuran desktop/ponsel. Posisi dipulihkan setelah navigasi dan saat kembali dari cache riwayat, serta saat filter menu dibersihkan. Server 8080 dimuat ulang.
+Bukti Chrome sebelum perbaikan: 1280 px 211 → 0 dan 360 px 293 → 0. Setelah perbaikan: 1280 px 211 → 211 dan 360 px 293 → 293, tema terang dan gelap. Klik dan Enter pada PIN ujian, tombol Kembali, pencarian dan Escape diuji. Tangkapan layar ditinjau tanpa luapan horizontal. node --check dan git diff --check lulus.
+Belum diverifikasi: make check penuh, fokus otomatis tautan aktif saat laci ponsel dibuka, pengukuran kontras, dan review Claude. Penanda konflik lama pada bagian CSS lain sudah ada di HEAD dan bukan bagian perubahan ini.
+
+### HO-366 | 2026-12-21 | Codex | Desain halaman Akun admin
+Status: [r] permintaan owner di luar antrean. Identitas akun ditampilkan dalam satu kolom dengan nama pengguna di bawah nama. Status aktif dan nonaktif memakai badge, penanda Akun Anda pindah ke identitas, dan Tambah admin membuka dialog dari kepala halaman. Di ponsel status sejajar dengan nama dan aksi berada di kaki kartu. Rute POST dan aturan akun tetap menggunakan handler yang sama. Server lokal 8080 dimuat ulang.
+Bukti: go test ./internal/halaman ./web lulus (ok cbt-go/internal/halaman 16.848s, web tanpa berkas tes). Chrome 360 dan 1280 px dalam kedua tema lulus pemeriksaan luapan, fokus dialog, Escape dan Batal, input wajib, dialog ubah/status/reset, serta pembatasan tamu. Dialog tambah mengirim aksi buat dalam simulasi POST. Tangkapan layar ditinjau. git diff --check bersih.
+Belum diverifikasi: pembuatan akun sungguhan, galat server, keadaan tanpa akun (pemeriksa bukti skill masih menandai keadaan kosong), rasio kontras, make check penuh, dan review Claude.
+
+### HO-367 | 2026-12-21 | Codex | Palet Biru cerah
+Status: [r] permintaan owner di luar antrean. Menambahkan pilihan Biru cerah di sebelah Biru laut, nilai biru-cerah pada validasi master, dan token warna terang/gelap untuk contoh palet dan tema aplikasi. Server 8080 dimuat ulang. Pengaturan warna database utama tidak disimpan ulang.
+Bukti regresi: TestWarnaDasarSahTujuhPilihan gagal sebelum implementasi karena biru-cerah belum sah dan jumlah masih 6. Tes terarah dengan CBT_WAJIB_DB=1 lulus (ok cbt-go/internal/master 11.293s, ok cbt-go/internal/halaman 0.428s). POST /admin/pengaturan pada fixture merespons 303, reload mempertahankan pilihan dan atribut warna. Fixture dihentikan normal. Chrome 360 dan 1280 px dalam kedua tema tanpa luapan horizontal, dengan kontras pasangan yang diuji minimal 4,52:1. Tangkapan layar ditinjau, git diff --check bersih.
+Belum diverifikasi: rangkaian paket lengkap masih berjalan saat pencatatan, make check penuh dan review Claude.
+
+### HO-368 | 2026-12-22 | Claude (lanjutan Codex) | Penerapan mockup Figma: alur siswa, beranda, monitor
+Status: [r] permintaan owner di luar antrean. Acuan: Figma `c0nu2Uq30MlW0phMEKoXcz` (halaman Alur siswa dan Dasbor).
+Bagian Codex (2026-12-21 09:05-09:15, terhenti karena kuota dan belum dicatat): susunan masuk, daftar ujian, konfirmasi, layar soal, peta soal, kumpulkan, terkirim, terkunci, beranda admin/guru, kartu monitor, panel peserta; penanda konflik lama di app.css dibersihkan.
+Bagian Claude: cincin sisa waktu (`data-durasi`, `--sisa`), bendera pada nomor ragu, pita offline selebar kolom ujian, tombol sebelumnya berupa ikon di laptop, progres penilaian essay di beranda guru (`EssayTotal`, `EssayDinilai`), susunan panel peserta, gaya judul dan grafik, radius token 10/16 px (G-134), perbaikan tombol yang menimpa teks di kolom samping beranda.
+Bukti: gofmt, go vet, node --check, git diff --check bersih. Paket yang bergantung pada web/halaman/tampilan dengan CBT_WAJIB_DB=1: 13 dari 14 ok; internal/apisiswa gagal pada `TestKehilangan_ServerDiputus` ("HTTP sebelum putus: unexpected EOF", goyah di bawah beban paralel seperti catatan HO lama), diulang sendirian -count=3 ok. `make check` penuh sebelumnya (sesi Codex, sebelum tambahan Claude) exit 0. Chrome pada server 8080 dengan DB utama, 360 dan 1280 px, terang dan gelap: admin, guru, monitor, panel peserta, masuk siswa, tanpa luapan horizontal dan tanpa galat JS. Layar soal diperiksa lewat pratinjau pada 390 dan 1280 px; cincin dan pita offline ditampilkan dengan mengubah DOM.
+Belum diverifikasi: daftar ujian dan konfirmasi siswa di DB utama (PIN siswa 10001 tidak diketahui), cincin waktu pada sesi ujian sungguhan, kontras setelah perubahan Claude, make check penuh dan make test-race setelah perubahan Claude, laporan antislop-ui, review terpisah.
+Penyimpangan dari mockup: menu, tab ujian, pencarian menu, Paksa selesai, dan ubin data master dipertahankan karena dipakai aplikasi. Warna mengikuti palet tersimpan (Biru cerah), bukan ungu di Figma.
+
+### HO-369 | 2026-12-22 | Claude | Uji alur siswa di HP nyata dan perbaikan tombol Ragu-ragu
+Status: [r] permintaan owner di luar antrean, melanjutkan bagian belum diverifikasi HO-368.
+Dikerjakan: gaya `.tombol:hover` menimpa warna aktif Ragu-ragu; di layar sentuh `:hover` menempel setelah ketukan sehingga teks tidak terbaca. Diperbaiki di `app.css` (`.tombol-ragu[aria-pressed="true"]:hover`).
+Bukti: SM-N960F (Android 10), APK debug 1.2.1, server mode wajib dengan sidik debug, DB utama, ujian 25 dan siswa 10001: bukti aplikasi lolos, lock task PINNED lalu lepas setelah kumpul, cincin waktu, simpan, jawaban offline terkirim setelah tersambung (jaringan diputus lewat DevTools), jawaban pulih setelah muat ulang, kumpul, skor otomatis 2,5 sesuai kunci. APK 1.2.0 tidak bisa ditimpa 1.2.1 (kunci beda, G-132).
+Temuan belum dikerjakan: hiasan A-E di halaman masuk siswa mendorong tombol Masuk ke luar layar di Chrome HP (411x661); halaman unduh tidak menyebut versi 1.2.0 harus dihapus dulu; muat ulang halaman ujian tercatat `pindah_tab`.
+Data uji di DB utama: ujian 25 "Uji APK Matematika VIII-A" beserta satu sesi selesai siswa 10001 (belum dihapus).
+Belum diverifikasi: APK rilis 1.2.1 di HP nyata (menolak debug USB), penguncian setelah tiga pelanggaran, PIN keluar, perbandingan layar dengan Figma, rasio kontras, laporan antislop-ui, review terpisah.
+
+### HO-370 | 2026-12-22 | Claude | EB-10 alamat khusus laptop sekolah
+Status: [r] EB-10, G-135. Rencana disetujui owner.
+Dikerjakan: `ADDR_LAPTOP` (validasi di config), `cmd/server/layani.go` (dua alamat, satu proses, gagal start bila salah satu terpakai), `internal/perangkat/alamat_laptop.go` dipakai gerbang halaman dan `/api/sesi/*`. DEPLOYMENT dan .env.example diperbarui. Aktif di server lokal (`:8081`) lewat `.env`.
+Bukti: tes ditulis dan gagal dulu, lalu lulus. `CBT_WAJIB_DB=1 make check` dan `make test-race` exit 0, 24 paket ok. Binary mode wajib dengan DB sementara: laptop 200 di alamat laptop dan 403 di alamat biasa; Chrome SM-N960F 403 di keduanya; Chrome headless 1280 px dari masuk, token, layar penuh, sampai Jawaban terkirim. API sesi di alamat biasa 403.
+Batas diketahui: User-Agent laptop di alamat laptop lolos, termasuk "Situs desktop" di HP. Port harus ditutup dari Wi-Fi siswa di router; belum dilakukan dan belum diuji di jaringan sekolah.
+Belum diverifikasi: APK di HP dengan binary ini, laptop sekolah sungguhan, review terpisah.
+
+### HO-371 | 2026-12-22 | Claude | Penyesuaian ketat layar siswa dengan mockup Figma
+Status: [r] permintaan owner di luar antrean, melanjutkan HO-368. Hanya alur siswa; beranda admin/guru dan monitor belum dikerjakan.
+Dikerjakan: ukuran, jarak, dan gaya teks layar masuk, daftar ujian, konfirmasi, soal (HP dan laptop), peta soal, kumpulkan, terkirim, terkunci, dan pita offline di `app.css`. Di `ujian.js`: baris yang hanya berisi teks Arab menjadi blok rata kanan, status offline "Tersimpan di perangkat", legenda "N belum", dan kata "di aplikasi" pada dialog kumpulkan hanya muncul bila ada soal kertas. Rentang jam memakai tanda "–". Bilah sekolah di halaman masuk disembunyikan di bawah 740 px sesuai mockup. Di layar pendek hiasan A-E diperkecil sehingga tombol Masuk terlihat (temuan HO-369).
+Bukti: `CBT_WAJIB_DB=1 make check` exit 0; node --check dan git diff --check bersih. `TestAset_HalamanSiswaLokal` sempat gagal karena URL ikon di CSS, sudah diperbaiki. Chrome headless pada fixture (40 soal dengan teks Arab, dan data demo): 360, 390, 411, 1280 (masuk saja), dan 1440 px, tanpa luapan horizontal; tombol Masuk berakhir di y=600 pada 411x661; jawaban offline terkirim setelah tersambung lagi. Tangkapan dibandingkan berdampingan dengan Figma. Mode gelap hanya diperiksa di layar soal.
+Penyimpangan dari mockup: tautan akun sekolah, PIN keluar, dan penanda kertas dipertahankan atas permintaan owner; warna mengikuti palet Biru cerah; rincian "Aturan perangkat dan jadwal ujian" di konfirmasi masih ada, menunggu keputusan owner; dialog kumpulkan menghitung soal ragu yang kosong sebagai belum dijawab (31, mockup 29).
+Belum diverifikasi: HP nyata dan APK, make test-race, rasio kontras, review terpisah. Layar terkunci ditampilkan lewat skrip, bukan lewat pelanggaran sungguhan.
+
+### HO-372 | 2026-12-22 | Claude | Gulir sidebar di layar pendek dan mode ringkas; audit komponen
+Status: [r] permintaan owner di luar antrean.
+Dikerjakan: di `app.css`, daftar menu sidebar kini bergulir sendiri mulai tinggi layar 360 px (sebelumnya 480 px), sidebar tidak ikut bergulir, dan bilah gulir mendatar pada sidebar ringkas dihilangkan.
+Bukti: Chrome headless pada fixture demo. Sebelum: tinggi 450 px, isi sidebar admin 1141 px dan guru 503 px sehingga blok nama terdorong keluar. Sesudah: tinggi 360 sampai 900 px, lebar 1093 sampai 1440 px (lebar dan ringkas), serta laci 390x844 dan 800x360: isi sidebar tidak meluap, blok nama terlihat, menu terakhir terjangkau. Penelusuran sebelum perbaikan pada 121 alamat admin dan guru tidak menemukan sidebar yang tingginya melebihi layar di ukuran biasa.
+Audit terhadap standard-project (belum diperbaiki, menunggu owner): kata sandi di form Tambah guru tanpa tombol tampilkan; teks bantu dan placeholder petunjuk; desimal bertitik di laporan dan input skor; tanda kosong "–"; tombol Tutup dan halaman tanpa tooltip; berat huruf 800; input tanggal bawaan browser; label grup sidebar huruf kapital. Kontras teks terang dan gelap minimal 4,5:1 pada 39 halaman yang diukur.
+Belum diverifikasi: keluhan owner pada layar owner sendiri, tinggi di bawah 360 px (sidebar masih bergulir utuh), make check penuh, review terpisah.
+
+### HO-373 | 2026-12-22 | Claude | Lima perbaikan komponen dari audit HO-372
+Status: [r] disetujui owner ("iya kerjakan").
+Dikerjakan: tombol tampilkan sandi di form Tambah guru; desimal memakai koma di layar, PDF, dan input skor/bobot (XLSX tetap angka mentah, `laporan.BarisTampil`); tanda kosong "—"; `title` pada tombol ikon; placeholder petunjuk dihapus (placeholder pencarian tetap).
+Bukti: `CBT_WAJIB_DB=1 make check` exit 0 (dijalankan bersama HO-374). Pada halaman nilai essay di browser, semua tombol ikon punya `title`.
+Belum diverifikasi: tombol sandi di form Tambah guru dan input koma belum dicoba di browser, PDF belum dilihat langsung.
+Belum disetujui owner: pemilahan teks bantu dan komponen input tanggal baru.
+
+### HO-374 | 2026-12-22 | Claude | Mockup Figma untuk kerangka admin/guru, beranda, dan monitor (G-136)
+Status: [r] rencana disetujui owner. Tahap 2 dari HO-368/HO-371.
+Dikerjakan: sidebar, bilah atas, breadcrumb, beranda admin dan guru, monitor, dan panel peserta; rincian keputusan di G-136. Baris ujian memuat nama kelas (`StatusUjian.NamaKelas`). DESIGN.md diperbarui. Tes yang memeriksa susunan lama disesuaikan, tes label Keluar di ponsel diganti untuk sidebar ringkas.
+Bukti: `CBT_WAJIB_DB=1 make check` exit 0; node --check dan git diff --check bersih. Chrome headless pada fixture demo: beranda admin/guru dan monitor di 360, 390, 1024, 1280, 1440 px, terang dan gelap, tanpa luapan mendatar; beberapa tangkapan dibandingkan dengan PNG mockup. Buka kunci, tambah waktu, pencarian, panel siswa belum masuk, sidebar ringkas, dan laci berfungsi. Sidebar tidak meluap pada tinggi 360 sampai 900 px. 18 halaman admin lain diperiksa di 360 dan 1280 px.
+Penyimpangan dari mockup: fitur butir (5) G-136 dipertahankan; baris perangkat dan jejak koneksi ditambahkan di panel; aktivitas menampilkan sampai 8 kelompok (mockup 3); di HP "Tambah waktu semua" menjadi tautan di atas saringan.
+Belum diverifikasi: kartu dengan progres terisi dan puluhan peserta, HP nyata, make test-race, rasio kontras, Paksa selesai dari panel baru, review terpisah.
+
+### HO-375 | 2026-12-22 | Claude | Kelengkapan menu CRUD, tiga tahap (G-137)
+Status: [r] disetujui owner, menunggu review terpisah. Belum di-commit.
+Dikerjakan: tahap 1 pesan galat tampil di formulirnya (tahun ajaran, akun admin, KKM, susulan, pengumuman, siswa, kelas, mapel), siswa yang sedang ujian tidak bisa dinonaktifkan, batalkan kelulusan. Tahap 2 ubah/hapus tahun ajaran, saringan status dan urut kolom di Siswa, NIP di form guru, ekspor mengikuti saringan. Tahap 3 duplikat ujian (tombol di halaman ujian), impor guru, kosongkan kursi, riwayat dan penarikan pengumuman. Rincian keputusan di G-137. Tanpa migrasi.
+Perbaikan yang ditemukan sambil jalan: dialog Tambah guru menampilkan "Guru aktif" tanpa kolom sandi; tombol "Cetak daftar peserta" di denah ruang tidak memuat skripnya; breadcrumb ikut tercetak di halaman laporan.
+Berkas baru: `internal/ujian/duplikat.go`, `internal/master/{impor_guru,ruang_kosong}.go`, `internal/sesi/pengumuman_riwayat.go`, `internal/halaman/{impor_guru,ruang_kosong,ujian_duplikat}.go`, `web/templates/halaman/impor-guru.html`, dan tesnya.
+Bukti: `CBT_WAJIB_DB=1 make check` exit 0; `make test-race` exit 0; node --check dan git diff --check bersih. Chrome headless pada fixture demo di 360 dan 1280 px, terang dan gelap, tanpa luapan halaman dan tanpa galat JS. Dicoba: duplikat ujian, impor guru sampai guru baru bisa masuk, lepas kursi, penolakan kosongkan semua saat ujian, kirim lalu tarik pengumuman (hilang dari layar siswa dalam 15 detik).
+Belum diverifikasi: kosongkan semua kursi yang berhasil lewat browser (hanya tes), impor guru 200 baris, HP nyata, pembaca layar, review terpisah.
+Diketahui: tabel Daftar ujian di 1280 px bergulir mendatar sekitar 30 px pada data demo; kolom Aksi tabel itu tidak diubah.
+
+### HO-376 | 2026-12-22 | Claude | Review HO-375 di sesi bersih, dua perbaikan (G-137)
+Status: [r] review kode selesai, tanpa temuan berat; commit disetujui owner.
+Dikerjakan: membaca seluruh diff HO-375 (domain, handler, templat, JS). (1) Impor guru menolak NIP yang digitnya hilang karena Excel membacanya sebagai angka: bentuk ilmiah (`E+17`) atau 18 digit berakhiran 000. Sebelumnya `198701012010012000` diterima. (2) Halaman monitor tetap tampil bila riwayat pengumuman gagal dimuat; galatnya dicatat di log.
+Berkas: `internal/master/impor_guru.go`, `internal/halaman/monitor.go`, dan tesnya.
+Bukti: tes NIP gagal sebelum perbaikan dan lulus sesudahnya; `CBT_WAJIB_DB=1 make check` exit 0, 24 paket ok. `make test-race` tidak diulang sesudah dua perbaikan ini.
+Diketahui, tidak diubah: monitor ujian lama juga menampilkan pengumuman semua ujian yang dikirim sesudah ujian itu selesai.
+Belum diverifikasi: sama dengan HO-375 (HP nyata, impor 200 guru, kosongkan semua kursi yang berhasil lewat browser); sesi review tidak membuka browser.
+
+### HO-377 | 2026-12-22 | Claude | Catatan hapus APK lama dan uji browser sisa HO-373/HO-375
+Status: [r] disetujui owner ("iya silahkan bereskan semua yang belum beres"). Belum di-commit.
+Dikerjakan: langkah pertama di `/unduh/aplikasi` meminta CBT Ujian 1.2.0 atau lebih lama dihapus dulu (kunci tanda tangan berganti, G-132); tes halaman unduh memeriksa teksnya. Owner diberi tahu bahwa bagian "Aturan perangkat dan jadwal ujian" di konfirmasi siswa dipertahankan, tanpa keberatan.
+Berkas: `web/templates/halaman/unduh-aplikasi.html`, `internal/halaman/unduh_aplikasi_test.go`.
+Bukti: Chrome headless pada fixture demo. Halaman unduh 360 dan 1280 px terang serta 360 px gelap, tanpa luapan mendatar. Impor 200 guru 6,8 detik dan guru ke-200 bisa masuk. Tombol tampilkan sandi di form Tambah guru berfungsi. Nilai essay `1,5` dan `1.25` tersimpan, `999,5` dan `abc` ditolak. Kosongkan semua kursi ditolak saat ada sesi berjalan, lalu berhasil (9 kursi menjadi 0, ruang tetap ada). `make check` dan `make test-race` dengan DB tes: exit 0.
+Belum diverifikasi: halaman unduh 1280 px gelap; HP nyata; review terpisah.
+
+### HO-378 | 2026-12-22 | Claude | Inspeksi UI: sembilan temuan penting diperbaiki
+Status: [r] disetujui owner ("oke kerjakan"). Belum di-commit.
+Dikerjakan: (1) gaya dasar `.angka-live` untuk ringkasan Rekap dan Analisis dipulihkan (terhapus di G-136). (2) Kolom dialog Ubah akun admin masuk ke `.isi` sehingga punya jarak tepi. (3) `focusPertama` melewati tombol silang: fokus ke `autofocus`, lalu kolom pertama, lalu tombol; input menit "Tambah waktu semua" diberi `autofocus`. (4) Daftar ujian: tabel dipadatkan di 1280-1365 px, dan tampilan kartu kini sampai 1279 px (sebelumnya 1200 px). (5) Nama guru pengampu di kartu Mapel tidak keluar layar HP. (6) Siswa dan Log tidak melebar di HP; penyebabnya deret nomor halaman, kini boleh turun baris. (7) Tombol Maks tidak menimpa status di Nilai essay pada HP. (8) Kolom Laporan "Dinilai" menjadi "Selesai" karena isinya jumlah siswa selesai; judul kolom ekspor PDF/Excel ikut berubah. (9) Halaman cetak per ujian menampilkan nama ujian di bawah judul dan di remah. Tambahan: tabel Laporan dipadatkan di 1025-1365 px.
+Berkas: `web/static/css/app.css`, `web/static/js/admin-dasar.js`, `web/templates/halaman/{akun-admin,laporan-cetak,monitor}.html`, `internal/halaman/laporan_cetak.go`, `internal/halaman/laporan_cetak_test.go`, `internal/tampilan/perbaikan_inspeksi_test.go` (baru).
+Bukti: lima tes baru gagal sebelum perbaikan dan lulus sesudahnya. `CBT_WAJIB_DB=1 make check` exit 0; CSS masih berubah sesudah suite itu dimulai, jadi `internal/tampilan` dan `internal/halaman` diulang pada versi akhir (tanpa DB tes): lulus. Chrome headless dengan DB asli, tanpa mengirim formulir selain login: 11 halaman admin di 360 px terang serta 1280 px terang dan gelap tanpa luapan; Daftar ujian admin dan guru di 8 lebar (768-1366 px) tanpa luapan.
+Belum diverifikasi: HP nyata; hasil cetak di kertas; `make test-race` tidak dijalankan; review terpisah. Tabel Laporan masih perlu digeser mendatar di layar 1025-1100 px (+188 dan +113 px). Temuan sedang dan kecil dari inspeksi belum dikerjakan.
+
+### HO-379 | 2026-12-22 | Claude | Inspeksi UI: delapan temuan sedang
+Status: [r] disetujui owner ("iya silahkan"). Belum di-commit.
+Dikerjakan: (1) token baru `--primary-text` (terang: warna utama digelapkan 15%, gelap: sama dengan warna utama) untuk tautan, badge sisa waktu, filter aktif, dan nomor soal terjawab. (2) Dialog Nonaktifkan dan Reset sandi admin menjelaskan akibatnya, tombolnya merah, fokus awal di Batal. (3) Pembuka dialog "Kosongkan semua kursi", "Hapus" ujian, dan "Reset semua sesi" memakai `.tombol-garis-bahaya`; merah pekat hanya di dialog. (4) Tab ujian di HP satu baris yang digeser, dengan bayangan tepi. (5) Bilah Pratinjau di HP dipadatkan dan tidak menempel. (6) Target sentuh 44 px sampai 1024 px: "Lihat pembahasan", tautan panel dan judul ujian di Beranda, kotak centang Siswa termasuk "pilih semua". (7) Pilihan kunci menjodohkan berlabel "Pasangan untuk ...", juga saat dibuat `soal.js`. (8) Logo layar siswa di samping nama sekolah.
+Tidak diubah: nama siswa di Monitor; seluruh kartunya sudah bisa diketuk.
+Berkas: `web/static/css/{app,token}.css`, `web/static/js/soal.js`, `web/templates/halaman/{akun-admin,ruang,ujian-hub,susulan,siswa}.html`, `web/templates/partial/editor-soal.html`, `internal/tampilan/perbaikan_sedang_test.go` (baru).
+Bukti: empat tes baru gagal sebelum perbaikan dan lulus sesudahnya. `CBT_WAJIB_DB=1 make check` pada versi akhir exit 0. Chrome headless dengan DB asli, tanpa mengirim formulir selain login admin dan siswa demo: 12 halaman di 360 dan 1280 px, terang dan gelap, tanpa luapan; sisa laporan kontras hanya hiasan lembar jawab dan nama sekolah di panel gelap halaman login (pemeriksa membaca latar yang salah). Bilah Pratinjau 119 px dari 740 px.
+Belum diverifikasi: HP nyata; pembaca layar; palet selain Biru cerah; `make test-race` tidak dijalankan; review terpisah. Temuan kecil belum dikerjakan.
 
 ### HO-341 | 2026-12-21 | Codex | Perbaikan fixture MySQL CI
 Status: perubahan CI di luar antrean atas permintaan owner; status TODO, rilis, dan deployment tidak diubah.

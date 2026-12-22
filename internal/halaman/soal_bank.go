@@ -7,6 +7,7 @@ import (
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
+	"cbt-go/internal/laporan"
 	"cbt-go/internal/sesi"
 )
 
@@ -54,6 +55,87 @@ func tanganiSoalKeBank(d Deps, awal string, pm pengelolaBankMassal) http.Handler
 	}
 }
 
+type pilihPratinjauBaris struct {
+	ID         uint64
+	Judul      string
+	Mapel      string
+	Status     string
+	KelasSt    string
+	JumlahSoal int
+	HrefLaptop string
+	HrefHP     string
+}
+
+type dataPilihPratinjau struct {
+	Layout
+	Awal     string
+	AdaAngka bool
+	Baris    []pilihPratinjauBaris
+}
+
+// tanganiPratinjauPilih menampilkan daftar ujian untuk langsung dipratinjau di laptop atau HP.
+func tanganiPratinjauPilih(d Deps, awal string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		if d.Ujian == nil || d.Mapel == nil {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		daftar, err := d.Ujian.Daftar(r.Context(), pelaku)
+		if err != nil {
+			jawabGalatEssay(w, d, err, "daftar ujian untuk pratinjau")
+			return
+		}
+		mapel, err := d.Mapel.Daftar(r.Context())
+		if err != nil {
+			jawabGalatEssay(w, d, err, "daftar mapel untuk pratinjau")
+			return
+		}
+		namaMapel := make(map[uint64]string, len(mapel))
+		for _, m := range mapel {
+			namaMapel[m.ID] = m.Nama
+		}
+		var status map[uint64]laporan.StatusUjian
+		if d.Dasbor != nil && len(daftar) > 0 {
+			ids := make([]uint64, len(daftar))
+			for i, u := range daftar {
+				ids[i] = u.ID
+			}
+			if status, err = d.Dasbor.StatusUjian(r.Context(), ids); err != nil {
+				jawabGalatEssay(w, d, err, "status ujian untuk pratinjau")
+				return
+			}
+		}
+		data := dataPilihPratinjau{Awal: awal, AdaAngka: status != nil}
+		kini := d.sekarang()
+		for _, u := range daftar {
+			st, kls := statusUjian(u, kini)
+			b := pilihPratinjauBaris{
+				ID: u.ID, Judul: u.Judul, Mapel: namaMapel[u.MapelID], Status: st, KelasSt: kls,
+				HrefLaptop: fmt.Sprintf("%s/ujian/%d/pratinjau?dari=menu", awal, u.ID),
+				HrefHP:     fmt.Sprintf("%s/ujian/%d/pratinjau?mode=hp&dari=menu", awal, u.ID),
+			}
+			if s, ada := status[u.ID]; ada {
+				b.JumlahSoal = s.JumlahSoal
+			}
+			data.Baris = append(data.Baris, b)
+		}
+		data.Layout = Layout{
+			Judul: "Pratinjau soal", Pelaku: pelaku,
+			Menu:  MenuUntuk(pelaku.Peran, awal+"/pratinjau-soal"),
+			Remah: remahStaf(awal, Remah{Label: "Pratinjau soal"}),
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		if err := d.Renderer.Render(w, http.StatusOK, "pratinjau-pilih", &data); err != nil && d.Log != nil {
+			d.Log.Error("render pilih pratinjau", "err", err)
+		}
+	}
+}
+
 func tanganiPratinjauUjian(d Deps, awal string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		pelaku, ok := auth.PelakuDari(r.Context())
@@ -80,15 +162,25 @@ func tanganiPratinjauUjian(d Deps, awal string) http.HandlerFunc {
 			http.Redirect(w, r, fmt.Sprintf("%s/ujian/%d/soal?pesan=pratinjau-kosong", awal, ujianID), http.StatusSeeOther)
 			return
 		}
+		modePerangkat := "laptop"
+		if r.URL.Query().Get("mode") == "hp" {
+			modePerangkat = "hp"
+		}
+		urlKeluar := fmt.Sprintf("%s/ujian/%d/soal", awal, ujianID)
+		if r.URL.Query().Get("dari") == "menu" {
+			urlKeluar = awal + "/pratinjau-soal"
+		}
 		tab, _ := muatTabUjian(r.Context(), d, pelaku, awal, u, "Soal", "")
 		w.Header().Set("Cache-Control", "no-store")
 		if err := d.Renderer.Render(w, http.StatusOK, "siswa-sesi", dataSiswaSesi{
 			Layout:    Layout{Judul: "Pratinjau · " + u.Judul, Pelaku: pelaku},
 			Ujian:     sesi.UjianSiswa{UjianID: ujianID, Judul: u.Judul, Mapel: tab.NamaMapel},
-			Perangkat: "laptop",
+			Perangkat: modePerangkat,
 			Pratinjau: true,
+			AcakSoal:  u.AcakSoal,
+			AcakOpsi:  u.AcakOpsi,
 			URLSoal:   fmt.Sprintf("%s/ujian/%d/pratinjau/soal", awal, ujianID),
-			URLKeluar: fmt.Sprintf("%s/ujian/%d/soal", awal, ujianID),
+			URLKeluar: urlKeluar,
 		}); err != nil && d.Log != nil {
 			d.Log.Error("render pratinjau ujian", "err", err)
 		}

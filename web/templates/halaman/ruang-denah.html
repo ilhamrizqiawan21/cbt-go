@@ -1,0 +1,119 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<section class="laporan-cetak">
+  <div class="kepala-halaman laporan-kontrol">
+    <div>
+      <h1 class="judul-halaman">{{.Denah.Ruang.Nama}}</h1>
+      <p class="meta"><span class="angka">{{.Denah.Ruang.JumlahBangku}}</span> bangku · <span class="angka">{{.Denah.Ruang.Terisi}}</span> dari <span class="angka">{{.Denah.Ruang.Kursi}}</span> kursi terisi{{if .Sejenjang}} · <span class="status-peringatan">{{.Sejenjang}} bangku berisi satu jenjang</span>{{end}}</p>
+    </div>
+    <div class="aksi-kepala">
+      <a class="tombol" href="/admin/ruang">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
+        <span>Semua ruang</span>
+      </a>
+      {{if .Isi}}
+      <div class="aksi-ekspor" role="group" aria-label="Unduh daftar peserta ruang">
+        <a class="tombol tombol-ikon pdf" href="/admin/ruang/{{.Denah.Ruang.ID}}/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
+        <a class="tombol tombol-ikon excel" href="/admin/ruang/{{.Denah.Ruang.ID}}/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
+      </div>
+      <button class="tombol tombol-utama" type="button" data-cetak-kartu>
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg>
+        <span>Cetak daftar peserta</span>
+      </button>
+      {{end}}
+    </div>
+  </div>
+
+  {{if .PesanGalat}}<div class="peringatan-galat laporan-kontrol" role="alert">{{.PesanGalat}}</div>{{end}}
+
+  <header class="kop-cetak">
+    {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="64" height="64" alt="">{{end}}
+    <div class="kop-cetak-isi">
+      <div class="kop-cetak-nama">{{namaSekolah}}</div>
+      {{if .Kop}}<div class="kop-cetak-teks">{{.Kop}}</div>{{end}}
+    </div>
+  </header>
+  <div class="judul-cetak">
+    <h2 class="judul-cetak-utama">Daftar peserta ruang</h2>
+    <p class="judul-cetak-sub">{{.Denah.Ruang.Nama}} · {{.Denah.Ruang.Terisi}} peserta</p>
+  </div>
+
+  {{if .Isi}}
+  <section class="tanpa-cetak" aria-labelledby="judul-denah">
+    <h2 class="judul-kartu" id="judul-denah">Denah bangku</h2>
+    <p class="meta">Kursi ganjil di kiri, genap di kanan. Bangku bergaris kuning berisi dua siswa satu jenjang.</p>
+    <p class="legenda-jenjang meta"><span>Warna jenjang:</span><span class="tag-jenjang" data-tingkat="7">Kelas 7</span><span class="tag-jenjang" data-tingkat="8">Kelas 8</span><span class="tag-jenjang" data-tingkat="9">Kelas 9</span></p>
+    <ol class="denah-ruang">
+      {{range .Bangku}}
+      <li class="bangku"{{if .Sejenjang}} data-sejenjang{{end}}>
+        <div class="bangku-kepala"><span>Bangku <span class="angka">{{.Nomor}}</span></span>{{if .Sejenjang}}<span class="status-peringatan">Satu jenjang</span>{{end}}</div>
+        {{template "kursi-denah" (dict "S" .Kiri "Nomor" .NomorKiri "Sisi" "kiri" "Kembali" $.Kembali "Ruang" $.Denah.Ruang.ID)}}
+        {{template "kursi-denah" (dict "S" .Kanan "Nomor" .NomorKanan "Sisi" "kanan" "Kembali" $.Kembali "Ruang" $.Denah.Ruang.ID)}}
+      </li>
+      {{end}}
+    </ol>
+  </section>
+
+  <h2 class="judul-kartu">Daftar peserta</h2>
+  <div class="tabel-bungkus tabel-responsif">
+    <table class="tabel">
+      <thead><tr><th scope="col">Kursi</th><th scope="col">Posisi</th><th scope="col">NIS</th><th scope="col" class="kiri">Nama</th><th scope="col">Kelas</th></tr></thead>
+      <tbody>
+        {{range .Isi}}
+        <tr>
+          <td data-label="Kursi"><span class="angka">{{.Kursi}}</span></td>
+          <td data-label="Posisi">{{.Posisi}}</td>
+          <td data-label="NIS"><span class="angka">{{.NIS}}</span></td>
+          <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
+          <td data-label="Kelas">{{.Kelas}}</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <div class="kartu kosong kat-ujian">
+    <div class="lencana-ikon" aria-hidden="true">
+      <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
+    </div>
+    <p>Ruang ini belum berisi siswa</p>
+    <p class="meta">Jalankan penempatan otomatis di halaman Ruang ujian, atau beri kursi satu per satu dari daftar siswa yang belum punya kursi.</p>
+    <a class="tombol tombol-utama" href="/admin/ruang">Ke halaman Ruang ujian</a>
+  </div>
+  {{end}}
+</section>
+
+{{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
+{{template "dialog-pindah-kursi" .}}
+<dialog class="dialog dialog-konfirmasi" id="dlg-lepas-kursi" aria-labelledby="dlk-judul">
+  <div class="isi">
+    <h2 class="judul-kartu" id="dlk-judul" data-judul-dialog>Kosongkan kursi?</h2>
+    <p>Siswa masuk ke daftar "Belum punya kursi" di halaman Ruang ujian. Data siswa dan nilainya tidak berubah.</p>
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
+    <form method="post" action="/admin/ruang/lepas">
+      <input type="hidden" name="siswa_id">
+      <input type="hidden" name="kembali" value="{{.Kembali}}" data-tetap>
+      <button class="tombol tombol-bahaya" type="submit" data-kirim>Kosongkan kursi</button>
+    </form>
+  </div>
+</dialog>
+{{end}}
+{{define "kursi-denah"}}
+<div class="kursi"{{with .S}} data-tingkat="{{.Tingkat}}"{{end}}>
+  <span class="kursi-nomor angka" aria-label="Kursi {{.Nomor}}, {{.Sisi}}">{{.Nomor}}</span>
+  {{with .S}}
+  <span class="kursi-isi"><span class="kursi-nama">{{.Nama}}</span><span class="meta">{{.Kelas}} · <span class="angka">{{.NIS}}</span></span></span>
+  <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-pindah" data-judul="Pindahkan {{.Nama}}" data-isi-siswa_id="{{.SiswaID}}" data-isi-ruang_id="{{$.Ruang}}" aria-label="Pindahkan {{.Nama}} dari kursi {{$.Nomor}}" title="Pindahkan atau tukar kursi">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
+  </button>
+  <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-lepas-kursi" data-judul="Kosongkan kursi {{.Nama}}?" data-isi-siswa_id="{{.SiswaID}}" aria-label="Kosongkan kursi {{$.Nomor}}, {{.Nama}}" title="Kosongkan kursi">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
+  </button>
+  {{else}}
+  <span class="kursi-isi kursi-kosong">Kosong</span>
+  {{end}}
+</div>
+{{end}}
+{{define "skrip"}}<script src="{{aset "js/kartu.js"}}" defer></script>{{end}}

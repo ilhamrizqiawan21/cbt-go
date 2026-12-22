@@ -7,10 +7,16 @@
     <h1 class="judul-halaman">Monitor ujian</h1>
     <p class="meta">Semua ujian yang jendela waktunya terbuka atau masih punya siswa mengerjakan. Buka "Monitor" untuk menangani siswa satu per satu.</p>
   </div>
-  <p class="meta status-langsung" data-status-pantau>
-    <span class="titik-online" aria-hidden="true"></span>
-    <span>Terakhir diperbarui <time datetime="{{.Diperbarui.Format "2006-01-02T15:04:05Z07:00"}}">{{jam .Diperbarui}}</time> WIB<span data-galat-pantau role="status"></span></span>
-  </p>
+  <div class="aksi-kepala">
+    <a class="tombol" href="{{.Awal}}/pelanggaran">
+      <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-shield-alert"></use></svg>
+      <span>Catatan pelanggaran</span>
+    </a>
+    <p class="meta status-langsung" data-status-pantau>
+      <span class="titik-online" aria-hidden="true"></span>
+      <span>Terakhir diperbarui <time datetime="{{.Diperbarui.Format "2006-01-02T15:04:05Z07:00"}}">{{jam .Diperbarui}}</time> WIB<span data-galat-pantau role="status"></span></span>
+    </p>
+  </div>
 </div>
 
 <div class="blok-daftar" data-isi-pantau>

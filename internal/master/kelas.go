@@ -27,6 +27,14 @@ const (
 	objekKelas        = "kelas"
 )
 
+// Sebab penolakan hapus kelas; semuanya membungkus ErrKelasDipakai (G-137).
+var (
+	ErrKelasPunyaSiswa   = fmt.Errorf("master: kelas masih punya siswa: %w", ErrKelasDipakai)
+	ErrKelasDipakaiUjian = fmt.Errorf("master: kelas masih menjadi peserta ujian: %w", ErrKelasDipakai)
+	ErrKelasPunyaRiwayat = fmt.Errorf("master: kelas tercatat di riwayat peserta ujian: %w", ErrKelasDipakai)
+	ErrKelasDipakaiGuru  = fmt.Errorf("master: kelas masih menjadi cakupan guru mapel: %w", ErrKelasDipakai)
+)
+
 // Kelas adalah baris tabel kelas.
 type Kelas struct {
 	ID          uint64
@@ -145,15 +153,23 @@ func (l *Layanan) HapusKelas(ctx context.Context, pelakuID, id uint64) error {
 			return err
 		}
 
-		var dipakai bool
+		var siswa, ujian, guru, riwayat bool
 		if err := tx.QueryRowContext(ctx,
-			`SELECT EXISTS(SELECT 1 FROM siswa WHERE kelas_id = ?) OR EXISTS(SELECT 1 FROM ujian_kelas WHERE kelas_id = ?)`,
-			id, id,
-		).Scan(&dipakai); err != nil {
+			`SELECT EXISTS(SELECT 1 FROM siswa WHERE kelas_id = ?), EXISTS(SELECT 1 FROM ujian_kelas WHERE kelas_id = ?),
+			        EXISTS(SELECT 1 FROM guru_mapel_kelas WHERE kelas_id = ?), EXISTS(SELECT 1 FROM riwayat_peserta_ujian WHERE kelas_id = ?)`,
+			id, id, id, id,
+		).Scan(&siswa, &ujian, &guru, &riwayat); err != nil {
 			return fmt.Errorf("master: cek pemakaian kelas: %w", err)
 		}
-		if dipakai {
-			return ErrKelasDipakai
+		switch {
+		case siswa:
+			return ErrKelasPunyaSiswa
+		case ujian:
+			return ErrKelasDipakaiUjian
+		case riwayat:
+			return ErrKelasPunyaRiwayat
+		case guru:
+			return ErrKelasDipakaiGuru
 		}
 
 		_, err = tx.ExecContext(ctx, `DELETE FROM kelas WHERE id = ?`, id)

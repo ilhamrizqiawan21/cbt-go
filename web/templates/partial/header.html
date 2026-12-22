@@ -1,27 +1,21 @@
 {{define "header"}}
 <header class="topbar">
-  <button type="button" class="tombol tombol-ikon tombol-menu" data-menu="sidebar-utama" aria-label="Tampilkan menu" aria-controls="sidebar-utama" aria-expanded="false">
-    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-menu"></use></svg>
+  <button type="button" class="tombol tombol-ikon tombol-menu" data-menu="sidebar-utama" aria-label="Buka menu" title="Buka menu" aria-controls="sidebar-utama" aria-expanded="false">
+    <svg class="ikon ikon-24" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-menu"></use></svg>
   </button>
-  <nav aria-label="Breadcrumb">
-    <ol class="remah">
-      {{range $i, $r := .Remah}}
-      {{if $i}}<li class="remah-pemisah" aria-hidden="true"><svg class="ikon remah-pemisah-ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></li>{{end}}
-      <li class="remah-item" title="{{$r.Label}}">{{if $r.Href}}<a href="{{$r.Href}}">{{if eq $i 0}}<svg class="ikon remah-rumah" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-house"></use></svg>{{else}}<svg class="ikon remah-mobile-icon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>{{end}}<span>{{$r.Label}}</span></a>{{else}}<span aria-current="page">{{$r.Label}}</span>{{end}}</li>
-      {{end}}
-    </ol>
-  </nav>
-  <div class="dorong">
-    <a class="tombol tombol-ikon" href="/akun/sandi" aria-label="Ganti kata sandi" title="Ganti kata sandi">
-      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-lock"></use></svg>
-    </a>
-    {{template "tombol-tema" .}}
-    <form method="post" action="/logout">
-      <button type="submit" class="tombol" aria-label="Keluar" title="Keluar">
-        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-log-out"></use></svg>
-        <span class="teks-keluar">Keluar</span>
-      </button>
-    </form>
-  </div>
+  <span class="topbar-sekolah">{{namaSekolah}}</span>
+  {{template "tombol-tema" .}}
 </header>
+{{end}}
+{{define "remah"}}
+{{if not .TanpaRemah}}
+<nav aria-label="Breadcrumb">
+  <ol class="remah">
+    {{range $i, $r := .Remah}}
+    {{if $i}}<li class="remah-pemisah" aria-hidden="true"><svg class="ikon remah-pemisah-ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></li>{{end}}
+    <li class="remah-item" title="{{$r.Label}}">{{if $r.Href}}<a href="{{$r.Href}}">{{if eq $i 0}}<svg class="ikon remah-rumah" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-house"></use></svg>{{else}}<svg class="ikon remah-mobile-icon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>{{end}}<span>{{$r.Label}}</span></a>{{else}}<span aria-current="page">{{$r.Label}}</span>{{end}}</li>
+    {{end}}
+  </ol>
+</nav>
+{{end}}
 {{end}}

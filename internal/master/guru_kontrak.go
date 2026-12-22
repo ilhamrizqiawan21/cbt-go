@@ -64,6 +64,8 @@ type MasukanGuru struct {
 	// MinPanjangSandiGuru..auth.MaksPanjangSandi byte (tidak di-trim). UbahGuru
 	// mengabaikannya (ganti sandi hanya lewat ResetSandiGuru).
 	Sandi string
+	// NIP: NIP/NUPTK/NPK (G-137). nil = tidak diubah; "" = dikosongkan; selain itu NormalisasiNIP.
+	NIP *string
 }
 
 // Kontrak method *Layanan (diimplementasikan eksekutor di guru.go):

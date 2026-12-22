@@ -14,6 +14,7 @@ import (
 	"cbt-go/internal/bank"
 	"cbt-go/internal/db"
 	"cbt-go/internal/galat"
+	"cbt-go/internal/peserta"
 )
 
 // ErrInputEssay: masukan skor essay tidak sah (400).
@@ -99,8 +100,11 @@ func (l *LayananEssay) Papan(ctx context.Context, p auth.Pelaku, ujianID uint64)
 		return PapanEssay{}, fmt.Errorf("penilaian: iterasi soal essay: %w", err)
 	}
 
+	// Kelas dari peta peserta ujian (riwayat), sama dengan rekap (HO-359 #6).
 	rb, err := l.conn.QueryContext(ctx, `SELECT s.id,sw.nis,sw.nama,k.nama,s.status_koreksi,s.nilai_akhir
-		FROM sesi_ujian s JOIN siswa sw ON sw.id=s.siswa_id JOIN kelas k ON k.id=sw.kelas_id
+		FROM sesi_ujian s JOIN siswa sw ON sw.id=s.siswa_id
+		LEFT JOIN (`+peserta.PetaSQL+`) r ON r.ujian_id=s.ujian_id AND r.siswa_id=s.siswa_id
+		JOIN kelas k ON k.id=COALESCE(r.kelas_id,sw.kelas_id)
 		WHERE s.ujian_id=? AND s.status='selesai' ORDER BY k.nama,sw.nama,s.id`, ujianID)
 	if err != nil {
 		return PapanEssay{}, fmt.Errorf("penilaian: muat sesi selesai: %w", err)

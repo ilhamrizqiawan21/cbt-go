@@ -6,6 +6,11 @@
     {{if .Tabel.TotalSemua}}<p class="meta"><span class="angka">{{.Total}}</span>{{if .Tabel.AdaFilter}} dari <span class="angka">{{.Tabel.TotalSemua}}</span>{{end}} guru</p>{{end}}
   </div>
   <div class="aksi-kepala">
+    {{if .Daftar}}<div class="aksi-ekspor" role="group" aria-label="Unduh daftar guru">
+      <a class="tombol tombol-ikon pdf" href="{{.Tabel.Kueri.Ekspor "/admin/guru/ekspor.pdf"}}" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
+      <a class="tombol tombol-ikon excel" href="{{.Tabel.Kueri.Ekspor "/admin/guru/ekspor.xlsx"}}" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
+    </div>{{end}}
+    <a class="tombol" href="/admin/guru/impor">Impor guru</a>
     <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-guru-form" data-mode="tambah" data-aksi="/admin/guru" data-judul="Tambah guru" data-tombol="Simpan guru">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
       <span>Tambah guru</span>
@@ -50,7 +55,7 @@
         </td>
         <td class="kolom-aksi" data-label="Aksi">
           <span class="aksi">
-            <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-guru-form" data-mode="ubah" data-aksi="/admin/guru/{{.ID}}" data-judul="Ubah guru" data-tombol="Simpan guru" data-isi-nama="{{.Nama}}" data-isi-username="{{.Username}}" data-isi-aktif="{{if .Aktif}}1{{end}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
+            <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-guru-form" data-mode="ubah" data-aksi="/admin/guru/{{.ID}}" data-judul="Ubah guru" data-tombol="Simpan guru" data-isi-nama="{{.Nama}}" data-isi-username="{{.Username}}" data-isi-nip="{{.NIP}}" data-isi-aktif="{{if .Aktif}}1{{end}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
             </button>
             <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-guru-reset" data-aksi="/admin/guru/{{.ID}}/reset-sandi" data-judul="Reset kata sandi {{.Nama}}?" aria-label="Reset kata sandi {{.Nama}}" title="Reset kata sandi {{.Nama}}">
@@ -109,22 +114,27 @@
         <input class="input" id="fg-username" name="username" maxlength="64" autocomplete="off" required value="{{.FormUsername}}"{{if .GalatUsername}} aria-invalid="true" aria-describedby="g-username-guru" autofocus{{end}}>
         {{if .GalatUsername}}<p class="galat" id="g-username-guru">{{.GalatUsername}}</p>{{end}}
       </div>
-      {{if .FormModeTambah}}
-      <div class="field"{{if .GalatSandi}} data-galat{{end}}>
+      <div class="field"{{if .GalatNIP}} data-galat{{end}}>
+        <label class="label" for="fg-nip">NIP / NUPTK / NPK (opsional)</label>
+        <input class="input" id="fg-nip" name="nip" maxlength="32" autocomplete="off" value="{{.FormNIP}}"{{if .GalatNIP}} aria-invalid="true" aria-describedby="g-nip-guru"{{end}}>
+        {{if .GalatNIP}}<p class="galat" id="g-nip-guru">{{.GalatNIP}}</p>{{end}}
+      </div>
+      <div class="field" data-hanya="tambah"{{if and .DialogFormBuka (not .FormModeTambah)}} hidden{{end}}{{if .GalatSandi}} data-galat{{end}}>
         <label class="label" for="fg-sandi">Kata sandi (opsional)</label>
-        <input class="input" id="fg-sandi" name="sandi" type="password" autocomplete="new-password"{{if .GalatSandi}} aria-invalid="true" aria-describedby="g-sandi-guru" autofocus{{else}} aria-describedby="b-sandi-guru"{{end}}>
+        <div class="input-grup">
+          <input class="input" id="fg-sandi" name="sandi" type="password" autocomplete="new-password"{{if .GalatSandi}} aria-invalid="true" aria-describedby="g-sandi-guru" autofocus{{else}} aria-describedby="b-sandi-guru"{{end}}>
+          <button class="tombol tombol-ikon" type="button" data-lihat-sandi="fg-sandi" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi" aria-pressed="false"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg></button>
+        </div>
         <p class="meta" id="b-sandi-guru">Kosongkan agar dibuat otomatis</p>
         {{if .GalatSandi}}<p class="galat" id="g-sandi-guru">{{.GalatSandi}}</p>{{end}}
       </div>
-      {{else}}
-      <div class="field">
+      <div class="field" data-hanya="ubah"{{if .FormModeTambah}} hidden{{end}}>
         <label class="cek">
           <input type="checkbox" name="aktif" value="1"{{if .FormAktif}} checked{{end}}>
           <span>Guru aktif</span>
         </label>
         <p class="meta">Menonaktifkan membuat guru ini langsung keluar.</p>
       </div>
-      {{end}}
     </div>
     <div class="kaki">
       <button class="tombol" type="button" data-tutup-dialog>Batal</button>

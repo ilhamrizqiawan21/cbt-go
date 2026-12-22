@@ -209,7 +209,7 @@ func TestRekap_TautanUnduh(t *testing.T) {
 	rp := &rekapPalsu{rekap: rekapContoh()}
 	rp.rekap.KelasID = 4
 	b := jalankanEssay(routerRekap(t, rp), reqToken("GET", "/guru/ujian/7/rekap?kelas=4", "", "tok-guru")).Body.String()
-	for _, mau := range []string{`href="/guru/ujian/7/rekap/ekspor.xlsx?kelas=4"`, `href="/guru/ujian/7/rekap/ekspor.csv?kelas=4"`, "Unduh XLSX", "Unduh CSV"} {
+	for _, mau := range []string{`href="/guru/ujian/7/rekap/ekspor.xlsx?kelas=4"`, `href="/guru/ujian/7/rekap/ekspor.csv?kelas=4"`, `aria-label="Ekspor Excel"`, "Unduh CSV"} {
 		if !strings.Contains(b, mau) {
 			t.Errorf("tidak memuat %q", mau)
 		}

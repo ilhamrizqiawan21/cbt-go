@@ -29,7 +29,7 @@ func TestObjekLogDanWaktuLog(t *testing.T) {
 		objek string
 		id    uint64
 		mau   string
-	}{{"", 0, "–"}, {"ujian", 3, "Ujian #3"}, {"pengaturan", 0, "Pengaturan"}, {"pengguna", 2, "Pengguna #2"}, {"aneh", 9, "Aneh #9"}} {
+	}{{"", 0, "—"}, {"ujian", 3, "Ujian #3"}, {"pengaturan", 0, "Pengaturan"}, {"pengguna", 2, "Pengguna #2"}, {"aneh", 9, "Aneh #9"}} {
 		if got := objekLog(c.objek, c.id); got != c.mau {
 			t.Errorf("objekLog(%q,%d) = %q, harap %q", c.objek, c.id, got, c.mau)
 		}

@@ -16,7 +16,9 @@
     }
     form.querySelectorAll("[data-opsi-soal]").forEach(function (input) {
       var tujuan = form.querySelector('[data-pratinjau-teks="' + input.dataset.opsiSoal + '"]');
-      if (tujuan) tujuan.textContent = input.value || "Opsi belum diisi";
+      if (!tujuan) return;
+      tujuan.textContent = input.value || "Opsi belum diisi";
+      if (!input.required) tujuan.closest("li").hidden = !input.value;
     });
     form.querySelectorAll("[data-pratinjau-opsi]").forEach(function (item) {
       item.classList.toggle("terpilih", Array.from(kunci).some(function (radio) {
@@ -91,6 +93,17 @@
     return field;
   }
 
+  function buatIdOtomatis(sisi) {
+    var awalan = sisi === "kiri" ? "k" : "n";
+    var dipakai = {};
+    form.querySelectorAll("[data-jodoh-id]").forEach(function (el) {
+      if (el.value) dipakai[el.value] = true;
+    });
+    var n = 1;
+    while (dipakai[awalan + n]) n++;
+    return awalan + n;
+  }
+
   function buatBaris(sisi, nomor) {
     var baris = document.createElement("div");
     baris.className = "jodoh-item-editor";
@@ -99,9 +112,15 @@
     penanda.className = "penanda";
     penanda.dataset.jodohNomor = "";
     penanda.textContent = String(nomor + 1);
+    var idInput = document.createElement("input");
+    idInput.type = "hidden";
+    idInput.name = sisi + "_id";
+    idInput.value = buatIdOtomatis(sisi);
+    idInput.dataset.jodohId = "";
+    var placeholder = sisi === "kiri" ? "Tulis istilah atau pertanyaan" : "Tulis jawaban pasangan";
     baris.appendChild(penanda);
-    baris.appendChild(buatField("ID " + sisi + " " + (nomor + 1), sisi + "_id", "", "ID", "id"));
-    baris.appendChild(buatField("Teks " + sisi + " " + (nomor + 1), sisi + "_teks", "", "Teks " + sisi, "teks"));
+    baris.appendChild(idInput);
+    baris.appendChild(buatField("Teks " + sisi + " " + (nomor + 1), sisi + "_teks", "", placeholder, "teks"));
     var hapus = document.createElement("button");
     hapus.className = "tombol tombol-kecil tombol-hantu";
     hapus.type = "button";
@@ -144,29 +163,31 @@
         nomor.className = "penanda";
         nomor.dataset.jodohNomor = "";
         nomor.textContent = String(index + 1);
-        var kiriID = document.createElement("span");
-        kiriID.dataset.kunciJodohKiri = "";
-        kiriID.textContent = baris.querySelector("[data-jodoh-id]").value || "ID kiri";
+        var kiriLabel = document.createElement("span");
+        kiriLabel.dataset.kunciJodohKiri = "";
+        kiriLabel.textContent = baris.querySelector("[data-jodoh-teks]").value.trim() || ("Baris kiri " + (index + 1));
         var select = document.createElement("select");
         select.className = "select";
         select.name = "kunci";
         select.required = true;
         select.dataset.kunciJodohSelect = "";
+        select.setAttribute("aria-label", "Pasangan untuk " + kiriLabel.textContent);
         var kosong = document.createElement("option");
         kosong.value = "";
         kosong.textContent = "Pilih pasangan";
         select.appendChild(kosong);
-        kanan.forEach(function (kananBaris) {
-          var id = kananBaris.querySelector("[data-jodoh-id]").value;
-          var teks = kananBaris.querySelector("[data-jodoh-teks]").value;
-          if (!id) return;
+        kanan.forEach(function (kananBaris, kananIdx) {
+          var idInput = kananBaris.querySelector("[data-jodoh-id]");
+          if (!idInput.value) idInput.value = buatIdOtomatis("kanan");
+          var id = idInput.value;
+          var teks = kananBaris.querySelector("[data-jodoh-teks]").value.trim();
           var option = document.createElement("option");
           option.value = id;
-          option.textContent = id + " · " + (teks || "Teks kanan");
+          option.textContent = teks || ("Baris kanan " + (kananIdx + 1));
           if (keys[index] === id) option.selected = true;
           select.appendChild(option);
         });
-        pembungkus.append(nomor, kiriID, select);
+        pembungkus.append(nomor, kiriLabel, select);
         kunciWrap.appendChild(pembungkus);
       });
     }
@@ -206,13 +227,12 @@
         itemRows(sisi).forEach(function (baris, index) {
           var n = index + 1;
           var idInput = baris.querySelector("[data-jodoh-id]");
+          if (!idInput.value) idInput.value = buatIdOtomatis(sisi);
           var teksInput = baris.querySelector("[data-jodoh-teks]");
-          var labels = baris.querySelectorAll("label");
+          var label = baris.querySelector("label");
           var hapus = baris.querySelector("[data-hapus-jodoh]");
-          idInput.id = "jodoh-" + sisi + "-id-" + index;
           teksInput.id = "jodoh-" + sisi + "-teks-" + index;
-          if (labels[0]) { labels[0].htmlFor = idInput.id; labels[0].textContent = "ID " + sisi + " " + n; }
-          if (labels[1]) { labels[1].htmlFor = teksInput.id; labels[1].textContent = "Teks " + sisi + " " + n; }
+          if (label) { label.htmlFor = teksInput.id; label.textContent = "Teks " + sisi + " " + n; }
           if (hapus) hapus.setAttribute("aria-label", "Hapus baris " + sisi + " " + n);
         });
       });

@@ -1,50 +1,51 @@
 {{define "layout"}}siswa{{end}}
 {{define "kerangka"}}
+{{if .Pratinjau}}<div class="pita-pratinjau" role="region" aria-label="Kontrol simulasi ujian">
+  <div class="pita-pratinjau-info">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
+    <p><strong>Pratinjau sebagai siswa.</strong> Tidak ada sesi yang dibuat dan jawaban tidak disimpan.{{if .AcakSoal}} Urutan soal diacak saat ujian.{{else}} Urutan soal tetap.{{end}}{{if .AcakOpsi}} Urutan pilihan diacak saat ujian.{{end}}</p>
+  </div>
+  <div class="pita-pratinjau-aksi">
+    <div class="tab" role="group" aria-label="Mode layar simulasi">
+      <button type="button" data-mode-pratinjau="laptop" aria-pressed="{{if eq .Perangkat "laptop"}}true{{else}}false{{end}}">Laptop</button>
+      <button type="button" data-mode-pratinjau="hp" aria-pressed="{{if eq .Perangkat "hp"}}true{{else}}false{{end}}">HP (412 px)</button>
+    </div>
+    <a class="tombol tombol-kecil" href="{{.URLKeluar}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
+      <span>Kembali ke soal</span>
+    </a>
+  </div>
+</div>{{end}}
+{{$ikon := aset "icons/ikon.svg"}}
 <div id="akar-ujian"
   class="ujian"
   data-sesi-id="{{.Ujian.SesiID}}"
   data-ujian-id="{{.Ujian.UjianID}}"
   data-perangkat="{{.Perangkat}}"
+  data-durasi="{{.Ujian.DurasiMenit}}"{{if .Aplikasi}}
+  data-aplikasi="1"{{end}}
   data-jeda-sinkron="{{.JedaSinkron}}"
   data-jeda-detak="{{.JedaDetak}}"{{if .Pratinjau}}
   data-pratinjau="1"
   data-url-soal="{{.URLSoal}}"
   data-url-keluar="{{.URLKeluar}}"{{end}}>
-  <header class="ujian-atas">
+  <header class="ujian-atas" aria-label="{{.Ujian.Judul}} · {{.Ujian.Mapel}} · {{.Pelaku.Nama}}">
     <div class="ujian-identitas">
-      <div class="nama">{{.Ujian.Judul}} · {{.Ujian.Mapel}}</div>
-      <div class="meta">{{.Pelaku.Nama}}</div>
+      <div id="posisi-soal" class="nama">Memuat soal...</div>
+      <span id="status-simpan" class="lencana lencana-netral" role="status">Memuat</span>
     </div>
     <div class="dorong">
-      <span id="status-simpan-atas" class="lencana lencana-netral status-simpan-atas" aria-live="polite">Memuat</span>
-      <div class="kontrol-ukuran-teks" role="group" aria-label="Ukuran teks soal">
-        <button id="tombol-ukuran-kurang" type="button" class="tombol tombol-sentuh tombol-ukuran-teks" aria-label="Perkecil ukuran teks soal">A-</button>
-        <button id="tombol-ukuran-tambah" type="button" class="tombol tombol-sentuh tombol-ukuran-teks" aria-label="Perbesar ukuran teks soal">A+</button>
-      </div>
-      <button type="button" class="tombol tombol-ikon tombol-sentuh-ikon" data-ganti-tema aria-label="Pakai tema gelap" aria-pressed="false">
-        <svg class="ikon ikon-terang" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-moon"></use></svg>
-        <svg class="ikon ikon-gelap" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-sun"></use></svg>
-      </button>
       <div id="timer-ujian" class="timer" aria-label="Sisa waktu">--:--</div>
     </div>
   </header>
   <div id="pengumuman-waktu" class="sr-only" aria-live="polite"></div>
 
-  <div class="progres" aria-hidden="true"><span id="bilah-progres"></span></div>
+  <button type="button" id="bilah-progres" class="progres-ujian" aria-label="Buka peta soal" aria-haspopup="dialog" hidden></button>
 
   <main id="ruang-ujian" class="ujian-isi">
-  {{if .Pratinjau}}<div class="pita-pratinjau" role="note">
-    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
-    <p><strong>Pratinjau sebagai siswa.</strong> Tidak ada sesi yang dibuat dan jawaban tidak disimpan. Urutan soal dan pilihan mengikuti susunan Anda; pada ujian sebenarnya dapat diacak per siswa.</p>
-  </div>{{end}}
     <div id="pita-offline" class="pita-offline" role="status" hidden>
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-wifi-off"></use></svg>
       <span>Koneksi terputus. Jawaban aman di perangkat ini dan akan terkirim otomatis.</span>
-    </div>
-
-    <div class="status-simpan">
-      <span id="status-simpan" class="lencana lencana-netral">Memuat</span>
-      <span id="posisi-soal" class="meta">Memuat soal...</span>
     </div>
 
     <div id="kerangka-muat" class="kartu kartu-soal" aria-busy="true" aria-label="Memuat soal">
@@ -54,58 +55,107 @@
       <div class="skeleton skeleton-opsi"></div>
     </div>
 
-    <div class="ujian-kolom">
+    <div id="kolom-ujian" class="ujian-kolom">
       <section id="kartu-soal" class="kartu kartu-soal" aria-label="Area soal" hidden>
         <div class="kepala">
-          <span id="nomor-soal-judul" class="nomor"></span>
-          <button id="tombol-ragu" type="button" class="tombol tombol-sentuh tombol-ragu" aria-pressed="false">Ragu-ragu</button>
+          <button id="tombol-ragu" type="button" class="tombol tombol-sentuh tombol-ragu" aria-pressed="false">
+            <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-flag"></use></svg><span>Ragu-ragu</span>
+          </button>
+          <div class="kontrol-soal">
+            <div class="kontrol-ukuran-teks" role="group" aria-label="Ukuran teks soal">
+              <button id="tombol-ukuran-kurang" type="button" class="tombol tombol-sentuh tombol-ukuran-teks" aria-label="Perkecil ukuran teks soal">A-</button>
+              <button id="tombol-ukuran-tambah" type="button" class="tombol tombol-sentuh tombol-ukuran-teks" aria-label="Perbesar ukuran teks soal">A+</button>
+            </div>
+            <button type="button" class="tombol tombol-ikon tombol-sentuh-ikon" data-ganti-tema aria-label="Pakai tema gelap" title="Pakai tema gelap" aria-pressed="false">
+              <svg class="ikon ikon-terang" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-moon"></use></svg>
+              <svg class="ikon ikon-gelap" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-sun"></use></svg>
+            </button>
+          </div>
         </div>
         <div id="wadah-pertanyaan" class="pertanyaan-soal"></div>
         <div id="wadah-gambar" hidden></div>
         <div id="wadah-jawaban"></div>
         <div class="ujian-bawah-laptop">
-          <button id="tombol-sebelum-laptop" type="button" class="tombol tombol-sentuh">Sebelumnya</button>
+          <button id="tombol-sebelum-laptop" type="button" class="tombol tombol-ikon tombol-sentuh-ikon" aria-label="Soal sebelumnya" title="Soal sebelumnya">
+            <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-chevron-left"></use></svg>
+          </button>
           <button id="tombol-berikut-laptop" type="button" class="tombol tombol-utama tombol-sentuh">Berikutnya</button>
         </div>
       </section>
 
       <aside id="panel-navigasi" class="kartu panel-navigasi" aria-label="Navigasi soal" hidden>
-        <h2 class="judul-kartu">Navigasi soal</h2>
+        <div class="kepala-navigasi">
+          <h2 id="judul-peta-soal" class="judul-kartu">Navigasi soal</h2>
+          <button type="button" id="tutup-peta-soal" class="tombol tombol-ikon tombol-sentuh-ikon" aria-label="Tutup peta soal" title="Tutup peta soal">
+            <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-x"></use></svg>
+          </button>
+        </div>
+        <ul id="ringkasan-soal" class="ringkasan-soal" aria-label="Status soal">
+          <li data-status="dijawab"></li>
+          <li data-status="ragu"></li>
+          <li data-status="belum"></li>
+          <li data-status="kertas" hidden></li>
+        </ul>
         <div id="grid-nomor" class="navigasi-soal"></div>
-        <p id="ringkasan-soal" class="meta ringkasan-soal"></p>
-        <button id="tombol-selesai" type="button" class="tombol tombol-selesai tombol-sentuh tombol-penuh">{{if .Pratinjau}}Keluar dari pratinjau{{else}}Selesai dan kumpulkan{{end}}</button>
+        <button id="tombol-selesai" type="button" class="tombol tombol-utama tombol-sentuh tombol-penuh">{{if .Pratinjau}}Keluar dari pratinjau{{else}}Selesai dan kumpulkan{{end}}</button>
       </aside>
     </div>
   </main>
 
   <nav id="bar-bawah-hp" class="ujian-bawah" aria-label="Navigasi antar soal" hidden>
-    <button id="tombol-sebelum" type="button" class="tombol tombol-sentuh">Sebelumnya</button>
+    <button id="tombol-sebelum" type="button" class="tombol tombol-ikon tombol-sentuh-ikon" aria-label="Soal sebelumnya" title="Soal sebelumnya">
+      <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-chevron-left"></use></svg>
+    </button>
+    <button id="buka-peta-soal" type="button" class="tombol tombol-sentuh" aria-haspopup="dialog">Peta soal</button>
     <button id="tombol-berikut" type="button" class="tombol tombol-utama tombol-sentuh">Berikutnya</button>
   </nav>
 </div>
 
-<dialog id="dlg-selesai" class="dialog dialog-selesai" aria-labelledby="dlg-selesai-judul">
+<dialog id="dlg-peta-soal" class="dialog lembar-navigasi" aria-labelledby="judul-peta-soal"></dialog>
+
+<dialog id="dlg-selesai" class="dialog dialog-selesai lembar-kumpulkan" aria-labelledby="dlg-selesai-judul">
   <div class="kepala">
     <h2 id="dlg-selesai-judul" class="judul-kartu">Selesai dan kumpulkan?</h2>
   </div>
   <div class="isi">
-    <p id="teks-belum-dijawab"></p>
+    <p id="teks-belum-dijawab" class="teks-peringatan"></p>
     <p class="meta">Setelah dikumpulkan, jawaban tidak bisa diubah dan kamu tidak bisa masuk ke ujian ini lagi.</p>
     <p id="galat-selesai" class="peringatan-galat" role="alert" hidden>Koneksi terputus. Jawaban akan dikumpulkan saat koneksi kembali.</p>
   </div>
   <div class="kaki">
-    <button id="batal-selesai" type="button" class="tombol tombol-sentuh">Kembali ke soal</button>
-    <button id="konfirmasi-selesai" type="button" class="tombol tombol-selesai tombol-sentuh">Selesai dan kumpulkan</button>
+    <button id="batal-selesai" type="button" class="tombol tombol-sentuh" autofocus>Kembali ke soal</button>
+    <button id="konfirmasi-selesai" type="button" class="tombol tombol-utama tombol-sentuh">Selesai dan kumpulkan</button>
   </div>
 </dialog>
 
+{{if .Aplikasi}}<dialog id="dlg-keluar" class="dialog dialog-selesai dialog-atas" aria-labelledby="dlg-keluar-judul">
+  <form id="form-keluar" novalidate>
+    <div class="kepala">
+      <h2 id="dlg-keluar-judul" class="judul-kartu">Keluar dari aplikasi ujian?</h2>
+    </div>
+    <div class="isi">
+      <p>Minta pengawas mengetik PIN keluar. Setelah keluar, ujianmu terkunci dan hanya bisa dilanjutkan setelah pengawas membukanya.</p>
+      <p class="meta">Jawaban yang sudah tersimpan tidak hilang.</p>
+      <div class="field">
+        <label class="label" for="pin-keluar">PIN keluar dari pengawas</label>
+        <input id="pin-keluar" type="password" inputmode="numeric" enterkeyhint="go" maxlength="6" class="input input-sentuh" autocomplete="off" aria-describedby="galat-keluar">
+      </div>
+      <p id="galat-keluar" class="peringatan-galat" role="alert" hidden></p>
+    </div>
+    <div class="kaki">
+      <button id="batal-keluar" type="button" class="tombol tombol-sentuh">Kembali ke soal</button>
+      <button id="konfirmasi-keluar" type="submit" class="tombol tombol-bahaya tombol-sentuh">Keluar dan kunci ujian</button>
+    </div>
+  </form>
+</dialog>{{end}}
+
 <template id="ikon-peringatan"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-triangle-alert"></use></svg></template>
 
-<section id="layar-terkunci" class="layar-blokir" aria-labelledby="judul-terkunci" hidden>
-  <span class="lencana-ikon lencana-bahaya"><svg class="ikon ikon-24" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-lock"></use></svg></span>
+<section id="layar-terkunci" class="layar-blokir layar-ujian-terkunci" aria-labelledby="judul-terkunci" hidden>
+  <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-24" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-lock"></use></svg></span>
   <h1 id="judul-terkunci" class="judul-halaman" tabindex="-1">Ujian dikunci</h1>
   <p>Ujian dikunci karena pelanggaran. Angkat tangan dan panggil pengawas.</p>
-  <p class="meta">Jawabanmu tetap tersimpan.</p>
+  <p class="meta teks-tersimpan">Jawabanmu tetap tersimpan.</p>
 </section>
 
 <section id="layar-diambil-alih" class="layar-blokir" aria-labelledby="judul-diambil-alih" hidden>

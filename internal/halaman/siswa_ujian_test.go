@@ -11,6 +11,7 @@ import (
 
 	"cbt-go/internal/auth"
 	"cbt-go/internal/halaman"
+	"cbt-go/internal/perangkat"
 	"cbt-go/internal/sesi"
 )
 
@@ -56,7 +57,7 @@ func siapkanRouterSiswaUjian(t *testing.T, us halaman.PembacaUjianSiswa, pm sesi
 	return siapkanRouter(t, halaman.Deps{
 		Penyimpan: &penyimpanPalsu{
 			sesiByToken: map[string]auth.Pelaku{
-				"tok-siswa": {ID: 10, Nama: "Nabila", Peran: auth.PeranSiswa, DeviceHash: "hash-dev", Jenis: jenis},
+				"tok-siswa": pelakuSiswaTes(jenis),
 				"tok-admin": {ID: 1, Nama: "Admin", Peran: auth.PeranAdmin},
 			},
 		},
@@ -64,6 +65,19 @@ func siapkanRouterSiswaUjian(t *testing.T, us halaman.PembacaUjianSiswa, pm sesi
 		Pemulai:    pm,
 		Jam:        func() time.Time { return time.Date(2026, 12, 8, 8, 0, 0, 0, wib) },
 	})
+}
+
+// pelakuSiswaTes: "hp" = HP lewat APK sekolah (EB-03), "hp-browser" = HP tanpa APK,
+// selain itu Jenis apa adanya.
+func pelakuSiswaTes(jenis string) auth.Pelaku {
+	p := auth.Pelaku{ID: 10, Nama: "Nabila", Peran: auth.PeranSiswa, DeviceHash: "hash-dev", Jenis: jenis}
+	switch jenis {
+	case "hp":
+		p.Aplikasi = perangkat.VersiAPKMinimal
+	case "hp-browser":
+		p.Jenis = "hp"
+	}
+	return p
 }
 
 func reqSiswa(method, target, body string) *http.Request {
@@ -121,7 +135,7 @@ func TestSiswaBeranda(t *testing.T) {
 			t.Fatal("judul ujian tidak di-escape")
 		}
 		for _, want := range []string{
-			`href="/siswa/ujian/1"`, "Mulai",
+			`href="/siswa/ujian/1"`, "Buka ujian",
 			`href="/siswa/sesi/55"`, "Lanjutkan",
 			"Jawaban terkirim",
 			"Dibuka pukul 07.30",
@@ -189,7 +203,7 @@ func TestSiswaKonfirmasi(t *testing.T) {
 		recHP := httptest.NewRecorder()
 		hHP.ServeHTTP(recHP, reqSiswa(http.MethodGet, "/siswa/ujian/1", ""))
 		bHP := recHP.Body.String()
-		if !strings.Contains(bHP, "Perangkat terdeteksi: HP.") || !strings.Contains(bHP, "Pindah aplikasi 3 kali") || !strings.Contains(bHP, "Token dari pengawas") {
+		if !strings.Contains(bHP, "Perangkat terdeteksi: HP dengan aplikasi ujian sekolah.") || !strings.Contains(bHP, "3 kali mengunci ujian") || !strings.Contains(bHP, "PIN keluar") || !strings.Contains(bHP, "Token dari pengawas") {
 			t.Fatalf("konfirmasi HP tidak sesuai: %s", bHP)
 		}
 
@@ -240,6 +254,7 @@ func TestSiswaMulai(t *testing.T) {
 		{"ErrTokenUjianSalah", sesi.ErrTokenUjianSalah, http.StatusForbidden, "Token salah. Tanyakan token ke pengawas ruangan.", ""},
 		{"GalatTunggu", &sesi.GalatTunggu{Sisa: 59*time.Second + 10*time.Millisecond}, http.StatusTooManyRequests, "Terlalu banyak token salah. Coba lagi dalam 60 detik.", "60"},
 		{"ErrDiLuarJadwal", sesi.ErrDiLuarJadwal, http.StatusForbidden, "Ujian ini belum dibuka atau sudah ditutup.", ""},
+		{"ErrBelumAdaSoal", sesi.ErrBelumAdaSoal, http.StatusConflict, "Soal ujian ini belum siap. Beri tahu pengawas ruangan.", ""},
 		{"ErrTokenLama", sesi.ErrTokenLama, http.StatusConflict, "Ujian ini sedang dikerjakan di perangkat lain. Masuk ulang di perangkat ini untuk melanjutkan di sini.", ""},
 	} {
 		t.Run(tc.nama, func(t *testing.T) {
@@ -293,4 +308,153 @@ func TestSiswaMulai(t *testing.T) {
 			t.Fatalf("status=%d, harap 403", rec.Code)
 		}
 	})
+}
+
+// EB-03 (G-123): HP wajib APK sekolah. HP tanpa penanda ditolak di konfirmasi, mulai, dan
+// halaman sesi; laptop tidak terpengaruh.
+func TestSiswa_HPWajibAplikasi(t *testing.T) {
+	wib := time.FixedZone("WIB", 7*3600)
+	us := &ujianSiswaPalsu{ambil: map[uint64]sesi.UjianSiswa{
+		1: {UjianID: 1, Judul: "PAS", JumlahSoal: 40, DurasiMenit: 90, Mulai: time.Date(2026, 12, 8, 7, 30, 0, 0, wib), Selesai: time.Date(2026, 12, 8, 9, 0, 0, 0, wib), Jendela: sesi.JendelaTerbuka, BatasPelanggaran: 3},
+	}}
+
+	t.Run("konfirmasi HP browser -> 403 halaman wajib aplikasi", func(t *testing.T) {
+		h := siapkanRouterSiswaUjian(t, us, &pemulaiPalsu{}, "hp-browser")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, reqSiswa(http.MethodGet, "/siswa/ujian/1", ""))
+		b := rec.Body.String()
+		if rec.Code != http.StatusForbidden || !strings.Contains(b, "Gunakan aplikasi ujian sekolah") || !strings.Contains(b, `href="/unduh/aplikasi"`) || strings.Contains(b, "/siswa/ujian/1/mulai") {
+			t.Fatalf("status=%d body=%s", rec.Code, b)
+		}
+	})
+
+	t.Run("mulai HP browser -> 403 tanpa memanggil Mulai", func(t *testing.T) {
+		pm := &pemulaiPalsu{}
+		h := siapkanRouterSiswaUjian(t, us, pm, "hp-browser")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, reqSiswa(http.MethodPost, "/siswa/ujian/1/mulai", "token="))
+		if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "Gunakan aplikasi ujian sekolah") {
+			t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+		}
+		if pm.lastUjian != 0 {
+			t.Fatal("Mulai dipanggil untuk HP tanpa aplikasi")
+		}
+	})
+
+	t.Run("laptop dan HP lewat aplikasi tetap boleh", func(t *testing.T) {
+		for _, jenis := range []string{"laptop", "hp"} {
+			h := siapkanRouterSiswaUjian(t, us, &pemulaiPalsu{}, jenis)
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, reqSiswa(http.MethodGet, "/siswa/ujian/1", ""))
+			if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "/siswa/ujian/1/mulai") {
+				t.Fatalf("%s: status=%d", jenis, rec.Code)
+			}
+		}
+	})
+}
+
+// EB-07 (G-127): mode wajib. Setiap siswa butuh sesi login yang lolos bukti APK asli;
+// laptop/"situs desktop" dan HP dengan UA APK palsu tertolak. Sesi dari APK yang belum
+// terbukti mendapat halaman pemeriksaan (bukti.js), bukan tautan unduh saja.
+func TestSiswa_WajibBuktiAplikasi(t *testing.T) {
+	wib := time.FixedZone("WIB", 7*3600)
+	us := &ujianSiswaPalsu{ambil: map[uint64]sesi.UjianSiswa{
+		1: {UjianID: 1, Judul: "PAS", JumlahSoal: 40, DurasiMenit: 90, Mulai: time.Date(2026, 12, 8, 7, 30, 0, 0, wib), Selesai: time.Date(2026, 12, 8, 9, 0, 0, 0, wib), Jendela: sesi.JendelaTerbuka, BatasPelanggaran: 3},
+	}}
+	router := func(p auth.Pelaku, pm sesi.Pemulai) http.Handler {
+		return siapkanRouter(t, halaman.Deps{
+			Penyimpan:          &penyimpanPalsu{sesiByToken: map[string]auth.Pelaku{"tok-siswa": p}},
+			UjianSiswa:         us,
+			Pemulai:            pm,
+			Jam:                func() time.Time { return time.Date(2026, 12, 8, 8, 0, 0, 0, wib) },
+			WajibBuktiAplikasi: true,
+		})
+	}
+	laptop := pelakuSiswaTes("laptop")
+	apkBelum := pelakuSiswaTes("hp")
+	apkSudah := pelakuSiswaTes("hp")
+	apkSudah.AplikasiTerverifikasi = true
+
+	t.Run("laptop ditolak dengan tautan unduh", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		router(laptop, &pemulaiPalsu{}).ServeHTTP(rec, reqSiswa(http.MethodGet, "/siswa/ujian/1", ""))
+		b := rec.Body.String()
+		if rec.Code != http.StatusForbidden || !strings.Contains(b, "Gunakan aplikasi ujian sekolah") || strings.Contains(b, "bukti.js") {
+			t.Fatalf("status=%d body=%s", rec.Code, b)
+		}
+	})
+
+	t.Run("APK belum terbukti -> halaman pemeriksaan, Mulai tidak dipanggil", func(t *testing.T) {
+		pm := &pemulaiPalsu{}
+		for _, req := range []*http.Request{
+			reqSiswa(http.MethodGet, "/siswa/ujian/1", ""),
+			reqSiswa(http.MethodPost, "/siswa/ujian/1/mulai", "token="),
+			reqSiswa(http.MethodGet, "/siswa/sesi/5", ""),
+		} {
+			rec := httptest.NewRecorder()
+			router(apkBelum, pm).ServeHTTP(rec, req)
+			b := rec.Body.String()
+			if rec.Code != http.StatusForbidden || !strings.Contains(b, "Memeriksa aplikasi ujian") || !strings.Contains(b, "js/bukti.js") || !strings.Contains(b, "data-bukti") {
+				t.Fatalf("%s %s: status=%d body=%s", req.Method, req.URL.Path, rec.Code, b)
+			}
+		}
+		if pm.lastUjian != 0 {
+			t.Fatal("Mulai dipanggil untuk sesi belum terbukti")
+		}
+	})
+
+	t.Run("APK terbukti boleh mulai", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		router(apkSudah, &pemulaiPalsu{}).ServeHTTP(rec, reqSiswa(http.MethodGet, "/siswa/ujian/1", ""))
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "/siswa/ujian/1/mulai") {
+			t.Fatalf("status=%d", rec.Code)
+		}
+	})
+}
+
+// G-135: di alamat khusus laptop, browser laptop boleh ujian tanpa APK walau mode wajib.
+// HP tetap ditolak, dan sesi yang sama ditolak lagi di alamat biasa.
+func TestSiswa_AlamatLaptop(t *testing.T) {
+	wib := time.FixedZone("WIB", 7*3600)
+	us := &ujianSiswaPalsu{ambil: map[uint64]sesi.UjianSiswa{
+		1: {UjianID: 1, Judul: "PAS", JumlahSoal: 40, DurasiMenit: 90, Mulai: time.Date(2026, 12, 8, 7, 30, 0, 0, wib), Selesai: time.Date(2026, 12, 8, 9, 0, 0, 0, wib), Jendela: sesi.JendelaTerbuka, BatasPelanggaran: 3},
+	}}
+	kirim := func(jenis string, alamatLaptop bool, pm sesi.Pemulai, req *http.Request) *httptest.ResponseRecorder {
+		h := siapkanRouter(t, halaman.Deps{
+			Penyimpan:          &penyimpanPalsu{sesiByToken: map[string]auth.Pelaku{"tok-siswa": pelakuSiswaTes(jenis)}},
+			UjianSiswa:         us,
+			Pemulai:            pm,
+			Jam:                func() time.Time { return time.Date(2026, 12, 8, 8, 0, 0, 0, wib) },
+			WajibBuktiAplikasi: true,
+		})
+		if alamatLaptop {
+			h = perangkat.TandaiAlamatLaptop(h)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+
+	if rec := kirim("laptop", true, &pemulaiPalsu{}, reqSiswa(http.MethodGet, "/siswa/ujian/1", "")); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "/siswa/ujian/1/mulai") {
+		t.Fatalf("laptop di alamat laptop: status=%d", rec.Code)
+	}
+	pm := &pemulaiPalsu{}
+	if kirim("laptop", true, pm, reqSiswa(http.MethodPost, "/siswa/ujian/1/mulai", "token=")); pm.lastUjian != 1 {
+		t.Fatal("Mulai tidak dipanggil untuk laptop di alamat laptop")
+	}
+	for _, k := range []struct {
+		jenis        string
+		alamatLaptop bool
+	}{{"laptop", false}, {"hp-browser", true}, {"hp-browser", false}, {"hp", true}} {
+		for _, req := range []*http.Request{
+			reqSiswa(http.MethodGet, "/siswa/ujian/1", ""),
+			reqSiswa(http.MethodPost, "/siswa/ujian/1/mulai", "token="),
+			reqSiswa(http.MethodGet, "/siswa/sesi/5", ""),
+		} {
+			pm := &pemulaiPalsu{}
+			if rec := kirim(k.jenis, k.alamatLaptop, pm, req); rec.Code != http.StatusForbidden || pm.lastUjian != 0 {
+				t.Fatalf("%s alamatLaptop=%v %s %s: status=%d mulai=%d", k.jenis, k.alamatLaptop, req.Method, req.URL.Path, rec.Code, pm.lastUjian)
+			}
+		}
+	}
 }

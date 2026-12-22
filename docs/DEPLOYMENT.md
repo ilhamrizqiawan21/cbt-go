@@ -140,10 +140,14 @@ Profil produksi membaca variabel berikut dari environment:
 |---|---|---|
 | `APP_ENV` | `produksi` | Memakai template yang tertanam di binary. |
 | `ADDR` | `:8080` | Alamat HTTP aplikasi. Firewall membatasi aksesnya ke subnet LAN. |
+| `ADDR_LAPTOP` | kosong, atau `:8081` bila ada ujian di laptop sekolah | Alamat khusus laptop sekolah (G-135): browser laptop boleh ujian tanpa APK di alamat ini. HP tetap wajib APK. Wajib ditutup dari Wi-Fi siswa, lihat bagian firewall. |
 | `LOG_LEVEL` | `info` | Tingkat log JSON yang ditulis ke stdout. |
 | `DATABASE_DSN` | DSN `cbt_app` ke `127.0.0.1:3306/cbt_sekolah_go` | Koneksi aplikasi ke MySQL. Pertahankan `parseTime=true`, `loc=Asia%2FJakarta`, `multiStatements=false`, dan `time_zone=%27%2B07%3A00%27`. |
 | `AUTO_MIGRATE` | `true` | Menjalankan migrasi yang tertanam saat aplikasi mulai. |
 | `COOKIE_SECURE` | `false` | Cookie login tetap dikirim melalui HTTP LAN. |
+| `BUKTI_APLIKASI` | `wajib` | EB-07 (G-127): siswa hanya bisa ujian lewat APK sekolah yang lolos key attestation. `ua` = hanya HP wajib APK, laptop boleh browser (lab komputer). |
+| `APK_SIDIK` | kosong | Sidik SHA-256 penanda tangan APK yang diterima; kosong = kunci rilis sekolah. |
+| `APK_DIR` | `/var/lib/cbt-go/apk` | Folder `cbt-ujian-<versi>.apk` yang dibagikan di `/unduh/aplikasi` (EB-04). Bawaan `./data/apk`. Pada systemd dengan `ProtectSystem=strict` cukup dapat dibaca. |
 
 Jangan menyalin `TEST_DATABASE_DSN` ke server sekolah. Pastikan hanya ada satu `DATABASE_DSN` aktif dan sandinya bukan `cbt_dev_only`.
 
@@ -174,6 +178,14 @@ Periksa dan hapus aturan lama yang membuka port 22 atau 8080 dari semua alamat. 
 sudo ufw --force enable
 sudo ufw status verbose
 ```
+
+**Alamat khusus laptop (`ADDR_LAPTOP`).** "Situs desktop" di Chrome HP terbaca sebagai laptop, jadi alamat ini harus tertutup dari Wi-Fi siswa. Bila lab memakai subnet sendiri dan alamat asalnya terlihat dari server, buka portnya hanya untuk subnet itu:
+
+```sh
+sudo ufw allow from <subnet-lab> to any port 8081 proto tcp
+```
+
+Bila router lab atau router Wi-Fi memakai NAT, server hanya melihat alamat router. Pasang pemblokiran port 8081 di router Wi-Fi siswa. Uji sebelum ujian: dari HP di Wi-Fi siswa, `http://<ip-server>:8081` harus tidak terbuka.
 
 ## 6. Jalankan sebagai layanan
 
@@ -217,6 +229,16 @@ curl -i http://<ip-server>:8080/healthz
 Kondisi sehat menghasilkan HTTP `200` dengan JSON `{"status":"ok"}`. Jika aplikasi hidup tetapi koneksi MySQL gagal, hasilnya HTTP `503` dengan JSON `{"status":"db_down"}`. Rute ini melakukan ping database dengan batas dua detik dan tidak memerlukan login.
 
 Dari HP atau laptop di LAN, buka `http://<ip-server>:8080/login`, lalu login memakai admin yang baru dibuat. Jika halaman tidak terbuka, periksa IP tetap, subnet WiFi, firewall port 8080, dan apakah proses aplikasi masih berjalan.
+
+## Aplikasi ujian Android (EB-04, EB-07)
+
+Dengan `BUKTI_APLIKASI=wajib` (bawaan), siswa hanya bisa ujian lewat APK sekolah yang lolos pemeriksaan keamanan. Siapkan sebelum hari ujian:
+
+1. Di mesin build (berinternet, toolchain `scripts/android-env.sh`, keystore rilis `~/.config/cbt-go/rilis.*`): `make perbarui-bukti-aplikasi`, lalu build binary server, lalu `make apk APK_SERVER=http://<IP-server>:8080/`. Hasil: `output/cbt-ujian-<versi>.apk`, sidik penanda tangan harus `fd04cc61...d9ee`.
+2. Salin APK ke `APK_DIR` server (mis. `/var/lib/cbt-go/apk/`), dapat dibaca user layanan. Versi tertinggi yang dibagikan.
+3. Siswa membuka `http://<IP-server>:8080/unduh/aplikasi` di browser HP, mengunduh, dan memasang. Bandingkan SHA-256 di halaman itu dengan keluaran `make apk`.
+4. Gladi: satu HP dengan Opsi pengembang mati masuk, buka ujian, dan halaman "Memeriksa aplikasi ujian" berlanjut ke konfirmasi. Log server memuat `bukti aplikasi lolos`; penolakan tercatat `bukti aplikasi ditolak` dengan alasan.
+5. Lab komputer tanpa HP: set `BUKTI_APLIKASI=ua`, restart layanan.
 
 ## Backup terjadwal
 

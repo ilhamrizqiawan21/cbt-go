@@ -369,3 +369,33 @@ func TestUjian_Filter(t *testing.T) {
 	cek("dari=bukan-tanggal", "UjianAlfa", "UjianBeta", "UjianGamma")
 	cek("dari=2026-12-11&sampai=2026-12-01", "UjianAlfa", "UjianBeta", "UjianGamma")
 }
+
+// UJ-07 (G-122): guru melihat ujian mapel yang diampu tanpa kontrol jadwal.
+func TestUjian_GuruTanpaKontrolJadwal(t *testing.T) {
+	data := []ujian.Ujian{{ID: 1, Judul: "PAS Matematika", MapelID: 1, DurasiMenit: 90, Mulai: wib(2026, 12, 11, 8, 0), Selesai: wib(2026, 12, 11, 10, 0)}}
+	for _, path := range []string{"/guru/ujian", "/guru/ujian?ubah=1", "/guru/ujian?tambah=1", "/guru/ujian?kelas=1", "/guru/ujian?token=1", "/guru/ujian?hapus=1"} {
+		ku := &kelolaUjianPalsu{daftar: data}
+		h := routerUjian(t, ku, wib(2026, 12, 10, 8, 0))
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, reqToken(http.MethodGet, path, "", "tok-guru"))
+		b := rec.Body.String()
+		if rec.Code != http.StatusOK || !strings.Contains(b, "PAS Matematika") || !strings.Contains(b, "/guru/ujian/1/soal") {
+			t.Fatalf("%s: status %d", path, rec.Code)
+		}
+		for _, x := range []string{"Tambah ujian", `data-muat-dialog="/guru/ujian?ubah=1"`, `data-aksi="/guru/ujian/1/hapus"`, "data-buka-otomatis"} {
+			if strings.Contains(b, x) {
+				t.Errorf("%s: guru melihat kontrol jadwal %q", path, x)
+			}
+		}
+		if !strings.Contains(b, "jadwal disusun admin") {
+			t.Errorf("%s: keterangan peran guru tidak tampil", path)
+		}
+	}
+	ku := &kelolaUjianPalsu{}
+	h := routerUjian(t, ku, wib(2026, 12, 10, 8, 0))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodGet, "/guru/ujian", "", "tok-guru"))
+	if b := rec.Body.String(); strings.Contains(b, "Tambah ujian") {
+		t.Fatal("guru tanpa ujian melihat tombol tambah")
+	}
+}

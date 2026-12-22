@@ -22,6 +22,7 @@ const (
 
 func seedSoalMuat(t *testing.T, f *mulaiFixture, urutan int, tipe, pertanyaan, opsi, kunci string, bobot string) uint64 {
 	t.Helper()
+	f.hapusSoalFixture(t)
 	var opsiArg, kunciArg any
 	if opsi != "" {
 		opsiArg = opsi

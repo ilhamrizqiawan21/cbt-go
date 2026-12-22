@@ -16,7 +16,12 @@ import (
 // Naik lagi ke 56 KB: UI-09 menyimpan salinan soal sesi di perangkat (cache offline) dan
 // HO-332 menambah penanganan ACK konflik; kode pratinjau UJ-03 sengaja di pratinjau.js
 // (tidak dimuat siswa). Perlu persetujuan owner.
-const batasJSHalamanSiswa = 57344
+// Naik ke 60 KB (G-128, delegasi owner): EB-02/EB-06 menambah dialog PIN keluar dan jembatan
+// APK di ujian.js/pelanggaran.js (+4,2 KB). Template menghitung semua <script> statis, jadi
+// memecah kode khusus APK ke berkas lain tidak mengurangi angka ini.
+// Naik ke 64 KB (G-133): perbaikan audit HO-359 (#1 pengumpulan otomatis dicek server,
+// #3 timer muat soal terpisah, #4 berhenti kirim ulang setelah waktu_habis), +1,1 KB.
+const batasJSHalamanSiswa = 65536
 
 var (
 	polaTagScript    = regexp.MustCompile(`(?is)<script\b[^>]*>`)
