@@ -13747,3 +13747,31 @@ Dikerjakan: `ADDR_LAPTOP` (validasi di config), `cmd/server/layani.go` (dua alam
 Bukti: tes ditulis dan gagal dulu, lalu lulus. `CBT_WAJIB_DB=1 make check` dan `make test-race` exit 0, 24 paket ok. Binary mode wajib dengan DB sementara: laptop 200 di alamat laptop dan 403 di alamat biasa; Chrome SM-N960F 403 di keduanya; Chrome headless 1280 px dari masuk, token, layar penuh, sampai Jawaban terkirim. API sesi di alamat biasa 403.
 Batas diketahui: User-Agent laptop di alamat laptop lolos, termasuk "Situs desktop" di HP. Port harus ditutup dari Wi-Fi siswa di router; belum dilakukan dan belum diuji di jaringan sekolah.
 Belum diverifikasi: APK di HP dengan binary ini, laptop sekolah sungguhan, review terpisah.
+
+### HO-371 | 2026-12-22 | Claude | Penyesuaian ketat layar siswa dengan mockup Figma
+Status: [r] permintaan owner di luar antrean, melanjutkan HO-368. Hanya alur siswa; beranda admin/guru dan monitor belum dikerjakan.
+Dikerjakan: ukuran, jarak, dan gaya teks layar masuk, daftar ujian, konfirmasi, soal (HP dan laptop), peta soal, kumpulkan, terkirim, terkunci, dan pita offline di `app.css`. Di `ujian.js`: baris yang hanya berisi teks Arab menjadi blok rata kanan, status offline "Tersimpan di perangkat", legenda "N belum", dan kata "di aplikasi" pada dialog kumpulkan hanya muncul bila ada soal kertas. Rentang jam memakai tanda "–". Bilah sekolah di halaman masuk disembunyikan di bawah 740 px sesuai mockup. Di layar pendek hiasan A-E diperkecil sehingga tombol Masuk terlihat (temuan HO-369).
+Bukti: `CBT_WAJIB_DB=1 make check` exit 0; node --check dan git diff --check bersih. `TestAset_HalamanSiswaLokal` sempat gagal karena URL ikon di CSS, sudah diperbaiki. Chrome headless pada fixture (40 soal dengan teks Arab, dan data demo): 360, 390, 411, 1280 (masuk saja), dan 1440 px, tanpa luapan horizontal; tombol Masuk berakhir di y=600 pada 411x661; jawaban offline terkirim setelah tersambung lagi. Tangkapan dibandingkan berdampingan dengan Figma. Mode gelap hanya diperiksa di layar soal.
+Penyimpangan dari mockup: tautan akun sekolah, PIN keluar, dan penanda kertas dipertahankan atas permintaan owner; warna mengikuti palet Biru cerah; rincian "Aturan perangkat dan jadwal ujian" di konfirmasi masih ada, menunggu keputusan owner; dialog kumpulkan menghitung soal ragu yang kosong sebagai belum dijawab (31, mockup 29).
+Belum diverifikasi: HP nyata dan APK, make test-race, rasio kontras, review terpisah. Layar terkunci ditampilkan lewat skrip, bukan lewat pelanggaran sungguhan.
+
+### HO-372 | 2026-12-22 | Claude | Gulir sidebar di layar pendek dan mode ringkas; audit komponen
+Status: [r] permintaan owner di luar antrean.
+Dikerjakan: di `app.css`, daftar menu sidebar kini bergulir sendiri mulai tinggi layar 360 px (sebelumnya 480 px), sidebar tidak ikut bergulir, dan bilah gulir mendatar pada sidebar ringkas dihilangkan.
+Bukti: Chrome headless pada fixture demo. Sebelum: tinggi 450 px, isi sidebar admin 1141 px dan guru 503 px sehingga blok nama terdorong keluar. Sesudah: tinggi 360 sampai 900 px, lebar 1093 sampai 1440 px (lebar dan ringkas), serta laci 390x844 dan 800x360: isi sidebar tidak meluap, blok nama terlihat, menu terakhir terjangkau. Penelusuran sebelum perbaikan pada 121 alamat admin dan guru tidak menemukan sidebar yang tingginya melebihi layar di ukuran biasa.
+Audit terhadap standard-project (belum diperbaiki, menunggu owner): kata sandi di form Tambah guru tanpa tombol tampilkan; teks bantu dan placeholder petunjuk; desimal bertitik di laporan dan input skor; tanda kosong "–"; tombol Tutup dan halaman tanpa tooltip; berat huruf 800; input tanggal bawaan browser; label grup sidebar huruf kapital. Kontras teks terang dan gelap minimal 4,5:1 pada 39 halaman yang diukur.
+Belum diverifikasi: keluhan owner pada layar owner sendiri, tinggi di bawah 360 px (sidebar masih bergulir utuh), make check penuh, review terpisah.
+
+### HO-373 | 2026-12-22 | Claude | Lima perbaikan komponen dari audit HO-372
+Status: [r] disetujui owner ("iya kerjakan").
+Dikerjakan: tombol tampilkan sandi di form Tambah guru; desimal memakai koma di layar, PDF, dan input skor/bobot (XLSX tetap angka mentah, `laporan.BarisTampil`); tanda kosong "—"; `title` pada tombol ikon; placeholder petunjuk dihapus (placeholder pencarian tetap).
+Bukti: `CBT_WAJIB_DB=1 make check` exit 0 (dijalankan bersama HO-374). Pada halaman nilai essay di browser, semua tombol ikon punya `title`.
+Belum diverifikasi: tombol sandi di form Tambah guru dan input koma belum dicoba di browser, PDF belum dilihat langsung.
+Belum disetujui owner: pemilahan teks bantu dan komponen input tanggal baru.
+
+### HO-374 | 2026-12-22 | Claude | Mockup Figma untuk kerangka admin/guru, beranda, dan monitor (G-136)
+Status: [r] rencana disetujui owner. Tahap 2 dari HO-368/HO-371.
+Dikerjakan: sidebar, bilah atas, breadcrumb, beranda admin dan guru, monitor, dan panel peserta; rincian keputusan di G-136. Baris ujian memuat nama kelas (`StatusUjian.NamaKelas`). DESIGN.md diperbarui. Tes yang memeriksa susunan lama disesuaikan, tes label Keluar di ponsel diganti untuk sidebar ringkas.
+Bukti: `CBT_WAJIB_DB=1 make check` exit 0; node --check dan git diff --check bersih. Chrome headless pada fixture demo: beranda admin/guru dan monitor di 360, 390, 1024, 1280, 1440 px, terang dan gelap, tanpa luapan mendatar; beberapa tangkapan dibandingkan dengan PNG mockup. Buka kunci, tambah waktu, pencarian, panel siswa belum masuk, sidebar ringkas, dan laci berfungsi. Sidebar tidak meluap pada tinggi 360 sampai 900 px. 18 halaman admin lain diperiksa di 360 dan 1280 px.
+Penyimpangan dari mockup: fitur butir (5) G-136 dipertahankan; baris perangkat dan jejak koneksi ditambahkan di panel; aktivitas menampilkan sampai 8 kelompok (mockup 3); di HP "Tambah waktu semua" menjadi tautan di atas saringan.
+Belum diverifikasi: kartu dengan progres terisi dan puluhan peserta, HP nyata, make test-race, rasio kontras, Paksa selesai dari panel baru, review terpisah.

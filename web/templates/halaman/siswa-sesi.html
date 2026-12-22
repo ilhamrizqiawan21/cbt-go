@@ -66,7 +66,7 @@
               <button id="tombol-ukuran-kurang" type="button" class="tombol tombol-sentuh tombol-ukuran-teks" aria-label="Perkecil ukuran teks soal">A-</button>
               <button id="tombol-ukuran-tambah" type="button" class="tombol tombol-sentuh tombol-ukuran-teks" aria-label="Perbesar ukuran teks soal">A+</button>
             </div>
-            <button type="button" class="tombol tombol-ikon tombol-sentuh-ikon" data-ganti-tema aria-label="Pakai tema gelap" aria-pressed="false">
+            <button type="button" class="tombol tombol-ikon tombol-sentuh-ikon" data-ganti-tema aria-label="Pakai tema gelap" title="Pakai tema gelap" aria-pressed="false">
               <svg class="ikon ikon-terang" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-moon"></use></svg>
               <svg class="ikon ikon-gelap" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-sun"></use></svg>
             </button>
@@ -76,7 +76,7 @@
         <div id="wadah-gambar" hidden></div>
         <div id="wadah-jawaban"></div>
         <div class="ujian-bawah-laptop">
-          <button id="tombol-sebelum-laptop" type="button" class="tombol tombol-ikon tombol-sentuh-ikon" aria-label="Soal sebelumnya">
+          <button id="tombol-sebelum-laptop" type="button" class="tombol tombol-ikon tombol-sentuh-ikon" aria-label="Soal sebelumnya" title="Soal sebelumnya">
             <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-chevron-left"></use></svg>
           </button>
           <button id="tombol-berikut-laptop" type="button" class="tombol tombol-utama tombol-sentuh">Berikutnya</button>
@@ -86,7 +86,7 @@
       <aside id="panel-navigasi" class="kartu panel-navigasi" aria-label="Navigasi soal" hidden>
         <div class="kepala-navigasi">
           <h2 id="judul-peta-soal" class="judul-kartu">Navigasi soal</h2>
-          <button type="button" id="tutup-peta-soal" class="tombol tombol-ikon tombol-sentuh-ikon" aria-label="Tutup peta soal">
+          <button type="button" id="tutup-peta-soal" class="tombol tombol-ikon tombol-sentuh-ikon" aria-label="Tutup peta soal" title="Tutup peta soal">
             <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-x"></use></svg>
           </button>
         </div>
@@ -103,7 +103,7 @@
   </main>
 
   <nav id="bar-bawah-hp" class="ujian-bawah" aria-label="Navigasi antar soal" hidden>
-    <button id="tombol-sebelum" type="button" class="tombol tombol-ikon tombol-sentuh-ikon" aria-label="Soal sebelumnya">
+    <button id="tombol-sebelum" type="button" class="tombol tombol-ikon tombol-sentuh-ikon" aria-label="Soal sebelumnya" title="Soal sebelumnya">
       <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-chevron-left"></use></svg>
     </button>
     <button id="buka-peta-soal" type="button" class="tombol tombol-sentuh" aria-haspopup="dialog">Peta soal</button>

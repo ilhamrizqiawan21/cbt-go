@@ -57,6 +57,7 @@ func TulisPDFTabel(w io.Writer, t Tabel, o OpsiPDF) error {
 	if LanskapPDF(len(t.Kolom)) {
 		orient = "L"
 	}
+	t.Baris = BarisTampil(t.Kolom, t.Baris)
 	pdf := fpdf.New(orient, "mm", "A4", "")
 	tr := pdf.UnicodeTranslatorFromDescriptor("")
 	judulDok := t.Judul

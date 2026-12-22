@@ -312,18 +312,18 @@ func formatDesimal(v any) string {
 	switch p := v.(type) {
 	case *int:
 		if p == nil {
-			return "–"
+			return "—"
 		}
 		return formatDesimal(*p)
 	case *string:
 		if p == nil {
-			return "–"
+			return "—"
 		}
 		return formatDesimal(*p)
 	}
 	s := strings.TrimSpace(fmt.Sprint(v))
-	if s == "" || s == "<nil>" || s == "–" || s == "-" {
-		return "–"
+	if s == "" || s == "<nil>" || s == "–" || s == "—" || s == "-" {
+		return "—"
 	}
 	s = strings.ReplaceAll(s, ",", ".")
 	n, err := strconv.ParseFloat(s, 64)

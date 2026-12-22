@@ -51,13 +51,13 @@ func TestBeranda_AktivitasDigabung(t *testing.T) {
 	dasbor := &dasborPalsu{aktivitas: daftar}
 	b := berandaAdmin(t, dasbor)
 
-	if got := strings.Count(b, "menambah siswa"); got != 2 {
+	if got := strings.Count(b, "Menambah siswa"); got != 2 {
 		t.Errorf("'menambah siswa' muncul %d kali, harap 2 (satu gabungan, satu terpisah)", got)
 	}
-	if !strings.Contains(b, "menambah siswa (7 kali)") {
+	if !strings.Contains(b, "Menambah siswa (7 kali)") {
 		t.Errorf("baris gabungan harus memuat '(7 kali)':\n%s", b)
 	}
-	if !strings.Contains(b, "menambah soal") {
+	if !strings.Contains(b, "Menambah soal") {
 		t.Error("aksi berbeda harus tetap tampil")
 	}
 	if dasbor.batasAkt <= 8 {
@@ -72,7 +72,7 @@ func TestBeranda_AktivitasMaksDelapanKelompok(t *testing.T) {
 		daftar = append(daftar, laporan.Aktivitas{ID: uint64(100 - i), Aksi: a, NamaPengguna: "Admin Uji", Waktu: wib(2026, 12, 8, 8, 0)})
 	}
 	b := berandaAdmin(t, &dasborPalsu{aktivitas: daftar})
-	if got := len(regexp.MustCompile(`<li>\s*<span class="teks-aktivitas">`).FindAllString(b, -1)); got != 8 {
+	if got := len(regexp.MustCompile(`<li>\s*<b>Admin Uji</b>`).FindAllString(b, -1)); got != 8 {
 		t.Errorf("kartu memuat %d kelompok, harap 8", got)
 	}
 }

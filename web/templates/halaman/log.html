@@ -81,8 +81,8 @@
       <tr>
         <td data-label="Waktu"><span class="waktu-tgl">{{.Tanggal}}</span><span class="meta sel-potong">{{.Jam}} WIB</span></td>
         <td class="kiri" data-utama data-label="Pelaku">{{.Pelaku}}{{if .IP}}<span class="meta sel-potong">IP {{.IP}}</span>{{end}}</td>
-        <th scope="row" class="kiri" data-label="Aksi" title="{{.KodeAksi}}"><span class="badge {{.KelasAksi}}">{{.Aksi}}</span>{{if ne .Objek "–"}}<span class="meta sel-potong">{{.Objek}}</span>{{end}}</th>
-        <td class="kiri" data-label="Keterangan">{{if .Ringkasan}}{{.Ringkasan}}{{else}}–{{end}}</td>
+        <th scope="row" class="kiri" data-label="Aksi" title="{{.KodeAksi}}"><span class="badge {{.KelasAksi}}">{{.Aksi}}</span>{{if ne .Objek "—"}}<span class="meta sel-potong">{{.Objek}}</span>{{end}}</th>
+        <td class="kiri" data-label="Keterangan">{{if .Ringkasan}}{{.Ringkasan}}{{else}}—{{end}}</td>
       </tr>
       {{end}}
     </tbody>
@@ -92,11 +92,11 @@
     <p class="meta">Menampilkan {{.MulaiNomor}}-{{.AkhirNomor}} dari {{.Total}} aktivitas</p>
     <nav aria-label="Halaman">
       {{if .AdaSebelumnya}}
-      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLSebelumnya}}" aria-label="Halaman sebelumnya">
+      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLSebelumnya}}" aria-label="Halaman sebelumnya" title="Halaman sebelumnya">
         <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
       </a>
       {{else}}
-      <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman sebelumnya" aria-disabled="true">
+      <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman sebelumnya" title="Halaman sebelumnya" aria-disabled="true">
         <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
       </span>
       {{end}}
@@ -104,11 +104,11 @@
       <a class="tombol tombol-kecil tombol-ikon" href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Nomor}}</a>
       {{end}}
       {{if .AdaBerikutnya}}
-      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLBerikutnya}}" aria-label="Halaman berikutnya">
+      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLBerikutnya}}" aria-label="Halaman berikutnya" title="Halaman berikutnya">
         <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg>
       </a>
       {{else}}
-      <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" aria-disabled="true">
+      <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" title="Halaman berikutnya" aria-disabled="true">
         <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg>
       </span>
       {{end}}

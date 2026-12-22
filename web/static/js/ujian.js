@@ -257,7 +257,7 @@
     var teks = "Tersimpan";
     var kelas = "lencana lencana-sukses";
     if (offline) {
-      teks = "Offline, " + jml + " jawaban menunggu";
+      teks = "Tersimpan di perangkat";
       kelas = "lencana lencana-aksen";
     } else if (sedangKirim || jml) {
       teks = "Menyimpan";
@@ -515,14 +515,15 @@
 
     Array.prototype.forEach.call(elRingkasan.children, function (item) {
       var status = item.dataset.status;
-      item.textContent = jumlah[status] + " " + labelStatus[status];
+      item.textContent = jumlah[status] + " " + (status === "belum" ? "belum" : labelStatus[status]);
       if (status === "kertas") item.hidden = jumlah.kertas === 0;
     });
   }
 
   var POLA_ARAB = /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?:[\s\u060C\u061B\u061F\u0640\u0660-\u0669\u06F0-\u06F9]+[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*)/g;
 
-  function isiTeksArab(el, teks, rtl) {
+  // perBaris: baris yang hanya berisi teks Arab menjadi blok rata kanan sendiri (soal dan pilihan).
+  function isiTeksArab(el, teks, rtl, perBaris) {
     teks = teks || "";
     while (el.firstChild) {
       el.removeChild(el.firstChild);
@@ -545,18 +546,41 @@
       el.textContent = teks;
       return;
     }
+    if (!perBaris) {
+      isiCampuran(el, teks);
+      return;
+    }
+    var sebelumBlok = true;
+    teks.split("\n").forEach(function (baris) {
+      POLA_ARAB.lastIndex = 0;
+      if (POLA_ARAB.test(baris) && !/[A-Za-z]/.test(baris)) {
+        el.appendChild(buatSpanArab(baris.trim(), "arab arab-baris" + (el.hasChildNodes() ? " arab-jarak" : "")));
+        sebelumBlok = true;
+        return;
+      }
+      if (!sebelumBlok) el.appendChild(document.createTextNode("\n"));
+      isiCampuran(el, baris);
+      sebelumBlok = false;
+    });
+  }
+
+  function buatSpanArab(teks, kelas) {
+    var sp = document.createElement("span");
+    sp.className = kelas;
+    sp.setAttribute("dir", "rtl");
+    sp.setAttribute("lang", "ar");
+    sp.textContent = teks;
+    return sp;
+  }
+
+  function isiCampuran(el, teks) {
     var bagian = teks.split(POLA_ARAB);
     for (var i = 0; i < bagian.length; i++) {
       if (!bagian[i]) {
         continue;
       }
       if (i % 2 === 1) {
-        var sp = document.createElement("span");
-        sp.className = "arab";
-        sp.setAttribute("dir", "rtl");
-        sp.setAttribute("lang", "ar");
-        sp.textContent = bagian[i];
-        el.appendChild(sp);
+        el.appendChild(buatSpanArab(bagian[i], "arab"));
       } else {
         el.appendChild(document.createTextNode(bagian[i]));
       }
@@ -581,7 +605,7 @@
 
     var adalahRTL = soal.arah_teks === "rtl";
     if (elPertanyaan) {
-      isiTeksArab(elPertanyaan, soal.pertanyaan, adalahRTL);
+      isiTeksArab(elPertanyaan, soal.pertanyaan, adalahRTL, true);
     }
 
     if (elGambar) {
@@ -647,7 +671,7 @@
         spanKode.textContent = o.id;
 
         var spanTeks = document.createElement("span");
-        isiTeksArab(spanTeks, o.teks, adalahRTL);
+        isiTeksArab(spanTeks, o.teks, adalahRTL, true);
 
         lbl.appendChild(spanKode);
         lbl.appendChild(spanTeks);
@@ -1228,14 +1252,16 @@
       }
       var belum = 0;
       var ragu = 0;
+      var adaKertas = soalList.some(function (soal) { return soal.tipe === "essay_kertas"; });
+      var sebutan = adaKertas ? " soal di aplikasi" : " soal";
       soalList.forEach(function (soal) {
         if (soal.tipe !== "essay_kertas" && !apakahTerjawab(soal)) belum++;
         if (antrean.apakahRagu(soal.id)) ragu++;
       });
       var peringatan = [];
-      if (belum) peringatan.push(belum + " soal di aplikasi belum dijawab");
+      if (belum) peringatan.push(belum + sebutan + " belum dijawab");
       if (ragu) peringatan.push(ragu + " soal masih ragu-ragu");
-      elTeksBelum.textContent = peringatan.length ? peringatan.join(" dan ") + "." : "Semua soal di aplikasi sudah dijawab.";
+      elTeksBelum.textContent = peringatan.length ? peringatan.join(" dan ") + "." : "Semua" + sebutan + " sudah dijawab.";
       tutupPeta();
       if (elGalatSelesai) {
         elGalatSelesai.hidden = !offline;

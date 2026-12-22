@@ -164,11 +164,11 @@
     <p class="meta">Menampilkan {{.MulaiNomor}}-{{.AkhirNomor}} dari {{.Total}} siswa</p>
     <nav aria-label="Halaman">
       {{if .AdaSebelumnya}}
-      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLSebelumnya}}" aria-label="Halaman sebelumnya">
+      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLSebelumnya}}" aria-label="Halaman sebelumnya" title="Halaman sebelumnya">
         <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
       </a>
       {{else}}
-      <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman sebelumnya" aria-disabled="true">
+      <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman sebelumnya" title="Halaman sebelumnya" aria-disabled="true">
         <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg>
       </span>
       {{end}}
@@ -176,11 +176,11 @@
       <a class="tombol tombol-kecil tombol-ikon" href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Nomor}}</a>
       {{end}}
       {{if .AdaBerikutnya}}
-      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLBerikutnya}}" aria-label="Halaman berikutnya">
+      <a class="tombol tombol-ikon tombol-kecil" href="{{.URLBerikutnya}}" aria-label="Halaman berikutnya" title="Halaman berikutnya">
         <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg>
       </a>
       {{else}}
-      <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" aria-disabled="true">
+      <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" title="Halaman berikutnya" aria-disabled="true">
         <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg>
       </span>
       {{end}}

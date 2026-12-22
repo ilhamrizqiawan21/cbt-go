@@ -217,7 +217,7 @@ func tanganiBankSoalEkspor(d Deps, pm pengelolaBankMassal, format bank.FormatBer
 
 // isiSoalPDF menyusun sel Pertanyaan (berikut opsi PG) dan Kunci satu butir untuk PDF bank soal.
 func isiSoalPDF(s bank.Soal, br barisSoal) (tanya, kunci string) {
-	tanya, kunci = s.Pertanyaan, "–"
+	tanya, kunci = s.Pertanyaan, "—"
 	switch {
 	case len(br.Opsi) > 0:
 		opsi := make([]string, len(br.Opsi))

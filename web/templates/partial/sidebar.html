@@ -2,13 +2,16 @@
 <aside id="sidebar-utama" class="sidebar" aria-label="Navigasi utama">
   <div class="sidebar-kepala">
     <div class="merek">
-      <span class="merek-kotak sidebar-logo" aria-hidden="true">
-        {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="32" height="32" alt="">
-        {{else}}<svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-school"></use></svg>{{end}}
+      <span class="sidebar-logo" aria-hidden="true">
+        {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="24" height="24" alt="">
+        {{else}}<svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-school"></use></svg>{{end}}
       </span>
       <span class="sidebar-teks">{{namaSekolah}}</span>
     </div>
-    <button type="button" class="tombol tombol-ikon tombol-tutup-menu" data-menu="sidebar-utama" aria-label="Tutup menu">
+    <button type="button" class="tombol tombol-ikon tombol-ringkas" data-menu="sidebar-utama" aria-label="Ciutkan menu" title="Ciutkan menu" aria-controls="sidebar-utama" aria-expanded="true">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-menu"></use></svg>
+    </button>
+    <button type="button" class="tombol tombol-ikon tombol-tutup-menu" data-menu="sidebar-utama" aria-label="Tutup menu" title="Tutup menu">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
     </button>
   </div>
@@ -32,8 +35,8 @@
     </a>{{end}}
     {{end}}
   </nav>
-  {{if .Pelaku.Nama}}
   <div class="sidebar-bawah">
+    {{if .Pelaku.Nama}}
     {{if eq .Pelaku.Peran "guru"}}
     <a class="sidebar-profil" href="/guru/profil" title="Profil dan mapel saya">
       <span class="sidebar-pengguna sidebar-teks">{{.Pelaku.Nama}}</span>
@@ -41,10 +44,22 @@
     </a>
     {{else}}
     <div class="sidebar-pengguna sidebar-teks">{{.Pelaku.Nama}}</div>
-    <div class="sidebar-peran sidebar-teks">{{if eq .Pelaku.Peran "admin"}}Admin{{else}}{{.Pelaku.Peran}}{{end}}</div>
+    <div class="sidebar-peran sidebar-teks">{{if eq .Pelaku.Peran "admin"}}Administrator{{else}}{{.Pelaku.Peran}}{{end}}</div>
     {{end}}
+    {{end}}
+    <div class="sidebar-aksi">
+      <a class="tombol tombol-ikon" href="/akun/sandi" aria-label="Ganti kata sandi" title="Ganti kata sandi">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-lock"></use></svg>
+      </a>
+      {{template "tombol-tema" .}}
+      <form method="post" action="/logout">
+        <button type="submit" class="tombol" aria-label="Keluar" title="Keluar">
+          <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-log-out"></use></svg>
+          <span class="teks-keluar">Keluar</span>
+        </button>
+      </form>
+    </div>
   </div>
-  {{end}}
 </aside>
 <div class="tirai-sidebar" data-menu="sidebar-utama" aria-hidden="true"></div>
 {{end}}

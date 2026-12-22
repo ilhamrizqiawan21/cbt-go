@@ -333,6 +333,8 @@ type Layout struct {
 	Pelaku auth.Pelaku
 	Menu   []ItemMenu
 	Remah  []Remah
+	// TanpaRemah menyembunyikan breadcrumb (beranda dan monitor, G-136).
+	TanpaRemah bool
 }
 
 // Kontrak fungsi (diimplementasikan eksekutor):

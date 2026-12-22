@@ -240,7 +240,7 @@ func TestSoalHalaman_BuatDanUbahMenjodohkan(t *testing.T) {
 		t.Fatalf("GET ubah menjodohkan = %d: %s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`action="/guru/ujian/7/soal/4"`, `value="k1"`, `value="n3"`, `value="n2" selected`, `value="2.75"`, "Ubah soal menjodohkan"} {
+	for _, want := range []string{`action="/guru/ujian/7/soal/4"`, `value="k1"`, `value="n3"`, `value="n2" selected`, `value="2,75"`, "Ubah soal menjodohkan"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("form menjodohkan tidak memuat %q", want)
 		}
@@ -342,7 +342,7 @@ func TestSoalHalaman_BuatDanUbahEssayKertas(t *testing.T) {
 		t.Fatalf("GET ubah essay = %d: %s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`action="/guru/ujian/7/soal/6"`, `value="2.75"`, "Ubah soal essay kertas", "Jawab soal ini di lembar jawaban kertas"} {
+	for _, want := range []string{`action="/guru/ujian/7/soal/6"`, `value="2,75"`, "Ubah soal essay kertas", "Jawab soal ini di lembar jawaban kertas"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("form essay tidak memuat %q", want)
 		}
@@ -407,7 +407,7 @@ func TestSoalHalaman_UbahPG(t *testing.T) {
 		t.Fatalf("GET ubah = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`action="/guru/ujian/7/soal/4"`, `value="rtl" selected`, `value="C" checked`, `value="1.25"`} {
+	for _, want := range []string{`action="/guru/ujian/7/soal/4"`, `value="rtl" selected`, `value="C" checked`, `value="1,25"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("form ubah tidak memuat %q", want)
 		}

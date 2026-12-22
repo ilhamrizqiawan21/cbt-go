@@ -157,6 +157,7 @@ func tanganiLaporanCetak(d Deps, awal string, l pembacaLaporanCetak) http.Handle
 			q.Set("format", "pdf")
 			data.URLPDF = "?" + q.Encode()
 		}
+		data.Baris = laporan.BarisTampil(data.Kolom, data.Baris)
 		data.TanggalCetak = tanggalCetak(time.Now())
 		if err := d.Renderer.Render(w, status, "laporan-cetak", data); err != nil && d.Log != nil {
 			d.Log.Error("render laporan cetak", "err", err)

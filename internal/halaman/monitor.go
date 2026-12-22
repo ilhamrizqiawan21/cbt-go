@@ -116,6 +116,7 @@ func tanganiMonitor(d Deps, awalPeran string) http.HandlerFunc {
 					Remah{Label: mon.Judul, Href: fmt.Sprintf("%s/ujian/%d", awalPeran, ujianID)},
 					Remah{Label: "Monitor"},
 				),
+				TanpaRemah: true,
 			},
 			Monitor:      mon,
 			Snapshot:     string(snapBytes),

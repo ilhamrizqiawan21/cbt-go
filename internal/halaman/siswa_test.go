@@ -310,7 +310,7 @@ func TestSiswa_FilterDanPaginasi(t *testing.T) {
 		// Halaman pertama -> sebelumnya aria-disabled
 		rec1 := httptest.NewRecorder()
 		h.ServeHTTP(rec1, reqAdmin(http.MethodGet, "/admin/siswa?hal=1", ""))
-		if !strings.Contains(rec1.Body.String(), `aria-label="Halaman sebelumnya" aria-disabled="true"`) {
+		if !strings.Contains(rec1.Body.String(), `aria-label="Halaman sebelumnya" title="Halaman sebelumnya" aria-disabled="true"`) {
 			t.Fatalf("tombol sebelumnya harus aria-disabled di halaman 1")
 		}
 	})

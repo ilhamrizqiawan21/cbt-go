@@ -42,7 +42,7 @@ func labelPerangkat(d string) string {
 	case "laptop":
 		return "Laptop"
 	}
-	return "–"
+	return "—"
 }
 
 // ---- PW-05 ----

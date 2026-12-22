@@ -134,7 +134,7 @@
     var wadah = tombol.closest(".input-skor-essay");
     var inp = wadah ? wadah.querySelector("input[data-maks]") : null;
     if (!inp) return;
-    inp.value = tombol.dataset.isiMaks;
+    inp.value = formatMaks(tombol.dataset.isiMaks);
     hitungPerubahan(inp);
     fokusBerikut(inp, 1);
   });

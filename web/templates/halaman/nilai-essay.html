@@ -84,9 +84,9 @@
           {{range $i, $sel := .Sel}}{{$kol := index $.Kolom $i}}
           <td class="kolom-skor-essay" data-label="Soal {{$kol.Urutan}} · maks {{desimal $kol.BobotTeks}}"{{if $sel.Galat}} data-galat{{end}}>
             <input type="hidden" name="{{$sel.Awal}}" value="{{$sel.Asal}}">
-            <label class="sr-only" for="{{$sel.Nama}}">Skor {{$nama}} soal {{$kol.Urutan}}</label>
+            <label class="sr-only" for="{{$sel.Nama}}">Skor {{$nama}} soal {{$kol.Urutan}}, 0 sampai {{desimal $kol.BobotTeks}}</label>
             <div class="input-skor-essay">
-              <input class="input angka" id="{{$sel.Nama}}" name="{{$sel.Nama}}" inputmode="decimal" autocomplete="off" placeholder="0-{{desimal $kol.BobotTeks}}" data-kolom="{{$i}}" data-maks="{{$kol.BobotTeks}}" value="{{$sel.Nilai}}"{{if $sel.Galat}} aria-invalid="true" aria-describedby="g-{{$sel.Nama}}"{{end}}>
+              <input class="input angka" id="{{$sel.Nama}}" name="{{$sel.Nama}}" inputmode="decimal" autocomplete="off" data-kolom="{{$i}}" data-maks="{{$kol.BobotTeks}}" value="{{$sel.Nilai}}"{{if $sel.Galat}} aria-invalid="true" aria-describedby="g-{{$sel.Nama}}"{{end}}>
               <span class="meta skor-maks">/ {{desimal $kol.BobotTeks}}</span>
               <button class="tombol tombol-kecil tombol-hantu tombol-maks perlu-js" type="button" hidden data-isi-maks="{{$kol.BobotTeks}}" aria-label="Isi skor maksimal {{desimal $kol.BobotTeks}} untuk {{$nama}} soal {{$kol.Urutan}}">Maks</button>
             </div>

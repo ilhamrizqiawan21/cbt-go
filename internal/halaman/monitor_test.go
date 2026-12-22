@@ -167,14 +167,8 @@ func TestMonitorHalaman(t *testing.T) {
 		if strings.Contains(body, "<img src=x") || strings.Contains(body, "</script><img") {
 			t.Fatalf("XSS pada snapshot tidak ter-escape")
 		}
-		navStart := strings.Index(body, `<nav aria-label="Breadcrumb">`)
-		if navStart == -1 {
-			t.Fatalf("elemen nav remah tidak ditemukan")
-		}
-		navEnd := strings.Index(body[navStart:], `</nav>`)
-		remahHTML := body[navStart : navStart+navEnd]
-		if got := strings.Count(remahHTML, `href="/admin"`); got != 1 {
-			t.Fatalf("remah memuat href=\"/admin\" sebanyak %d kali, harap tepat 1; remah=%s", got, remahHTML)
+		if strings.Contains(body, `aria-label="Breadcrumb"`) {
+			t.Fatalf("monitor tidak memakai breadcrumb (G-136)")
 		}
 	})
 

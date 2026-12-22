@@ -24,7 +24,7 @@ func TestIsiSoalPDF_KunciTiapTipe(t *testing.T) {
 			"Pasangkan", "1+1 => 2\n2+2 => 4"},
 		{"benar", bank.Soal{Tipe: bank.TipeBenarSalah, Pertanyaan: "Bumi bulat", Kunci: []byte(`"benar"`)}, barisSoal{}, "Bumi bulat", "Benar"},
 		{"salah", bank.Soal{Tipe: bank.TipeBenarSalah, Pertanyaan: "Bumi datar", Kunci: []byte(`"salah"`)}, barisSoal{}, "Bumi datar", "Salah"},
-		{"benar salah rusak", bank.Soal{Tipe: bank.TipeBenarSalah, Pertanyaan: "x", Kunci: []byte(`null`)}, barisSoal{}, "x", "–"},
+		{"benar salah rusak", bank.Soal{Tipe: bank.TipeBenarSalah, Pertanyaan: "x", Kunci: []byte(`null`)}, barisSoal{}, "x", "—"},
 		{"essay kertas", bank.Soal{Tipe: bank.TipeEssayKertas, Pertanyaan: "Jelaskan"}, barisSoal{}, "Jelaskan", "Manual"},
 		{"essay ketik", bank.Soal{Tipe: bank.TipeEssayKetik, Pertanyaan: "Uraikan"}, barisSoal{}, "Uraikan", "Manual"},
 	}

@@ -48,7 +48,7 @@ func TestBeranda_Dasbor(t *testing.T) {
 	}
 	dasbor := &dasborPalsu{
 		status: map[uint64]laporan.StatusUjian{
-			1: {Peserta: 40, Mengerjakan: 20, Terkunci: 2, Selesai: 10, BelumMulai: 8, Online: 21, Pelanggaran: 7, JumlahSoal: 30, JumlahKelas: 2},
+			1: {Peserta: 40, Mengerjakan: 20, Terkunci: 2, Selesai: 10, BelumMulai: 8, Online: 21, Pelanggaran: 7, JumlahSoal: 30, JumlahKelas: 2, NamaKelas: "VIII A, VIII B"},
 			2: {Peserta: 0, JumlahSoal: 0, JumlahKelas: 0},
 			3: {Peserta: 32, Selesai: 30, BelumMulai: 2, MenungguEssay: 5, RataNilai: 78, AdaNilai: true, JumlahSoal: 25, JumlahKelas: 1},
 			4: {Peserta: 30, BelumMulai: 30, JumlahSoal: 20, JumlahKelas: 1},
@@ -79,26 +79,18 @@ func TestBeranda_Dasbor(t *testing.T) {
 		}
 		b := potongBagian(t, body, `id="judul-berlangsung"`)
 		for _, harap := range []string{
-			"PTS Matematika", `data-angka="selesai-1">10<`, `data-angka="peserta-1">40<`,
-			`data-angka="mengerjakan-1">20<`, `data-angka="terkunci-1">2<`, `data-angka="belum-1">8<`,
-			`data-angka="online-1">21<`, "sisa 42 menit", `/admin/ujian/1/monitor`,
+			"PTS Matematika", "10 selesai · 20 mengerjakan · 2 terkunci · 8 belum mulai", "Kelas VIII A, VIII B · ",
+			"42 menit lagi", `/admin/ujian/1/monitor`,
 			// Batang bertumpuk: selesai 25%, mengerjakan 50%, terkunci 5% mulai di 75%.
 			`class="bagian-selesai" x="0%" width="25%"`, `class="bagian-mengerjakan" x="25%" width="50%"`,
-			`class="bagian-terkunci" x="75%" width="5%"`,
+			`class="bagian-terkunci" x="75%" width="5%"`, `class="bagian-belum" x="80%" width="20%"`,
+			// Ringkasan lintas ujian berlangsung.
+			"20 siswa mengerjakan", "21 online", "7 pelanggaran", `href="/admin/pelanggaran"`,
+			`aria-label="10 dari 40 peserta selesai di semua ujian berlangsung"`,
 		} {
 			if !strings.Contains(b, harap) {
 				t.Fatalf("bagian berlangsung tidak memuat %s:\n%s", harap, b)
 			}
-		}
-		ringkas := potongBagian(t, body, `aria-label="Ringkasan"`)
-		// Pelanggaran dan terkunci hanya dari ujian berlangsung; essay dari semua ujian.
-		for _, harap := range []string{`data-angka="online">21<`, `data-angka="pelanggaran">7<`, `data-angka="terkunci">2<`, `data-angka="essay">5<`} {
-			if !strings.Contains(ringkas, harap) {
-				t.Fatalf("kartu ringkasan tidak memuat %s:\n%s", harap, ringkas)
-			}
-		}
-		if !strings.Contains(b, `aria-label="10 dari 40 peserta selesai di semua ujian berlangsung"`) || !strings.Contains(b, "7 pelanggaran") && !strings.Contains(b, `<b class="angka">7</b> pelanggaran`) {
-			t.Fatalf("ringkasan peserta lintas ujian atau pelanggaran per ujian tidak tampil:\n%s", b)
 		}
 	})
 
@@ -117,8 +109,8 @@ func TestBeranda_Dasbor(t *testing.T) {
 		b := potongBagian(t, body, `id="judul-tindakan"`)
 		for _, harap := range []string{
 			"2 siswa terkunci", `/admin/ujian/1/monitor`,
-			"5 lembar essay menunggu nilai", `/admin/ujian/3/nilai-essay`,
-			"PTS Bahasa Besok", "belum ada soal", `/admin/ujian/2/soal`, "belum ada kelas peserta",
+			"5 essay menunggu nilai", `/admin/ujian/3/nilai-essay`,
+			"PTS Bahasa Besok", "Belum ada soal", `/admin/ujian/2/soal`, "Belum ada kelas peserta", ", besok<",
 			`data-angka="tindakan">3<`,
 		} {
 			if !strings.Contains(b, harap) {
@@ -133,18 +125,18 @@ func TestBeranda_Dasbor(t *testing.T) {
 	t.Run("admin: kesiapan jadwal dan hasil ujian selesai", func(t *testing.T) {
 		body := ambil(t, deps, "/admin", "tok-admin")
 		m := potongBagian(t, body, `id="judul-mendatang"`)
-		if !strings.Contains(m, "Siap") || !strings.Contains(m, `>20</span> soal`) || !strings.Contains(m, "Belum ada soal") {
+		if !strings.Contains(m, "Siap") || !strings.Contains(m, "Belum ada soal") {
 			t.Fatalf("kesiapan jadwal tidak tampil:\n%s", m)
 		}
 		s := potongBagian(t, body, `id="judul-selesai"`)
-		if !strings.Contains(s, `rata-rata <span class="angka">78</span>`) || !strings.Contains(s, `>30</span> dari <span class="angka">32</span> selesai`) || !strings.Contains(s, "5 essay menunggu") {
+		if !strings.Contains(s, "Rata-rata 78 · 30 dari 32 selesai") || !strings.Contains(s, "5 essay menunggu") {
 			t.Fatalf("hasil ujian selesai tidak tampil:\n%s", s)
 		}
 	})
 
 	t.Run("admin: aktivitas terbaru", func(t *testing.T) {
 		b := potongBagian(t, ambil(t, deps, "/admin", "tok-admin"), `id="judul-aktivitas"`)
-		for _, harap := range []string{"Guru Uji", "membuat ujian", "3 menit lalu", "Sistem", "mengimpor siswa", "2 jam lalu"} {
+		for _, harap := range []string{"Guru Uji", "Membuat ujian", "3 menit lalu", "Sistem", "Mengimpor siswa", "2 jam lalu"} {
 			if !strings.Contains(b, harap) {
 				t.Fatalf("aktivitas tidak memuat %s:\n%s", harap, b)
 			}
@@ -156,7 +148,7 @@ func TestBeranda_Dasbor(t *testing.T) {
 		if strings.Contains(body, `id="judul-aktivitas"`) {
 			t.Fatal("guru tidak boleh melihat log aktivitas")
 		}
-		for _, larang := range []string{"Tambah ujian", "Jadwalkan ujian", "Atur kelas", "belum ada kelas peserta", `class="cari-menu"`} {
+		for _, larang := range []string{"Tambah ujian", "Jadwalkan ujian", "Atur kelas", "Belum ada kelas peserta", `class="cari-menu"`} {
 			if strings.Contains(body, larang) {
 				t.Fatalf("beranda guru tidak boleh memuat %q", larang)
 			}

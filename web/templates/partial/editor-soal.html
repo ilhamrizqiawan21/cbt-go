@@ -28,7 +28,7 @@
         </div>
         <div class="field"{{if .GalatBobot}} data-galat{{end}}>
           <label class="label wajib" for="soal-bobot">Bobot</label>
-          <input class="input" id="soal-bobot" name="bobot" type="number" min="0.01" max="100" step="0.01" value="{{.FormBobot}}" required{{if .GalatBobot}} aria-invalid="true" aria-describedby="g-soal-bobot"{{end}}>
+          <input class="input" id="soal-bobot" name="bobot" type="text" inputmode="decimal" autocomplete="off" value="{{with .FormBobot}}{{desimal .}}{{end}}" required{{if .GalatBobot}} aria-invalid="true" aria-describedby="g-soal-bobot"{{end}}>
           {{if .GalatBobot}}<p class="galat" id="g-soal-bobot">{{.GalatBobot}}</p>{{end}}
         </div>
       </div>
@@ -41,7 +41,7 @@
             <div class="jodoh-item-editor" data-jodoh-baris>
               <span class="penanda" data-jodoh-nomor>{{$i}}</span>
               <input type="hidden" name="kiri_id" value="{{$item.ID}}" data-jodoh-id>
-              <div class="field"><label class="sr-only" for="jodoh-kiri-teks-{{$i}}">Teks kiri {{$i}}</label><input class="input" id="jodoh-kiri-teks-{{$i}}" name="kiri_teks" value="{{$item.Teks}}" maxlength="500" placeholder="Tulis istilah atau pertanyaan" required data-jodoh-teks>{{if $item.GalatID}}<p class="galat">{{$item.GalatID}}</p>{{end}}{{if $item.GalatTeks}}<p class="galat">{{$item.GalatTeks}}</p>{{end}}</div>
+              <div class="field"><label class="sr-only" for="jodoh-kiri-teks-{{$i}}">Teks kiri {{$i}}</label><input class="input" id="jodoh-kiri-teks-{{$i}}" name="kiri_teks" value="{{$item.Teks}}" maxlength="500" required data-jodoh-teks>{{if $item.GalatID}}<p class="galat">{{$item.GalatID}}</p>{{end}}{{if $item.GalatTeks}}<p class="galat">{{$item.GalatTeks}}</p>{{end}}</div>
               <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" data-hapus-jodoh aria-label="Hapus baris kiri {{$i}}" title="Hapus baris"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg></button>
             </div>
             {{end}}
@@ -54,7 +54,7 @@
             <div class="jodoh-item-editor" data-jodoh-baris>
               <span class="penanda" data-jodoh-nomor>{{$i}}</span>
               <input type="hidden" name="kanan_id" value="{{$item.ID}}" data-jodoh-id>
-              <div class="field"><label class="sr-only" for="jodoh-kanan-teks-{{$i}}">Teks kanan {{$i}}</label><input class="input" id="jodoh-kanan-teks-{{$i}}" name="kanan_teks" value="{{$item.Teks}}" maxlength="500" placeholder="Tulis jawaban pasangan" required data-jodoh-teks>{{if $item.GalatID}}<p class="galat">{{$item.GalatID}}</p>{{end}}{{if $item.GalatTeks}}<p class="galat">{{$item.GalatTeks}}</p>{{end}}</div>
+              <div class="field"><label class="sr-only" for="jodoh-kanan-teks-{{$i}}">Teks kanan {{$i}}</label><input class="input" id="jodoh-kanan-teks-{{$i}}" name="kanan_teks" value="{{$item.Teks}}" maxlength="500" required data-jodoh-teks>{{if $item.GalatID}}<p class="galat">{{$item.GalatID}}</p>{{end}}{{if $item.GalatTeks}}<p class="galat">{{$item.GalatTeks}}</p>{{end}}</div>
               <button class="tombol tombol-ikon tombol-kecil tombol-hantu" type="button" data-hapus-jodoh aria-label="Hapus baris kanan {{$i}}" title="Hapus baris"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg></button>
             </div>
             {{end}}
@@ -86,7 +86,7 @@
           </label>
           <div class="field">
             <label class="sr-only" for="soal-opsi-{{$i}}">Opsi {{$h}}{{if eq $h "E"}} (opsional){{end}}</label>
-            <input class="input" id="soal-opsi-{{$i}}" name="opsi_{{$h}}" value="{{$id}}" maxlength="2000"{{if eq $h "E"}} placeholder="Opsional"{{else}} required{{end}} data-opsi-soal="{{$h}}">
+            <input class="input" id="soal-opsi-{{$i}}" name="opsi_{{$h}}" value="{{$id}}" maxlength="2000"{{if eq $h "E"}}{{else}} required{{end}} data-opsi-soal="{{$h}}">
             {{if index $.GalatOpsi $i}}<p class="galat">{{index $.GalatOpsi $i}}</p>{{end}}
           </div>
         </div>

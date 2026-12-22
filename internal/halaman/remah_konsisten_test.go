@@ -49,7 +49,7 @@ func TestRemah_PolaKonsisten(t *testing.T) {
 		}
 	})
 
-	t.Run("beranda: hanya Beranda, tanpa nama sekolah", func(t *testing.T) {
+	t.Run("beranda: tanpa breadcrumb (G-136)", func(t *testing.T) {
 		deps := halaman.Deps{
 			Penyimpan: &penyimpanPalsu{sesiByToken: map[string]auth.Pelaku{"tok-admin": {ID: 1, Nama: "Admin Uji", Peran: auth.PeranAdmin}}},
 			Ujian:     &ujianPalsu{daftar: []ujian.Ujian{}},
@@ -60,9 +60,8 @@ func TestRemah_PolaKonsisten(t *testing.T) {
 		req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-admin"})
 		rec := httptest.NewRecorder()
 		siapkanRouter(t, deps).ServeHTTP(rec, req)
-		r := remahDari(t, rec.Body.String())
-		if strings.Count(r, `class="remah-item"`) != 1 || !strings.Contains(r, `<span aria-current="page">Beranda</span>`) {
-			t.Errorf("remah beranda harus hanya 'Beranda':\n%s", r)
+		if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), `aria-label="Breadcrumb"`) {
+			t.Errorf("beranda tidak boleh memuat breadcrumb, status %d", rec.Code)
 		}
 	})
 }

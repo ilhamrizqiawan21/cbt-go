@@ -62,6 +62,9 @@ func labelStatusKoreksi(s string) string {
 // formatSkor menampilkan satuan seratusan sebagai "2.50" (titik, sama dengan bobot).
 func formatSkor(v int) string { return fmt.Sprintf("%d.%02d", v/100, v%100) }
 
+// skorTampil menampilkan skor dengan koma desimal untuk layar dan isi kolom; ParseSkor menerima keduanya.
+func skorTampil(v int) string { return strings.Replace(formatSkor(v), ".", ",", 1) }
+
 // parseSkorForm memakai aturan bersama dengan impor (penilaian.ParseSkor).
 func parseSkorForm(raw string) (*int, bool) { return penilaian.ParseSkor(raw) }
 
@@ -87,7 +90,7 @@ func susunBarisEssay(papan penilaian.PapanEssay) []barisNilaiEssay {
 		for _, s := range papan.Soal {
 			sel := selEssay{Nama: fmt.Sprintf("skor_%d_%d", b.SesiID, s.ID), Awal: fmt.Sprintf("awal_%d_%d", b.SesiID, s.ID)}
 			if v := b.Skor[s.ID]; v != nil {
-				sel.Nilai = formatSkor(*v)
+				sel.Nilai = skorTampil(*v)
 				sel.Asal = sel.Nilai
 			}
 			baris.Sel = append(baris.Sel, sel)
@@ -173,7 +176,7 @@ func simpanNilaiEssay(w http.ResponseWriter, r *http.Request, d Deps, pelaku aut
 			sel.Nilai = mentah
 			skor, sah := parseSkorForm(mentah)
 			if !sah || skor != nil && *skor > s.BobotSeratus {
-				sel.Galat = fmt.Sprintf("Skor harus angka 0 sampai %s.", formatSkor(s.BobotSeratus))
+				sel.Galat = fmt.Sprintf("Skor harus angka 0 sampai %s.", skorTampil(s.BobotSeratus))
 				adaGalat = true
 				continue
 			}

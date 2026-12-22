@@ -124,7 +124,7 @@
       {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
       <div class="field"{{if .GalatNama}} data-galat{{end}}>
         <label class="label wajib" for="fr-nama">Nama ruang</label>
-        <input class="input" id="fr-nama" name="nama" maxlength="60" autocomplete="off" required placeholder="Ruang 1" value="{{.FormNama}}"{{if .GalatNama}} aria-invalid="true" aria-describedby="gr-nama"{{end}}>
+        <input class="input" id="fr-nama" name="nama" maxlength="60" autocomplete="off" required value="{{.FormNama}}"{{if .GalatNama}} aria-invalid="true" aria-describedby="gr-nama"{{end}}>
         {{if .GalatNama}}<p class="galat" id="gr-nama">{{.GalatNama}}</p>{{end}}
       </div>
       <div class="field"{{if .GalatBangku}} data-galat{{end}}>

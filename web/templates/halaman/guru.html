@@ -116,7 +116,10 @@
       {{if .FormModeTambah}}
       <div class="field"{{if .GalatSandi}} data-galat{{end}}>
         <label class="label" for="fg-sandi">Kata sandi (opsional)</label>
-        <input class="input" id="fg-sandi" name="sandi" type="password" autocomplete="new-password"{{if .GalatSandi}} aria-invalid="true" aria-describedby="g-sandi-guru" autofocus{{else}} aria-describedby="b-sandi-guru"{{end}}>
+        <div class="input-grup">
+          <input class="input" id="fg-sandi" name="sandi" type="password" autocomplete="new-password"{{if .GalatSandi}} aria-invalid="true" aria-describedby="g-sandi-guru" autofocus{{else}} aria-describedby="b-sandi-guru"{{end}}>
+          <button class="tombol tombol-ikon" type="button" data-lihat-sandi="fg-sandi" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi" aria-pressed="false"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg></button>
+        </div>
         <p class="meta" id="b-sandi-guru">Kosongkan agar dibuat otomatis</p>
         {{if .GalatSandi}}<p class="galat" id="g-sandi-guru">{{.GalatSandi}}</p>{{end}}
       </div>

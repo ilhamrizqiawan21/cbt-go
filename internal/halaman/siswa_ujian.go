@@ -62,7 +62,7 @@ func formatRentangUjian(u sesi.UjianSiswa, kini time.Time) string {
 	m := u.Mulai.In(zonaWIB)
 	s := u.Selesai.In(zonaWIB)
 	k := kini.In(zonaWIB)
-	rentang := formatJamWIB(m) + "-" + formatJamWIB(s)
+	rentang := formatJamWIB(m) + "–" + formatJamWIB(s)
 	if m.Year() == k.Year() && m.Month() == k.Month() && m.Day() == k.Day() {
 		return rentang
 	}

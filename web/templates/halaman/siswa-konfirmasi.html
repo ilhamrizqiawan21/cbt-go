@@ -8,9 +8,9 @@
 {{$ikon := aset "icons/ikon.svg"}}
 <section class="konfirmasi-aturan" aria-label="Aturan ujian">
   <dl class="kartu fakta-ujian" aria-label="Rincian ujian">
-    <div><dt>Soal</dt><dd>{{.Ujian.JumlahSoal}}</dd></div>
-    <div><dt>Menit</dt><dd>{{.Ujian.DurasiMenit}}</dd></div>
-    <div><dt>Mulai</dt><dd>{{.JamMulai}}</dd></div>
+    <div><dt>soal</dt><dd>{{.Ujian.JumlahSoal}}</dd></div>
+    <div><dt>menit</dt><dd>{{.Ujian.DurasiMenit}}</dd></div>
+    <div><dt>mulai</dt><dd>{{.JamMulai}}</dd></div>
   </dl>
   <ul class="aturan-ujian">
     <li><svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-check"></use></svg><span>Kerjakan di satu perangkat sampai selesai.</span></li>

@@ -418,7 +418,7 @@ func (l *LayananEssay) PratinjauImpor(ctx context.Context, p auth.Pelaku, ujianI
 			}
 			skor, sah := ParseSkor(mentah)
 			if !sah || *skor > soal.BobotSeratus {
-				galatBaru(b.Baris, kolom, fmt.Sprintf("Skor harus angka 0 sampai %s.", desimalNilai(soal.BobotSeratus)))
+				galatBaru(b.Baris, kolom, fmt.Sprintf("Skor harus angka 0 sampai %s.", strings.Replace(desimalNilai(soal.BobotSeratus), ".", ",", 1)))
 				continue
 			}
 			awal := sesi.Skor[soal.ID]

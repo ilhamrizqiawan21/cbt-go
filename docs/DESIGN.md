@@ -39,12 +39,13 @@ Satu aksen, **amber** (`--accent`), hanya untuk hal yang menunggu tindakan manus
 | Amiri, hanya untuk `dir="rtl"` | Teks Arab harus terbaca (PRD T2). Font UI tidak punya glyph Arab yang layak |
 | Lucide 1.75, sprite lokal 37 ikon | Satu set ikon standar owner (bukan pilihan default AI). Sprite membuat satu request dan bisa jalan tanpa internet |
 | Admin padat (36 px), siswa lega (≥ 44 px) | Admin memproses ratusan baris. Siswa menekan dengan jempol di HP |
-| Radius 6 px untuk kontrol, 8 px untuk kartu | Aturan standar 01. Tidak ada elemen pill kecuali badge status |
+| Radius 10 px untuk kontrol, 16 px untuk kartu (G-134) | Mengikuti mockup Figma. Tidak ada elemen pill kecuali badge status |
 | Bayangan hanya untuk dialog, toast, dan dropdown | Bayangan adalah penanda elevasi. Kartu cukup memakai border |
 | Tanpa gradien di aplikasi | Tidak ada hierarki yang membutuhkannya. Standar mengizinkan satu gradien, dan kita memilih nol |
 | Tema terang dan gelap dengan toggle | Ruang ujian bisa terang atau redup, dan tidak ada alasan memaksa satu mode (R-21). Kedua mode wajib diuji (R-34) |
 | Kartu ringkasan dengan garis atas 3 px warna kategori | Aturan 11. Warna kategori bermakna tetap di seluruh aplikasi |
-| Motif kotak penanda di seluruh sidebar (G-102) | Garis tipis dalam baris berselang-seling menggemakan penanda soal sambil menjaga keterbacaan menu |
+| Sidebar polos, ikon menu aktif berwarna aksen (G-136, menggantikan motif G-102) | Mengikuti mockup Figma |
+| Judul beranda, monitor, dan panel peserta 28/36 px berat 800 (G-136) | Mengikuti mockup Figma; pengecualian dari batas berat huruf standar |
 
 ## Token
 Nilai warna diambil persis dari `themes/presets/indigo-pulse.md` dan token bersama `themes/presets/README.md`, lalu ditulis di `web/static/css/token.css`. Jangan membuat nilai warna baru di CSS lain.
@@ -55,7 +56,7 @@ Skala: tipografi `text-xs` sampai `text-3xl` (aturan 01), spasi kelipatan 4 px.
 | Area | Prefix | Layout |
 |---|---|---|
 | Publik | `/`, `/login`, `/siswa/login` | Portal formal terpusat dengan jalur masuk siswa dan staf, lalu form masuk |
-| Admin | `/admin/...` | Sidebar gelap ber-tint primary (bisa diciutkan), topbar + breadcrumb, berubah menjadi sheet di ponsel |
+| Admin | `/admin/...` | Sidebar gelap ber-tint primary (bisa diciutkan) berisi ganti sandi, tema, dan Keluar; breadcrumb di atas isi, kecuali beranda dan monitor. Bilah atas gelap (menu, nama sekolah, tema) hanya di bawah 1024 px, sidebar menjadi laci |
 | Guru | `/guru/...` | Sama dengan admin, menu guru |
 | Siswa | `/ujian` | Kiosk: topbar (judul, nama, timer), status simpan, kartu soal, navigasi soal, tombol selesai |
 

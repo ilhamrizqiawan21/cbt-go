@@ -78,23 +78,29 @@
     });
   }
 
+  // Layar lebar memakai tombol ringkas di sidebar; layar sempit memakai tombol menu di bilah atas.
+  function pembukaMenu(id) {
+    return document.querySelector((layarLebar.matches ? ".tombol-ringkas" : ".tombol-menu") + '[aria-controls="' + id + '"]');
+  }
+
   function sinkronPembuka(id) {
     var s = document.getElementById(id);
-    var pembuka = document.querySelector('[aria-controls="' + id + '"]');
+    var pembuka = pembukaMenu(id);
     if (!s || !pembuka) return;
     var terbuka = layarLebar.matches ? akar.dataset.sidebar !== "ringkas" : s.hasAttribute("data-buka");
     if (area) area.inert = !layarLebar.matches && terbuka;
     if (!terbuka) resetCari();
     pembuka.setAttribute("aria-expanded", String(terbuka));
-    pembuka.setAttribute("aria-label", layarLebar.matches
+    pembuka.title = layarLebar.matches
       ? (terbuka ? "Ciutkan menu" : "Lebarkan menu")
-      : (terbuka ? "Tutup menu" : "Buka menu"));
+      : (terbuka ? "Tutup menu" : "Buka menu");
+    pembuka.setAttribute("aria-label", pembuka.title);
   }
 
   function alihMenu(id) {
     var s = document.getElementById(id);
     if (!s) return;
-    var pembuka = document.querySelector('[aria-controls="' + id + '"]');
+    var pembuka = pembukaMenu(id);
     if (layarLebar.matches) {
       var ringkas = akar.dataset.sidebar !== "ringkas";
       if (ringkas) akar.dataset.sidebar = "ringkas"; else delete akar.dataset.sidebar;

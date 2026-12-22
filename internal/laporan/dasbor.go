@@ -27,8 +27,9 @@ type StatusUjian struct {
 	Pelanggaran   int // semua baris pelanggaran sesi ujian ini
 	JumlahSoal    int
 	JumlahKelas   int
-	RataNilai     int  // rata-rata nilai_akhir sesi selesai, dibulatkan
-	AdaNilai      bool // false bila belum ada sesi selesai bernilai
+	NamaKelas     string // "VIII A, VIII B", urut nama
+	RataNilai     int    // rata-rata nilai_akhir sesi selesai, dibulatkan
+	AdaNilai      bool   // false bila belum ada sesi selesai bernilai
 }
 
 // Aktivitas adalah satu baris log_aktivitas untuk beranda admin.
@@ -73,8 +74,7 @@ func (l *Layanan) StatusUjian(ctx context.Context, ids []uint64) (map[uint64]Sta
 		arg, hasil, func(s *StatusUjian, n int) { s.JumlahSoal = n }); err != nil {
 		return nil, err
 	}
-	if err := l.bacaPeta(ctx, "kelas", `SELECT ujian_id, COUNT(*) FROM ujian_kelas WHERE ujian_id IN (`+tanda+`) GROUP BY ujian_id`,
-		arg, hasil, func(s *StatusUjian, n int) { s.JumlahKelas = n }); err != nil {
+	if err := l.bacaKelasUjian(ctx, tanda, arg, hasil); err != nil {
 		return nil, err
 	}
 	if err := l.bacaPeta(ctx, "pelanggaran", `SELECT s.ujian_id, COUNT(*) FROM pelanggaran p
@@ -122,6 +122,33 @@ func (l *Layanan) StatusUjian(ctx context.Context, ids []uint64) (map[uint64]Sta
 		hasil[id] = s
 	}
 	return hasil, nil
+}
+
+// bacaKelasUjian mengisi jumlah dan nama kelas peserta tiap ujian.
+func (l *Layanan) bacaKelasUjian(ctx context.Context, tanda string, arg []any, peta map[uint64]StatusUjian) error {
+	rs, err := l.conn.QueryContext(ctx, `SELECT uk.ujian_id, COUNT(*), GROUP_CONCAT(k.nama ORDER BY k.nama SEPARATOR ', ')
+		FROM ujian_kelas uk JOIN kelas k ON k.id = uk.kelas_id
+		WHERE uk.ujian_id IN (`+tanda+`) GROUP BY uk.ujian_id`, arg...)
+	if err != nil {
+		return fmt.Errorf("laporan: dasbor kelas: %w", err)
+	}
+	defer rs.Close()
+	for rs.Next() {
+		var id uint64
+		var n int
+		var nama string
+		if err := rs.Scan(&id, &n, &nama); err != nil {
+			return fmt.Errorf("laporan: baca dasbor kelas: %w", err)
+		}
+		if s, ada := peta[id]; ada {
+			s.JumlahKelas, s.NamaKelas = n, nama
+			peta[id] = s
+		}
+	}
+	if err := rs.Err(); err != nil {
+		return fmt.Errorf("laporan: dasbor kelas: %w", err)
+	}
+	return nil
 }
 
 // bacaPeta menjalankan query (id, angka) dan menerapkan angka ke entri peta.
