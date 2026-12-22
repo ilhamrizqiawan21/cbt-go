@@ -13775,3 +13775,20 @@ Dikerjakan: sidebar, bilah atas, breadcrumb, beranda admin dan guru, monitor, da
 Bukti: `CBT_WAJIB_DB=1 make check` exit 0; node --check dan git diff --check bersih. Chrome headless pada fixture demo: beranda admin/guru dan monitor di 360, 390, 1024, 1280, 1440 px, terang dan gelap, tanpa luapan mendatar; beberapa tangkapan dibandingkan dengan PNG mockup. Buka kunci, tambah waktu, pencarian, panel siswa belum masuk, sidebar ringkas, dan laci berfungsi. Sidebar tidak meluap pada tinggi 360 sampai 900 px. 18 halaman admin lain diperiksa di 360 dan 1280 px.
 Penyimpangan dari mockup: fitur butir (5) G-136 dipertahankan; baris perangkat dan jejak koneksi ditambahkan di panel; aktivitas menampilkan sampai 8 kelompok (mockup 3); di HP "Tambah waktu semua" menjadi tautan di atas saringan.
 Belum diverifikasi: kartu dengan progres terisi dan puluhan peserta, HP nyata, make test-race, rasio kontras, Paksa selesai dari panel baru, review terpisah.
+
+### HO-375 | 2026-12-22 | Claude | Kelengkapan menu CRUD, tiga tahap (G-137)
+Status: [r] disetujui owner, menunggu review terpisah. Belum di-commit.
+Dikerjakan: tahap 1 pesan galat tampil di formulirnya (tahun ajaran, akun admin, KKM, susulan, pengumuman, siswa, kelas, mapel), siswa yang sedang ujian tidak bisa dinonaktifkan, batalkan kelulusan. Tahap 2 ubah/hapus tahun ajaran, saringan status dan urut kolom di Siswa, NIP di form guru, ekspor mengikuti saringan. Tahap 3 duplikat ujian (tombol di halaman ujian), impor guru, kosongkan kursi, riwayat dan penarikan pengumuman. Rincian keputusan di G-137. Tanpa migrasi.
+Perbaikan yang ditemukan sambil jalan: dialog Tambah guru menampilkan "Guru aktif" tanpa kolom sandi; tombol "Cetak daftar peserta" di denah ruang tidak memuat skripnya; breadcrumb ikut tercetak di halaman laporan.
+Berkas baru: `internal/ujian/duplikat.go`, `internal/master/{impor_guru,ruang_kosong}.go`, `internal/sesi/pengumuman_riwayat.go`, `internal/halaman/{impor_guru,ruang_kosong,ujian_duplikat}.go`, `web/templates/halaman/impor-guru.html`, dan tesnya.
+Bukti: `CBT_WAJIB_DB=1 make check` exit 0; `make test-race` exit 0; node --check dan git diff --check bersih. Chrome headless pada fixture demo di 360 dan 1280 px, terang dan gelap, tanpa luapan halaman dan tanpa galat JS. Dicoba: duplikat ujian, impor guru sampai guru baru bisa masuk, lepas kursi, penolakan kosongkan semua saat ujian, kirim lalu tarik pengumuman (hilang dari layar siswa dalam 15 detik).
+Belum diverifikasi: kosongkan semua kursi yang berhasil lewat browser (hanya tes), impor guru 200 baris, HP nyata, pembaca layar, review terpisah.
+Diketahui: tabel Daftar ujian di 1280 px bergulir mendatar sekitar 30 px pada data demo; kolom Aksi tabel itu tidak diubah.
+
+### HO-376 | 2026-12-22 | Claude | Review HO-375 di sesi bersih, dua perbaikan (G-137)
+Status: [r] review kode selesai, tanpa temuan berat; commit disetujui owner.
+Dikerjakan: membaca seluruh diff HO-375 (domain, handler, templat, JS). (1) Impor guru menolak NIP yang digitnya hilang karena Excel membacanya sebagai angka: bentuk ilmiah (`E+17`) atau 18 digit berakhiran 000. Sebelumnya `198701012010012000` diterima. (2) Halaman monitor tetap tampil bila riwayat pengumuman gagal dimuat; galatnya dicatat di log.
+Berkas: `internal/master/impor_guru.go`, `internal/halaman/monitor.go`, dan tesnya.
+Bukti: tes NIP gagal sebelum perbaikan dan lulus sesudahnya; `CBT_WAJIB_DB=1 make check` exit 0, 24 paket ok. `make test-race` tidak diulang sesudah dua perbaikan ini.
+Diketahui, tidak diubah: monitor ujian lama juga menampilkan pengumuman semua ujian yang dikirim sesudah ujian itu selesai.
+Belum diverifikasi: sama dengan HO-375 (HP nyata, impor 200 guru, kosongkan semua kursi yang berhasil lewat browser); sesi review tidak membuka browser.

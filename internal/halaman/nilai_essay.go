@@ -207,6 +207,10 @@ func jawabGalatEssay(w http.ResponseWriter, d Deps, err error, konteks string) {
 		d.Renderer.Galat(w, http.StatusForbidden)
 	case errors.Is(err, galat.ErrTidakDitemukan) || errors.Is(err, ujian.ErrUjianTidakAda):
 		d.Renderer.Galat(w, http.StatusNotFound)
+	case errors.Is(err, galat.ErrTidakValid):
+		d.Renderer.Galat(w, http.StatusBadRequest)
+	case errors.Is(err, galat.ErrKonflik):
+		d.Renderer.Galat(w, http.StatusConflict)
 	default:
 		if d.Log != nil {
 			d.Log.Error(konteks, "err", err)

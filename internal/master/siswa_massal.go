@@ -20,12 +20,14 @@ const (
 	AksiSiswaNonaktifkan = "nonaktifkan"
 	AksiSiswaPindahKelas = "pindah_kelas"
 	AksiSiswaLuluskan    = "luluskan"
+	AksiSiswaBatalLulus  = "batal_lulus" // G-137: kembali aktif di kelas terakhir
 )
 
 var (
 	ErrAksiMassalInput        = fmt.Errorf("master: input aksi massal tidak sah: %w", galat.ErrTidakValid)
 	ErrAksiMassalBatas        = fmt.Errorf("master: jumlah siswa aksi massal melebihi batas: %w", galat.ErrTidakValid)
 	ErrSiswaSudahLulus        = fmt.Errorf("master: siswa sudah lulus: %w", galat.ErrKonflik)
+	ErrSiswaBelumLulus        = fmt.Errorf("master: siswa belum lulus: %w", galat.ErrKonflik)
 	ErrSiswaLulusTingkat      = fmt.Errorf("master: hanya siswa kelas 9 yang dapat diluluskan: %w", galat.ErrTidakValid)
 	ErrSiswaMassalSedangUjian = fmt.Errorf("master: siswa sedang ujian: %w", galat.ErrKonflik)
 )
@@ -52,7 +54,9 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 	if err != nil {
 		return err
 	}
-	if aksi != AksiSiswaAktifkan && aksi != AksiSiswaNonaktifkan && aksi != AksiSiswaPindahKelas && aksi != AksiSiswaLuluskan {
+	switch aksi {
+	case AksiSiswaAktifkan, AksiSiswaNonaktifkan, AksiSiswaPindahKelas, AksiSiswaLuluskan, AksiSiswaBatalLulus:
+	default:
 		return fmt.Errorf("%w: aksi %q", ErrAksiMassalInput, aksi)
 	}
 	if aksi == AksiSiswaPindahKelas && kelasID == 0 {
@@ -99,6 +103,10 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 				_ = rows.Close()
 				return ErrSiswaSudahLulus
 			}
+			if !s.Lulus && aksi == AksiSiswaBatalLulus {
+				_ = rows.Close()
+				return ErrSiswaBelumLulus
+			}
 			terpilih = append(terpilih, s)
 		}
 		if err := rows.Err(); err != nil {
@@ -112,17 +120,8 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 
 		cabutAkses := aksi == AksiSiswaNonaktifkan || aksi == AksiSiswaLuluskan
 		if cabutAkses {
-			var nama string
-			err := tx.QueryRowContext(ctx,
-				`SELECT s.nama
-				 FROM sesi_ujian u JOIN siswa s ON s.id = u.siswa_id
-				 WHERE u.siswa_id IN (`+ph+`) AND u.status IN ('sedang_ujian','keluar_paksa')
-				 ORDER BY s.id LIMIT 1 FOR UPDATE`, args...).Scan(&nama)
-			if err == nil {
-				return &SiswaMassalSedangUjianError{Nama: nama}
-			}
-			if !errors.Is(err, sql.ErrNoRows) {
-				return fmt.Errorf("master: cek sesi siswa massal: %w", err)
+			if err := tolakSedangUjian(ctx, tx, args); err != nil {
+				return err
 			}
 		}
 
@@ -142,6 +141,10 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 			if _, err := tx.ExecContext(ctx, `UPDATE siswa SET aktif = FALSE, lulus_pada = NOW() WHERE lulus_pada IS NULL AND id IN (`+ph+`)`, args...); err != nil {
 				return fmt.Errorf("master: luluskan siswa massal: %w", err)
 			}
+		case AksiSiswaBatalLulus:
+			if _, err := tx.ExecContext(ctx, `UPDATE siswa SET aktif = TRUE, lulus_pada = NULL WHERE id IN (`+ph+`)`, args...); err != nil {
+				return fmt.Errorf("master: batalkan kelulusan massal: %w", err)
+			}
 		case AksiSiswaAktifkan, AksiSiswaNonaktifkan:
 			aktif := aksi == AksiSiswaAktifkan
 			if _, err := tx.ExecContext(ctx, `UPDATE siswa SET aktif = ? WHERE id IN (`+ph+`)`, append([]any{aktif}, args...)...); err != nil {
@@ -154,8 +157,8 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 		}
 
 		if cabutAkses {
-			if _, err := tx.ExecContext(ctx, `DELETE FROM sesi_login WHERE siswa_id IN (`+ph+`)`, args...); err != nil {
-				return fmt.Errorf("master: hapus sesi login siswa massal: %w", err)
+			if err := cabutLoginSiswa(ctx, tx, args); err != nil {
+				return err
 			}
 		}
 
@@ -175,6 +178,30 @@ func (l *Layanan) AksiMassalSiswa(ctx context.Context, pelakuID uint64, ids []ui
 		return nil
 	})
 	return err
+}
+
+// tolakSedangUjian mengunci sesi berjalan para siswa dan menolak bila ada; siswa harus sudah terkunci.
+func tolakSedangUjian(ctx context.Context, tx *sql.Tx, ids []any) error {
+	var nama string
+	err := tx.QueryRowContext(ctx,
+		`SELECT s.nama
+		 FROM sesi_ujian u JOIN siswa s ON s.id = u.siswa_id
+		 WHERE u.siswa_id IN (`+placeholders(len(ids))+`) AND u.status IN ('sedang_ujian','keluar_paksa')
+		 ORDER BY s.id LIMIT 1 FOR UPDATE`, ids...).Scan(&nama)
+	if err == nil {
+		return &SiswaMassalSedangUjianError{Nama: nama}
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("master: cek sesi berjalan siswa: %w", err)
+	}
+	return nil
+}
+
+func cabutLoginSiswa(ctx context.Context, tx *sql.Tx, ids []any) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM sesi_login WHERE siswa_id IN (`+placeholders(len(ids))+`)`, ids...); err != nil {
+		return fmt.Errorf("master: hapus sesi login siswa: %w", err)
+	}
+	return nil
 }
 
 func validasiIDMassal(ids []uint64) ([]uint64, error) {

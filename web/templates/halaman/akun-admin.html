@@ -8,6 +8,7 @@
   </button>
 </div>
 {{if .Pesan}}<template data-toast="sukses">{{.Pesan}}</template>{{end}}
+{{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
 {{if .Sandi}}
 <section class="kartu form-halaman" aria-labelledby="sandi-baru">
   <h2 class="judul-kartu" id="sandi-baru">Kata sandi baru</h2>
@@ -41,13 +42,14 @@
   </table>
 </div>
 {{else}}<div class="kartu kosong"><p class="meta">Belum ada akun admin.</p></div>{{end}}
-<dialog class="dialog" id="dlg-admin-tambah" aria-labelledby="admin-tambah-judul">
+{{$tambah := and .DialogBuka (not .UbahID)}}
+<dialog class="dialog" id="dlg-admin-tambah"{{if $tambah}} open data-buka-otomatis{{end}} aria-labelledby="admin-tambah-judul">
   <form method="post">
     <input type="hidden" name="aksi" value="buat" data-bawaan="buat">
     <div class="isi">
       <h2 class="judul-kartu" id="admin-tambah-judul">Tambah admin</h2>
-      <div class="field"><label class="label wajib" for="admin-nama">Nama</label><input class="input" id="admin-nama" name="nama" required maxlength="150" autofocus></div>
-      <div class="field"><label class="label wajib" for="admin-user">Nama pengguna</label><input class="input" id="admin-user" name="username" required maxlength="64" autocomplete="off"></div>
+      <div class="field"><label class="label wajib" for="admin-nama">Nama</label><input class="input" id="admin-nama" name="nama" value="{{if $tambah}}{{.FormNama}}{{end}}" required maxlength="150"{{if and $tambah $.GalatNama}} aria-invalid="true" aria-describedby="g-admin-nama"{{end}}>{{if and $tambah $.GalatNama}}<p class="galat" id="g-admin-nama" role="alert">{{$.GalatNama}}</p>{{end}}</div>
+      <div class="field"><label class="label wajib" for="admin-user">Nama pengguna</label><input class="input" id="admin-user" name="username" value="{{if $tambah}}{{.FormUsername}}{{end}}" required maxlength="64" autocomplete="off"{{if and $tambah $.GalatUsername}} aria-invalid="true" aria-describedby="g-admin-user"{{end}}>{{if and $tambah $.GalatUsername}}<p class="galat" id="g-admin-user" role="alert">{{$.GalatUsername}}</p>{{end}}</div>
     </div>
     <div class="kaki">
       <button class="tombol" type="button" data-tutup-dialog>Batal</button>
@@ -56,13 +58,14 @@
   </form>
 </dialog>
 {{range .Daftar}}
-<dialog class="dialog" id="dlg-admin-ubah-{{.ID}}" aria-labelledby="admin-ubah-judul-{{.ID}}">
+{{$ubah := and $.DialogBuka (eq $.UbahID .ID)}}
+<dialog class="dialog" id="dlg-admin-ubah-{{.ID}}"{{if $ubah}} open data-buka-otomatis{{end}} aria-labelledby="admin-ubah-judul-{{.ID}}">
   <h2 id="admin-ubah-judul-{{.ID}}" class="judul-kartu">Ubah akun admin</h2>
   <form method="post">
     <input type="hidden" name="aksi" value="ubah" data-bawaan="ubah">
     <input type="hidden" name="admin_id" value="{{.ID}}" data-bawaan="{{.ID}}">
-    <div class="field"><label class="label wajib" for="admin-ubah-nama-{{.ID}}">Nama</label><input class="input" id="admin-ubah-nama-{{.ID}}" name="nama" value="{{.Nama}}" data-bawaan="{{.Nama}}" maxlength="150" required></div>
-    <div class="field"><label class="label wajib" for="admin-ubah-user-{{.ID}}">Nama pengguna</label><input class="input" id="admin-ubah-user-{{.ID}}" name="username" value="{{.Username}}" data-bawaan="{{.Username}}" maxlength="64" required></div>
+    <div class="field"><label class="label wajib" for="admin-ubah-nama-{{.ID}}">Nama</label><input class="input" id="admin-ubah-nama-{{.ID}}" name="nama" value="{{if $ubah}}{{$.FormNama}}{{else}}{{.Nama}}{{end}}" data-bawaan="{{.Nama}}" required maxlength="150"{{if and $ubah $.GalatNama}} aria-invalid="true" aria-describedby="g-admin-ubah-nama-{{.ID}}"{{end}}>{{if and $ubah $.GalatNama}}<p class="galat" id="g-admin-ubah-nama-{{.ID}}" role="alert">{{$.GalatNama}}</p>{{end}}</div>
+      <div class="field"><label class="label wajib" for="admin-ubah-user-{{.ID}}">Nama pengguna</label><input class="input" id="admin-ubah-user-{{.ID}}" name="username" value="{{if $ubah}}{{$.FormUsername}}{{else}}{{.Username}}{{end}}" data-bawaan="{{.Username}}" required maxlength="64" autocomplete="off"{{if and $ubah $.GalatUsername}} aria-invalid="true" aria-describedby="g-admin-ubah-user-{{.ID}}"{{end}}>{{if and $ubah $.GalatUsername}}<p class="galat" id="g-admin-ubah-user-{{.ID}}" role="alert">{{$.GalatUsername}}</p>{{end}}</div>
     <div class="kaki">
       <button class="tombol" type="button" data-tutup-dialog>Batal</button>
       <button class="tombol tombol-utama" type="submit" data-kirim>Simpan perubahan</button>

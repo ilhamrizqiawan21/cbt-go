@@ -92,6 +92,7 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
 .input-cari { padding-left: 34px; }
 .ikon-cari { position: absolute; left: 10px; top: 10px; color: var(--muted-foreground); pointer-events: none; }
 .cek { display: inline-flex; align-items: center; gap: var(--s-2); }
+[data-hanya][hidden] { display: none; }
 .cek input { width: 16px; height: 16px; accent-color: var(--primary); margin: 0; }
 .cek .saklar, .saklar { appearance: none; width: 36px; height: 20px; border-radius: 999px; background: var(--border); position: relative; margin: 0; transition: background var(--dur-fast); }
 .saklar::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--card); transition: transform var(--dur-fast) var(--ease); box-shadow: 0 1px 2px oklch(0 0 0 / 0.3); }
@@ -101,6 +102,7 @@ input[type="checkbox"], input[type="radio"] { cursor: pointer; }
 /* Kartu */
 .kartu { min-width: 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--s-4); }
 .kartu > * { min-width: 0; }
+.kartu-susun { display: grid; gap: var(--s-4); }
 .kartu-ringkas { border-top: 3px solid var(--kat, var(--primary)); display: grid; gap: var(--s-2); }
 .kartu-ringkas .kepala { display: flex; align-items: center; gap: var(--s-3); color: var(--muted-foreground); font-weight: 500; }
 .kartu-ringkas .nilai { font-size: var(--text-3xl); line-height: var(--lh-3xl); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -768,6 +770,7 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
   body:has(.laporan-cetak) .laporan-kontrol,
   body:has(.laporan-cetak) .tanpa-cetak,
   body:has(.laporan-cetak) nav:has(.tab-hub),
+  body:has(.laporan-cetak) .konten > nav,
   body:has(.laporan-cetak) .konten > .kepala-halaman,
   body:has(.laporan-cetak) .laporan-cetak > .judul-kartu { display: none; }
   body:has(.laporan-cetak) .konten { padding: 0; }
@@ -1468,7 +1471,7 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
 .bangku[data-sejenjang] { border-color: var(--warning); box-shadow: inset 0 0 0 1px var(--warning); }
 .bangku-kepala { display: flex; justify-content: space-between; gap: var(--s-2); color: var(--muted-foreground); font-size: var(--text-sm); }
 .bangku-kepala .status-peringatan { color: var(--warning-text); font-weight: 600; }
-.kursi { --kat: var(--border); display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); min-height: 44px; padding: var(--s-1) var(--s-2); border-left: 3px solid var(--kat); border-radius: var(--radius-control); background: color-mix(in oklab, var(--kat) 8%, var(--card)); }
+.kursi { --kat: var(--border); display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto auto; align-items: center; gap: var(--s-2); min-height: 44px; padding: var(--s-1) var(--s-2); border-left: 3px solid var(--kat); border-radius: var(--radius-control); background: color-mix(in oklab, var(--kat) 8%, var(--card)); }
 .kursi[data-tingkat="7"] { --kat: var(--chart-1); }
 .kursi[data-tingkat="8"] { --kat: var(--chart-3); }
 .kursi[data-tingkat="9"] { --kat: var(--chart-6); }

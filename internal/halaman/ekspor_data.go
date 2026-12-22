@@ -87,8 +87,9 @@ func tanganiEksporSiswa(d Deps, pdf ...bool) http.HandlerFunc {
 	pakaiPDF := len(pdf) > 0 && pdf[0]
 	return func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
-		filter, sah := parseFilterSiswa(q.Get("cari"), q.Get("kelas"), "1")
-		if !sah || d.Siswa == nil {
+		filter, galatFilter := bacaFilterSiswa(q.Get)
+		filter.Halaman = 1
+		if galatFilter != "" || d.Siswa == nil {
 			d.Renderer.Galat(w, http.StatusBadRequest)
 			return
 		}
@@ -101,6 +102,9 @@ func tanganiEksporSiswa(d Deps, pdf ...bool) http.HandlerFunc {
 					tabel.Subjudul = "Kelas " + k.Nama
 				}
 			}
+		}
+		if filter.Status != "" {
+			tabel.Subjudul += " · status " + filter.Status
 		}
 		if filter.Cari != "" {
 			tabel.Subjudul += " · pencarian \"" + filter.Cari + "\""

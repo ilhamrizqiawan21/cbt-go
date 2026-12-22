@@ -72,6 +72,9 @@ func Pasang(mux *http.ServeMux, d Deps) {
 			mux.Handle("GET "+awal+"/ujian/{id}/susulan", hanya(tanganiSusulan(d, awal, susulan)))
 			mux.Handle("POST "+awal+"/ujian/{id}/susulan", hanya(tanganiSusulan(d, awal, susulan)))
 		}
+		if riwayat, ok := d.Monitor.(pengelolaRiwayatPengumuman); ok {
+			mux.Handle("POST "+awal+"/ujian/{id}/pengumuman/{pid}/tarik", hanya(tanganiTarikPengumuman(d, awal, riwayat)))
+		}
 		if pengirim, ok := d.Monitor.(pengirimPengumuman); ok {
 			mux.Handle("POST "+awal+"/ujian/{id}/pengumuman", hanya(tanganiKirimPengumuman(d, awal, pengirim)))
 		}
@@ -140,6 +143,17 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.Handle("GET /admin/siswa/ekspor.pdf", hanyaAdmin(tanganiEksporSiswa(d, true)))
 	mux.Handle("POST /admin/siswa", hanyaAdmin(tanganiSiswaBuat(d)))
 	mux.Handle("POST /admin/siswa/massal", hanyaAdmin(tanganiSiswaMassal(d)))
+	if pd, ok := d.KelolaUjian.(pendugaUjian); ok {
+		mux.Handle("POST /admin/ujian/{id}/duplikat", hanyaAdmin(tanganiUjianDuplikat(d, pd)))
+	}
+	if ig, ok := d.Guru.(pengimporGuru); ok {
+		simpan := baruPratinjau[master.BarisImporGuru](UmurPratinjauImpor, MaksPratinjauImpor, d.Jam)
+		mux.Handle("GET /admin/guru/impor", hanyaAdmin(tanganiGuruImporUnggah(d)))
+		mux.Handle("GET /admin/guru/impor/template.csv", hanyaAdmin(tanganiGuruImporTemplate(d, master.FormatCSV)))
+		mux.Handle("GET /admin/guru/impor/template.xlsx", hanyaAdmin(tanganiGuruImporTemplate(d, master.FormatXLSX)))
+		mux.Handle("POST /admin/guru/impor", hanyaAdmin(tanganiGuruImporPratinjau(d, ig, simpan)))
+		mux.Handle("POST /admin/guru/impor/simpan", hanyaAdmin(tanganiGuruImporSimpan(d, ig, simpan)))
+	}
 	mux.Handle("GET /admin/siswa/impor", hanyaAdmin(tanganiImporUnggah(d)))
 	mux.Handle("GET /admin/siswa/impor/template.csv", hanyaAdmin(tanganiImporTemplate(d, master.FormatCSV)))
 	mux.Handle("GET /admin/siswa/impor/template.xlsx", hanyaAdmin(tanganiImporTemplate(d, master.FormatXLSX)))
@@ -155,6 +169,10 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("POST /admin/ruang", hanyaAdmin(tanganiRuangSimpan(d, true)))
 		mux.Handle("POST /admin/ruang/tempatkan", hanyaAdmin(tanganiRuangTempatkan(d)))
 		mux.Handle("POST /admin/ruang/pindah", hanyaAdmin(tanganiRuangPindah(d)))
+		if pk, ok := d.Ruang.(pengosongKursi); ok {
+			mux.Handle("POST /admin/ruang/lepas", hanyaAdmin(tanganiRuangLepas(d, pk)))
+			mux.Handle("POST /admin/ruang/kosongkan", hanyaAdmin(tanganiRuangKosongkan(d, pk)))
+		}
 		mux.Handle("GET /admin/ruang/{id}", hanyaAdmin(tanganiRuangDenah(d)))
 		mux.Handle("GET /admin/ruang/{id}/ekspor.xlsx", hanyaAdmin(tanganiEksporRuangDenah(d, false)))
 		mux.Handle("GET /admin/ruang/{id}/ekspor.pdf", hanyaAdmin(tanganiEksporRuangDenah(d, true)))
@@ -208,6 +226,8 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	if tahun, ok := d.Pengaturan.(pengelolaTahunAjaran); ok && d.Kelas != nil {
 		mux.Handle("GET /admin/tahun-ajaran", hanyaAdmin(tanganiTahunAjaran(d, tahun)))
 		mux.Handle("POST /admin/tahun-ajaran", hanyaAdmin(tanganiTahunAjaran(d, tahun)))
+		mux.Handle("POST /admin/tahun-ajaran/{id}", hanyaAdmin(tanganiTahunAjaranUbah(d, tahun)))
+		mux.Handle("POST /admin/tahun-ajaran/{id}/hapus", hanyaAdmin(tanganiTahunAjaranHapus(d, tahun)))
 		mux.Handle("GET /admin/pemetaan-rombel", hanyaAdmin(tanganiPemetaanRombel(d, tahun)))
 		mux.Handle("POST /admin/pemetaan-rombel", hanyaAdmin(tanganiPemetaanRombel(d, tahun)))
 	}

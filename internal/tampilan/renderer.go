@@ -246,6 +246,12 @@ func (r *Renderer) Galat(w http.ResponseWriter, status int) {
 	case http.StatusForbidden:
 		judul = "Akses ditolak"
 		pesan = "Halaman ini tidak tersedia untuk akun Anda."
+	case http.StatusBadRequest:
+		judul = "Isian tidak sah"
+		pesan = "Kembali ke halaman sebelumnya, periksa isian, lalu coba lagi."
+	case http.StatusConflict:
+		judul = "Perubahan tidak bisa disimpan"
+		pesan = "Data masih dipakai atau sudah berubah. Kembali ke halaman sebelumnya, muat ulang, lalu coba lagi."
 	}
 
 	data := map[string]any{

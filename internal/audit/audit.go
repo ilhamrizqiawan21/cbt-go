@@ -38,6 +38,7 @@ const (
 	AksiSesiSusulan        Aksi = "sesi.susulan"         // UJ-05: objek ujian, detail {jumlah, mulai, selesai}; tanpa NIS/nama
 	AksiSesiSusulanBatal   Aksi = "sesi.susulan_batal"   // UJ-05: objek ujian, detail {siswa_id}
 	AksiSesiReset          Aksi = "sesi.reset"           // UJ-09: objek ujian, detail {siswa_id (0 = semua), jumlah}
+	AksiPengumumanTarik    Aksi = "pengumuman.tarik"     // G-137: objek ujian (kosong = semua), detail {pengumuman_id}; isi pesan tidak dicatat
 	AksiPengumumanKirim    Aksi = "pengumuman.kirim"     // objek ujian (kosong = semua), detail {pengumuman_id, panjang}; isi pesan tidak dicatat
 	AksiSesiPaksaSelesai   Aksi = "sesi.paksa_selesai"   // SE-10: objek sesi, detail {ujian_id, status_asal}
 	AksiSesiKeluarAplikasi Aksi = "sesi.keluar_aplikasi" // EB-02: siswa keluar APK dengan PIN pengawas; objek sesi, detail {ujian_id}; sesi jadi keluar_paksa; tanpa PIN
@@ -49,6 +50,7 @@ const (
 	AksiAdminBuat          Aksi = "admin.buat"        // AU-15: objek pengguna, detail {username, nama}; tanpa sandi/hash
 	AksiAdminAturAktif     Aksi = "admin.atur_aktif"  // AU-15: detail {username, aktif}
 	AksiAdminResetSandi    Aksi = "admin.reset_sandi" // AU-15: detail {username}
+	AksiGuruImpor          Aksi = "guru.impor"        // G-137: detail {jumlah, format}; tanpa sandi
 	AksiGuruHapus          Aksi = "guru.hapus"        // MS-06: detail {username}
 	AksiPengaturanUbah     Aksi = "pengaturan.ubah"   // MS-09: objek pengaturan, detail {nama_sekolah, panjang_kop}
 	AksiPenggunaMasuk      Aksi = "pengguna.masuk"
@@ -61,6 +63,7 @@ const (
 	AksiUjianBuat          Aksi = "ujian.buat"
 	AksiUjianUbah          Aksi = "ujian.ubah"
 	AksiUjianHapus         Aksi = "ujian.hapus"
+	AksiUjianDuplikat      Aksi = "ujian.duplikat" // G-137: objek ujian baru, detail {asal_id, judul, soal, kelas}
 	AksiUjianAturToken     Aksi = "ujian.atur_token"
 	AksiUjianAturKelas     Aksi = "ujian.atur_kelas"
 	AksiKelasBuat          Aksi = "kelas.buat"
@@ -73,6 +76,7 @@ const (
 	AksiSiswaKartuUlang    Aksi = "siswa.kartu_ulang"  // MS-05: objek kelas, detail {jumlah}; tanpa PIN/NIS
 	AksiSiswaImpor         Aksi = "siswa.impor"        // MS-03a: satu baris per impor, detail {jumlah, format}; tanpa NIS/PIN per siswa
 	AksiTahunAjaranBuat    Aksi = "tahun_ajaran.buat"  // TA-01: objek tahun_ajaran, detail {nama, semester}
+	AksiTahunAjaranUbah    Aksi = "tahun_ajaran.ubah"  // G-137: detail {nama_lama, semester_lama, nama, semester}
 	AksiTahunAjaranAktif   Aksi = "tahun_ajaran.aktif" // TA-01: detail {nama, semester, sebelumnya_id (0 = tidak ada)}
 	AksiTahunAjaranHapus   Aksi = "tahun_ajaran.hapus" // TA-01: detail {nama, semester}
 	AksiPINMapelGanti      Aksi = "pin_mapel.ganti"    // objek mapel, detail {tingkat, sesi_dicabut}; tanpa PIN
@@ -81,6 +85,8 @@ const (
 	AksiRuangUbah          Aksi = "ruang.ubah"         // RU-01: detail {nama_lama, bangku_lama, nama, jumlah_bangku}
 	AksiRuangHapus         Aksi = "ruang.hapus"        // RU-01: detail {nama, siswa_dilepas}
 	AksiRuangTempatkan     Aksi = "ruang.tempatkan"    // RU-01: penempatan otomatis, detail {siswa, ruang, sejenjang, sendiri}
+	AksiRuangLepas         Aksi = "ruang.lepas"        // G-137: objek siswa, detail {ruang_id, kursi}
+	AksiRuangKosongkan     Aksi = "ruang.kosongkan"    // G-137: seluruh penempatan, detail {siswa}
 	AksiRuangPindah        Aksi = "ruang.pindah"       // RU-01: objek siswa, detail {ruang_id, kursi, tukar_dengan}
 )
 

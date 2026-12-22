@@ -35,6 +35,8 @@ var pesanRuangMap = map[string]string{
 	"ruang-diubah":  "Ruang diperbarui.",
 	"ruang-dihapus": "Ruang dihapus. Siswa di dalamnya perlu diberi kursi lagi.",
 	"kursi-pindah":  "Kursi siswa diperbarui.",
+	"kursi-lepas":   "Kursi dikosongkan.",
+	"kursi-kosong":  "Semua kursi dikosongkan.",
 }
 
 var galatRuangMap = map[string]string{
@@ -60,6 +62,8 @@ type dataRuang struct {
 	PesanGalat    string
 	GalatTempat   string
 	DialogTempat  bool
+	GalatKosong   string
+	DialogKosong  bool
 	SudahAdaKursi bool
 
 	DialogFormBuka bool

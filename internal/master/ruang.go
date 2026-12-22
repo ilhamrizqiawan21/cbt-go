@@ -23,6 +23,7 @@ var (
 	ErrPenempatanSaatUjian = fmt.Errorf("master: penempatan ulang ditolak saat ujian berjalan: %w", galat.ErrKonflik)  // 409
 	ErrKursiTerisi         = fmt.Errorf("master: kursi tujuan sudah ditempati: %w", galat.ErrKonflik)                  // 409
 	ErrKursiTidakSah       = fmt.Errorf("master: nomor kursi di luar ruang: %w", galat.ErrTidakValid)                  // 400
+	ErrSiswaTanpaKursi     = fmt.Errorf("master: siswa tidak punya kursi: %w", galat.ErrTidakDitemukan)                // 404
 	ErrSiswaTidakAktifUji  = fmt.Errorf("master: siswa tidak aktif tidak bisa diberi kursi: %w", galat.ErrTidakValid)  // 400
 )
 

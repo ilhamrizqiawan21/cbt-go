@@ -30,11 +30,13 @@ type dataTabUjian struct {
 type dataUjianHub struct {
 	Layout
 	dataTabUjian
-	Kelas    []string
-	URLUbah  string
-	URLHapus string
-	URLKelas string
-	URLToken string
+	Kelas       []string
+	URLUbah     string
+	URLDuplikat string
+	PesanSukses string
+	URLHapus    string
+	URLKelas    string
+	URLToken    string
 }
 
 // indukHub menentukan item sidebar dan breadcrumb induk untuk halaman anak ujian, supaya
@@ -166,6 +168,8 @@ func susunHubUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, u u
 		dataTabUjian: buatTabUjian(awal, u, namaMapel, st, cls, "Ringkasan"),
 		Kelas:        nama,
 		URLUbah:      fmt.Sprintf("%s/ujian?ubah=%d", awal, u.ID),
+		URLDuplikat:  fmt.Sprintf("%s/ujian?duplikat=%d", awal, u.ID),
+		PesanSukses:  pesanUjianMap[r.URL.Query().Get("pesan")],
 		URLHapus:     fmt.Sprintf("%s/ujian?hapus=%d", awal, u.ID),
 		URLKelas:     fmt.Sprintf("%s/ujian?kelas=%d", awal, u.ID),
 		URLToken:     fmt.Sprintf("%s/ujian?token=%d", awal, u.ID),

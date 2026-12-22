@@ -14,7 +14,7 @@
     <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
     <form method="post" action="{{.Aksi}}">
       {{if .Kueri}}<input type="hidden" name="kueri" value="{{.Kueri}}">
-      {{end}}{{range .Tersembunyi}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}">
+      {{end}}{{range .Tersembunyi}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}" data-tetap>
       {{end}}<button class="tombol tombol-bahaya" type="submit" data-kirim data-tombol-kirim>{{.Tombol}}</button>
     </form>
   </div>

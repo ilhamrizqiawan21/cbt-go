@@ -14,6 +14,7 @@ var (
 	ErrTahunAjaranTidakAda   = fmt.Errorf("master: tahun ajaran tidak ada: %w", galat.ErrTidakDitemukan)  // 404
 	ErrTahunAjaranDipakai    = fmt.Errorf("master: tahun ajaran sudah punya ujian: %w", galat.ErrKonflik) // 409
 	ErrTahunAjaranAda        = fmt.Errorf("master: tahun ajaran dan semester itu sudah ada: %w", galat.ErrKonflik)
+	ErrTahunAjaranAktif      = fmt.Errorf("master: tahun ajaran aktif tidak boleh dihapus: %w", galat.ErrKonflik)
 	ErrInputTahunAjaran      = fmt.Errorf("master: input tahun ajaran tidak sah: %w", galat.ErrTidakValid) // 400
 	ErrPetaRombelInput       = fmt.Errorf("master: pemetaan rombel tidak sah: %w", galat.ErrTidakValid)    // 400
 	ErrPetaRombelSedangUjian = fmt.Errorf("master: ada siswa kelas asal yang sedang ujian: %w", galat.ErrKonflik)
@@ -45,7 +46,9 @@ var DaftarJenisUjian = []JenisUjian{
 //	BuatTahunAjaran(ctx, pelakuID, nama, semester string, jadikanAktif bool) (TahunAjaran, error)
 //	// AktifkanTahunAjaran menonaktifkan yang lama dan mengaktifkan id dalam satu tx. Audit tahun_ajaran.aktif.
 //	AktifkanTahunAjaran(ctx, pelakuID, id uint64) (TahunAjaran, error)
-//	// HapusTahunAjaran: ditolak ErrTahunAjaranDipakai bila ada ujian yang merujuknya.
+//	// UbahTahunAjaran memperbaiki nama/semester; ujian yang merujuknya ikut memakai nama baru (G-137).
+//	UbahTahunAjaran(ctx, pelakuID, id uint64, nama, semester string) (TahunAjaran, error)
+//	// HapusTahunAjaran: ditolak ErrTahunAjaranAktif bila sedang aktif, dan ErrTahunAjaranDipakai bila ada ujian yang merujuknya.
 //	HapusTahunAjaran(ctx, pelakuID, id uint64) error
 //	// Daftar urut nama DESC, semester genap dulu; JumlahUjian terisi.
 //	DaftarTahunAjaran(ctx) ([]TahunAjaran, error)

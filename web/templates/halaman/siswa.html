@@ -37,6 +37,16 @@
         {{end}}
       </select>
     </div>
+    <div>
+      <label class="sr-only" for="f-saring-status">Saring status</label>
+      <select class="select select-auto" id="f-saring-status" name="status">
+        <option value="">Semua status</option>
+        <option value="aktif"{{if eq .Filter.Status "aktif"}} selected{{end}}>Aktif</option>
+        <option value="nonaktif"{{if eq .Filter.Status "nonaktif"}} selected{{end}}>Nonaktif</option>
+        <option value="lulus"{{if eq .Filter.Status "lulus"}} selected{{end}}>Lulus</option>
+      </select>
+    </div>
+    {{if .Filter.Urut}}<input type="hidden" name="urut" value="{{.Filter.Urut}}">{{end}}{{if .Filter.Turun}}<input type="hidden" name="arah" value="turun">{{end}}
     <button class="tombol" type="submit">Terapkan</button>
     {{if .AdaFilter}}
     <a class="tombol tombol-hantu" href="{{.URLHapusFilter}}">Hapus filter</a>
@@ -44,8 +54,8 @@
   </form>
   <div class="dorong">
     <div class="aksi-ekspor" role="group" aria-label="Unduh daftar siswa">
-      <a class="tombol tombol-ikon pdf" href="/admin/siswa/ekspor.pdf?kelas={{.Filter.KelasID}}&amp;cari={{.Filter.Cari | urlquery}}" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
-      <a class="tombol tombol-ikon excel" href="/admin/siswa/ekspor.xlsx?kelas={{.Filter.KelasID}}&amp;cari={{.Filter.Cari | urlquery}}" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
+      <a class="tombol tombol-ikon pdf" href="{{.URLEksporPDF}}" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
+      <a class="tombol tombol-ikon excel" href="{{.URLEksporXLSX}}" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
     </div>
   </div>
 </div>
@@ -82,9 +92,7 @@
 {{end}}
 
 <form id="form-aksi-massal" method="post" action="/admin/siswa/massal" data-aksi-massal-form>
-  <input type="hidden" name="f_cari" value="{{.Filter.Cari}}">
-  <input type="hidden" name="f_kelas" value="{{if .Filter.KelasID}}{{.Filter.KelasID}}{{end}}">
-  <input type="hidden" name="f_hal" value="{{.Filter.Halaman}}">
+  {{range .Tersembunyi}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}" data-tetap>{{end}}
   <div class="bilah-aksi" data-aksi-massal hidden>
     <p class="meta"><span data-aksi-massal-jumlah>0</span> siswa dipilih</p>
     <label class="sr-only" for="aksi-massal">Aksi siswa</label>
@@ -93,6 +101,7 @@
       <option value="aktifkan">Aktifkan</option>
       <option value="nonaktifkan">Nonaktifkan</option>
       <option value="luluskan">Luluskan siswa kelas 9</option>
+      <option value="batal_lulus">Batalkan kelulusan</option>
       <option value="pindah_kelas">Pindah kelas</option>
     </select>
     <label class="sr-only" for="kelas-massal">Kelas tujuan</label>
@@ -116,10 +125,10 @@
           <input type="checkbox" id="pilih-semua-siswa" data-aksi-massal-semua aria-label="Pilih semua siswa di halaman ini">
         </th>
         <th scope="col">No</th>
-        <th scope="col">NIS</th>
-        <th scope="col">Nama siswa</th>
-        <th scope="col">Kelas</th>
-        <th scope="col">Status</th>
+        {{template "kepala-urut" (dict "K" .KepalaNIS)}}
+        {{template "kepala-urut" (dict "K" .KepalaNama)}}
+        {{template "kepala-urut" (dict "K" .KepalaKelas)}}
+        {{template "kepala-urut" (dict "K" .KepalaStatus)}}
         <th scope="col">Aksi</th>
       </tr>
     </thead>
@@ -230,9 +239,7 @@
 
 <dialog class="dialog" id="dlg-siswa-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="dfs-judul">
   <form method="post" action="{{.FormAction}}">
-    <input type="hidden" name="f_cari" value="{{.Filter.Cari}}">
-    <input type="hidden" name="f_kelas" value="{{if .Filter.KelasID}}{{.Filter.KelasID}}{{end}}">
-    <input type="hidden" name="f_hal" value="{{.Filter.Halaman}}">
+    {{range .Tersembunyi}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}" data-tetap>{{end}}
     <div class="isi">
       <h2 class="judul-kartu" id="dfs-judul" data-judul-dialog>{{if .FormModeTambah}}Tambah siswa{{else}}Ubah siswa{{end}}</h2>
       {{if .GalatUmum}}
@@ -258,12 +265,10 @@
         </select>
         {{if .GalatKelas}}<p class="galat" id="g-kelas-siswa">{{.GalatKelas}}</p>{{end}}
       </div>
-      {{if not .FormModeTambah}}
-      <label class="cek">
+      <label class="cek" data-hanya="ubah"{{if .FormModeTambah}} hidden{{end}}>
         <input type="checkbox" name="aktif" value="1"{{if .FormAktif}} checked{{end}}>
         <span>Siswa aktif</span>
       </label>
-      {{end}}
     </div>
     <div class="kaki">
       <button class="tombol" type="button" data-tutup-dialog>Batal</button>
@@ -272,6 +277,6 @@
   </form>
 </dialog>
 
-{{template "dialog-hapus" (dict "ID" "dlg-siswa-hapus" "Buka" .DialogHapusBuka "Judul" (printf "Hapus siswa %s?" .HapusNama) "Teks" "Data login siswa akan dihapus permanen." "Galat" .GalatHapus "Aksi" (printf "/admin/siswa/%d/hapus" .HapusID) "Tombol" "Hapus siswa" "Tersembunyi" .HapusTersembunyi)}}
+{{template "dialog-hapus" (dict "ID" "dlg-siswa-hapus" "Buka" .DialogHapusBuka "Judul" (printf "Hapus siswa %s?" .HapusNama) "Teks" "Data login siswa akan dihapus permanen." "Galat" .GalatHapus "Aksi" (printf "/admin/siswa/%d/hapus" .HapusID) "Tombol" "Hapus siswa" "Tersembunyi" .Tersembunyi)}}
 {{end}}
 {{define "skrip"}}<script src="{{aset "js/siswa.js"}}" defer></script>{{end}}

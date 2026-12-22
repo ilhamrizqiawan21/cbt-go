@@ -85,6 +85,20 @@
 
 {{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 {{template "dialog-pindah-kursi" .}}
+<dialog class="dialog dialog-konfirmasi" id="dlg-lepas-kursi" aria-labelledby="dlk-judul">
+  <div class="isi">
+    <h2 class="judul-kartu" id="dlk-judul" data-judul-dialog>Kosongkan kursi?</h2>
+    <p>Siswa masuk ke daftar "Belum punya kursi" di halaman Ruang ujian. Data siswa dan nilainya tidak berubah.</p>
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
+    <form method="post" action="/admin/ruang/lepas">
+      <input type="hidden" name="siswa_id">
+      <input type="hidden" name="kembali" value="{{.Kembali}}" data-tetap>
+      <button class="tombol tombol-bahaya" type="submit" data-kirim>Kosongkan kursi</button>
+    </form>
+  </div>
+</dialog>
 {{end}}
 {{define "kursi-denah"}}
 <div class="kursi"{{with .S}} data-tingkat="{{.Tingkat}}"{{end}}>
@@ -94,8 +108,12 @@
   <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-pindah" data-judul="Pindahkan {{.Nama}}" data-isi-siswa_id="{{.SiswaID}}" data-isi-ruang_id="{{$.Ruang}}" aria-label="Pindahkan {{.Nama}} dari kursi {{$.Nomor}}" title="Pindahkan atau tukar kursi">
     <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
   </button>
+  <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-lepas-kursi" data-judul="Kosongkan kursi {{.Nama}}?" data-isi-siswa_id="{{.SiswaID}}" aria-label="Kosongkan kursi {{$.Nomor}}, {{.Nama}}" title="Kosongkan kursi">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
+  </button>
   {{else}}
   <span class="kursi-isi kursi-kosong">Kosong</span>
   {{end}}
 </div>
 {{end}}
+{{define "skrip"}}<script src="{{aset "js/kartu.js"}}" defer></script>{{end}}

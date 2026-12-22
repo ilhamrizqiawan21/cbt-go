@@ -176,58 +176,66 @@ func (l *Layanan) Buat(ctx context.Context, p auth.Pelaku, m Masukan) (Ujian, er
 
 	var dibuat Ujian
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
-		var ta *uint64
-		if m.TahunAjaranID != 0 {
-			var ada uint64
-			if err := tx.QueryRowContext(ctx, `SELECT id FROM tahun_ajaran WHERE id = ?`, m.TahunAjaranID).Scan(&ada); err != nil {
-				if errors.Is(err, sql.ErrNoRows) {
-					return fmt.Errorf("%w: tahun ajaran tidak ada", ErrInputUjian)
-				}
-				return fmt.Errorf("ujian: cek tahun ajaran: %w", err)
-			}
-			ta = &m.TahunAjaranID
-		} else if ta, err = tahunAjaranAktif(ctx, tx); err != nil {
+		dibuat, err = sisipUjian(ctx, tx, p.ID, judul, jenis, batas, m)
+		if err != nil {
 			return err
 		}
-		res, err := tx.ExecContext(ctx,
-			`INSERT INTO ujian (judul, jenis, tahun_ajaran_id, mapel_id, guru_id, durasi_menit, mulai, selesai, batas_pelanggaran, acak_soal, acak_opsi)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			judul, jenis, ta, m.MapelID, p.ID, m.DurasiMenit, m.Mulai, m.Selesai, batas, m.AcakSoal, m.AcakOpsi,
-		)
-		if err != nil {
-			return fmt.Errorf("ujian: insert: %w", err)
-		}
-		id, err := res.LastInsertId()
-		if err != nil {
-			return fmt.Errorf("ujian: id baru: %w", err)
-		}
-		if err := catat(ctx, tx, p.ID, audit.AksiUjianBuat, uint64(id), map[string]any{
+		return catat(ctx, tx, p.ID, audit.AksiUjianBuat, dibuat.ID, map[string]any{
 			"judul":    judul,
 			"mapel_id": m.MapelID,
 			"jenis":    jenis,
-		}); err != nil {
-			return err
-		}
-		dibuat = Ujian{
-			ID:               uint64(id),
-			Judul:            judul,
-			Jenis:            jenis,
-			TahunAjaranID:    ta,
-			MapelID:          m.MapelID,
-			GuruID:           p.ID,
-			DurasiMenit:      m.DurasiMenit,
-			Mulai:            m.Mulai,
-			Selesai:          m.Selesai,
-			BatasPelanggaran: batas,
-			AcakSoal:         m.AcakSoal,
-			AcakOpsi:         m.AcakOpsi,
-		}
-		return nil
+		})
 	})
 	if err != nil {
 		return Ujian{}, err
 	}
 	return dibuat, nil
+}
+
+// sisipUjian menulis satu baris ujian (token NULL) dari masukan yang sudah divalidasi. TahunAjaranID 0 = tahun ajaran aktif.
+func sisipUjian(ctx context.Context, tx *sql.Tx, pembuatID uint64, judul, jenis string, batas int, m Masukan) (Ujian, error) {
+	var ta *uint64
+	if m.TahunAjaranID != 0 {
+		var ada uint64
+		if err := tx.QueryRowContext(ctx, `SELECT id FROM tahun_ajaran WHERE id = ?`, m.TahunAjaranID).Scan(&ada); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return Ujian{}, fmt.Errorf("%w: tahun ajaran tidak ada", ErrInputUjian)
+			}
+			return Ujian{}, fmt.Errorf("ujian: cek tahun ajaran: %w", err)
+		}
+		ta = &m.TahunAjaranID
+	} else {
+		var err error
+		if ta, err = tahunAjaranAktif(ctx, tx); err != nil {
+			return Ujian{}, err
+		}
+	}
+	res, err := tx.ExecContext(ctx,
+		`INSERT INTO ujian (judul, jenis, tahun_ajaran_id, mapel_id, guru_id, durasi_menit, mulai, selesai, batas_pelanggaran, acak_soal, acak_opsi)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		judul, jenis, ta, m.MapelID, pembuatID, m.DurasiMenit, m.Mulai, m.Selesai, batas, m.AcakSoal, m.AcakOpsi,
+	)
+	if err != nil {
+		return Ujian{}, fmt.Errorf("ujian: insert: %w", err)
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		return Ujian{}, fmt.Errorf("ujian: id baru: %w", err)
+	}
+	return Ujian{
+		ID:               uint64(id),
+		Judul:            judul,
+		Jenis:            jenis,
+		TahunAjaranID:    ta,
+		MapelID:          m.MapelID,
+		GuruID:           pembuatID,
+		DurasiMenit:      m.DurasiMenit,
+		Mulai:            m.Mulai,
+		Selesai:          m.Selesai,
+		BatasPelanggaran: batas,
+		AcakSoal:         m.AcakSoal,
+		AcakOpsi:         m.AcakOpsi,
+	}, nil
 }
 
 // Ubah memperbarui ujian setelah memeriksa otorisasi dan larangan ubah jadwal/aturan saat sesi berjalan.

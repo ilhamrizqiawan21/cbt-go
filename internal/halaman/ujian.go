@@ -27,11 +27,12 @@ var zonaJakarta = func() *time.Location {
 }()
 
 var pesanUjianMap = map[string]string{
-	"ujian-dibuat":  "Ujian ditambahkan",
-	"ujian-diubah":  "Ujian diperbarui",
-	"ujian-dihapus": "Ujian dihapus",
-	"ujian-kelas":   "Kelas peserta disimpan",
-	"ujian-token":   "Token diperbarui",
+	"ujian-dibuat":     "Ujian ditambahkan",
+	"ujian-diubah":     "Ujian diperbarui",
+	"ujian-diduplikat": "Ujian diduplikat",
+	"ujian-dihapus":    "Ujian dihapus",
+	"ujian-kelas":      "Kelas peserta disimpan",
+	"ujian-token":      "Token diperbarui",
 }
 
 type barisUjian struct {
@@ -74,6 +75,8 @@ type dataUjian struct {
 
 	DialogFormBuka bool
 	FormTambah     bool
+	DuplikatID     uint64 // ujian asal bila dialog menduplikat
+	DuplikatJudul  string
 	FormAction     string
 	FormJudul      string
 	FormMapelID    uint64
@@ -373,6 +376,12 @@ func tanganiUjianDaftar(d Deps, awal string) http.HandlerFunc {
 			data.DialogFormBuka = true
 			data.FormAction = fmt.Sprintf("%s/ujian/%d", awal, u.ID)
 			isiFormDariUjian(&data, u)
+		case q.Get("duplikat") != "":
+			u, _, ok := ambilUjianQuery(w, r, d, pelaku, q.Get("duplikat"))
+			if !ok {
+				return
+			}
+			isiFormDuplikat(&data, awal, u)
 		case q.Get("kelas") != "":
 			u, _, ok := ambilUjianQuery(w, r, d, pelaku, q.Get("kelas"))
 			if !ok {

@@ -261,3 +261,46 @@ func TestRuang_PindahKursi(t *testing.T) {
 		t.Fatalf("penempatan tersisa %d %v", n, err)
 	}
 }
+
+func TestRuang_KosongkanKursi(t *testing.T) {
+	f := ruangBaru(t, map[int]int{7: 2, 8: 2})
+	f.ruang(t, "R1", 5)
+	if _, err := f.l.TempatkanOtomatis(f.ctx, f.admin); err != nil {
+		t.Fatal(err)
+	}
+	a := f.siswa[7][0]
+	if err := f.l.LepasKursi(f.ctx, f.admin, a); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.l.LepasKursi(f.ctx, f.admin, a); !errors.Is(err, master.ErrSiswaTanpaKursi) {
+		t.Fatalf("lepas dua kali: %v", err)
+	}
+	r, err := f.l.Ringkasan(f.ctx)
+	if err != nil || r.Ditempatkan != 3 || len(r.Belum) != 1 || r.Belum[0].SiswaID != a {
+		t.Fatalf("ringkasan %+v %v", r, err)
+	}
+
+	// Selama ada sesi berjalan, daftar ruang pengawas tidak boleh hilang seluruhnya.
+	exec := func(q string, args ...any) int64 {
+		t.Helper()
+		res, err := f.conn.Exec(q, args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, _ := res.LastInsertId()
+		return id
+	}
+	m := exec(`INSERT INTO mapel (kode, nama) VALUES ('KS', 'Kosong')`)
+	u := exec(`INSERT INTO ujian (judul, mapel_id, guru_id, durasi_menit, mulai, selesai) VALUES ('U', ?, ?, 60, NOW(), NOW() + INTERVAL 2 HOUR)`, m, f.admin)
+	exec(`INSERT INTO sesi_ujian (ujian_id, siswa_id, status, seed_acak) VALUES (?, ?, 'sedang_ujian', 1)`, u, a)
+	if _, err := f.l.KosongkanPenempatan(f.ctx, f.admin); !errors.Is(err, master.ErrPenempatanSaatUjian) {
+		t.Fatalf("saat ujian: %v", err)
+	}
+	exec(`UPDATE sesi_ujian SET status = 'selesai' WHERE ujian_id = ?`, u)
+	if n, err := f.l.KosongkanPenempatan(f.ctx, f.admin); err != nil || n != 3 {
+		t.Fatalf("kosongkan: %d %v", n, err)
+	}
+	if n := f.jumlahAudit(t, "ruang.lepas") + 10*f.jumlahAudit(t, "ruang.kosongkan"); n != 11 {
+		t.Errorf("audit %d", n)
+	}
+}

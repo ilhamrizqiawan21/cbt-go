@@ -1095,7 +1095,12 @@
     });
   }
 
+  // Pengumuman yang sedang tampil diminta ulang tiap polling (mulai dari sejak) supaya yang
+  // ditarik pengawas ikut hilang (G-137). Server memberi paling banyak 20 per panggilan, jadi
+  // yang tampil dibatasi 10 agar pengumuman baru selalu muat.
+  var MAKS_PENGUMUMAN_TAMPIL = 10;
   var sejak = 0;
+  var pengumumanTerakhir = 0;
   var pengumuman = document.createElement("p");
   pengumuman.role = "status";
   pengumuman.className = "pita-offline";
@@ -1105,10 +1110,21 @@
   async function muatPengumuman() {
     if (diambilAlih || selesai || offline) return;
     var hasil = await kirimJSON("/api/sesi/" + sesiId + "/pengumuman?sejak=" + sejak, "GET").catch(() => null);
-    if (!hasil?.body?.length || diambilAlih || selesai) return;
-    sejak = hasil.body.at(-1).id;
-    pengumuman.textContent = hasil.body.map(item => item.pesan).join(" · ");
-    pengumuman.hidden = false;
+    if (!hasil?.ok || !Array.isArray(hasil.body) || diambilAlih || selesai) return;
+    var baru = hasil.body.filter(item => item.id > pengumumanTerakhir);
+    var tampil = hasil.body;
+    if (baru.length) {
+      sejak = pengumumanTerakhir;
+      pengumumanTerakhir = baru.at(-1).id;
+      tampil = baru;
+      if (baru.length > MAKS_PENGUMUMAN_TAMPIL) {
+        sejak = baru.at(-MAKS_PENGUMUMAN_TAMPIL - 1).id;
+        tampil = baru.slice(-MAKS_PENGUMUMAN_TAMPIL);
+      }
+    }
+    var teks = tampil.map(item => item.pesan).join(" · ");
+    if (pengumuman.textContent !== teks) pengumuman.textContent = teks;
+    pengumuman.hidden = !teks;
   }
 
   function kirimDetak() {

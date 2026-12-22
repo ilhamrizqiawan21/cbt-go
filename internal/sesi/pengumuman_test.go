@@ -96,3 +96,53 @@ func TestPengumuman_BacaTerbatasSesiSendiri(t *testing.T) {
 		t.Fatalf("selesai: %v", err)
 	}
 }
+
+func TestPengumuman_RiwayatDanTarik(t *testing.T) {
+	t.Parallel()
+	f := mulaiBaru(t)
+	l, _ := susulanLayanan(t, f)
+	ctx := context.Background()
+	guru := auth.Pelaku{ID: f.g, Peran: auth.PeranGuru}
+	admin := auth.Pelaku{ID: mulaiExec(t, f.c, "INSERT INTO pengguna(username,password_hash,nama,peran) VALUES ('adm-r','x','Admin R','admin')"), Peran: auth.PeranAdmin}
+	v := f.mulai(t)
+	kirim := func(p auth.Pelaku, u uint64, pesan string) uint64 {
+		t.Helper()
+		id, err := l.Umumkan(ctx, p, u, pesan)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	// Pengumuman semua ujian dari masa sebelum ujian ini tidak ikut riwayatnya.
+	mulaiExec(t, f.c, "INSERT INTO pengumuman(ujian_id,pesan,dibuat_oleh,dibuat_pada) VALUES (NULL,'Lama',?,NOW()-INTERVAL 3 DAY)", admin.ID)
+	satu, semua := kirim(guru, f.u, "Satu"), kirim(admin, 0, "Semua")
+	d, err := l.RiwayatPengumuman(ctx, guru, f.u)
+	if err != nil || len(d) != 2 || d[0].ID != semua || !d[0].Semua || d[0].Oleh != "Admin R" || d[1].ID != satu || d[1].Semua || d[1].Pesan != "Satu" {
+		t.Fatalf("riwayat %+v %v", d, err)
+	}
+	if err := l.TarikPengumuman(ctx, guru, f.u, semua); !errors.Is(err, akses.ErrTidakBerwenang) {
+		t.Fatalf("guru menarik pengumuman semua ujian: %v", err)
+	}
+	if err := l.TarikPengumuman(ctx, guru, f.u, satu); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.TarikPengumuman(ctx, guru, f.u, satu); !errors.Is(err, sesi.ErrPengumumanTidakAda) {
+		t.Fatalf("tarik dua kali: %v", err)
+	}
+	m := mulaiExec(t, f.c, "INSERT INTO mapel(kode,nama) VALUES ('LR','Lain')")
+	u2 := mulaiExec(t, f.c, "INSERT INTO ujian(judul,mapel_id,guru_id,durasi_menit,mulai,selesai) VALUES ('Lain',?,?,60,NOW(),NOW()+INTERVAL 2 HOUR)", m, f.g)
+	lain := kirim(admin, u2, "Ujian lain")
+	if err := l.TarikPengumuman(ctx, guru, f.u, lain); !errors.Is(err, sesi.ErrPengumumanTidakAda) {
+		t.Fatalf("tarik milik ujian lain: %v", err)
+	}
+	if err := l.TarikPengumuman(ctx, admin, f.u, semua); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := l.PengumumanBaru(ctx, f.p, v.SesiID, 0); err != nil || len(got) != 0 {
+		t.Fatalf("siswa masih melihat: %+v %v", got, err)
+	}
+	var n int
+	if err := f.c.QueryRow("SELECT COUNT(*) FROM log_aktivitas WHERE aksi='pengumuman.tarik' AND CAST(detail AS CHAR) NOT LIKE '%Satu%'").Scan(&n); err != nil || n != 2 {
+		t.Fatalf("audit %d %v", n, err)
+	}
+}

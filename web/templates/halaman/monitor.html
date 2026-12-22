@@ -14,6 +14,7 @@
 
   {{template "tab-ujian" .}}
   {{if .SudahUmumkan}}<template data-toast="sukses">Pengumuman dikirim.</template>{{end}}
+  {{if .SudahDitarik}}<template data-toast="sukses">Pengumuman ditarik.</template>{{end}}
 
   <dl class="kartu strip-ringkas strip-monitor" aria-label="Ringkasan ujian">
     <div>
@@ -112,24 +113,50 @@
       </dl>
     </details>
   </section>
+
+  {{if .Riwayat}}
+  <section class="kartu kartu-susun" aria-labelledby="judul-riwayat-pengumuman">
+    <h2 class="judul-kartu" id="judul-riwayat-pengumuman">Pengumuman terkirim</h2>
+    <p class="meta">Pengumuman yang ditarik hilang dari layar siswa yang terhubung dalam 15 detik.</p>
+    <div class="tabel-bungkus tabel-responsif">
+      <table class="tabel">
+        <thead><tr><th scope="col">Pukul (WIB)</th><th scope="col" class="kiri">Isi</th><th scope="col">Penerima</th><th scope="col">Pengirim</th><th scope="col">Aksi</th></tr></thead>
+        <tbody>
+          {{range .Riwayat}}
+          <tr>
+            <td data-label="Pukul (WIB)"><span class="tanpa-patah">{{tanggalRingkas .Pada}}</span> <span class="angka">{{jam .Pada}}</span></td>
+            <td class="kiri" data-utama data-label="Isi">{{.Pesan}}</td>
+            <td data-label="Penerima">{{if .Semua}}Semua ujian{{else}}Ujian ini{{end}}</td>
+            <td data-label="Pengirim">{{if .Oleh}}{{.Oleh}}{{else}}Akun dihapus{{end}}</td>
+            <td class="kolom-aksi" data-label="Aksi">{{if or (not .Semua) (eq $.Pelaku.Peran "admin")}}<button class="tombol tombol-kecil" type="button" data-buka-dialog="dlg-tarik-pengumuman" data-aksi="{{$.AwalPeran}}/ujian/{{$.Monitor.UjianID}}/pengumuman/{{.ID}}/tarik" aria-label="Tarik pengumuman: {{.Pesan}}">Tarik</button>{{else}}<span class="meta">Hanya admin</span>{{end}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {{end}}
 </div>
 
+{{if .Riwayat}}{{template "dialog-hapus" (dict "ID" "dlg-tarik-pengumuman" "Buka" false "Judul" "Tarik pengumuman?" "Teks" "Pengumuman dihapus dari riwayat dan dari layar siswa. Siswa mungkin sudah membacanya." "Galat" "" "Aksi" "" "Tombol" "Tarik pengumuman")}}{{end}}
+
 {{if .BisaUmumkan}}
-<dialog id="dlg-pengumuman" class="dialog" aria-labelledby="pengumuman-judul">
+<dialog id="dlg-pengumuman"{{if .DialogUmumBuka}} open data-buka-otomatis{{end}} class="dialog" aria-labelledby="pengumuman-judul">
   <h2 id="pengumuman-judul" class="judul-kartu">Kirim pengumuman</h2>
   <form method="post" action="{{.AwalPeran}}/ujian/{{.Monitor.UjianID}}/pengumuman">
     <div class="isi">
       <div class="field">
         <label class="label wajib" for="pesan-pengumuman">Isi pengumuman</label>
-        <textarea class="textarea" id="pesan-pengumuman" name="pesan" maxlength="300" rows="3" required aria-describedby="pesan-pengumuman-bantu"></textarea>
+        <textarea class="textarea" id="pesan-pengumuman" name="pesan" maxlength="300" rows="3" required aria-describedby="pesan-pengumuman-bantu{{if .GalatPengumuman}} g-pesan-pengumuman{{end}}"{{if .GalatPengumuman}} aria-invalid="true"{{end}}>{{.FormPesan}}</textarea>
         <p class="meta" id="pesan-pengumuman-bantu">Muncul di layar siswa yang sedang mengerjakan. Maksimal 300 karakter.</p>
+        {{if .GalatPengumuman}}<p class="galat" id="g-pesan-pengumuman" role="alert">{{.GalatPengumuman}}</p>{{end}}
       </div>
       {{if eq .Pelaku.Peran "admin"}}
       <div class="field">
         <label class="label" for="cakupan-pengumuman">Penerima</label>
         <select class="select" id="cakupan-pengumuman" name="cakupan" data-bawaan="ujian">
           <option value="ujian">Peserta ujian ini</option>
-          <option value="semua">Peserta semua ujian yang berlangsung</option>
+          <option value="semua"{{if .FormSemua}} selected{{end}}>Peserta semua ujian yang berlangsung</option>
         </select>
       </div>
       {{end}}

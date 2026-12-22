@@ -15,6 +15,7 @@
       <a class="tombol tombol-ikon pdf" href="/admin/ruang/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
       <a class="tombol tombol-ikon excel" href="/admin/ruang/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
     </div>
+    {{if .SudahAdaKursi}}<button class="tombol tombol-bahaya" type="button" data-buka-dialog="dlg-kosongkan">Kosongkan semua kursi</button>{{end}}
     {{template "tombol-tambah-ruang" false}}
     <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-tempatkan">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
@@ -153,6 +154,8 @@
     <form method="post" action="/admin/ruang/tempatkan"><button class="tombol tombol-utama" type="submit" data-kirim>Tempatkan sekarang</button></form>
   </div>
 </dialog>
+
+{{template "dialog-hapus" (dict "ID" "dlg-kosongkan" "Buka" .DialogKosong "Judul" "Kosongkan semua kursi?" "Teks" "Semua siswa kehilangan kursinya sampai ditempatkan lagi. Ruang dan jumlah bangkunya tidak berubah." "Galat" .GalatKosong "Aksi" "/admin/ruang/kosongkan" "Tombol" "Kosongkan semua kursi")}}
 
 {{template "dialog-hapus" (dict "ID" "dlg-ruang-hapus" "Buka" false "Judul" "Hapus ruang?" "Teks" "Siswa yang duduk di ruang ini kehilangan kursinya dan perlu ditempatkan ulang." "Galat" "" "Aksi" "/admin/ruang" "Tombol" "Hapus ruang")}}
 

@@ -174,7 +174,8 @@
   <form method="post" action="{{.FormAction}}">
     <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}">
     <div class="isi">
-      <h2 class="judul-kartu" id="duf-judul" data-judul-dialog>{{if .FormTambah}}Tambah ujian{{else}}Ubah ujian{{end}}</h2>
+      <h2 class="judul-kartu" id="duf-judul" data-judul-dialog>{{if .DuplikatID}}Duplikat ujian{{else if .FormTambah}}Tambah ujian{{else}}Ubah ujian{{end}}</h2>
+      {{if .DuplikatID}}<p class="meta">Soal dan kelas peserta disalin dari <strong>{{.DuplikatJudul}}</strong>. Token, sesi siswa, dan nilai tidak ikut.</p>{{end}}
       {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
       <fieldset class="bagian-form-ujian">
         <legend class="label">Identitas ujian</legend>
@@ -187,9 +188,9 @@
           <div class="field"{{if .GalatMapel}} data-galat{{end}}>
             <label class="label wajib" for="fu-mapel">Mapel</label>
             <select class="select" id="fu-mapel" name="mapel_id" required{{if .GalatMapel}} aria-invalid="true" aria-describedby="g-mapel-ujian"{{end}}>
-              <option value="">Pilih mapel</option>
+              {{if not .DuplikatID}}<option value="">Pilih mapel</option>{{end}}
               {{$m := .FormMapelID}}
-              {{range .PilihanMapel}}<option value="{{.ID}}"{{if eq $m .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
+              {{range .PilihanMapel}}{{if or (not $.DuplikatID) (eq $m .ID)}}<option value="{{.ID}}"{{if eq $m .ID}} selected{{end}}>{{.Nama}}</option>{{end}}{{end}}
             </select>
             {{if .GalatMapel}}<p class="galat" id="g-mapel-ujian">{{.GalatMapel}}</p>{{end}}
           </div>
@@ -249,7 +250,7 @@
     </div>
     <div class="kaki">
       <button class="tombol" type="button" data-tutup-dialog>Batal</button>
-      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan ujian</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>{{if .DuplikatID}}Buat salinan{{else}}Simpan ujian{{end}}</button>
     </div>
   </form>
 </dialog>

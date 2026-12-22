@@ -171,6 +171,10 @@ func (l *Layanan) BuatGuru(ctx context.Context, pelakuID uint64, m MasukanGuru) 
 	if err != nil {
 		return Guru{}, "", err
 	}
+	nip, _, err := nipMasukan(m)
+	if err != nil {
+		return Guru{}, "", err
+	}
 	sandi := m.Sandi
 	if sandi == "" {
 		sandi, err = bangkitkanSandi()
@@ -187,8 +191,8 @@ func (l *Layanan) BuatGuru(ctx context.Context, pelakuID uint64, m MasukanGuru) 
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(
 			ctx,
-			`INSERT INTO pengguna (username, password_hash, nama, peran, aktif) VALUES (?, ?, ?, 'guru', 1)`,
-			username, hash, nama,
+			`INSERT INTO pengguna (username, password_hash, nama, nip, peran, aktif) VALUES (?, ?, ?, NULLIF(?, ''), 'guru', 1)`,
+			username, hash, nama, nip,
 		)
 		if err != nil {
 			if nomorMySQL(err) == kodeDuplikat {
@@ -210,6 +214,7 @@ func (l *Layanan) BuatGuru(ctx context.Context, pelakuID uint64, m MasukanGuru) 
 			Detail: map[string]any{
 				"username": username,
 				"nama":     nama,
+				"nip":      nip,
 			},
 		})
 	})
@@ -217,6 +222,7 @@ func (l *Layanan) BuatGuru(ctx context.Context, pelakuID uint64, m MasukanGuru) 
 		return Guru{}, "", err
 	}
 	return Guru{
+		NIP:      nip,
 		ID:       id,
 		Username: username,
 		Nama:     nama,
@@ -228,6 +234,10 @@ func (l *Layanan) BuatGuru(ctx context.Context, pelakuID uint64, m MasukanGuru) 
 // UbahGuru mengubah username, nama, dan status aktif guru; menonaktifkan menghapus semua sesi_login guru.
 func (l *Layanan) UbahGuru(ctx context.Context, pelakuID, id uint64, m MasukanGuru, aktif bool) (Guru, error) {
 	username, nama, err := normalisasiMasukanGuru(m, false)
+	if err != nil {
+		return Guru{}, err
+	}
+	nip, ubahNIP, err := nipMasukan(m)
 	if err != nil {
 		return Guru{}, err
 	}
@@ -248,8 +258,8 @@ func (l *Layanan) UbahGuru(ctx context.Context, pelakuID, id uint64, m MasukanGu
 
 		if _, err := tx.ExecContext(
 			ctx,
-			`UPDATE pengguna SET username = ?, nama = ?, aktif = ? WHERE id = ? AND peran = 'guru'`,
-			username, nama, aktif, id,
+			`UPDATE pengguna SET username = ?, nama = ?, aktif = ?, nip = IF(?, NULLIF(?, ''), nip) WHERE id = ? AND peran = 'guru'`,
+			username, nama, aktif, ubahNIP, nip, id,
 		); err != nil {
 			if nomorMySQL(err) == kodeDuplikat {
 				return ErrUsernameDipakai
@@ -263,16 +273,16 @@ func (l *Layanan) UbahGuru(ctx context.Context, pelakuID, id uint64, m MasukanGu
 			}
 		}
 
+		detail := map[string]any{"username": username, "nama": nama, "aktif": aktif}
+		if ubahNIP {
+			detail["nip"] = nip
+		}
 		return audit.Catat(ctx, tx, audit.Entri{
 			PenggunaID: int64(pelakuID),
 			Aksi:       audit.AksiGuruUbah,
 			Objek:      objekPengguna,
 			ObjekID:    int64(id),
-			Detail: map[string]any{
-				"username": username,
-				"nama":     nama,
-				"aktif":    aktif,
-			},
+			Detail:     detail,
 		})
 	})
 	if err != nil {
@@ -294,6 +304,15 @@ func NormalisasiNIP(nip string) (string, error) {
 		return "", ErrInputGuru
 	}
 	return nip, nil
+}
+
+// nipMasukan menormalkan MasukanGuru.NIP; ubah=false bila tidak diisi pemanggil.
+func nipMasukan(m MasukanGuru) (nip string, ubah bool, err error) {
+	if m.NIP == nil {
+		return "", false, nil
+	}
+	nip, err = NormalisasiNIP(*m.NIP)
+	return nip, true, err
 }
 
 // UbahProfilGuru mengubah nama dan NIP/NUPTK/NPK akun guru oleh guru itu sendiri (username dan status tidak berubah).

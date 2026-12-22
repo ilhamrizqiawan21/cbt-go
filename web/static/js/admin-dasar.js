@@ -49,8 +49,8 @@
 
   function bersihkanURL() {
     var p = new URLSearchParams(location.search);
-    if (!p.has("pesan")) return;
-    p.delete("pesan");
+    if (!p.has("pesan") && !p.has("pengumuman")) return;
+    p.delete("pesan"); p.delete("pengumuman");
     var q = p.toString(); history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + location.hash);
   }
 
@@ -75,10 +75,12 @@
     if (kirim && pemicu.dataset.tombol) kirim.textContent = pemicu.dataset.tombol;
     Array.prototype.forEach.call(form.elements, function (f) {
       if (!f.name || f.name === "kueri") return;
+      if (f.type === "hidden" && f.dataset.tetap !== undefined) return;
       var key = "isi" + f.name.charAt(0).toUpperCase() + f.name.slice(1), value = pemicu.dataset[key];
       if (value === undefined) value = f.dataset.bawaan || "";
       if (f.type === "checkbox" || f.type === "radio") f.checked = value === "1" || value === f.value; else f.value = value;
     });
+    if (pemicu.dataset.mode) d.querySelectorAll("[data-hanya]").forEach(function (e) { e.hidden = e.dataset.hanya !== pemicu.dataset.mode; });
     kosongkanGalat(d);
   }
 

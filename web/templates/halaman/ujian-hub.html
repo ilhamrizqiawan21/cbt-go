@@ -19,6 +19,10 @@
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
       <span>Ubah</span>
     </button>
+    <button class="tombol" type="button" data-muat-dialog="{{.URLDuplikat}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-copy"></use></svg>
+      <span>Duplikat</span>
+    </button>
     <button class="tombol tombol-bahaya" type="button" data-buka-dialog="dlg-ujian-hapus" data-aksi="{{.Awal}}/ujian/{{.Ujian.ID}}/hapus" data-judul="Hapus ujian {{.Ujian.Judul}}?">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
       <span>Hapus</span>
@@ -51,6 +55,7 @@
 </div>
 
 {{if eq .Awal "/admin"}}
+{{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 <dialog class="dialog dialog-konfirmasi" id="dlg-ujian-hapus" aria-labelledby="duh-judul">
   <div class="isi"><h2 class="judul-kartu" id="duh-judul" data-judul-dialog>Hapus ujian?</h2><p>Penugasan kelas ikut terhapus. Ujian yang sudah punya sesi siswa tidak bisa dihapus.</p></div>
   <div class="kaki"><button class="tombol" type="button" data-tutup-dialog>Batal</button><form method="post" action="{{.Awal}}/ujian/{{.Ujian.ID}}/hapus"><button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus ujian</button></form></div>

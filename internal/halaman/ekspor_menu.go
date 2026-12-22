@@ -236,6 +236,14 @@ func tanganiEksporRuangDenah(d Deps, pdf bool) http.HandlerFunc {
 	}
 }
 
+// subjudulEkspor menandai unduhan yang hanya memuat hasil saringan.
+func subjudulEkspor(dasar string, k kueriTabel) string {
+	if k.AdaFilter() {
+		return dasar + " (sesuai filter)"
+	}
+	return dasar
+}
+
 func tanganiEksporKelas(d Deps, pdf bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if d.Kelas == nil {
@@ -247,7 +255,13 @@ func tanganiEksporKelas(d Deps, pdf bool) http.HandlerFunc {
 			jawabGalatEssay(w, d, err, "muat ekspor kelas")
 			return
 		}
-		tabel := tabelEkspor(d, "Kelas", "Daftar kelas", "Semua rombel")
+		kueri, galatKueri := bacaKueri(r.URL.Query(), spesKelas)
+		if galatKueri != "" {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+		daftar = terapkanKueriKelas(daftar, kueri)
+		tabel := tabelEkspor(d, "Kelas", "Daftar kelas", subjudulEkspor("Semua rombel", kueri))
 		tabel.Ringkasan = []string{fmt.Sprintf("%d kelas", len(daftar))}
 		tabel.Kolom = []string{"No", "Nama kelas", "Tingkat", "Jumlah siswa"}
 		for i, k := range daftar {
@@ -270,7 +284,13 @@ func tanganiEksporGuru(d Deps, pdf bool) http.HandlerFunc {
 			jawabGalatEssay(w, d, err, "muat ekspor guru")
 			return
 		}
-		tabel := tabelEkspor(d, "Guru", "Daftar guru", "Semua guru")
+		kueri, galatKueri := bacaKueri(r.URL.Query(), spesGuru)
+		if galatKueri != "" {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+		daftar = terapkanKueriGuru(daftar, kueri)
+		tabel := tabelEkspor(d, "Guru", "Daftar guru", subjudulEkspor("Semua guru", kueri))
 		tabel.Ringkasan = []string{fmt.Sprintf("%d guru", len(daftar))}
 		tabel.Kolom = []string{"No", "NIP", "Nama", "Username", "Status"}
 		for i, g := range daftar {
@@ -302,7 +322,13 @@ func tanganiEksporMapel(d Deps, pdf bool) http.HandlerFunc {
 			jawabGalatEssay(w, d, err, "muat pengampu ekspor mapel")
 			return
 		}
-		tabel := tabelEkspor(d, "Mapel", "Daftar mata pelajaran", "Semua mapel dan pengampu")
+		kueri, galatKueri := bacaKueri(r.URL.Query(), spesMapel)
+		if galatKueri != "" {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+		daftar = terapkanKueriMapel(daftar, kueri)
+		tabel := tabelEkspor(d, "Mapel", "Daftar mata pelajaran", subjudulEkspor("Semua mapel dan pengampu", kueri))
 		tabel.Ringkasan = []string{fmt.Sprintf("%d mata pelajaran", len(daftar))}
 		tabel.Kolom = []string{"No", "Kode", "Mata pelajaran", "KKM", "Pengampu"}
 		for i, m := range daftar {

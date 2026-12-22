@@ -43,6 +43,8 @@ type dataGuru struct {
 	FormNama          string
 	FormUsername      string
 	FormAktif         bool
+	FormNIP           string
+	GalatNIP          string
 	GalatUmum         string
 	GalatNama         string
 	GalatUsername     string
@@ -108,6 +110,7 @@ func tanganiGuruDaftar(d Deps) http.HandlerFunc {
 				data.FormAction = fmt.Sprintf("/admin/guru/%d", g.ID)
 				data.FormNama = g.Nama
 				data.FormUsername = g.Username
+				data.FormNIP = g.NIP
 				data.FormAktif = g.Aktif
 			}
 		case q.Get("reset") != "":
@@ -181,10 +184,12 @@ func tanganiGuruBuat(d Deps) http.HandlerFunc {
 			FormAction:     "/admin/guru",
 			FormNama:       namaRaw,
 			FormUsername:   usernameRaw,
+			FormNIP:        r.FormValue("nip"),
 		}
 
+		nip := nipFormGuru(r, &data)
 		validasiFieldGuru(namaRaw, usernameRaw, sandiRaw, true, &data)
-		if data.GalatNama != "" || data.GalatUsername != "" || data.GalatSandi != "" {
+		if data.GalatNama != "" || data.GalatUsername != "" || data.GalatSandi != "" || data.GalatNIP != "" {
 			if !muatDaftarGuru(r, d, &data) {
 				d.Renderer.Galat(w, http.StatusInternalServerError)
 				return
@@ -196,6 +201,7 @@ func tanganiGuruBuat(d Deps) http.HandlerFunc {
 		g, sandi, err := d.Guru.BuatGuru(r.Context(), pelaku.ID, master.MasukanGuru{
 			Username: usernameRaw,
 			Nama:     namaRaw,
+			NIP:      nip,
 			Sandi:    sandiRaw,
 		})
 		if err != nil {
@@ -271,11 +277,13 @@ func tanganiGuruUbah(d Deps) http.HandlerFunc {
 			FormAction:     fmt.Sprintf("/admin/guru/%d", id),
 			FormNama:       namaRaw,
 			FormUsername:   usernameRaw,
+			FormNIP:        r.FormValue("nip"),
 			FormAktif:      aktif,
 		}
 
+		nip := nipFormGuru(r, &data)
 		validasiFieldGuru(namaRaw, usernameRaw, "", false, &data)
-		if data.GalatNama != "" || data.GalatUsername != "" {
+		if data.GalatNama != "" || data.GalatUsername != "" || data.GalatNIP != "" {
 			if !muatDaftarGuru(r, d, &data) {
 				d.Renderer.Galat(w, http.StatusInternalServerError)
 				return
@@ -287,6 +295,7 @@ func tanganiGuruUbah(d Deps) http.HandlerFunc {
 		_, err := d.Guru.UbahGuru(r.Context(), pelaku.ID, id, master.MasukanGuru{
 			Username: usernameRaw,
 			Nama:     namaRaw,
+			NIP:      nip,
 		}, aktif)
 		if err != nil {
 			status := http.StatusInternalServerError
@@ -420,6 +429,20 @@ func tanganiGuruHapus(d Deps) http.HandlerFunc {
 	}
 }
 
+const pesanNIPTidakSah = "Isi 5 sampai 32 karakter: huruf, angka, titik, strip, atau spasi."
+
+// nipFormGuru membaca NIP bila field-nya dikirim; nil = NIP tersimpan tidak diubah.
+func nipFormGuru(r *http.Request, data *dataGuru) *string {
+	if !r.PostForm.Has("nip") {
+		return nil
+	}
+	nip := r.PostForm.Get("nip")
+	if _, err := master.NormalisasiNIP(nip); err != nil {
+		data.GalatNIP = pesanNIPTidakSah
+	}
+	return &nip
+}
+
 func validasiFieldGuru(namaRaw, usernameRaw, sandiRaw string, cekSandi bool, data *dataGuru) {
 	nama := strings.TrimSpace(namaRaw)
 	if nama == "" || utf8.RuneCountInString(nama) > master.MaksRuneNamaGuru {
@@ -447,7 +470,7 @@ func terapkanKueriGuru(daftar []master.Guru, k kueriTabel) []master.Guru {
 		if s := k.Saring.Get("status"); (s == "aktif" && !g.Aktif) || (s == "nonaktif" && g.Aktif) {
 			continue
 		}
-		if cocokCari(k.Cari, g.Nama, g.Username) {
+		if cocokCari(k.Cari, g.Nama, g.Username, g.NIP) {
 			hasil = append(hasil, g)
 		}
 	}
@@ -496,7 +519,7 @@ func muatDaftarGuru(r *http.Request, d Deps, data *dataGuru) bool {
 	pilih := &pilihanFilter{Nama: "status", Label: "Saring status", Semua: "Semua status",
 		Opsi: []opsiPilih{{"aktif", "Aktif"}, {"nonaktif", "Nonaktif"}}}
 	data.Tabel = tampilanKueri{Kueri: k, Info: info, Galat: galatKueri, AdaFilter: k.AdaFilter(), TotalSemua: len(semua),
-		Bilah: k.Bilah("/admin/guru", "f-cari-guru", "Cari nama atau username", pilih, galatKueri)}
+		Bilah: k.Bilah("/admin/guru", "f-cari-guru", "Cari nama, username, atau NIP", pilih, galatKueri)}
 	data.URLTambah = k.Aksi("/admin/guru", "tambah", "1")
 	data.KepalaNama = k.Kepala("/admin/guru", "nama", "Nama guru")
 	data.KepalaUsername = k.Kepala("/admin/guru", "username", "Username")
