@@ -39,6 +39,12 @@ func opsiMerujukHuruf(opsi []bank.OpsiPG) bool {
 	})
 }
 
+// TanpaHurufPG menentukan apakah soal PG tampil tanpa huruf A-D (UI-13): hanya bila ujian
+// memilih tanpa huruf dan tidak ada pilihan atau pertanyaan yang menyebut huruf pilihan.
+func TanpaHurufPG(hurufOpsi bool, pertanyaan string, opsi []bank.OpsiPG) bool {
+	return !hurufOpsi && !opsiMerujukHuruf(opsi) && !polaSebutPilihan.MatchString(pertanyaan)
+}
+
 func AcakKanan(seed, soalID uint64, o bank.OpsiJodoh, acak bool) bank.OpsiJodoh {
 	return bank.OpsiJodoh{Kiri: slices.Clone(o.Kiri), Kanan: salinAcak(seed, soalID, o.Kanan, acak)}
 }

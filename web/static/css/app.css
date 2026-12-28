@@ -2034,3 +2034,32 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
 .input-satuan span { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-weight: 600; pointer-events: none; }
 .dialog-peserta #kelola-ket { margin-top: var(--s-2); }
 .dialog-peserta #kelola-judul:focus { outline: none; }
+
+/* G-144 verifikasi soal: panel status di halaman soal dan papan panitia. */
+.panel-verifikasi { display: grid; gap: var(--s-3); margin-bottom: var(--s-4); }
+.kepala-verifikasi { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--s-3); }
+.kepala-verifikasi .aksi-kepala { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.kepala-verifikasi .aksi-kepala form { margin: 0; }
+.catatan-revisi { margin: 0; padding: var(--s-3); border-left: 3px solid var(--warning); border-radius: var(--radius-control); background: color-mix(in oklab, var(--warning) 10%, var(--card)); color: var(--foreground); }
+.target-soal { border: 1px solid var(--border); border-radius: var(--radius-card); }
+.target-soal dd { font-size: var(--text-xl); }
+.target-soal dd .meta { font-size: var(--text-sm); font-weight: 500; }
+.saring-status { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-3); }
+.saring-status a[aria-current="page"] { border-color: var(--primary); color: var(--primary-text, var(--primary)); font-weight: 600; }
+.isi-soal-verifikasi { display: grid; gap: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.isi-soal-verifikasi [data-kurang] { color: var(--warning-text); font-weight: 600; }
+.form-atur-soal { display: grid; gap: var(--s-3); }
+.form-atur-soal .baris-atur { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3); }
+.form-atur-soal .field { margin: 0; }
+.form-atur-soal .input-angka { width: 88px; }
+.form-jadwal { display: grid; gap: var(--s-4); }
+.form-jadwal .judul-kartu { margin: 0; }
+.teks-jadwal { width: 100%; max-width: none; min-height: 200px; font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--text-sm); tab-size: 14; white-space: pre; overflow-x: auto; }
+.baris-jadwal { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-3); }
+.baris-jadwal .field { margin: 0; }
+.baris-jadwal .input-angka { width: 96px; }
+.form-jadwal .aksi-form { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+/* UI-13: pilihan ganda tanpa huruf A-D; kotak tetap jadi tanda, terisi centang saat dipilih. */
+.penanda.tanpa-huruf::after { content: ""; }
+.opsi input:checked + label .penanda.tanpa-huruf::after { content: "\2713"; font-weight: 700; }

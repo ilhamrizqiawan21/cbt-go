@@ -1,0 +1,128 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <div>
+    <h1 class="judul-halaman">Verifikasi soal</h1>
+    <p class="meta">Periksa soal yang diajukan guru. Soal yang lolos dikunci untuk guru; panitia tetap bisa mengubahnya. Lewat tenggat, guru tidak bisa mengubah soal lagi.</p>
+  </div>
+</div>
+
+<div class="blok-daftar">
+{{if .PesanGalat}}<p class="peringatan-galat" role="alert">{{.PesanGalat}}</p>{{end}}
+
+<nav class="saring-status" aria-label="Saring status soal">
+  {{range .Filter}}<a class="tombol tombol-kecil" href="/admin/verifikasi-soal{{if .Nilai}}?status={{.Nilai}}{{end}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Label}} <span class="angka">{{.Jumlah}}</span></a>{{end}}
+</nav>
+
+{{if .Daftar}}
+<form method="post" action="/admin/verifikasi-soal/atur" id="form-atur" class="kartu form-atur-soal" aria-labelledby="judul-atur">
+  <h2 class="judul-kartu" id="judul-atur">Tenggat dan target soal</h2>
+  <p class="meta">Centang ujian di tabel, atau pilih "semua ujian di daftar ini". Kolom yang tidak dicentang "ubah" tidak disentuh.</p>
+  <input type="hidden" name="status" value="{{.Status}}">
+  <div class="baris-atur">
+    <label class="pilihan"><input type="checkbox" name="ubah_tenggat" value="1"> Ubah tenggat</label>
+    <div class="field">
+      <label class="label" for="atur-tenggat">Tenggat pengisian (WIB)</label>
+      <input class="input" id="atur-tenggat" name="tenggat" type="datetime-local" value="{{.FormTenggat}}" aria-describedby="bantu-tenggat">
+    </div>
+    <p class="meta" id="bantu-tenggat">Kosongkan untuk menghapus tenggat.</p>
+  </div>
+  <div class="baris-atur">
+    <label class="pilihan"><input type="checkbox" name="ubah_target" value="1"> Ubah target</label>
+    <div class="field"><label class="label" for="atur-pg">PG</label><input class="input input-angka" id="atur-pg" name="target_pg" type="number" inputmode="numeric" min="0" max="200" value="{{.FormPG}}"></div>
+    <div class="field"><label class="label" for="atur-jodoh">Menjodohkan</label><input class="input input-angka" id="atur-jodoh" name="target_jodoh" type="number" inputmode="numeric" min="0" max="200" value="{{.FormJodoh}}"></div>
+    <div class="field"><label class="label" for="atur-essay">Essay</label><input class="input input-angka" id="atur-essay" name="target_essay" type="number" inputmode="numeric" min="0" max="200" value="{{.FormEssay}}"></div>
+    <p class="meta">Kolom kosong = 0 (tanpa target).</p>
+  </div>
+  <div class="baris-atur">
+    <label class="pilihan"><input type="checkbox" name="semua" value="1"> Semua ujian di daftar ini ({{len .Daftar}})</label>
+    <button class="tombol tombol-utama" type="submit" data-kirim>Terapkan</button>
+  </div>
+</form>
+
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel">
+    <thead>
+      <tr>
+        <th scope="col" class="pilih-butir"><span class="sr-only">Pilih</span></th>
+        <th scope="col">Jadwal</th>
+        <th scope="col">Ujian</th>
+        <th scope="col">Pengampu</th>
+        <th scope="col">Isi soal</th>
+        <th scope="col">Status</th>
+        <th scope="col">Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Daftar}}
+      <tr>
+        <td class="pilih-butir"><input type="checkbox" name="ujian_id" value="{{.ID}}" form="form-atur" aria-label="Pilih {{.NamaMapel}} {{.Judul}}"></td>
+        <td data-label="Jadwal">{{hari .Mulai}}, {{tanggalRingkas .Mulai}}<br><span class="meta">{{jam .Mulai}}–{{jam .Selesai}} WIB</span></td>
+        <td class="kiri" data-utama data-label="Ujian"><strong>{{.NamaMapel}}</strong><br><span class="meta">{{.Judul}}{{if .Kelas}} · {{.Kelas}}{{end}}</span></td>
+        <td data-label="Pengampu">{{if .Pengampu}}{{.Pengampu}}{{else}}<span class="meta">Belum ada</span>{{end}}</td>
+        <td data-label="Isi soal">
+          <span class="isi-soal-verifikasi">
+            <span{{if lt .Jumlah.PG .Target.PG}} data-kurang{{end}}>PG {{.Jumlah.PG}}{{if .Target.PG}}/{{.Target.PG}}{{end}}</span>
+            <span{{if lt .Jumlah.Jodoh .Target.Jodoh}} data-kurang{{end}}>Jodoh {{.Jumlah.Jodoh}}{{if .Target.Jodoh}}/{{.Target.Jodoh}}{{end}}</span>
+            <span{{if lt .Jumlah.Essay .Target.Essay}} data-kurang{{end}}>Essay {{.Jumlah.Essay}}{{if .Target.Essay}}/{{.Target.Essay}}{{end}}</span>
+          </span>
+        </td>
+        <td data-label="Status">
+          <span class="badge {{.KelasSt}}">{{.Label}}</span>
+          {{if .TenggatSoal}}<br><span class="meta">Tenggat {{tanggalRingkas .TenggatSoal}} {{jam .TenggatSoal}}</span>{{end}}
+          {{if and .CatatanSoal (eq .StatusSoal "revisi")}}<br><span class="meta">Catatan: {{.CatatanSoal}}</span>{{end}}
+        </td>
+        <td class="kolom-aksi" data-label="Aksi">
+          <span class="aksi">
+            <a class="tombol tombol-kecil" href="/admin/ujian/{{.ID}}/soal">Periksa</a>
+            {{if .BisaLolos}}<form method="post" action="/admin/ujian/{{.ID}}/soal/loloskan">
+              <input type="hidden" name="kembali" value="papan"><input type="hidden" name="status" value="{{$.Status}}">
+              <button class="tombol tombol-kecil tombol-utama" type="submit" data-kirim>Loloskan</button>
+            </form>{{end}}
+            {{if .BisaRevisi}}<a class="tombol tombol-kecil" href="/admin/verifikasi-soal?revisi={{.ID}}{{if $.Status}}&amp;status={{$.Status}}{{end}}">Minta revisi</a>{{end}}
+          </span>
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{else}}
+<div class="kartu kosong kat-ujian">
+  <div class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-check"></use></svg>
+  </div>
+  {{if .Total}}<p>Tidak ada ujian dengan status ini</p>
+  <a class="tombol" href="/admin/verifikasi-soal">Tampilkan semua</a>
+  {{else}}<p>Belum ada ujian terjadwal</p>
+  <p class="meta">Ujian yang jadwal selesainya belum lewat muncul di sini.</p>
+  <a class="tombol tombol-utama" href="/admin/ujian/jadwal">Susun jadwal sekaligus</a>{{end}}
+</div>
+{{end}}
+</div>
+
+{{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
+
+{{if .DialogRevisi}}
+<dialog class="dialog" id="dlg-revisi" open data-buka-otomatis aria-labelledby="drv-judul">
+  <form method="post" action="/admin/ujian/{{.RevisiID}}/soal/revisi">
+    <input type="hidden" name="kembali" value="papan"><input type="hidden" name="status" value="{{.Status}}">
+    <div class="isi">
+      <h2 class="judul-kartu" id="drv-judul">Minta revisi soal</h2>
+      {{if .RevisiJudul}}<p class="meta">{{.RevisiJudul}}</p>{{end}}
+      <div class="field"{{if .GalatCatatan}} data-galat{{end}}>
+        <label class="label wajib" for="rv-catatan">Catatan untuk guru</label>
+        <textarea class="input" id="rv-catatan" name="catatan" rows="4" maxlength="{{.MaksCatatan}}" required{{if .GalatCatatan}} aria-invalid="true" aria-describedby="gr-catatan"{{end}}>{{.FormCatatan}}</textarea>
+        {{if .GalatCatatan}}<p class="galat" id="gr-catatan">{{.GalatCatatan}}</p>{{end}}
+      </div>
+      {{if .RevisiLewat}}<p class="catatan-revisi" role="note">Tenggat ujian ini sudah lewat, jadi guru belum bisa memperbaiki soal. Perpanjang tenggatnya lewat "Ubah tenggat" di atas, atau perbaiki sendiri sebagai admin.</p>
+      {{else}}<p class="meta">Guru bisa mengubah soal lagi dan mengajukannya ulang sebelum tenggat.</p>{{end}}
+    </div>
+    <div class="kaki">
+      <a class="tombol" href="/admin/verifikasi-soal{{if .Status}}?status={{.Status}}{{end}}">Batal</a>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Kirim revisi</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+{{end}}

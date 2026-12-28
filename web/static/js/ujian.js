@@ -545,8 +545,7 @@
     }
     POLA_ARAB.lastIndex = 0;
     var adaArab = POLA_ARAB.test(teks);
-    // Hanya teks yang benar-benar mengandung huruf Arab yang diperbesar dengan font Amiri.
-    // Pilihan berbahasa Indonesia/Latin tetap ukuran normal dan rata kiri.
+    // Hanya teks berhuruf Arab yang diperbesar (Amiri); teks Latin tetap normal.
     if (rtl && adaArab && !/[A-Za-z]/.test(teks)) {
       el.setAttribute("dir", "rtl");
       el.setAttribute("lang", "ar");
@@ -682,8 +681,8 @@
         lbl.setAttribute("for", inputId);
 
         var spanKode = document.createElement("span");
-        spanKode.className = "penanda";
-        spanKode.textContent = HURUF_PILIHAN.charAt(i);
+        spanKode.className = soal.tanpa_huruf ? "penanda tanpa-huruf" : "penanda";
+        spanKode.textContent = soal.tanpa_huruf ? "" : HURUF_PILIHAN.charAt(i);
 
         var spanTeks = document.createElement("span");
         isiTeksArab(spanTeks, o.teks, adalahRTL, true);

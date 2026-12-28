@@ -42,8 +42,13 @@ Sesi cookie untuk semua peran. Tepat satu dari `pengguna_id` / `siswa_id` terisi
 | `durasi_menit` | lama pengerjaan sejak siswa mulai |
 | `batas_pelanggaran` | jumlah pelanggaran yang mengunci sesi |
 | `acak_soal`, `acak_opsi` | diterapkan per sesi memakai `sesi_ujian.seed_acak` |
+| `huruf_opsi` | (00020, UI-13) TRUE = pilihan ganda berhuruf A-D di layar siswa. Bawaan kolom TRUE untuk ujian lama; ujian baru dari aplikasi FALSE kecuali dicentang. Soal yang menyebut huruf pilihan tetap berhuruf |
 | `token_ujian` | opsional. Bila terisi, siswa wajib memasukkannya sebelum mulai |
 | `peserta_beku` | daftar peserta untuk laporan sudah disimpan (migrasi 00015) |
+| `status_soal` | verifikasi panitia (00019, G-144): `draf`, `diajukan`, `revisi`, `lolos`. Guru hanya bisa mengubah soal pada `draf`/`revisi` sebelum tenggat; admin selalu bisa |
+| `catatan_soal` | catatan revisi dari panitia, dikosongkan saat lolos |
+| `tenggat_soal` | batas guru mengubah dan mengajukan soal; NULL = tanpa tenggat |
+| `target_pg`, `target_jodoh`, `target_essay` | jumlah soal yang diminta panitia per tipe; 0 = tanpa target (essay = kertas + ketik) |
 
 ## riwayat_peserta_ujian
 

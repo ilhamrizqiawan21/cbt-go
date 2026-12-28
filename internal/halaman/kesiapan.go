@@ -41,6 +41,8 @@ func aksiMasalah(m ujian.Masalah, id uint64) (string, string) {
 	switch m.Kode {
 	case "tanpa_soal":
 		return "Isi soal", fmt.Sprintf("/admin/ujian/%d/soal", id)
+	case "belum_lolos":
+		return "Periksa soal", "/admin/verifikasi-soal"
 	case "tanpa_rombel":
 		return "Atur rombel", fmt.Sprintf("/admin/ujian?kelas=%d", id)
 	case "pin":

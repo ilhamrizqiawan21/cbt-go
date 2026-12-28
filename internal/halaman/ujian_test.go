@@ -206,7 +206,7 @@ func TestUjian_Buat(t *testing.T) {
 	ku := &kelolaUjianPalsu{}
 	h := routerUjian(t, ku, wib(2026, 12, 10, 8, 0))
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, reqToken(http.MethodPost, "/guru/ujian", formUjian(map[string]string{"acak_soal": "1"}), "tok-guru"))
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/guru/ujian", formUjian(map[string]string{"acak_soal": "1", "huruf_opsi": "1"}), "tok-guru"))
 	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/guru/ujian?pesan=ujian-dibuat" {
 		t.Fatalf("status %d loc %q", rec.Code, rec.Header().Get("Location"))
 	}
@@ -214,7 +214,7 @@ func TestUjian_Buat(t *testing.T) {
 	if ku.pelaku.ID != 88 || !m.Mulai.Equal(wib(2026, 12, 15, 9, 0)) || !m.Selesai.Equal(wib(2026, 12, 15, 11, 0)) {
 		t.Fatalf("pelaku %d mulai %v: jadwal tidak dibaca sebagai WIB", ku.pelaku.ID, m.Mulai)
 	}
-	if m.Judul != "UTS Matematika" || m.MapelID != 1 || m.DurasiMenit != 90 || m.BatasPelanggaran != 3 || !m.AcakSoal || m.AcakOpsi {
+	if m.Judul != "UTS Matematika" || m.MapelID != 1 || m.DurasiMenit != 90 || m.BatasPelanggaran != 3 || !m.AcakSoal || m.AcakOpsi || !m.HurufOpsi {
 		t.Fatalf("masukan: %+v", m)
 	}
 

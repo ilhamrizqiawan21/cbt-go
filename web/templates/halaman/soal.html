@@ -9,13 +9,41 @@
 
 {{template "tab-ujian" .}}
 
+{{with .Verifikasi}}
+<section class="kartu panel-verifikasi" aria-labelledby="judul-verifikasi" data-status-soal="{{.Status}}">
+  <div class="kepala-verifikasi">
+    <div>
+      <h2 class="judul-kartu" id="judul-verifikasi">Status soal: <span class="badge {{if eq .Status "lolos"}}st-selesai{{else if eq .Status "diajukan"}}st-menunggu{{else if eq .Status "revisi"}}st-terkunci{{else}}st-netral{{end}}">{{.Label}}</span></h2>
+      <p class="meta">
+        {{if .Tenggat}}Tenggat pengisian {{hari .Tenggat}}, {{tanggalRingkas .Tenggat}} pukul {{jam .Tenggat}} WIB{{if .TenggatLewat}} <strong>(sudah lewat)</strong>{{end}}.{{else}}Belum ada tenggat dari panitia.{{end}}
+        {{if eq .Status "diajukan"}}Soal terkunci selama panitia memeriksa.{{else if eq .Status "lolos"}}Soal sudah final{{if not .Admin}}; hanya panitia yang bisa mengubah{{end}}.{{end}}
+      </p>
+    </div>
+    <div class="aksi-kepala">
+      {{if .BisaAjukan}}<form method="post" action="{{.Dasar}}/ajukan"><button class="tombol tombol-utama" type="submit" data-kirim>
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-check"></use></svg><span>Ajukan ke panitia</span></button></form>{{end}}
+      {{if .BisaTarik}}<form method="post" action="{{.Dasar}}/tarik"><button class="tombol" type="submit" data-kirim>Tarik pengajuan</button></form>{{end}}
+      {{if .BisaLoloskan}}<form method="post" action="{{.Dasar}}/loloskan"><button class="tombol{{if not .BisaAjukan}} tombol-utama{{end}}" type="submit" data-kirim>Loloskan</button></form>{{end}}
+      {{if .BisaRevisi}}<a class="tombol" href="/admin/verifikasi-soal?revisi={{$.Ujian.ID}}">Minta revisi</a>{{end}}
+    </div>
+  </div>
+  {{if and .Catatan (eq .Status "revisi")}}<p class="catatan-revisi" role="note"><strong>Catatan panitia:</strong> {{.Catatan}}</p>{{end}}
+  <dl class="strip-ringkas target-soal" aria-label="Jumlah soal dibanding target">
+    <div><dt>Pilihan ganda</dt><dd><span class="angka">{{.Jumlah.PG}}</span>{{if .Target.PG}}<span class="meta"> / {{.Target.PG}}</span>{{end}}</dd></div>
+    <div><dt>Menjodohkan</dt><dd><span class="angka">{{.Jumlah.Jodoh}}</span>{{if .Target.Jodoh}}<span class="meta"> / {{.Target.Jodoh}}</span>{{end}}</dd></div>
+    <div><dt>Essay</dt><dd><span class="angka">{{.Jumlah.Essay}}</span>{{if .Target.Essay}}<span class="meta"> / {{.Target.Essay}}</span>{{end}}</dd></div>
+    {{if .Jumlah.BS}}<div><dt>Benar-salah</dt><dd><span class="angka">{{.Jumlah.BS}}</span></dd></div>{{end}}
+  </dl>
+</section>
+{{end}}
+
 <div class="kepala-halaman kepala-bagian">
   <div>
     <h2 class="judul-bagian">Soal ujian</h2>
     <p class="meta"><span class="angka">{{len .Daftar}}</span> butir soal</p>
   </div>
   <div class="aksi-kepala" role="group" aria-label="Pakai soal yang sudah ada">
-    {{if .BisaKeBank}}<a class="tombol" href="{{.TautBankUjian}}">
+    {{if and .BisaKeBank (not .Terkunci)}}<a class="tombol" href="{{.TautBankUjian}}">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-library"></use></svg>
       <span>Ambil dari bank</span>
     </a>{{end}}
@@ -24,7 +52,7 @@
       <span>Pratinjau sebagai siswa</span>
     </a>{{end}}
   </div>
-  <div class="aksi-kepala" role="group" aria-label="Tambah soal">
+  {{if not .Terkunci}}<div class="aksi-kepala" role="group" aria-label="Tambah soal">
     <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
       <span>Tambah pilihan ganda</span>
@@ -42,7 +70,7 @@
         </a>
       </div>
     </details>
-  </div>
+  </div>{{end}}
 </div>
 
 {{if .GalatBank}}<p class="peringatan-galat" role="alert">{{.GalatBank}}</p>{{end}}
@@ -93,7 +121,7 @@
         <td data-label="Tipe">{{.TipeLabel}}</td>
         <td class="angka" data-label="Bobot">{{desimal .BobotTeks}}</td>
         <td class="kolom-aksi" data-label="Aksi">
-          <span class="aksi">
+          {{if $.Terkunci}}<span class="meta">Terkunci</span>{{else}}<span class="aksi">
             {{if .BisaNaik}}
             <form method="post" action="{{$.Awal}}/ujian/{{$.Ujian.ID}}/soal/urutan">
               <input type="hidden" name="soal_id" value="{{.ID}}"><input type="hidden" name="geser" value="naik">
@@ -114,7 +142,7 @@
             <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-soal-hapus" data-aksi="{{$.Awal}}/ujian/{{$.Ujian.ID}}/soal/{{.ID}}/hapus" data-judul="Hapus soal {{.Urutan}}?" aria-label="Hapus soal {{.Urutan}}" title="Hapus soal">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
             </button>
-          </span>
+          </span>{{end}}
         </td>
       </tr>
       {{end}}
@@ -127,11 +155,11 @@
     <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg>
   </div>
   <p>Belum ada soal untuk ujian ini.</p>
-  <div class="aksi-kosong">
+  {{if .Terkunci}}<p class="meta">Terkunci: soal tidak bisa ditambah. Lihat status soal di atas.</p>{{else}}<div class="aksi-kosong">
     <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1">Tambah soal pilihan ganda</a>
     <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=menjodohkan">Tambah soal menjodohkan</a>
     <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal?tambah=1&amp;tipe=essay_kertas">Tambah soal essay kertas</a>
-  </div>
+  </div>{{end}}
 </div>
 {{end}}
 

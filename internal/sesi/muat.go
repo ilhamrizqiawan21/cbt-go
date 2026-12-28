@@ -29,14 +29,15 @@ func (l *LayananDB) Muat(ctx context.Context, p Perangkat, sesiID uint64) (Muata
 		ujianID     uint64
 		acakSoal    bool
 		acakOpsi    bool
+		hurufOpsi   bool
 	)
 	err := l.conn.QueryRowContext(ctx,
-		`SELECT s.siswa_id, s.status, s.device_token, s.seed_acak, s.ujian_id, u.acak_soal, u.acak_opsi
+		`SELECT s.siswa_id, s.status, s.device_token, s.seed_acak, s.ujian_id, u.acak_soal, u.acak_opsi, u.huruf_opsi
 		 FROM sesi_ujian s
 		 JOIN ujian u ON u.id = s.ujian_id
 		 WHERE s.id = ?`,
 		sesiID,
-	).Scan(&siswaID, &status, &deviceToken, &seedAcak, &ujianID, &acakSoal, &acakOpsi)
+	).Scan(&siswaID, &status, &deviceToken, &seedAcak, &ujianID, &acakSoal, &acakOpsi, &hurufOpsi)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && siswaID != p.SiswaID) {
 		return Muatan{}, ErrSesiTidakAda
 	}
@@ -77,6 +78,10 @@ func (l *LayananDB) Muat(ctx context.Context, p Perangkat, sesiID uint64) (Muata
 		ss := soalByID[id]
 		ss.Urutan = i + 1
 
+		tanpaHuruf, err := TanpaHurufSoal(hurufOpsi, ss)
+		if err != nil {
+			return Muatan{}, fmt.Errorf("sesi: muat: %w", err)
+		}
 		opsiAcak, err := acakOpsiSoalSiswa(seedAcak, ss.Tipe, ss.ID, ss.Opsi, acakOpsi)
 		if err != nil {
 			return Muatan{}, fmt.Errorf("sesi: muat: %w", err)
@@ -88,9 +93,10 @@ func (l *LayananDB) Muat(ctx context.Context, p Perangkat, sesiID uint64) (Muata
 			jwb = ada
 		}
 		daftar[i] = SoalSesi{
-			SoalSiswa: ss,
-			Jawaban:   jwb.isi,
-			Versi:     jwb.versi,
+			SoalSiswa:  ss,
+			Jawaban:    jwb.isi,
+			Versi:      jwb.versi,
+			TanpaHuruf: tanpaHuruf,
 		}
 	}
 
@@ -157,6 +163,18 @@ func (l *LayananDB) bacaJawabanSesi(ctx context.Context, sesiID uint64) (map[uin
 		return nil, fmt.Errorf("sesi: muat: %w", err)
 	}
 	return peta, nil
+}
+
+// TanpaHurufSoal membaca opsi PG soal s lalu menerapkan TanpaHurufPG; tipe lain selalu false.
+func TanpaHurufSoal(hurufOpsi bool, s bank.SoalSiswa) (bool, error) {
+	if hurufOpsi || s.Tipe != bank.TipePG {
+		return false, nil
+	}
+	var opsi []bank.OpsiPG
+	if err := json.Unmarshal(s.Opsi, &opsi); err != nil {
+		return false, fmt.Errorf("baca opsi pg soal %d: %w", s.ID, err)
+	}
+	return TanpaHurufPG(false, s.Pertanyaan, opsi), nil
 }
 
 func acakOpsiSoalSiswa(seed uint64, tipe bank.Tipe, soalID uint64, raw json.RawMessage, acak bool) (json.RawMessage, error) {

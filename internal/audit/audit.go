@@ -67,6 +67,11 @@ const (
 	AksiUjianDuplikat      Aksi = "ujian.duplikat" // G-137: objek ujian baru, detail {asal_id, judul, soal, kelas}
 	AksiUjianAturToken     Aksi = "ujian.atur_token"
 	AksiUjianAturKelas     Aksi = "ujian.atur_kelas"
+	AksiUjianAjukanSoal    Aksi = "ujian.ajukan_soal"   // G-144: guru mengajukan soal ke panitia
+	AksiUjianTarikSoal     Aksi = "ujian.tarik_soal"    // G-144: guru menarik pengajuan
+	AksiUjianLoloskanSoal  Aksi = "ujian.loloskan_soal" // G-144: panitia meloloskan dan mengunci soal
+	AksiUjianRevisiSoal    Aksi = "ujian.revisi_soal"   // G-144: panitia meminta revisi, detail {catatan}
+	AksiUjianAturSoal      Aksi = "ujian.atur_soal"     // G-144: tenggat dan target soal, detail {tenggat, target}
 	AksiKelasBuat          Aksi = "kelas.buat"
 	AksiKelasUbah          Aksi = "kelas.ubah"
 	AksiKelasHapus         Aksi = "kelas.hapus"

@@ -214,7 +214,13 @@ func tanganiPratinjauSoal(d Deps) http.HandlerFunc {
 		muatan := sesi.Muatan{Info: sesi.Info{UjianID: ujianID, Status: sesi.StatusSedangUjian, SisaDetik: int64(u.DurasiMenit) * 60}}
 		muatan.Soal = make([]sesi.SoalSesi, len(soal))
 		for i, s := range soal {
-			muatan.Soal[i] = sesi.SoalSesi{SoalSiswa: bank.TanpaKunci(s)}
+			ss := bank.TanpaKunci(s)
+			tanpaHuruf, err := sesi.TanpaHurufSoal(u.HurufOpsi, ss)
+			if err != nil {
+				_, _ = jawabGalatSoal(w, d, err, "baca opsi untuk pratinjau soal")
+				return
+			}
+			muatan.Soal[i] = sesi.SoalSesi{SoalSiswa: ss, TanpaHuruf: tanpaHuruf}
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")

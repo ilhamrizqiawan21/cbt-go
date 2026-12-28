@@ -25,6 +25,7 @@ var menuPerPeran = map[auth.Peran][]ItemMenu{
 		{Grup: "Data master", Label: "PIN ujian", Href: "/admin/pin-ujian", Ikon: "i-id-card"},
 		{Grup: "Data master", Label: "Ruang ujian", Href: "/admin/ruang", Ikon: "i-door-open"},
 		{Grup: "Ujian", Label: "Daftar ujian", Href: "/admin/ujian", Ikon: "i-clipboard-list"},
+		{Grup: "Ujian", Label: "Verifikasi soal", Href: "/admin/verifikasi-soal", Ikon: "i-clipboard-check"},
 		{Grup: "Ujian", Label: "Cek kesiapan", Href: "/admin/kesiapan", Ikon: "i-circle-check"},
 		{Grup: "Ujian", Label: "Bank soal", Href: "/admin/bank-soal", Ikon: "i-library"},
 		{Grup: "Ujian", Label: "Pratinjau soal", Href: "/admin/pratinjau-soal", Ikon: "i-eye"},

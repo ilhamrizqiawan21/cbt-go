@@ -45,7 +45,7 @@ func (l *LayananSoal) Salin(ctx context.Context, p auth.Pelaku, asalID, tujuanID
 	defer l.muGambar.Unlock()
 	var salinan []Soal
 	if err := db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
-		if err := kunciUjianDanCekBerjalan(ctx, tx, tujuanID); err != nil {
+		if err := kunciUjianDanCekBerjalan(ctx, tx, p, tujuanID); err != nil {
 			return err
 		}
 

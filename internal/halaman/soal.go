@@ -62,7 +62,9 @@ type dataSoal struct {
 	Daftar      []barisSoal
 	PesanSukses string
 
-	GalatBank       string // aksi "Simpan ke bank" ditolak (mis. tidak ada soal dicentang)
+	GalatBank       string           // aksi "Simpan ke bank" ditolak (mis. tidak ada soal dicentang)
+	Verifikasi      *panelVerifikasi // G-144; nil bila layanan verifikasi tidak terpasang
+	Terkunci        bool             // guru tidak bisa mengubah soal; tombol ubah disembunyikan
 	BisaKeBank      bool
 	BisaPratinjau   bool
 	TautBankUjian   string
@@ -108,6 +110,15 @@ func renderSoal(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, 
 	if _, ok := d.BankSoal.(pengelolaBankMassal); ok {
 		data.BisaKeBank = true
 		data.TautBankUjian = fmt.Sprintf("%s/bank-soal?untuk=%d&mapel=%d", awal, data.Ujian.ID, data.Ujian.MapelID)
+	}
+	if v, ok := d.KelolaUjian.(verifikatorSoal); ok && data.Ujian.ID != 0 {
+		if j, err := v.HitungSoal(context.Background(), pelaku, data.Ujian.ID); err == nil {
+			pv := susunPanelVerifikasi(data.Ujian, j, pelaku, awal, sekarangTampil(d))
+			data.Verifikasi = &pv
+			data.Terkunci = pv.Terkunci
+		} else if d.Log != nil {
+			d.Log.Error("hitung soal panel verifikasi", "err", err)
+		}
 	}
 	if tab, err := muatTabUjian(context.Background(), d, pelaku, awal, data.Ujian, "Soal", ""); err == nil {
 		data.dataTabUjian = tab
@@ -575,7 +586,15 @@ func tanganiSoalDaftar(d Deps, awal string) http.HandlerFunc {
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
-		data := dataSoal{PesanSukses: pesanSoalMap[r.URL.Query().Get("pesan")]}
+		kode := r.URL.Query().Get("pesan")
+		data := dataSoal{PesanSukses: pesanSoalMap[kode]}
+		if data.PesanSukses == "" {
+			if strings.HasPrefix(kode, "galat-") {
+				data.GalatBank = pesanVerifikasi[kode]
+			} else {
+				data.PesanSukses = pesanVerifikasi[kode]
+			}
+		}
 		if !muatDataSoalDenganWriter(w, r, d, pelaku, awal, &data) {
 			return
 		}
@@ -870,7 +889,7 @@ func tanganiSoalSimpan(d Deps, awal string, tambah bool) http.HandlerFunc {
 			return
 		}
 		if errors.Is(err, bank.ErrSoalTerkunci) {
-			data.GalatUmum = "Ujian sedang berjalan. Soal belum dapat diubah."
+			data.GalatUmum = bank.PesanTerkunci(err)
 		} else {
 			data.GalatUmum = "Periksa isian soal dan opsi."
 			if data.FormTipe == bank.TipeEssayKertas {
@@ -908,6 +927,9 @@ func tanganiSoalHapus(d Deps, awal string) http.HandlerFunc {
 			return
 		}
 		data := dataSoal{DialogHapusBuka: true, HapusID: soalID, GalatHapus: "Soal belum dapat dihapus."}
+		if errors.Is(err, bank.ErrSoalTerkunci) {
+			data.GalatHapus = bank.PesanTerkunci(err)
+		}
 		if !muatDataSoalDenganWriter(w, r, d, pelaku, awal, &data) {
 			return
 		}
@@ -964,6 +986,13 @@ func tanganiSoalUrutan(d Deps, awal string) http.HandlerFunc {
 				ids[i] = soal[i].ID
 			}
 			if err := d.Soal.AturUrutan(r.Context(), pelaku, id, ids); err != nil {
+				if errors.Is(err, bank.ErrSoalTerkunci) {
+					data := dataSoal{GalatBank: bank.PesanTerkunci(err)}
+					if muatDataSoalDenganWriter(w, r, d, pelaku, awal, &data) {
+						renderSoal(w, d, pelaku, awal, http.StatusConflict, &data)
+					}
+					return
+				}
 				status, lanjut := jawabGalatSoal(w, d, err, "atur urutan soal")
 				if lanjut {
 					d.Renderer.Galat(w, status)

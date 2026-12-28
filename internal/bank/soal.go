@@ -25,7 +25,27 @@ var (
 	ErrInputSoal          = fmt.Errorf("bank: input soal tidak sah: %w", galat.ErrTidakValid)              // 400
 	ErrSoalTerkunci       = fmt.Errorf("bank: soal terkunci, ujian sedang berjalan: %w", galat.ErrKonflik) // 409 (G-010)
 	ErrPenghitungTidakAda = errors.New("bank: penghitung ulang nilai belum dipasang")
+
+	// G-144: kunci verifikasi panitia. Membungkus ErrSoalTerkunci agar semua pemanggil lama
+	// tetap menjawab 409; halaman memakai PesanTerkunci untuk teks yang tepat.
+	ErrSoalDiajukan = fmt.Errorf("bank: soal sedang diperiksa panitia: %w", ErrSoalTerkunci)
+	ErrSoalLolos    = fmt.Errorf("bank: soal sudah lolos verifikasi dan dikunci: %w", ErrSoalTerkunci)
+	ErrTenggatSoal  = fmt.Errorf("bank: tenggat pengisian soal sudah lewat: %w", ErrSoalTerkunci)
 )
+
+// PesanTerkunci memberi teks antarmuka untuk penolakan ErrSoalTerkunci beserta turunannya.
+func PesanTerkunci(err error) string {
+	switch {
+	case errors.Is(err, ErrSoalDiajukan):
+		return "Soal sedang diperiksa panitia. Tarik pengajuan dulu bila ingin mengubah."
+	case errors.Is(err, ErrSoalLolos):
+		return "Soal sudah lolos verifikasi dan dikunci. Hubungi panitia bila perlu perubahan."
+	case errors.Is(err, ErrTenggatSoal):
+		return "Tenggat pengisian soal sudah lewat. Hubungi panitia bila perlu perubahan."
+	default:
+		return "Ujian sedang berjalan sehingga soalnya terkunci."
+	}
+}
 
 const (
 	MaksSoalPerUjian   = 200
@@ -171,9 +191,14 @@ func formatBobot(bobot int) string {
 	return fmt.Sprintf("%d.%02d", bobot/100, bobot%100)
 }
 
-func kunciUjianDanCekBerjalan(ctx context.Context, tx *sql.Tx, ujianID uint64) error {
-	var ada uint64
-	err := tx.QueryRowContext(ctx, `SELECT id FROM ujian WHERE id = ? FOR UPDATE`, ujianID).Scan(&ada)
+// kunciUjianDanCekBerjalan mengunci baris ujian lalu menolak perubahan soal bila ujian sedang
+// berjalan, atau (khusus guru, G-144) bila soal sudah diajukan/lolos atau tenggat sudah lewat.
+func kunciUjianDanCekBerjalan(ctx context.Context, tx *sql.Tx, p auth.Pelaku, ujianID uint64) error {
+	var status string
+	var tenggatLewat bool
+	err := tx.QueryRowContext(ctx,
+		`SELECT status_soal, COALESCE(tenggat_soal <= NOW(), FALSE) FROM ujian WHERE id = ? FOR UPDATE`, ujianID,
+	).Scan(&status, &tenggatLewat)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrSoalTidakAda
 	}
@@ -190,6 +215,17 @@ func kunciUjianDanCekBerjalan(ctx context.Context, tx *sql.Tx, ujianID uint64) e
 	}
 	if berjalan {
 		return ErrSoalTerkunci
+	}
+	if p.Peran == auth.PeranAdmin {
+		return nil
+	}
+	switch {
+	case status == "diajukan":
+		return ErrSoalDiajukan
+	case status == "lolos":
+		return ErrSoalLolos
+	case tenggatLewat:
+		return ErrTenggatSoal
 	}
 	return nil
 }
@@ -253,7 +289,7 @@ func (l *LayananSoal) Buat(ctx context.Context, p auth.Pelaku, ujianID uint64, m
 	defer l.muGambar.Unlock()
 	var dibuat Soal
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
-		if err := kunciUjianDanCekBerjalan(ctx, tx, ujianID); err != nil {
+		if err := kunciUjianDanCekBerjalan(ctx, tx, p, ujianID); err != nil {
 			return err
 		}
 
@@ -333,7 +369,7 @@ func (l *LayananSoal) Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m 
 	var berkasDihapus string
 	var hasil Soal
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
-		if err := kunciUjianDanCekBerjalan(ctx, tx, ujianID); err != nil {
+		if err := kunciUjianDanCekBerjalan(ctx, tx, p, ujianID); err != nil {
 			return err
 		}
 
@@ -415,7 +451,7 @@ func (l *LayananSoal) Hapus(ctx context.Context, p auth.Pelaku, soalID uint64) e
 	defer l.muGambar.Unlock()
 	var berkasDihapus string
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
-		if err := kunciUjianDanCekBerjalan(ctx, tx, ujianID); err != nil {
+		if err := kunciUjianDanCekBerjalan(ctx, tx, p, ujianID); err != nil {
 			return err
 		}
 
@@ -476,7 +512,7 @@ func (l *LayananSoal) AturUrutan(ctx context.Context, p auth.Pelaku, ujianID uin
 	}
 
 	return db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
-		if err := kunciUjianDanCekBerjalan(ctx, tx, ujianID); err != nil {
+		if err := kunciUjianDanCekBerjalan(ctx, tx, p, ujianID); err != nil {
 			return err
 		}
 

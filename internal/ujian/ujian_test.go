@@ -127,6 +127,7 @@ func TestUjian_BuatDanAmbil(t *testing.T) {
 		BatasPelanggaran: 0,
 		AcakSoal:         true,
 		AcakOpsi:         false,
+		HurufOpsi:        true,
 	})
 	if err != nil {
 		t.Fatalf("Buat: %v", err)
@@ -150,7 +151,7 @@ func TestUjian_BuatDanAmbil(t *testing.T) {
 	}
 	if diambil.ID != dibuat.ID || diambil.Judul != dibuat.Judul || diambil.GuruID != adminID ||
 		diambil.DurasiMenit != 90 || diambil.BatasPelanggaran != ujian.BawaanBatasPelanggaran ||
-		!diambil.AcakSoal || diambil.AcakOpsi || diambil.Token != "" {
+		!diambil.AcakSoal || diambil.AcakOpsi || !diambil.HurufOpsi || diambil.Token != "" {
 		t.Fatalf("Ambil = %+v, harap %+v", diambil, dibuat)
 	}
 	if !diambil.Mulai.Equal(mulai) || !diambil.Selesai.Equal(selesai) {

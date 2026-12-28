@@ -43,6 +43,9 @@ func TestKesiapan(t *testing.T) {
 
 	siap := buat("PAS Matematika", mapelAID, besok, 2)
 	seedSoal(t, conn, siap.ID)
+	if err := ul.LoloskanSoal(ctx, admin, siap.ID); err != nil {
+		t.Fatal(err)
+	}
 	if err := ul.AturKelas(ctx, admin, siap.ID, []uint64{k7}); err != nil {
 		t.Fatal(err)
 	}
@@ -78,10 +81,10 @@ func TestKesiapan(t *testing.T) {
 	if k := per[siap.ID]; !k.Siap() || len(k.Masalah) != 1 || !kodeMasalah(k)["bentrok"] {
 		t.Fatalf("PAS Matematika hanya bentrok jadwal: %+v", k)
 	}
-	if m := kodeMasalah(per[kosong.ID]); !m["tanpa_soal"] || !m["tanpa_rombel"] || !m["tanpa_pengampu"] || per[kosong.ID].Siap() {
+	if m := kodeMasalah(per[kosong.ID]); m["belum_lolos"] || !m["tanpa_soal"] || !m["tanpa_rombel"] || !m["tanpa_pengampu"] || per[kosong.ID].Siap() {
 		t.Fatalf("ujian kosong: %+v", per[kosong.ID])
 	}
-	if m := kodeMasalah(per[bentrok.ID]); !m["pin"] || !m["bentrok"] || m["tanpa_soal"] || per[bentrok.ID].Siap() {
+	if m := kodeMasalah(per[bentrok.ID]); !m["pin"] || !m["bentrok"] || !m["belum_lolos"] || m["tanpa_soal"] || per[bentrok.ID].Siap() {
 		t.Fatalf("ujian bentrok tanpa PIN kelas 8: %+v", per[bentrok.ID])
 	}
 	if per[bentrok.ID].Peserta != 0 || per[siap.ID].JumlahSoal != 1 {

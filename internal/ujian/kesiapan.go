@@ -20,7 +20,7 @@ const (
 
 // Masalah adalah satu temuan cek kesiapan (UJ-08, G-122). Kode stabil untuk tes dan tautan aksi.
 type Masalah struct {
-	Kode    string // tanpa_soal | tanpa_rombel | pin | bentrok | tanpa_pengampu
+	Kode    string // tanpa_soal | belum_lolos | tanpa_rombel | pin | bentrok | tanpa_pengampu
 	Tingkat string // MasalahBahaya | MasalahPeringatan
 	Teks    string
 }
@@ -58,7 +58,8 @@ func (l *Layanan) Kesiapan(ctx context.Context, p auth.Pelaku) ([]Kesiapan, erro
   (SELECT COUNT(*) FROM soal s WHERE s.ujian_id = u.id),
   (SELECT COUNT(*) FROM ujian_kelas uk WHERE uk.ujian_id = u.id),
   (SELECT COUNT(*) FROM ujian_kelas uk JOIN siswa sw ON sw.kelas_id = uk.kelas_id AND sw.aktif WHERE uk.ujian_id = u.id),
-  EXISTS(SELECT 1 FROM guru_mapel gm JOIN pengguna g ON g.id = gm.pengguna_id AND g.aktif WHERE gm.mapel_id = u.mapel_id)
+  EXISTS(SELECT 1 FROM guru_mapel gm JOIN pengguna g ON g.id = gm.pengguna_id AND g.aktif WHERE gm.mapel_id = u.mapel_id),
+  u.status_soal
 FROM ujian u JOIN mapel m ON m.id = u.mapel_id
 WHERE u.selesai > NOW()
 ORDER BY u.mulai, u.id`)
@@ -70,12 +71,16 @@ ORDER BY u.mulai, u.id`)
 	for rows.Next() {
 		var k Kesiapan
 		var adaPengampu bool
-		if err := rows.Scan(&k.UjianID, &k.Judul, &k.Mapel, &k.Mulai, &k.Selesai, &k.JumlahSoal, &k.Rombel, &k.Peserta, &adaPengampu); err != nil {
+		var statusSoal string
+		if err := rows.Scan(&k.UjianID, &k.Judul, &k.Mapel, &k.Mulai, &k.Selesai, &k.JumlahSoal, &k.Rombel, &k.Peserta, &adaPengampu, &statusSoal); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("ujian: baca kesiapan: %w", err)
 		}
 		if k.JumlahSoal == 0 {
 			k.Masalah = append(k.Masalah, Masalah{"tanpa_soal", MasalahBahaya, "Belum ada soal. Siswa tidak bisa memulai ujian ini."})
+		}
+		if k.JumlahSoal > 0 && statusSoal != StatusSoalLolos {
+			k.Masalah = append(k.Masalah, Masalah{"belum_lolos", MasalahPeringatan, "Soal belum lolos verifikasi panitia (" + LabelStatusSoal(statusSoal) + ")."})
 		}
 		if k.Rombel == 0 {
 			k.Masalah = append(k.Masalah, Masalah{"tanpa_rombel", MasalahBahaya, "Belum ada rombel peserta."})

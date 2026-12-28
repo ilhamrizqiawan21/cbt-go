@@ -8,10 +8,11 @@ import (
 	"cbt-go/web"
 )
 
-// Huruf di layar menurut posisi; nilai yang dikirim tetap ID asli agar kunci dan penilaian tidak berubah.
+// Huruf di layar menurut posisi (atau kosong bila soal.tanpa_huruf, UI-13); nilai yang dikirim tetap
+// ID asli agar kunci dan penilaian tidak berubah.
 func TestUjianJS_HurufPilihanMenurutPosisi(t *testing.T) {
 	js := bacaAsetUji(t, web.Static(), "js/ujian.js")
-	for _, mau := range []string{"spanKode.textContent = HURUF_PILIHAN.charAt(i)", "radio.value = o.id;", "radio.checked = nilai === o.id;", "})(soal.id, o.id));"} {
+	for _, mau := range []string{`spanKode.textContent = soal.tanpa_huruf ? "" : HURUF_PILIHAN.charAt(i)`, `"penanda tanpa-huruf"`, "radio.value = o.id;", "radio.checked = nilai === o.id;", "})(soal.id, o.id));"} {
 		if !strings.Contains(js, mau) {
 			t.Errorf("ujian.js tanpa %q", mau)
 		}

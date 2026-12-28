@@ -140,6 +140,12 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 | [r] RU-01 | Ruang ujian + penempatan siswa campur jenjang [UI] [DB] | Cl | MS-02 | P0 | G-122, HO-341 |
 | [r] UJ-08 | Cek kesiapan ujian sebelum hari H [UI] [DB] | Cl | UJ-07, RU-01 | P0 | G-122, HO-341 |
 | [r] PW-04b | Berita acara per ruang [UI] [DB] | Cl | RU-01 | P1 | G-122, HO-341 (berita acara per ujian/kelas sudah ada di `laporan.BeritaAcara`) |
+| [x] UJ-09 | Verifikasi soal panitia: ajukan, lolos/revisi, tenggat, target (B) [UI] [DB] | Cl | UJ-07 | P0 | G-144, HO-386 |
+| [x] UJ-10 | Jadwal ujian sekaligus untuk satu periode (A) [UI] [DB] | Cl | UJ-09 | P0 | G-144, HO-387 |
+| [ ] UI-12 | Menu guru jadi 5: Beranda, Isi soal, Pantau ujian, Hasil, Ekspor (H) [UI] | Cl | UJ-09 | P0 | G-144 |
+| [ ] LP-05 | Hasil per kelas dan nomor peserta, PG/jodoh/essay terpisah, essay diisi di tabel (F) [UI] [DB] | Cl | UI-12 | P0 | G-144 |
+| [x] UI-13 | Pilihan "tanpa huruf ABCD" di layar siswa, nomor navigasi tetap (D) [UI] [DB] | Cl | – | P1 | G-144, HO-388 |
+| [ ] PW-05 | Potongan PIN per ruang per jam ujian untuk map ruang (E) [UI] | Cl | RU-01 | P1 | G-144 |
 | [x] EB-00 | Toolchain Android + keystore | Cl | – | P1 | G-123, HO-344 |
 | [r] EB-01 | Kerangka APK pembungkus WebView | Cl | EB-00 | P1 | G-123, HO-344 |
 | [r] EB-02 | Penguncian kiosk di APK | Cl | EB-01 | P1 | G-123 |
@@ -177,6 +183,24 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 
 #### UJ-08 Cek kesiapan
 - [x] Halaman `/admin/kesiapan`: per ujian yang belum selesai cek soal, rombel, PIN mapel per jenjang, jadwal bentrok rombel, pengampu; ringkasan ruang dan kursi
+
+#### UJ-09 Verifikasi soal panitia (G-144)
+- [x] Migrasi 00019: `ujian.status_soal`, `catatan_soal`, `tenggat_soal`, `target_pg/jodoh/essay`
+- [x] Domain `ujian`: `AjukanSoal`, `TarikPengajuan`, `LoloskanSoal`, `MintaRevisi`, `AturSoalMassal`, `DaftarVerifikasi`, `HitungSoal`; audit `ujian.*_soal`
+- [x] Kunci di `bank.kunciUjianDanCekBerjalan`: guru ditolak saat diajukan/lolos/lewat tenggat (`ErrSoalDiajukan`, `ErrSoalLolos`, `ErrTenggatSoal`), admin bebas
+- [x] Halaman soal: kotak status, tenggat, jumlah vs target, tombol ajukan/tarik/loloskan/minta revisi; tombol ubah disembunyikan saat terkunci
+- [x] Papan `/admin/verifikasi-soal`: saring status, tabel isi soal vs target, loloskan, dialog revisi, atur tenggat/target massal; menu admin "Verifikasi soal"
+- [x] Cek kesiapan: peringatan `belum_lolos`
+
+#### UJ-10 Jadwal ujian sekaligus (G-144 A)
+- [x] `/admin/ujian/jadwal`: tempel tabel (Tanggal, Jam mulai, Jam selesai, Mapel, Jenjang, Durasi opsional) dari spreadsheet; pemisah tab, titik koma, atau koma
+- [x] Periksa dulu: galat per baris, rencana per jenjang (semua kelas jenjang yang punya siswa aktif), tandai yang sudah ada; simpan semua dalam satu transaksi beserta target dan tenggat
+- [ ] Format contoh owner (menyusul)
+
+#### UI-13 Pilihan tanpa huruf (G-144 D)
+- [x] Migrasi 00020 `ujian.huruf_opsi` (bawaan TRUE untuk ujian lama); centang "Tampilkan huruf A, B, C, D" di form ujian, ujian baru dan jadwal sekaligus tanpa huruf
+- [x] `sesi.TanpaHurufPG`: soal yang pilihan atau pertanyaannya menyebut huruf tetap berhuruf; `tanpa_huruf` di JSON soal sesi dan pratinjau
+- [x] `ujian.js`: kotak penanda kosong, centang saat dipilih; nomor soal tetap
 
 #### PW-04b Berita acara per ruang
 - [x] Pilihan ruang di cetak berita acara dan daftar hadir; hitungan hadir/tidak hadir/selesai/terkunci per ruang; baris catatan pengawas
