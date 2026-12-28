@@ -632,6 +632,13 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .jodoh-daftar { display: grid; gap: var(--s-3); }
 .jodoh-baris { display: grid; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); }
 .jodoh-kiri { font-weight: 500; overflow-wrap: anywhere; }
+.jodoh-baris { transition: border-color var(--dur-fast) ease-out, background var(--dur-fast) ease-out; }
+.jodoh-baris[data-terisi] { border-color: var(--success-text); background: color-mix(in oklab, var(--success-text) 6%, var(--card)); }
+.jodoh-baris .jodoh-kiri { display: flex; align-items: flex-start; gap: var(--s-2); }
+.jodoh-baris[data-terisi] .jodoh-kiri::before {
+  content: "\2713"; flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; margin-top: 1px;
+  border-radius: 999px; background: var(--success-text); color: var(--card); font-size: 13px; font-weight: 700; line-height: 1;
+}
 .skeleton { border-radius: var(--radius-control); background: var(--border); opacity: 0.6; }
 .skeleton-judul { height: 24px; width: 45%; }
 .skeleton-baris { height: 20px; width: 85%; }
@@ -1639,13 +1646,29 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
 .kartu-ujian-aktif .meta { color: var(--sidebar-muted); }
 .kartu-ujian-aktif .tombol:focus-visible { outline-color: var(--sidebar-foreground); }
 .kartu-ujian-siswa .status-jadwal-siswa { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--warning-text); }
+/* Halaman konfirmasi siswa: satu kartu berisi rincian, aturan, dan tombol */
+.panel-konfirmasi { display: grid; gap: 0; padding: 0; overflow: hidden; }
+.panel-konfirmasi > * { padding: var(--s-5); }
+.panel-konfirmasi > * + * { border-top: 1px solid var(--border); }
 .konfirmasi-aturan, .aturan-ujian { display: grid; gap: var(--s-3); }
-.konfirmasi-aturan { gap: var(--s-5); }
-.kartu-konfirmasi { gap: 10px; }
-.fakta-ujian { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: var(--s-3); min-height: 100px; margin: 0; padding: var(--s-5); }
-.fakta-ujian > div { display: flex; flex-direction: column-reverse; }
+.konfirmasi-aturan { gap: var(--s-4); }
+.konfirmasi-aturan .judul-bagian { margin: 0; font-size: var(--text-base); line-height: var(--lh-base); font-weight: 700; }
+.kartu-konfirmasi { display: grid; gap: var(--s-2); background: color-mix(in oklab, var(--background) 60%, var(--card)); }
+.kartu-konfirmasi .form-login { gap: var(--s-4); }
+.kartu-konfirmasi .tombol-hantu { color: var(--muted-foreground); }
+.kartu-konfirmasi .tombol-hantu:hover { color: var(--foreground); }
+.fakta-ujian { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
+.fakta-ujian > div { display: grid; gap: var(--s-1); min-width: 0; padding-inline: var(--s-4); }
+.fakta-ujian > div:first-child { padding-left: 0; }
+.fakta-ujian > div:last-child { padding-right: 0; }
+.fakta-ujian > div + div { border-left: 1px solid var(--border); }
 .fakta-ujian dt { color: var(--muted-foreground); font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; }
-.fakta-ujian dd { margin: 0; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.fakta-ujian dd { margin: 0; font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fakta-ujian .satuan { font-size: var(--text-sm); font-weight: 500; color: var(--muted-foreground); letter-spacing: 0; }
+@media (max-width: 380px) {
+  .fakta-ujian > div { padding-inline: var(--s-3); }
+  .fakta-ujian dd { font-size: var(--text-lg, 1.125rem); }
+}
 .aturan-ujian { list-style: none; margin: 0; padding: 0; }
 .aturan-ujian li { display: flex; align-items: flex-start; gap: 10px; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; }
 .aturan-ujian .ikon { flex: none; width: 20px; height: 20px; stroke-width: 2.4; color: var(--success-text); }

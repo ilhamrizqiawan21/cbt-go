@@ -32,6 +32,7 @@
         {{template "kepala-urut" (dict "K" .KepalaNama)}}
         <th scope="col">Guru pengampu</th>
         <th scope="col">KKM</th>
+        {{if $.BobotDariMapel}}<th scope="col">Bobot soal</th>{{end}}
         <th scope="col">Aksi</th>
       </tr>
     </thead>
@@ -43,6 +44,7 @@
         <td class="kiri" data-utama data-label="Nama mapel">{{.Nama}}</td>
         <td class="kiri" data-label="Guru pengampu">{{if .AdaPengampu}}<a class="sel-potong" href="/admin/guru" title="{{.PengampuTeks}}">{{.PengampuTeks}}</a>{{else}}<span class="meta">{{.PengampuTeks}}</span>{{end}}</td>
         <td data-label="KKM"><button class="tombol tombol-kecil" type="button" data-buka-dialog="dlg-mapel-kkm" data-aksi="/admin/mapel/{{.ID}}/kkm" data-judul="KKM {{.Nama}}" data-isi-kkm="{{.KKM}}" aria-label="Atur KKM {{.Nama}}, saat ini {{.KKM}}">{{.KKM}}</button></td>
+        {{if $.BobotDariMapel}}<td data-label="Bobot soal"><button class="tombol tombol-kecil" type="button" data-buka-dialog="dlg-mapel-bobot" data-aksi="/admin/mapel/{{.ID}}/bobot" data-judul="Bobot soal {{.Nama}}" data-isi-pg="{{.BobotPG}}" data-isi-jodoh="{{.BobotJodoh}}" data-isi-bs="{{.BobotBS}}" data-isi-essay="{{.BobotEssay}}" aria-label="Atur bobot soal {{.Nama}}">PG {{desimal .BobotPG}} · Essay {{desimal .BobotEssay}}</button></td>{{end}}
         <td class="kolom-aksi" data-label="Aksi">
           <span class="aksi">
             <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-mapel-form" data-mode="ubah" data-aksi="/admin/mapel/{{.ID}}" data-judul="Ubah mapel" data-tombol="Simpan mapel" data-isi-kode="{{.Kode}}" data-isi-nama="{{.Nama}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
@@ -103,6 +105,43 @@
     </div>
   </form>
 </dialog>
+
+{{if .BobotDariMapel}}
+<dialog class="dialog" id="dlg-mapel-bobot"{{if .DialogBobotBuka}} open data-buka-otomatis{{end}} aria-labelledby="bobot-judul">
+  <h2 class="judul-kartu" id="bobot-judul" data-judul-dialog>Bobot soal {{if .BobotNama}}{{.BobotNama}}{{else}}mapel{{end}}</h2>
+  <form method="post"{{if .DialogBobotBuka}} action="/admin/mapel/{{.BobotID}}/bobot"{{end}}>
+    <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}">
+    <div class="isi">
+      <p class="meta">Poin untuk tiap soal. Guru tidak perlu mengisi bobot. Ujian yang sudah dimulai atau selesai tidak berubah.</p>
+      {{if .GalatBobot}}<p class="galat" id="g-mapel-bobot" role="alert">{{.GalatBobot}}</p>{{end}}
+      <div class="baris-field">
+        <div class="field">
+          <label class="label wajib" for="bobot-pg">Pilihan ganda</label>
+          <input class="input" id="bobot-pg" name="pg" type="text" inputmode="decimal" autocomplete="off" required value="{{index .FormBobot 0}}"{{if .GalatBobot}} aria-describedby="g-mapel-bobot"{{end}}>
+        </div>
+        <div class="field">
+          <label class="label wajib" for="bobot-jodoh">Menjodohkan</label>
+          <input class="input" id="bobot-jodoh" name="jodoh" type="text" inputmode="decimal" autocomplete="off" required value="{{index .FormBobot 1}}"{{if .GalatBobot}} aria-describedby="g-mapel-bobot"{{end}}>
+        </div>
+      </div>
+      <div class="baris-field">
+        <div class="field">
+          <label class="label wajib" for="bobot-bs">Benar/salah</label>
+          <input class="input" id="bobot-bs" name="bs" type="text" inputmode="decimal" autocomplete="off" required value="{{index .FormBobot 2}}"{{if .GalatBobot}} aria-describedby="g-mapel-bobot"{{end}}>
+        </div>
+        <div class="field">
+          <label class="label wajib" for="bobot-essay">Essay</label>
+          <input class="input" id="bobot-essay" name="essay" type="text" inputmode="decimal" autocomplete="off" required value="{{index .FormBobot 3}}"{{if .GalatBobot}} aria-describedby="g-mapel-bobot"{{end}}>
+        </div>
+      </div>
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan bobot</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
 
 <dialog class="dialog" id="dlg-mapel-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="dfm-judul">
   <form method="post" action="{{.FormAction}}">

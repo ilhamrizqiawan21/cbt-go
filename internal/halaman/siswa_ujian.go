@@ -152,12 +152,13 @@ func tanganiSiswaBeranda(d Deps) http.HandlerFunc {
 // halaman sesi. Mode wajib (EB-07, G-127): setiap siswa butuh sesi login yang lolos bukti APK
 // asli, sehingga browser biasa (termasuk mode "situs desktop" di HP) tertolak. Mode ua
 // (EB-03, G-123): hanya HP tanpa penanda UA yang ditolak; penanda bisa dipalsukan (G-046).
-// G-135: laptop yang masuk lewat ADDR_LAPTOP dikecualikan di kedua mode.
+// G-135: laptop yang masuk lewat ADDR_LAPTOP dikecualikan di kedua mode. Mode bebas (G-142):
+// tidak ada yang ditolak kecuali APK sekolah versi lama.
 func wajibAplikasi(ctx context.Context, d Deps, p auth.Pelaku) bool {
 	if perluPerbarui(p) {
 		return true
 	}
-	if perangkat.LaptopSekolah(ctx, p.Jenis, p.Aplikasi) {
+	if d.BebasAplikasi || perangkat.LaptopSekolah(ctx, p.Jenis, p.Aplikasi) {
 		return false
 	}
 	if d.WajibBuktiAplikasi {

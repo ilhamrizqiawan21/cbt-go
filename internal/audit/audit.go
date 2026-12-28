@@ -60,6 +60,7 @@ const (
 	AksiMapelHapus         Aksi = "mapel.hapus"
 	AksiMapelAturGuru      Aksi = "mapel.atur_guru"
 	AksiMapelAturKKM       Aksi = "mapel.atur_kkm"
+	AksiMapelAturBobot     Aksi = "mapel.atur_bobot" // G-143: detail {lama, baru (seratusan), soal_diselaraskan}
 	AksiUjianBuat          Aksi = "ujian.buat"
 	AksiUjianUbah          Aksi = "ujian.ubah"
 	AksiUjianHapus         Aksi = "ujian.hapus"

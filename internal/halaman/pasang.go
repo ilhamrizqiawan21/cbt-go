@@ -205,6 +205,9 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	if pengatur, ok := d.Mapel.(pengaturKKM); ok {
 		mux.Handle("POST /admin/mapel/{id}/kkm", hanyaAdmin(tanganiKKM(d, pengatur)))
 	}
+	if pengatur, ok := d.Mapel.(pengaturBobot); ok && d.BobotDariMapel {
+		mux.Handle("POST /admin/mapel/{id}/bobot", hanyaAdmin(tanganiBobotMapel(d, pengatur)))
+	}
 
 	mux.Handle("POST /admin/mapel/{id}/hapus", hanyaAdmin(tanganiMapelHapus(d)))
 

@@ -459,6 +459,19 @@
     window.location.replace("/siswa/ujian/" + ujianId);
   }
 
+  // Menjodohkan: centang pada baris terisi; pilihan kanan yang dipakai baris lain ditandai.
+  function tandaiJodoh(w) {
+    var ss = w.querySelectorAll("select"), pakai = {}, i, o;
+    for (i = 0; i < ss.length; i++) pakai[ss[i].value] = (pakai[ss[i].value] || 0) + 1;
+    for (i = 0; i < ss.length; i++) {
+      ss[i].parentNode.toggleAttribute("data-terisi", !!ss[i].value);
+      for (o = 1; o < ss[i].options.length; o++) {
+        var op = ss[i].options[o], t = op.getAttribute("data-teks");
+        op.textContent = pakai[op.value] - (ss[i].value === op.value) > 0 ? "\u2713 " + t + " (sudah dipakai)" : t;
+      }
+    }
+  }
+
   function apakahTerjawab(soal) {
     if (soal.tipe === "essay_kertas") {
       return true;
@@ -721,6 +734,7 @@
           var opt = document.createElement("option");
           opt.value = itemKanan.id;
           opt.textContent = teksKanan;
+          opt.setAttribute("data-teks", teksKanan);
           sel.appendChild(opt);
         }
         if (kananArab) {
@@ -742,6 +756,7 @@
                 ada = true;
               }
             }
+            tandaiJodoh(wDiv);
             pilihJawaban(sObj.id, ada ? obj : null);
           };
         })(soal, wadahJodoh));
@@ -750,6 +765,7 @@
         baris.appendChild(sel);
         wadahJodoh.appendChild(baris);
       }
+      tandaiJodoh(wadahJodoh);
       elJawaban.appendChild(wadahJodoh);
     } else if (soal.tipe === "essay_kertas") {
       var pEssay = document.createElement("p");

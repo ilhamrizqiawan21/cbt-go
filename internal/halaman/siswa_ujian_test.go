@@ -441,6 +441,43 @@ func TestSiswa_WajibBuktiAplikasi(t *testing.T) {
 	})
 }
 
+// G-142: BUKTI_APLIKASI=bebas. Browser apa pun (HP maupun laptop) di alamat biasa boleh
+// konfirmasi dan mulai tanpa APK; APK sekolah versi lama tetap diminta memperbarui.
+func TestSiswa_BebasAplikasi(t *testing.T) {
+	wib := time.FixedZone("WIB", 7*3600)
+	us := &ujianSiswaPalsu{ambil: map[uint64]sesi.UjianSiswa{
+		1: {UjianID: 1, Judul: "PAS", JumlahSoal: 40, DurasiMenit: 90, Mulai: time.Date(2026, 12, 8, 7, 30, 0, 0, wib), Selesai: time.Date(2026, 12, 8, 9, 0, 0, 0, wib), Jendela: sesi.JendelaTerbuka, BatasPelanggaran: 3},
+	}}
+	router := func(p auth.Pelaku, pm sesi.Pemulai) http.Handler {
+		return siapkanRouter(t, halaman.Deps{
+			Penyimpan:     &penyimpanPalsu{sesiByToken: map[string]auth.Pelaku{"tok-siswa": p}},
+			UjianSiswa:    us,
+			Pemulai:       pm,
+			Jam:           func() time.Time { return time.Date(2026, 12, 8, 8, 0, 0, 0, wib) },
+			BebasAplikasi: true,
+		})
+	}
+	for _, jenis := range []string{"laptop", "hp-browser", "hp"} {
+		rec := httptest.NewRecorder()
+		router(pelakuSiswaTes(jenis), &pemulaiPalsu{}).ServeHTTP(rec, reqSiswa(http.MethodGet, "/siswa/ujian/1", ""))
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "/siswa/ujian/1/mulai") {
+			t.Fatalf("%s konfirmasi: status=%d", jenis, rec.Code)
+		}
+		pm := &pemulaiPalsu{}
+		router(pelakuSiswaTes(jenis), pm).ServeHTTP(httptest.NewRecorder(), reqSiswa(http.MethodPost, "/siswa/ujian/1/mulai", "token="))
+		if pm.lastUjian != 1 {
+			t.Fatalf("%s: Mulai tidak dipanggil", jenis)
+		}
+	}
+	lama := pelakuSiswaTes("hp")
+	lama.Aplikasi = "0.0.1"
+	rec := httptest.NewRecorder()
+	router(lama, &pemulaiPalsu{}).ServeHTTP(rec, reqSiswa(http.MethodGet, "/siswa/ujian/1", ""))
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "Perbarui aplikasi ujian") {
+		t.Fatalf("APK lama: status=%d", rec.Code)
+	}
+}
+
 // G-135: di alamat khusus laptop, browser laptop boleh ujian tanpa APK walau mode wajib.
 // HP tetap ditolak, dan sesi yang sama ditolak lagi di alamat biasa.
 func TestSiswa_AlamatLaptop(t *testing.T) {

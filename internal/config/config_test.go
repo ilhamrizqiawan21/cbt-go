@@ -141,6 +141,11 @@ func TestConfig_BuktiAplikasi(t *testing.T) {
 	if c.BuktiAplikasi != BuktiUA || len(c.SidikAPK) != 2 || c.SidikAPK[0] != "fd04cc6145aac6517ad772c2163bf1fb8cfca12778a4f870e01b05e6466ed9ee" {
 		t.Fatalf("dapat %q %v", c.BuktiAplikasi, c.SidikAPK)
 	}
+	t.Setenv("BUKTI_APLIKASI", "bebas")
+	t.Setenv("APK_SIDIK", "")
+	if c, err = Load(); err != nil || c.BuktiAplikasi != BuktiBebas {
+		t.Fatalf("bebas: dapat %q err=%v", c.BuktiAplikasi, err)
+	}
 	for k, v := range map[string]string{"BUKTI_APLIKASI": "longgar", "APK_SIDIK": "abc"} {
 		t.Run(k, func(t *testing.T) {
 			t.Setenv(k, v)
@@ -179,5 +184,20 @@ func TestConfig_AddrLaptop(t *testing.T) {
 				t.Fatalf("AddrLaptop=%q, mau %q", c.AddrLaptop, k.laptop)
 			}
 		})
+	}
+}
+
+func TestConfig_BobotSoal(t *testing.T) {
+	t.Setenv("DATABASE_DSN", "u:p@tcp(localhost:3306)/x")
+	for _, k := range []struct{ env, ingin string }{{"", BobotGuru}, {"guru", BobotGuru}, {"admin", BobotAdmin}} {
+		t.Setenv("BOBOT_SOAL", k.env)
+		c, err := Load()
+		if err != nil || c.BobotSoal != k.ingin {
+			t.Fatalf("BOBOT_SOAL=%q: dapat %q err=%v, ingin %q", k.env, c.BobotSoal, err, k.ingin)
+		}
+	}
+	t.Setenv("BOBOT_SOAL", "mapel")
+	if _, err := Load(); err == nil {
+		t.Fatal("BOBOT_SOAL=mapel harus ditolak")
 	}
 }

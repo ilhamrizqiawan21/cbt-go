@@ -57,6 +57,7 @@ type LayananSoal struct {
 	hitungUlang PenghitungUlang
 	gambar      *gambar.Penyimpan
 	muGambar    *sync.Mutex
+	bobotMapel  bool // G-143: BOBOT_SOAL=admin, bobot dari mapel (bobot_mapel.go)
 }
 
 // BaruLayananSoal membuat LayananSoal dengan koneksi pool conn dan pemeriksa akses a.
@@ -268,6 +269,11 @@ func (l *LayananSoal) Buat(ctx context.Context, p auth.Pelaku, ujianID uint64, m
 		}
 
 		urutan := maksUrutan + 1
+		if l.bobotMapel {
+			if v.bobot, err = bobotMapelUntuk(ctx, tx, ujianID, m.Tipe); err != nil {
+				return err
+			}
+		}
 		res, err := tx.ExecContext(ctx,
 			`INSERT INTO soal (ujian_id, urutan, tipe, pertanyaan, arah_teks, gambar, opsi, kunci, bobot)
 			 VALUES (?, ?, ?, ?, ?, NULLIF(?, ''), ?, ?, ?)`,
@@ -331,12 +337,12 @@ func (l *LayananSoal) Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m 
 			return err
 		}
 
-		var urutan int
+		var urutan, bobotLama int
 		var gambarLama string
 		err := tx.QueryRowContext(ctx,
-			`SELECT urutan, COALESCE(gambar, '') FROM soal WHERE id = ? AND ujian_id = ? FOR UPDATE`,
+			`SELECT urutan, COALESCE(gambar, ''), CAST(ROUND(bobot * 100) AS UNSIGNED) FROM soal WHERE id = ? AND ujian_id = ? FOR UPDATE`,
 			soalID, ujianID,
-		).Scan(&urutan, &gambarLama)
+		).Scan(&urutan, &gambarLama, &bobotLama)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrSoalTidakAda
 		}
@@ -344,6 +350,10 @@ func (l *LayananSoal) Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m 
 			return fmt.Errorf("bank: kunci soal untuk ubah: %w", err)
 		}
 
+		if l.bobotMapel {
+			// Guru tidak mengisi bobot; ujian belum berjalan diselaraskan ulang di bawah.
+			v.bobot = bobotLama
+		}
 		gambarBaru := gambarLama
 		if m.Gambar != "" || m.HapusGambar {
 			gambarBaru = m.Gambar
@@ -378,6 +388,9 @@ func (l *LayananSoal) Ubah(ctx context.Context, p auth.Pelaku, soalID uint64, m 
 			if err != nil {
 				return err
 			}
+		}
+		if err := l.selaraskanBobotUjian(ctx, tx, ujianID); err != nil {
+			return err
 		}
 		return l.hitungUlangJikaPerlu(ctx, tx, ujianID)
 	})

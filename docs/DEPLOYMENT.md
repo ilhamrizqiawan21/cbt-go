@@ -145,7 +145,8 @@ Profil produksi membaca variabel berikut dari environment:
 | `DATABASE_DSN` | DSN `cbt_app` ke `127.0.0.1:3306/cbt_sekolah_go` | Koneksi aplikasi ke MySQL. Pertahankan `parseTime=true`, `loc=Asia%2FJakarta`, `multiStatements=false`, dan `time_zone=%27%2B07%3A00%27`. |
 | `AUTO_MIGRATE` | `true` | Menjalankan migrasi yang tertanam saat aplikasi mulai. |
 | `COOKIE_SECURE` | `false` | Cookie login tetap dikirim melalui HTTP LAN. |
-| `BUKTI_APLIKASI` | `wajib` | EB-07 (G-127): siswa hanya bisa ujian lewat APK sekolah yang lolos key attestation. `ua` = hanya HP wajib APK, laptop boleh browser (lab komputer). |
+| `BUKTI_APLIKASI` | `wajib` | EB-07 (G-127): siswa hanya bisa ujian lewat APK sekolah yang lolos key attestation. `ua` = hanya HP wajib APK, laptop boleh browser (lab komputer). `bebas` (G-142) = tanpa gerbang, browser apa pun boleh ujian. |
+| `BOBOT_SOAL` | `guru` | G-143: `guru` = guru mengisi bobot tiap soal. `admin` = admin menetapkan poin per tipe soal untuk tiap mapel (halaman Mapel, kolom "Bobot soal"); editor soal guru tidak menampilkan bobot. Mengubah bobot mapel ikut mengubah soal ujian yang belum dimulai; ujian yang sedang berjalan atau selesai tidak berubah. |
 | `APK_SIDIK` | kosong | Sidik SHA-256 penanda tangan APK yang diterima; kosong = kunci rilis sekolah. |
 | `APK_DIR` | `/var/lib/cbt-go/apk` | Folder `cbt-ujian-<versi>.apk` yang dibagikan di `/unduh/aplikasi` (EB-04). Bawaan `./data/apk`. Pada systemd dengan `ProtectSystem=strict` cukup dapat dibaca. |
 

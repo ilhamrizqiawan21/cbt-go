@@ -45,6 +45,8 @@ type Mapel struct {
 	Kode string
 	Nama string
 	KKM  int // kriteria ketuntasan minimal 0..100 (TA/UJ-07, G-105)
+	// Bobot per tipe soal, satuan seratusan (G-143); dipakai hanya bila BOBOT_SOAL=admin.
+	Bobot BobotMapel
 }
 
 // Layanan menjalankan aturan mapel di atas database.
@@ -76,8 +78,8 @@ func nomorMySQL(err error) uint16 {
 // kunciMapel mengunci baris mapel di dalam tx; tidak ada -> ErrMapelTidakAda.
 func kunciMapel(ctx context.Context, tx *sql.Tx, id uint64) (Mapel, error) {
 	var m Mapel
-	err := tx.QueryRowContext(ctx, `SELECT id, kode, nama, kkm FROM mapel WHERE id = ? FOR UPDATE`, id).
-		Scan(&m.ID, &m.Kode, &m.Nama, &m.KKM)
+	err := tx.QueryRowContext(ctx, `SELECT id, kode, nama, kkm, CAST(ROUND(bobot_pg*100) AS UNSIGNED), CAST(ROUND(bobot_jodoh*100) AS UNSIGNED), CAST(ROUND(bobot_bs*100) AS UNSIGNED), CAST(ROUND(bobot_essay*100) AS UNSIGNED) FROM mapel WHERE id = ? FOR UPDATE`, id).
+		Scan(&m.ID, &m.Kode, &m.Nama, &m.KKM, &m.Bobot.PG, &m.Bobot.Jodoh, &m.Bobot.BS, &m.Bobot.Essay)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Mapel{}, ErrMapelTidakAda
 	}
@@ -119,7 +121,7 @@ func (l *Layanan) Buat(ctx context.Context, pelakuID uint64, kode, nama string) 
 		if err != nil {
 			return fmt.Errorf("master: id mapel: %w", err)
 		}
-		m = Mapel{ID: uint64(id), Kode: kode, Nama: nama, KKM: BawaanKKM}
+		m = Mapel{ID: uint64(id), Kode: kode, Nama: nama, KKM: BawaanKKM, Bobot: bobotBawaan}
 		return catat(ctx, tx, pelakuID, audit.AksiMapelBuat, m.ID, map[string]any{"kode": kode, "nama": nama})
 	})
 	if err != nil {
@@ -134,13 +136,13 @@ func (l *Layanan) Ubah(ctx context.Context, pelakuID, id uint64, kode, nama stri
 	if err != nil {
 		return Mapel{}, err
 	}
-	var lamaKKM int
+	var sebelum Mapel
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		lama, err := kunciMapel(ctx, tx, id)
 		if err != nil {
 			return err
 		}
-		lamaKKM = lama.KKM
+		sebelum = lama
 		_, err = tx.ExecContext(ctx, `UPDATE mapel SET kode = ?, nama = ? WHERE id = ?`, kode, nama, id)
 		if nomorMySQL(err) == kodeDuplikat {
 			return ErrKodeMapelDipakai
@@ -155,7 +157,7 @@ func (l *Layanan) Ubah(ctx context.Context, pelakuID, id uint64, kode, nama stri
 	if err != nil {
 		return Mapel{}, err
 	}
-	return Mapel{ID: id, Kode: kode, Nama: nama, KKM: lamaKKM}, nil
+	return Mapel{ID: id, Kode: kode, Nama: nama, KKM: sebelum.KKM, Bobot: sebelum.Bobot}, nil
 }
 
 // BawaanKKM adalah KKM mapel baru.
@@ -232,7 +234,7 @@ func (l *Layanan) Hapus(ctx context.Context, pelakuID, id uint64) error {
 
 // Daftar mengembalikan semua mapel urut kode.
 func (l *Layanan) Daftar(ctx context.Context) ([]Mapel, error) {
-	rows, err := l.conn.QueryContext(ctx, `SELECT id, kode, nama, kkm FROM mapel ORDER BY kode`)
+	rows, err := l.conn.QueryContext(ctx, `SELECT id, kode, nama, kkm, CAST(ROUND(bobot_pg*100) AS UNSIGNED), CAST(ROUND(bobot_jodoh*100) AS UNSIGNED), CAST(ROUND(bobot_bs*100) AS UNSIGNED), CAST(ROUND(bobot_essay*100) AS UNSIGNED) FROM mapel ORDER BY kode`)
 	if err != nil {
 		return nil, fmt.Errorf("master: daftar mapel: %w", err)
 	}
@@ -240,7 +242,7 @@ func (l *Layanan) Daftar(ctx context.Context) ([]Mapel, error) {
 	var out []Mapel
 	for rows.Next() {
 		var m Mapel
-		if err := rows.Scan(&m.ID, &m.Kode, &m.Nama, &m.KKM); err != nil {
+		if err := rows.Scan(&m.ID, &m.Kode, &m.Nama, &m.KKM, &m.Bobot.PG, &m.Bobot.Jodoh, &m.Bobot.BS, &m.Bobot.Essay); err != nil {
 			return nil, fmt.Errorf("master: baca mapel: %w", err)
 		}
 		out = append(out, m)
@@ -254,7 +256,7 @@ func (l *Layanan) Daftar(ctx context.Context) ([]Mapel, error) {
 // Ambil mengembalikan satu mapel; tidak ada -> ErrMapelTidakAda.
 func (l *Layanan) Ambil(ctx context.Context, id uint64) (Mapel, error) {
 	var m Mapel
-	err := l.conn.QueryRowContext(ctx, `SELECT id, kode, nama, kkm FROM mapel WHERE id = ?`, id).Scan(&m.ID, &m.Kode, &m.Nama, &m.KKM)
+	err := l.conn.QueryRowContext(ctx, `SELECT id, kode, nama, kkm, CAST(ROUND(bobot_pg*100) AS UNSIGNED), CAST(ROUND(bobot_jodoh*100) AS UNSIGNED), CAST(ROUND(bobot_bs*100) AS UNSIGNED), CAST(ROUND(bobot_essay*100) AS UNSIGNED) FROM mapel WHERE id = ?`, id).Scan(&m.ID, &m.Kode, &m.Nama, &m.KKM, &m.Bobot.PG, &m.Bobot.Jodoh, &m.Bobot.BS, &m.Bobot.Essay)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Mapel{}, ErrMapelTidakAda
 	}

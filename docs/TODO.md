@@ -662,6 +662,9 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | [r] BS-13 | Aksi massal bank: hapus, ubah tingkat/level, tambah/hapus tag, masukkan ke ujian [UI] [DB] | Cl | BS-12 | P1 | HO-333, menunggu review
 | [r] BS-14 | Impor/ekspor bank XLSX/CSV dengan pratinjau galat per baris dan template [UI] [DB] | Cl | BS-11 | P1 | HO-333, menunggu review
 | [r] BS-15 | Cetak naskah, kunci, kisi-kisi dari butir bank terpilih [UI] | Cl | BS-13 | P1 | HO-333, menunggu review
+| [r] BS-16 | Bobot soal per tipe per mapel diatur admin (`BOBOT_SOAL=admin`) [UI] [DB] | Cl | BS-02 | P1 | G-143, HO-385, menunggu review |
+| [ ] BS-17 | Essay diketik: kata kunci berpoin sebagai saran skor, layar ketik siswa (menuntaskan BS-09) [UI] | Cl | BS-09, BS-16 | P1 | G-143 (2) |
+| [ ] NL-05 | Koreksi essay cepat per soal: saran terisi, Enter lanjut, kelompok jawaban kosong dan sama, terima semua saran [UI] | Cl | BS-17 | P1 | G-143 (2) |
 
 #### BS-01 Kontrak (Claude), implementasi Codex
 Riwayat: HO-042, HO-045, review HO-049.

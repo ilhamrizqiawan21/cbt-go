@@ -22,9 +22,13 @@ const kolomUjian = `id, judul, jenis, tahun_ajaran_id, mapel_id, guru_id, durasi
 
 // Layanan menjalankan aturan domain ujian di atas database dan pemeriksa akses.
 type Layanan struct {
-	conn  *sql.DB
-	akses *akses.Pemeriksa
+	conn       *sql.DB
+	akses      *akses.Pemeriksa
+	bobotMapel bool // G-143: BOBOT_SOAL=admin; duplikat menyalin bobot dari mapel
 }
+
+// PakaiBobotMapel menyalakan mode bobot dari mapel (BOBOT_SOAL=admin).
+func (l *Layanan) PakaiBobotMapel() { l.bobotMapel = true }
 
 // BaruLayanan membuat Layanan ujian dengan koneksi pool conn dan pemeriksa akses a.
 func BaruLayanan(conn *sql.DB, a *akses.Pemeriksa) *Layanan {

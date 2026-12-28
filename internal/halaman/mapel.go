@@ -17,11 +17,12 @@ import (
 const maksGuruPerMapel = 500
 
 var pesanMapelMap = map[string]string{
-	"mapel-dibuat":      "Mapel ditambahkan",
-	"mapel-diubah":      "Mapel diperbarui",
-	"mapel-dihapus":     "Mapel dihapus",
-	"mapel-guru-diatur": "Guru pengampu disimpan",
-	"mapel-kkm-diatur":  "KKM disimpan",
+	"mapel-dibuat":       "Mapel ditambahkan",
+	"mapel-diubah":       "Mapel diperbarui",
+	"mapel-dihapus":      "Mapel dihapus",
+	"mapel-guru-diatur":  "Guru pengampu disimpan",
+	"mapel-kkm-diatur":   "KKM disimpan",
+	"mapel-bobot-diatur": "Bobot soal disimpan",
 }
 
 type barisMapel struct {
@@ -31,6 +32,8 @@ type barisMapel struct {
 	URLUbah      string
 	URLGuru      string
 	URLHapus     string
+	// G-143: bobot per tipe, format isian "2.00" (dialog) dan ringkasan kolom tabel.
+	BobotPG, BobotJodoh, BobotBS, BobotEssay string
 	master.Mapel
 }
 
@@ -76,6 +79,12 @@ type dataMapel struct {
 	KelasPengampu   []master.Kelas
 	NonaktifTeks    string
 	GalatGuru       string
+	BobotDariMapel  bool // G-143: kolom dan dialog bobot hanya bila BOBOT_SOAL=admin
+	DialogBobotBuka bool
+	BobotID         uint64
+	BobotNama       string
+	FormBobot       [4]string // pg, jodoh, bs, essay
+	GalatBobot      string
 	DialogHapusBuka bool
 	HapusID         uint64
 	HapusNama       string
@@ -613,6 +622,10 @@ func muatDaftarMapel(r *http.Request, d Deps, data *dataMapel) bool {
 			URLUbah:      k.Aksi("/admin/mapel", "ubah", strconv.FormatUint(m.ID, 10)),
 			URLGuru:      k.Aksi("/admin/mapel", "guru", strconv.FormatUint(m.ID, 10)),
 			URLHapus:     k.Aksi("/admin/mapel", "hapus", strconv.FormatUint(m.ID, 10)),
+			BobotPG:      formatBobotForm(m.Bobot.PG),
+			BobotJodoh:   formatBobotForm(m.Bobot.Jodoh),
+			BobotBS:      formatBobotForm(m.Bobot.BS),
+			BobotEssay:   formatBobotForm(m.Bobot.Essay),
 			Mapel:        m,
 		}
 	}
@@ -620,6 +633,7 @@ func muatDaftarMapel(r *http.Request, d Deps, data *dataMapel) bool {
 }
 
 func renderHalamanMapel(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, status int, data *dataMapel) {
+	data.BobotDariMapel = d.BobotDariMapel
 	data.Layout = Layout{
 		Judul:  "Mapel",
 		Pelaku: pelaku,
@@ -666,5 +680,53 @@ func tanganiKKM(d Deps, pengatur pengaturKKM) http.HandlerFunc {
 			return
 		}
 		http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-kkm-diatur"), http.StatusSeeOther)
+	}
+}
+
+type pengaturBobot interface {
+	AturBobot(context.Context, uint64, uint64, master.BobotMapel) error
+}
+
+// tanganiBobotMapel menyimpan poin per tipe soal satu mapel (G-143, BOBOT_SOAL=admin).
+func tanganiBobotMapel(d Deps, pengatur pengaturBobot) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		p, ada := auth.PelakuDari(r.Context())
+		id, sah := parseIDKelas(r.PathValue("id"))
+		if !ada || !sah {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		form := [4]string{r.FormValue("pg"), r.FormValue("jodoh"), r.FormValue("bs"), r.FormValue("essay")}
+		var nilai [4]int
+		valid := true
+		for i, raw := range form {
+			v, err := parseBobotForm(raw)
+			if err != nil || strings.TrimSpace(raw) == "" {
+				valid = false
+				break
+			}
+			nilai[i] = v
+		}
+		if !valid {
+			m, err := d.Mapel.Ambil(r.Context(), id)
+			if err != nil {
+				jawabGalatEssay(w, d, err, "ambil mapel bobot")
+				return
+			}
+			data := dataMapel{DialogBobotBuka: true, BobotID: id, BobotNama: m.Nama, FormBobot: form,
+				GalatBobot: "Isi semua bobot 0,01 sampai 100, maksimal dua angka di belakang koma."}
+			if !muatDaftarMapel(r, d, &data) {
+				d.Renderer.Galat(w, http.StatusInternalServerError)
+				return
+			}
+			renderHalamanMapel(w, d, p, http.StatusBadRequest, &data)
+			return
+		}
+		b := master.BobotMapel{PG: nilai[0], Jodoh: nilai[1], BS: nilai[2], Essay: nilai[3]}
+		if err := pengatur.AturBobot(r.Context(), p.ID, id, b); err != nil {
+			jawabGalatEssay(w, d, err, "simpan bobot mapel")
+			return
+		}
+		http.Redirect(w, r, urlSelesai(r, "/admin/mapel", spesMapel, "mapel-bobot-diatur"), http.StatusSeeOther)
 	}
 }

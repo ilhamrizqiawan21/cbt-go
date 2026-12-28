@@ -73,6 +73,7 @@ type dataSoal struct {
 	FormPertanyaan  string
 	FormArah        string
 	FormBobot       string
+	BobotDariMapel  bool // G-143: bobot diatur admin per mapel; isian bobot disembunyikan
 	FormGambar      string
 	BisaGambar      bool
 	HapusGambar     bool
@@ -99,6 +100,7 @@ type dataSoal struct {
 
 func renderSoal(w http.ResponseWriter, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataSoal) {
 	data.BisaGambar = d.GambarSoal != nil
+	data.BobotDariMapel = d.BobotDariMapel
 	data.HurufOpsi = bank.IDOpsiPGMaks
 	if data.FormTipe == "" {
 		data.FormTipe = bank.TipePG

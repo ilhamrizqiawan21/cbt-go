@@ -86,6 +86,9 @@ func (l *LayananSoal) Salin(ctx context.Context, p auth.Pelaku, asalID, tujuanID
 		}); err != nil {
 			return fmt.Errorf("bank: catat audit %s: %w", audit.AksiSoalSalin, err)
 		}
+		if err := l.selaraskanBobotUjian(ctx, tx, tujuanID); err != nil {
+			return err
+		}
 		return l.hitungUlangJikaPerlu(ctx, tx, tujuanID)
 	}); err != nil {
 		return nil, err

@@ -137,6 +137,9 @@ func (l *LayananBank) AmbilKeUjian(ctx context.Context, p auth.Pelaku, ujianID u
 		}); err != nil {
 			return fmt.Errorf("bank: catat audit %s: %w", audit.AksiBankSoalAmbil, err)
 		}
+		if err := l.s.selaraskanBobotUjian(ctx, tx, ujianID); err != nil {
+			return err
+		}
 		return l.s.hitungUlangJikaPerlu(ctx, tx, ujianID)
 	})
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 	"cbt-go/internal/akses"
 	"cbt-go/internal/audit"
 	"cbt-go/internal/auth"
+	"cbt-go/internal/bank"
 	"cbt-go/internal/db"
 )
 
@@ -49,6 +50,11 @@ func (l *Layanan) Duplikat(ctx context.Context, p auth.Pelaku, asalID uint64, m 
 SELECT ?, urutan, tipe, pertanyaan, arah_teks, gambar, opsi, kunci, bobot, bank_soal_id FROM soal WHERE ujian_id = ? ORDER BY urutan, id`, dibuat.ID, asalID)
 		if err != nil {
 			return fmt.Errorf("ujian: salin soal: %w", err)
+		}
+		if l.bobotMapel {
+			if err := bank.SelaraskanBobotUjian(ctx, tx, dibuat.ID); err != nil {
+				return err
+			}
 		}
 		kelas, err := salinBaris(ctx, tx, `INSERT INTO ujian_kelas (ujian_id, kelas_id) SELECT ?, kelas_id FROM ujian_kelas WHERE ujian_id = ?`, dibuat.ID, asalID)
 		if err != nil {
