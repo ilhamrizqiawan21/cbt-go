@@ -357,6 +357,8 @@ html:has(dialog[open]:modal) { overflow: hidden; }
 .topbar .tombol:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .konten > nav > .remah { font-size: var(--text-sm); line-height: var(--lh-sm); }
 .ikon-gelap { display: none; }
+/* G-140: tema dikunci terang (tema-awal.js). */
+button[data-ganti-tema] { display: none; }
 :root[data-tema="gelap"] .ikon-terang { display: none; }
 :root[data-tema="gelap"] .ikon-gelap { display: block; }
 .konten { padding: var(--s-6); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); align-content: start; }
@@ -1295,18 +1297,74 @@ td .ta-semester:not([data-aktif]) { padding: 0; background: none; }
   .sebaran li { grid-template-columns: 28px minmax(0, 1fr) auto; }
 }
 
-/* Halaman depan: kartu masuk tetap di tengah; foto sekolah (opsional) hanya menjadi latar yang menyatu lewat lapisan gradien. */
-.landing { position: relative; isolation: isolate; overflow: hidden; }
-.landing:not(.landing-foto) { background: radial-gradient(color-mix(in oklab, var(--primary) 14%, transparent) 1px, transparent 1.5px) 0 0 / 26px 26px, var(--background); }
-.landing-latar { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
-.landing-tirai { position: absolute; inset: 0; z-index: -1; background:
-  radial-gradient(ellipse at center, color-mix(in oklab, var(--sidebar) 68%, transparent) 0%, color-mix(in oklab, var(--sidebar) 74%, transparent) 100%),
-  linear-gradient(0deg, color-mix(in oklab, var(--sidebar) 70%, transparent) 0%, transparent 45%); }
-.landing:not(.landing-foto) .landing-tirai { display: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .landing-latar { animation: landing-endap 1.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* Halaman depan dan halaman masuk (G-139): identitas sekolah di kiri, isian di kanan; di HP identitas menjadi kepala halaman. */
+.publik.gerbang { grid-template: minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr); background: var(--background); }
+.sisi-sekolah { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; padding: 48px; background: var(--sidebar); color: var(--sidebar-foreground); }
+.landing-latar { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 45% 50%; }
+.landing-foto::after { content: ""; position: absolute; inset: 35% 0 0; z-index: -1; background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--sidebar) 92%, transparent) 65%); }
+.sisi-identitas { display: grid; gap: var(--s-2); min-width: 0; }
+.sisi-logo { width: 64px; height: 64px; margin-bottom: var(--s-2); object-fit: contain; border-radius: var(--radius-card); }
+img.sisi-logo { padding: 4px; background: var(--sidebar-foreground); }
+span.sisi-logo { display: grid; place-items: center; background: var(--primary); color: var(--primary-foreground); }
+span.sisi-logo .ikon { width: 34px; height: 34px; }
+.sisi-nama { margin: 0; font-size: clamp(1.75rem, 1rem + 1.8vw, 2.75rem); line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.sisi-ket { margin: 0; font-size: var(--text-lg); line-height: var(--lh-lg); }
+.gerbang-isi { position: relative; display: grid; grid-template-rows: auto 1fr auto; min-width: 0; padding: var(--s-5) clamp(24px, 5vw, 72px); background: var(--background); }
+.gerbang-aksi { justify-self: end; min-height: var(--touch); }
+.gerbang-kotak { display: grid; gap: var(--s-8); align-self: center; width: min(100%, 28rem); margin-inline: auto; padding-block: var(--s-8); }
+.masuk-sapa { display: inline-flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-3); font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 700; color: var(--primary-text); }
+.masuk-sapa::before { content: ""; width: 20px; height: 3px; border-radius: 2px; background: var(--primary); }
+.gerbang .masuk-kepala { grid-template-columns: minmax(0, 1fr); }
+.gerbang .masuk-judul { margin: 0; font-size: 2.25rem; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+.gerbang .masuk-kepala .meta { margin: var(--s-2) 0 0; font-size: var(--text-base); line-height: var(--lh-base); }
+.gerbang .masuk-silang { padding-top: 0; border-top: 0; }
+.gerbang .jalur { padding: 20px 22px; border-radius: 16px; box-shadow: 0 1px 2px color-mix(in oklab, var(--sidebar) 10%, transparent), 0 6px 16px color-mix(in oklab, var(--sidebar) 7%, transparent); }
+.gerbang .jalur-utama { box-shadow: 0 8px 24px color-mix(in oklab, var(--primary) 28%, transparent); }
+.gerbang .jalur-panah { box-sizing: content-box; width: 22px; height: 22px; padding: 6px; border-radius: 999px; background: color-mix(in oklab, var(--primary) 8%, transparent); }
+.gerbang .jalur-utama .jalur-panah { background: color-mix(in oklab, var(--primary-foreground) 18%, transparent); }
+.jalur-android { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: var(--touch); padding: 14px var(--s-4); color: var(--foreground); text-decoration: none; background: color-mix(in oklab, var(--primary) 4%, var(--background)); border: 1px solid color-mix(in oklab, var(--primary) 22%, var(--border)); border-radius: 14px; transition: background var(--dur-fast) ease-out, border-color var(--dur-fast) ease-out; }
+.jalur-android:hover { background: color-mix(in oklab, var(--primary) 8%, var(--background)); border-color: color-mix(in oklab, var(--primary) 40%, var(--border)); }
+.jalur-android > .ikon { width: 22px; height: 22px; color: var(--primary); }
+.jalur-android-isi { display: grid; min-width: 0; }
+.jalur-android-judul { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 700; }
+.jalur-android-ket { font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--muted-foreground); }
+.jalur-android-aksi { font-size: var(--text-sm); font-weight: 700; color: var(--primary-text); }
+.gerbang-masuk .form-login { padding: var(--s-6); background: var(--card); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 1px 2px color-mix(in oklab, var(--sidebar) 8%, transparent), 0 10px 30px color-mix(in oklab, var(--sidebar) 6%, transparent); }
+.kaki-gerbang { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-1) var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--border); font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--muted-foreground); }
+.kaki-gerbang-bantuan { display: inline-flex; align-items: center; gap: var(--s-1); }
+.kaki-gerbang .ikon { width: 14px; height: 14px; flex-shrink: 0; }
+.gerbang .jalur-ikon { width: 56px; height: 56px; }
+.gerbang .jalur-ikon .ikon { width: 28px; height: 28px; }
+.gerbang .jalur-judul { font-size: var(--text-lg); line-height: var(--lh-lg); }
+.gerbang .input { background: var(--card); }
+.gerbang .input-sentuh { height: 56px; }
+.gerbang .input-grup .tombol-ikon { top: 6px; right: 6px; }
+.gerbang .form-login > .tombol { height: 56px; margin-top: var(--s-1); font-size: var(--text-base); font-weight: 700; }
+@media (max-width: 639px), (max-width: 859px) and (orientation: portrait) {
+  .publik.gerbang { grid-template: minmax(34svh, auto) 1fr / minmax(0, 1fr); }
+  .publik.gerbang-masuk { grid-template-rows: minmax(150px, auto) 1fr; }
+  .sisi-sekolah { padding: 72px var(--s-5) 38px; }
+  .landing-latar { object-position: 50% 45%; }
+  .landing-foto::after { inset: 0; background: linear-gradient(180deg, color-mix(in oklab, var(--sidebar) 25%, transparent), color-mix(in oklab, var(--sidebar) 90%, transparent) 60%); }
+  .sisi-identitas { grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s-3); row-gap: 0; align-items: center; }
+  .sisi-logo { grid-row: 1 / 3; width: 48px; height: 48px; margin: 0; border-radius: var(--radius-control); }
+  .sisi-nama { align-self: end; font-size: var(--text-xl); }
+  .sisi-ket { align-self: start; font-size: var(--text-sm); line-height: var(--lh-sm); }
+  .gerbang-isi { position: static; z-index: 1; grid-template-rows: 1fr auto; margin-top: calc(-1 * var(--s-5)); padding: 24px var(--s-5) var(--s-4); border-radius: 20px 20px 0 0; }
+  .gerbang-kotak { gap: var(--s-6); align-self: start; padding-block: 0 var(--s-6); }
+  .gerbang-masuk .form-login { padding: 18px; border-radius: 16px; }
+  .kaki-gerbang { justify-content: center; text-align: center; }
+  .gerbang .masuk-judul { font-size: var(--text-2xl); line-height: var(--lh-2xl); }
+  .gerbang .masuk-kepala .meta { margin-top: var(--s-1); font-size: var(--text-sm); line-height: var(--lh-sm); }
+  .gerbang .jalur { padding: var(--s-4); gap: var(--s-3); }
+  .gerbang .jalur-ikon { width: 48px; height: 48px; }
+  .gerbang { position: relative; }
+  .gerbang-aksi { position: absolute; top: var(--s-4); right: var(--s-4); min-height: 0; }
 }
-@keyframes landing-endap { from { transform: scale(1.06); } to { transform: scale(1); } }
+@media (max-height: 480px) and (min-width: 640px) {
+  .gerbang-kotak { padding-block: var(--s-4); }
+  .sisi-sekolah { padding: var(--s-6); }
+}
 /* Pengaturan: foto halaman depan */
 .pengaturan-latar-isi { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
 .pengaturan-latar-bingkai { aspect-ratio: 16 / 9; display: grid; place-items: center; padding: var(--s-3); text-align: center; border: 1px dashed var(--border); border-radius: var(--radius-control); background: var(--background); overflow: hidden; }
@@ -1337,13 +1395,10 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
 @media (max-width: 480px) { .profil-tindakan, .profil-tindakan .tombol { width: 100%; } .profil-tindakan .tombol { justify-content: center; min-height: 44px; } }
 .profil-form { display: grid; gap: var(--s-4); max-width: 480px; }
 
-/* Halaman publik: bar atas, beranda, login. Warna dari token; mode foto memakai teks terang di atas tirai. */
+/* Halaman publik: bar atas (halaman unduh aplikasi), jalur masuk, dan form masuk. */
 .publik { --pub-teks: var(--foreground); --pub-redam: var(--muted-foreground); min-height: 100vh; min-height: 100svh; display: grid; grid-template-rows: auto 1fr; }
-.landing-foto { --pub-teks: var(--sidebar-foreground); --pub-redam: color-mix(in oklab, var(--sidebar-foreground) 90%, transparent); }
 .publik-aksi { display: flex; gap: var(--s-2); }
 .publik-aksi .tombol-ikon { width: var(--touch); height: var(--touch); }
-.lembar-jawab { width: clamp(104px, 12vw, 148px); color: var(--primary); }
-.landing-foto .lembar-jawab { display: none; }
 .publik-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-4) max(var(--s-6), calc((100% - 1040px) / 2)); }
 .publik-merek { display: flex; align-items: center; gap: var(--s-3); min-height: var(--touch); min-width: 0; color: var(--pub-teks); font-weight: 700; text-decoration: none; }
 .publik-merek .logo-sekolah { width: 40px; height: 40px; }
@@ -1352,11 +1407,6 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
 .publik-lambang .ikon { width: 22px; height: 22px; }
 .publik-kembali { flex-shrink: 0; font-size: var(--text-sm); }
 .publik-isi { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding: var(--s-6) var(--s-6) var(--s-10); }
-
-.beranda-publik { width: min(1040px, 100%); margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s-10); align-items: center; }
-.beranda-teks { display: grid; gap: var(--s-4); }
-.beranda-judul { margin: 0; color: var(--pub-teks); font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem); line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
-.beranda-lead { margin: 0; max-width: 46ch; color: var(--pub-redam); font-size: var(--text-lg); line-height: var(--lh-lg); }
 .jalur-daftar { display: grid; gap: var(--s-3); }
 .jalur { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); min-height: var(--touch); padding: var(--s-5); color: var(--foreground); text-decoration: none; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); transition: border-color var(--dur-fast) ease-out, background var(--dur-fast) ease-out, transform var(--dur-fast) ease-out; }
 .jalur:hover { border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); background: color-mix(in oklab, var(--primary) 5%, var(--card)); }
@@ -1392,7 +1442,6 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
 .kosong-unduh code { overflow-wrap: anywhere; }
 
 @media (max-width: 859px) {
-  .beranda-publik { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); }
   .publik-bar { padding: var(--s-3) var(--s-4); }
   .publik-isi { padding: var(--s-4) var(--s-4) var(--s-8); }
   .masuk { padding: var(--s-5); }
@@ -1401,7 +1450,6 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
   .publik-kembali { padding: 0; width: var(--touch); }
   .publik-kembali span { display: none; }
   .jalur { padding: var(--s-4); gap: var(--s-3); }
-  .beranda-teks { gap: var(--s-3); }
   .masuk-kepala { gap: var(--s-3); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1547,18 +1595,7 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
 @media (max-width: 480px) { .daftar-cek-kesiapan li { grid-template-columns: auto minmax(0, 1fr); } .daftar-cek-kesiapan li > .tombol { grid-column: 2; justify-self: start; } }
 
 /* Alur ujian siswa dari Figma. Komponen dan warna mengikuti token aplikasi. */
-.masuk-siswa .publik-isi { align-content: start; padding: 0 0 var(--s-8); }
-.masuk-siswa .masuk {
-  width: min(100%, 28rem);
-  gap: var(--s-5);
-  padding: 0 var(--s-5);
-  border: 0;
-  background: var(--background);
-  box-shadow: none;
-}
-.masuk-siswa .masuk-kepala { grid-template-columns: minmax(0, 1fr); margin-top: var(--s-2); }
-.masuk-siswa .masuk-kepala .meta { margin: var(--s-1) 0 0; }
-.masuk-siswa .masuk-judul, .isi-siswa .judul-halaman, .layar-ujian-terkunci .judul-halaman {
+.isi-siswa .judul-halaman, .layar-ujian-terkunci .judul-halaman {
   margin: 0;
   font-size: 1.75rem;
   line-height: 2.25rem;
@@ -1566,71 +1603,16 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
-.motif-masuk-siswa {
-  display: grid;
-  grid-template-columns: 2rem repeat(5, minmax(0, 40px));
-  justify-content: center;
-  align-items: center;
-  gap: 14px;
-  margin: 0 calc(-1 * var(--s-5));
-  padding: var(--s-5) var(--s-4) var(--s-4) 72px;
-  background: var(--sidebar);
-  color: var(--sidebar-muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-.motif-masuk-siswa .bulatan {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border: 1.5px solid var(--sidebar-muted);
-  border-radius: 50%;
-  color: color-mix(in srgb, var(--sidebar-muted) 70%, transparent);
-}
-.motif-masuk-siswa .terpilih {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-foreground);
-}
-.masuk-siswa .input-sentuh, .kartu-konfirmasi .input-sentuh { height: 52px; }
-.masuk-siswa .form-login > .tombol, .kartu-ujian-siswa .tombol, .kartu-konfirmasi .tombol, .kerangka-terkirim .tombol,
+.halaman-masuk .input-sentuh, .kartu-konfirmasi .input-sentuh { height: 52px; }
+.halaman-masuk .form-login > .tombol, .kartu-ujian-siswa .tombol, .kartu-konfirmasi .tombol, .kerangka-terkirim .tombol,
 .ujian-bawah .tombol, .ujian-bawah-laptop .tombol, .panel-navigasi .tombol-penuh, .lembar-kumpulkan .kaki > .tombol { height: 48px; font-weight: 600; }
 .ujian-bawah .tombol-ikon, .ujian-bawah-laptop .tombol-ikon { width: 48px; }
-:is(.masuk-siswa .form-login, .kerangka-siswa, .ujian, .lembar-navigasi) .tombol-ikon .ikon { width: 20px; height: 20px; stroke-width: 2.4; }
-.masuk-siswa .form-login, .kartu-konfirmasi .form-login { gap: var(--s-5); }
-.masuk-siswa .field, .kartu-konfirmasi .field { gap: var(--s-2); }
-.masuk-siswa .field .meta { margin: 0; font-size: var(--text-sm); line-height: var(--lh-sm); }
-.masuk-siswa .input, .kartu-konfirmasi .input { padding-inline: 14px; font-weight: 600; }
-.masuk-siswa .input-grup .tombol-ikon { top: var(--s-1); right: 3px; }
-@media (max-width: 739px) {
-  .masuk-siswa { grid-template-rows: 1fr; }
-  .masuk-siswa > .publik-bar { display: none; }
-}
-/* Layar pendek: motif diperkecil agar tombol Masuk tetap terlihat. */
-@media (max-width: 739px) and (max-height: 740px) {
-  .motif-masuk-siswa { grid-template-columns: 2rem repeat(5, 28px); gap: var(--s-2); padding-block: var(--s-3); }
-}
-@media (min-width: 740px) {
-  .masuk-siswa .publik-isi { align-content: center; padding: var(--s-6); }
-  .masuk-siswa .masuk {
-    width: min(100%, 56rem);
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    align-content: start;
-    padding: var(--s-6);
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-  }
-  .masuk-siswa .masuk > :not(.motif-masuk-siswa) { grid-column: 2; }
-  .motif-masuk-siswa {
-    grid-row: 1 / span 4;
-    margin: 0;
-    padding: var(--s-5);
-    border-radius: var(--radius-card);
-    align-content: center;
-  }
-}
-
+:is(.halaman-masuk .form-login, .kerangka-siswa, .ujian, .lembar-navigasi) .tombol-ikon .ikon { width: 20px; height: 20px; stroke-width: 2.4; }
+.halaman-masuk .form-login, .kartu-konfirmasi .form-login { gap: var(--s-5); }
+.halaman-masuk .field, .kartu-konfirmasi .field { gap: var(--s-2); }
+.halaman-masuk .field .meta { margin: 0; font-size: var(--text-sm); line-height: var(--lh-sm); }
+.halaman-masuk .input, .kartu-konfirmasi .input { padding-inline: 14px; font-weight: 600; }
+.halaman-masuk .input-grup .tombol-ikon { top: var(--s-1); right: 3px; }
 .kerangka-siswa .ujian-atas { padding: var(--s-3) var(--s-5); flex-wrap: nowrap; border-bottom: 0; }
 :is(.kerangka-siswa, .ujian) .ujian-atas .nama { font-size: var(--text-base); line-height: var(--lh-base); }
 .kerangka-siswa .ujian-atas .meta { font-size: var(--text-sm); line-height: var(--lh-sm); }
@@ -1639,9 +1621,9 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
 .kerangka-siswa .isi-siswa { padding: 28px var(--s-5); }
 .isi-siswa:has(> .daftar-ujian-siswa) { gap: var(--s-4); }
 .isi-siswa .kepala-halaman { display: grid; gap: var(--s-1); }
-.masuk-siswa .masuk-kepala .meta, .isi-siswa .kepala-halaman .meta, .ujian-siswa-info .meta { font-size: var(--text-sm); line-height: var(--lh-sm); }
-.masuk-siswa .input, .kartu-konfirmasi .input { border-color: var(--muted-foreground); }
-.masuk-siswa .input:focus-visible, .kartu-konfirmasi .input:focus-visible { border-color: var(--primary); }
+.isi-siswa .kepala-halaman .meta, .ujian-siswa-info .meta { font-size: var(--text-sm); line-height: var(--lh-sm); }
+.halaman-masuk .input, .kartu-konfirmasi .input { border-color: var(--muted-foreground); }
+.halaman-masuk .input:focus-visible, .kartu-konfirmasi .input:focus-visible { border-color: var(--primary); }
 .kartu-ujian-siswa { display: grid; gap: 6px; padding: var(--s-5); }
 .kartu-ujian-siswa .ujian-siswa-info { gap: 6px; }
 .kartu-ujian-siswa :is(.meta, .judul-kartu) { margin: 0; }
@@ -1723,7 +1705,7 @@ fieldset.meta-butir-editor { display: grid; gap: var(--s-3); padding-top: var(--
 .ujian .opsi input:checked + label { font-weight: 600; box-shadow: inset 0 0 0 1px var(--primary); }
 .kontrol-soal { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); }
 .ujian .kartu-soal .kepala { flex-wrap: wrap; }
-.ujian .kartu-soal .penanda { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--muted-foreground); font-weight: 500; color: var(--foreground); }
+.ujian .kartu-soal .penanda { width: 34px; height: 34px; border-radius: 6px; border: 1.5px solid var(--muted-foreground); font-weight: 500; color: var(--foreground); }
 .ujian .kartu-soal .opsi input:checked + label .penanda { border-color: var(--primary); color: var(--primary-foreground); }
 .ujian .ujian-kolom > .panel-navigasi { display: none; }
 .kepala-navigasi { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }

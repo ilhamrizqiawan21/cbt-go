@@ -166,7 +166,7 @@ func acakOpsiSoalSiswa(seed uint64, tipe bank.Tipe, soalID uint64, raw json.RawM
 		if err := json.Unmarshal(raw, &opsi); err != nil {
 			return nil, fmt.Errorf("baca opsi pg soal %d: %w", soalID, err)
 		}
-		teracak := AcakOpsiPG(seed, soalID, opsi, acak)
+		teracak := AcakOpsiPG(seed, soalID, opsi, acak && !opsiMerujukHuruf(opsi))
 		b, err := json.Marshal(teracak)
 		if err != nil {
 			return nil, fmt.Errorf("encode opsi pg soal %d: %w", soalID, err)

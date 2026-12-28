@@ -13825,3 +13825,31 @@ Status: perubahan CI di luar antrean atas permintaan owner; status TODO, rilis, 
 Bukti sebelum: GitHub Actions run 49819013352, tiga tes backup gagal dengan MySQL 1227 dan satu tes rollback gagal dengan MySQL 1419.
 Bukti statis sesudah: `git diff --check`, `gofmt -l`, struktur YAML, dan `bash -n` untuk tujuh langkah shell lulus.
 Belum diverifikasi ketika entri dibuat: gerbang tes lengkap dan hasil GitHub Actions untuk commit perbaikan; cabang terpisah tidak memicu workflow push yang dibatasi ke main.
+
+### HO-380 | 2026-12-28 | Claude | Layar siswa: lima temuan Tahap 1 (G-138)
+Status: [r] disetujui owner ("Mulai Tahap 1"). Belum di-commit.
+Dikerjakan: (1) huruf pilihan PG mengikuti posisi A, B, C, D; nilai yang disimpan tetap ID asli; soal yang pilihannya merujuk huruf lain tidak diacak pilihannya. (2) Tombol di soal terakhir menjadi "Kumpulkan" (pratinjau: "Keluar") dan membuka dialog konfirmasi yang sama. (3) Beranda siswa memisahkan "Ujian hari ini" dan "Ujian berikutnya", waktu buka menyebut hari. (4) Penanda pilihan berbentuk kotak 6 px. (5) Halaman masuk siswa dan staf memakai satu tata letak.
+Berkas: `internal/sesi/{acak,muat}.go`, `internal/halaman/{beranda,siswa_ujian}.go`, `web/static/{css/app.css,js/ujian.js}`, `web/templates/halaman/{login,siswa-login,siswa-beranda}.html`, tes `internal/sesi/rujukan_huruf_test.go`, `internal/tampilan/layar_siswa_test.go`, `internal/halaman/siswa_ujian_test.go`.
+Bukti: tes baru gagal sebelum perbaikan dan lulus sesudahnya. Chrome dengan fixture demo, 360 dan 1366 px: jawaban pada pilihan teracak tetap sama sesudah muat ulang; dialog kumpulkan tampil; tanpa galat JS.
+Belum diverifikasi: HP nyata dan APK; review terpisah; `make test-race` tidak dijalankan. Huruf di Analisis guru masih huruf asli.
+
+### HO-381 | 2026-12-28 | Claude | Halaman depan dan halaman masuk (G-138)
+Status: [r] diminta owner ("sekarang halaman landing page nya"; hiasan di halaman masuk "kurang bagus"). Belum di-commit.
+Dikerjakan: hiasan lembar jawab dibuang dari halaman masuk dan halaman depan; halaman masuk menjadi satu kartu isian, di HP polos tanpa foto. Judul halaman depan adalah logo dan nama sekolah; tirai foto pekat hanya di belakang teks; tanpa foto latarnya polos.
+Berkas: `web/static/css/app.css`, `web/templates/halaman/{landing,login,siswa-login}.html`, `internal/tampilan/layar_siswa_test.go`, `docs/DECISION.md`.
+Bukti: `make fmt`, `make vet`, dan `make test-db` pada versi akhir (termasuk HO-380) exit 0. Chrome 360, 768, 1366, 1920 px, terang dan gelap: tanpa luapan mendatar; kontras terburuk judul di atas foto saat ini 7,2:1.
+Belum diverifikasi: HP nyata; foto sekolah lain; review terpisah. HP mendatar (640x360) perlu digulir untuk melihat tombol guru.
+
+### HO-382 | 2026-12-28 | Claude | Halaman depan dan masuk "Contoh A", tema dikunci terang (G-139, G-140)
+Status: [r] diminta owner ("Contoh A"; "ttp light"; "panel knan msih bisa dipoles"). Belum di-commit.
+Dikerjakan: (1) halaman depan, masuk siswa, dan masuk staf memakai foto sekolah di kiri dan isian di kanan; di HP foto menjadi pita di atas. (2) Tema selalu terang dan tombol gantinya disembunyikan; gaya gelap tidak dihapus. (3) Panel kanan: latar abu-abu muda, judul, isian, dan kartu peran lebih besar; tautan unduh aplikasi Android di halaman depan. (4) Aturan dasar `.publik-bar` yang ikut terhapus di HO-381 dikembalikan. (5) Potongan foto digeser ke tengah (45% 50%, HP 50% 45%) untuk foto gedung MTs Al Ihsan Batujajar.
+Berkas: `web/static/{css/app.css,js/tema-awal.js}`, `web/templates/halaman/{landing,login,siswa-login}.html`, `web/templates/partial/{latar-sekolah,bar-publik}.html`, `internal/tampilan/layar_siswa_test.go`, `docs/{DECISION,DESIGN}.md`.
+Bukti: `make fmt`, `make vet`, `git diff --check`, dan `make test-db` exit 0 (24 paket). Butir (5) diubah saat tes itu berjalan; sesudahnya hanya `go test ./internal/tampilan` yang diulang, lulus. Putaran sebelumnya gagal pada `TestKehilangan_ServerDiputus` ("HTTP sebelum putus: unexpected EOF", goyah seperti catatan terdahulu), lulus di putaran akhir. Chrome 360, 768, 1366, 1920 px dan HP mendatar: tanpa luapan mendatar.
+Belum diverifikasi: HP nyata dan APK; panel admin dan layar ujian sesudah tema dikunci; kontras teks di atas foto gedung baru; `make test-race`; review terpisah. Foto, logo, dan nama sekolah baru belum dipasang di DB 8080 karena menunggu login admin.
+
+### HO-383 | 2026-12-28 | Claude | Identitas MTs Al Ihsan Batujajar di DB 8080; panel kanan dipoles (G-141)
+Status: [r] diminta owner ("pasang logo dan gambar sekolah"; alamat kop; "panel kanan masih bisa dipoles", lalu "oke coba"). Belum di-commit.
+Dikerjakan: (1) Data DB `cbt_go`, bukan kode: nama sekolah, kop laporan (alamat Jl. Galanggang No. 69), logo dari `~/Projects/sipesan/public/logo-sekolah.png`, dan foto gedung dipasang lewat `master.Layanan` (validasi dan audit sama dengan menu Pengaturan, pelaku admin id 1) karena belum ada yang login admin. Cadangan isi lama di `~/Pictures/cbt-al-ihsan/cadangan/`; foto lama `90d5b04f…jpg` tetap di `data/unggahan/`. (2) G-141: label kecil di atas judul, kotak unduh APK, isian dalam kartu, kaki panel `kaki-gerbang`.
+Berkas: `web/static/css/app.css`, `web/templates/halaman/{landing,login,siswa-login}.html`, `web/templates/partial/latar-sekolah.html`, `internal/tampilan/layar_siswa_test.go`, `docs/DECISION.md`.
+Bukti: tes `TestHalamanPublik_FotoKiriIsianKanan` gagal sebelum perubahan dan lulus sesudahnya. Chrome di 1366, 1920, 768 tegak, 360, dan 640x360: tanpa luapan mendatar, kaki tidak menimpa isian, tanpa galat JS.
+Belum diverifikasi: halaman cetak dengan kop baru (perlu login admin); HP nyata dan APK; review terpisah.

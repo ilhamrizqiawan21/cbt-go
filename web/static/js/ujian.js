@@ -54,6 +54,8 @@
   var layarDiambilAlih = document.getElementById("layar-diambil-alih");
   var layarWaktuHabis = document.getElementById("layar-waktu-habis");
 
+  // Huruf menurut posisi di layar; ID asli pilihan tetap yang disimpan dan dinilai.
+  var HURUF_PILIHAN = "ABCDEFGHIJ";
   var soalList = [];
   var jawabanLokal = {};
   var indexAktif = 0;
@@ -668,7 +670,7 @@
 
         var spanKode = document.createElement("span");
         spanKode.className = "penanda";
-        spanKode.textContent = o.id;
+        spanKode.textContent = HURUF_PILIHAN.charAt(i);
 
         var spanTeks = document.createElement("span");
         isiTeksArab(spanTeks, o.teks, adalahRTL, true);
@@ -759,9 +761,10 @@
     var awal = indexAktif === 0;
     var akhir = indexAktif === total - 1;
     if (elTombolSebelum) elTombolSebelum.disabled = awal;
-    if (elTombolBerikut) elTombolBerikut.disabled = akhir;
     if (elTombolSebelumLap) elTombolSebelumLap.disabled = awal;
-    if (elTombolBerikutLap) elTombolBerikutLap.disabled = akhir;
+    var teksLanjut = !akhir ? "Berikutnya" : pratinjau ? "Keluar" : "Kumpulkan";
+    if (elTombolBerikut) elTombolBerikut.textContent = teksLanjut;
+    if (elTombolBerikutLap) elTombolBerikutLap.textContent = teksLanjut;
 
     perbaruiNavigasi();
   }
@@ -1252,6 +1255,8 @@
     if (indexAktif < soalList.length - 1) {
       indexAktif++;
       renderSoal();
+    } else if (soalList.length > 0) {
+      elTombolSelesai.click(); // dialog konfirmasi yang sama, berisi jumlah soal belum dijawab
     }
   }
 

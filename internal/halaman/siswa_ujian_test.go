@@ -2,6 +2,7 @@ package halaman_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -144,6 +145,34 @@ func TestSiswaBeranda(t *testing.T) {
 			if !strings.Contains(body, want) {
 				t.Fatalf("beranda tidak memuat %q", want)
 			}
+		}
+	})
+
+	t.Run("ujian hari lain dipisah dan menyebut harinya", func(t *testing.T) {
+		buat := func(id uint64, tambahHari int) sesi.UjianSiswa {
+			return sesi.UjianSiswa{UjianID: id, Judul: fmt.Sprintf("U%d", id), Mapel: "MTK", JumlahSoal: 5, DurasiMenit: 60,
+				Mulai: mulai.AddDate(0, 0, tambahHari), Selesai: selesai.AddDate(0, 0, tambahHari), Jendela: sesi.JendelaBelumDibuka}
+		}
+		ambil := func(daftar ...sesi.UjianSiswa) string {
+			h := siapkanRouterSiswaUjian(t, &ujianSiswaPalsu{daftar: daftar}, &pemulaiPalsu{}, "hp")
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, reqSiswa(http.MethodGet, "/siswa", ""))
+			return rec.Body.String()
+		}
+		body := ambil(buat(1, 0), buat(2, 1), buat(3, 3))
+		for _, mau := range []string{"Ujian hari ini", "Ujian berikutnya", "Dibuka pukul 07.30", "Dibuka besok pukul 07.30", "Dibuka Jumat pukul 07.30", "Rabu, 9 Des 2026 · 07.30–09.00"} {
+			if !strings.Contains(body, mau) {
+				t.Errorf("beranda tanpa %q", mau)
+			}
+		}
+		if i := strings.Index(body, "Ujian berikutnya"); i < strings.Index(body, ">U1<") || i > strings.Index(body, ">U2<") {
+			t.Error("ujian besok tidak berada di bawah judul Ujian berikutnya")
+		}
+		if strings.Contains(ambil(buat(1, 0)), "Ujian berikutnya") {
+			t.Error("judul Ujian berikutnya tampil tanpa isi")
+		}
+		if b := ambil(buat(2, 1)); !strings.Contains(b, "Tidak ada ujian hari ini.") {
+			t.Error("hari tanpa ujian tidak dijelaskan")
 		}
 	})
 

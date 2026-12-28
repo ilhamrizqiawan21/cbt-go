@@ -24,7 +24,8 @@ type kartuUjianSiswa struct {
 
 type dataSiswaBeranda struct {
 	Layout
-	Ujian []kartuUjianSiswa
+	Ujian      []kartuUjianSiswa
+	Berikutnya []kartuUjianSiswa // mulai besok atau sesudahnya
 }
 
 type dataSiswaKonfirmasi struct {
@@ -66,7 +67,25 @@ func formatRentangUjian(u sesi.UjianSiswa, kini time.Time) string {
 	if m.Year() == k.Year() && m.Month() == k.Month() && m.Day() == k.Day() {
 		return rentang
 	}
-	return fmt.Sprintf("%02d/%02d/%04d · %s", m.Day(), m.Month(), m.Year(), rentang)
+	return fmt.Sprintf("%s, %d %s %d · %s", namaHariID[m.Weekday()], m.Day(), namaBulanPendek[m.Month()-1], m.Year(), rentang)
+}
+
+// teksDibuka: "Dibuka pukul 07.30" (hari ini), "Dibuka besok pukul 07.30", "Dibuka Jumat pukul 07.30"
+// (dalam 6 hari), atau "Dibuka 23 Desember pukul 07.30".
+func teksDibuka(kini, mulai time.Time) string {
+	kini, mulai = kini.In(zonaWIB), mulai.In(zonaWIB)
+	hari := teksMulai(kini, mulai)
+	switch {
+	case hari == "hari ini":
+		return "Dibuka pukul " + formatJamWIB(mulai)
+	case hari != "besok" && mulai.After(kini) && mulai.Before(awalHari(kini).AddDate(0, 0, 7)):
+		hari = namaHariID[mulai.Weekday()]
+	}
+	return "Dibuka " + hari + " pukul " + formatJamWIB(mulai)
+}
+
+func awalHari(t time.Time) time.Time {
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
 }
 
 func tanganiSiswaBeranda(d Deps) http.HandlerFunc {
@@ -91,8 +110,9 @@ func tanganiSiswaBeranda(d Deps) http.HandlerFunc {
 			kini = d.Jam()
 		}
 
-		kartu := make([]kartuUjianSiswa, len(daftar))
-		for i, u := range daftar {
+		besok := awalHari(kini.In(zonaWIB)).AddDate(0, 0, 1)
+		var hariIni, berikutnya []kartuUjianSiswa
+		for _, u := range daftar {
 			item := kartuUjianSiswa{
 				UjianSiswa: u,
 				RentangJam: formatRentangUjian(u, kini),
@@ -107,16 +127,21 @@ func tanganiSiswaBeranda(d Deps) http.HandlerFunc {
 				item.LabelAksi = "Buka ujian"
 				item.HrefAksi = fmt.Sprintf("/siswa/ujian/%d", u.UjianID)
 			case u.Jendela == sesi.JendelaBelumDibuka:
-				item.TeksStatus = "Dibuka pukul " + formatJamWIB(u.Mulai)
+				item.TeksStatus = teksDibuka(kini, u.Mulai)
 			default:
 				item.TeksStatus = "Sudah ditutup"
 			}
-			kartu[i] = item
+			if u.Mulai.Before(besok) {
+				hariIni = append(hariIni, item)
+			} else {
+				berikutnya = append(berikutnya, item)
+			}
 		}
 
 		if err := d.Renderer.Render(w, http.StatusOK, "siswa-beranda", dataSiswaBeranda{
-			Layout: Layout{Judul: "Beranda", Pelaku: pelaku},
-			Ujian:  kartu,
+			Layout:     Layout{Judul: "Beranda", Pelaku: pelaku},
+			Ujian:      hariIni,
+			Berikutnya: berikutnya,
 		}); err != nil && d.Log != nil {
 			d.Log.Error("render siswa beranda", "err", err)
 		}
@@ -195,7 +220,7 @@ func renderKonfirmasiSiswa(w http.ResponseWriter, d Deps, status int, pelaku aut
 	}
 	var teksJendela string
 	if u.Jendela == sesi.JendelaBelumDibuka {
-		teksJendela = "Dibuka pukul " + formatJamWIB(u.Mulai)
+		teksJendela = teksDibuka(kini, u.Mulai)
 	} else if u.Jendela == sesi.JendelaDitutup {
 		teksJendela = "Sudah ditutup"
 	}

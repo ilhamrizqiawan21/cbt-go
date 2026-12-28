@@ -55,7 +55,7 @@ Skala: tipografi `text-xs` sampai `text-3xl` (aturan 01), spasi kelipatan 4 px.
 ## Area dan layout
 | Area | Prefix | Layout |
 |---|---|---|
-| Publik | `/`, `/login`, `/siswa/login` | Portal formal terpusat dengan jalur masuk siswa dan staf, lalu form masuk |
+| Publik | `/`, `/login`, `/siswa/login` | Identitas sekolah (foto, logo, nama) di kiri; pilihan peran atau form masuk di kanan. Di HP identitas menjadi kepala halaman (G-139) |
 | Admin | `/admin/...` | Sidebar gelap ber-tint primary (bisa diciutkan) berisi ganti sandi, tema, dan Keluar; breadcrumb di atas isi, kecuali beranda dan monitor. Bilah atas gelap (menu, nama sekolah, tema) hanya di bawah 1024 px, sidebar menjadi laci |
 | Guru | `/guru/...` | Sama dengan admin, menu guru |
 | Siswa | `/ujian` | Kiosk: topbar (judul, nama, timer), status simpan, kartu soal, navigasi soal, tombol selesai |

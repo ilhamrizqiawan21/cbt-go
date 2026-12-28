@@ -1,6 +1,21 @@
-{{define "latar-sekolah"}}
-{{if .}}
-<img class="landing-latar" src="{{.}}" width="1600" height="900" alt="" fetchpriority="high">
-<div class="landing-tirai" aria-hidden="true"></div>
+{{/* Sisi identitas sekolah di halaman depan dan halaman masuk (G-139). Foto opsional dari Pengaturan. */}}
+{{define "sisi-sekolah"}}
+{{$latar := latarSekolah}}
+<div class="sisi-sekolah{{if $latar}} landing-foto{{end}}">
+  {{if $latar}}<img class="landing-latar" src="{{$latar}}" width="1600" height="900" alt="" fetchpriority="high">{{end}}
+  <div class="sisi-identitas">
+    {{if logoSekolahAda}}<img class="sisi-logo" src="/logo-sekolah" width="64" height="64" alt="">
+    {{else}}<span class="sisi-logo" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-school"></use></svg></span>{{end}}
+    <p class="sisi-nama">{{namaSekolah}}</p>
+    <p class="sisi-ket">Ujian berbasis komputer</p>
+  </div>
+</div>
 {{end}}
+
+{{/* Kaki panel isian di halaman depan dan halaman masuk (G-141). */}}
+{{define "kaki-gerbang"}}
+<footer class="kaki-gerbang">
+  <span>© {{namaSekolah}}</span>
+  <span class="kaki-gerbang-bantuan"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-info"></use></svg>Kendala masuk? Hubungi pengawas ruangan.</span>
+</footer>
 {{end}}
