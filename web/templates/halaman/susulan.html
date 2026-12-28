@@ -3,44 +3,57 @@
 <h1 class="judul-halaman">{{.Ujian.Judul}}</h1>
 {{template "tab-ujian" .}}
 {{if .Pesan}}<template data-toast="sukses">{{.Pesan}}</template>{{end}}
+{{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
+{{if .BolehJadwal}}
 <form class="kartu form-halaman" method="post">
   <h2 class="judul-kartu">Jadwalkan ujian susulan</h2>
+  {{if .GalatJadwal}}<div class="peringatan-galat" role="alert" id="g-susulan">{{.GalatJadwal}}</div>{{end}}
   {{if .Daftar}}
   <div class="field">
     <label class="label wajib" for="susulan-siswa">Siswa</label>
     <select class="select" id="susulan-siswa" name="siswa_id" required>
       <option value="">Pilih siswa</option>
-      {{range .Daftar}}<option value="{{.SiswaID}}">{{.Nama}} · {{.Kelas}} · {{.NIS}}</option>{{end}}
+      {{range .Daftar}}<option value="{{.SiswaID}}"{{if eq .SiswaID $.FormSiswaID}} selected{{end}}>{{.Nama}} · {{.Kelas}} · {{.NIS}}</option>{{end}}
     </select>
   </div>
   <div class="field">
     <label class="label wajib" for="susulan-mulai">Mulai (WIB)</label>
-    <input class="input" id="susulan-mulai" type="datetime-local" name="mulai" required>
+    <input class="input" id="susulan-mulai" type="datetime-local" name="mulai" value="{{.FormMulai}}" required>
   </div>
   <div class="field">
     <label class="label wajib" for="susulan-selesai">Selesai (WIB)</label>
-    <input class="input" id="susulan-selesai" type="datetime-local" name="selesai" required>
+    <input class="input" id="susulan-selesai" type="datetime-local" name="selesai" value="{{.FormSelesai}}" required>
   </div>
   <div class="field">
     <label class="label" for="susulan-catatan">Catatan</label>
-    <input class="input" id="susulan-catatan" name="catatan" maxlength="255">
+    <input class="input" id="susulan-catatan" name="catatan" maxlength="255" value="{{.FormCatatan}}">
   </div>
   <div class="bilah-alat"><input type="hidden" name="aksi" value="jadwal"><button class="tombol tombol-utama" type="submit" data-kirim>Simpan jadwal</button></div>
   {{else}}<p class="meta">Tidak ada peserta yang bisa dijadwalkan susulan.</p>{{end}}
 </form>
 
 {{range .Daftar}}{{if .Mulai}}
-<form class="bilah-alat" method="post">
-  <input type="hidden" name="aksi" value="batal">
-  <input type="hidden" name="siswa_id" value="{{.SiswaID}}">
+<div class="bilah-alat">
   <span>{{.Nama}} · {{.Mulai.Format "02/01/2006 15:04"}} sampai {{.Selesai.Format "02/01/2006 15:04"}} WIB</span>
-  <button class="tombol" type="submit" data-kirim aria-label="Batalkan susulan {{.Nama}}">Batalkan susulan</button>
-</form>
+  <button class="tombol" type="button" data-buka-dialog="dlg-batal-susulan" data-isi-siswa_id="{{.SiswaID}}" data-judul="Batalkan susulan {{.Nama}}?" aria-label="Batalkan susulan {{.Nama}}">Batalkan susulan</button>
+</div>
 {{end}}{{end}}
+{{else}}
+<section class="kartu" aria-labelledby="judul-susulan-guru">
+  <h2 class="judul-kartu" id="judul-susulan-guru">Jadwal susulan</h2>
+  <p class="meta">Jadwal susulan diatur admin. Hubungi admin kurikulum bila ada siswa yang perlu susulan.</p>
+  {{$ada := false}}{{range .Daftar}}{{if .Mulai}}{{$ada = true}}{{end}}{{end}}
+  {{if $ada}}
+  <ul>
+    {{range .Daftar}}{{if .Mulai}}<li>{{.Nama}} · {{.Mulai.Format "02/01/2006 15:04"}} sampai {{.Selesai.Format "02/01/2006 15:04"}} WIB</li>{{end}}{{end}}
+  </ul>
+  {{else}}<p>Belum ada siswa yang dijadwalkan susulan.</p>{{end}}
+</section>
+{{end}}
 
 <div class="bilah-alat">
   <h2 class="judul-kartu">Sesi peserta</h2>
-  <div class="dorong"><button class="tombol tombol-bahaya" type="button" data-buka-dialog="dlg-reset-sesi" data-isi-siswa_id="semua" data-judul="Reset semua sesi ujian"{{if not .AdaSesi}} disabled{{end}}>Reset semua sesi</button></div>
+  {{if .BolehJadwal}}<div class="dorong"><button class="tombol tombol-garis-bahaya" type="button" data-buka-dialog="dlg-reset-sesi" data-isi-siswa_id="semua" data-judul="Reset semua sesi ujian"{{if not .AdaSesi}} disabled{{end}}>Reset semua sesi</button></div>{{end}}
 </div>
 {{if .Peserta}}
 <div class="tabel-bungkus tabel-responsif">
@@ -56,6 +69,22 @@
 </div>
 {{else}}<p class="meta">Belum ada peserta.</p>{{end}}
 
+{{if .BolehJadwal}}
+<dialog class="dialog dialog-konfirmasi" id="dlg-batal-susulan" aria-labelledby="judul-batal-susulan">
+  <div class="isi">
+    <h2 id="judul-batal-susulan" class="judul-kartu" data-judul-dialog>Batalkan susulan?</h2>
+    <p>Jadwal susulan siswa ini dihapus. Siswa kembali mengikuti jadwal ujian semula.</p>
+  </div>
+  <div class="kaki">
+    <button class="tombol" type="button" data-tutup-dialog autofocus>Kembali</button>
+    <form method="post">
+      <input type="hidden" name="siswa_id">
+      <input type="hidden" name="aksi" value="batal" data-bawaan="batal">
+      <button class="tombol tombol-bahaya" type="submit" data-kirim>Batalkan susulan</button>
+    </form>
+  </div>
+</dialog>
+{{end}}
 <dialog class="dialog" id="dlg-reset-sesi" aria-labelledby="judul-reset-sesi">
   <h2 id="judul-reset-sesi" class="judul-kartu" data-judul-dialog>Reset sesi ujian</h2>
   <div class="isi">

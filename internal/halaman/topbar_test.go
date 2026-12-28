@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Tombol Keluar tetap punya nama aksesibel saat labelnya disembunyikan di layar sempit.
+// Tombol Keluar di sidebar tetap punya nama aksesibel saat sidebar diringkas.
 func TestTopbar_KeluarBisaIkonSaja(t *testing.T) {
 	h := routerUjian(t, &kelolaUjianPalsu{}, wib(2026, 12, 10, 8, 0))
 	rec := httptest.NewRecorder()
@@ -15,7 +15,7 @@ func TestTopbar_KeluarBisaIkonSaja(t *testing.T) {
 	b := rec.Body.String()
 	for _, mau := range []string{`aria-label="Keluar"`, `title="Keluar"`, `<span class="teks-keluar">Keluar</span>`} {
 		if !strings.Contains(b, mau) {
-			t.Errorf("topbar tidak memuat %q", mau)
+			t.Errorf("sidebar tidak memuat %q", mau)
 		}
 	}
 }

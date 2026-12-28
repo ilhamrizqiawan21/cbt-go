@@ -17,7 +17,7 @@ Setiap langkah yang memuat dua perintah shell independen atau lebih dijalankan l
 - Baca kegagalan tiap perintah sampai sebabnya jelas sebelum menyimpulkan hasil gabungan.
 
 ## UI
-Acuan UI hanya dua: `~/Projects/standar-ui-project` (global + `projects/cbt-sekolah/`) dan skill `antislop-ui`. Selebihnya mengikuti bagian 4 instruksi global.
+Acuan UI hanya dua: `~/Projects/standard-project` (global + `projects/cbt-sekolah/`) dan skill `antislop-ui`. Selebihnya mengikuti bagian 4 instruksi global.
 
 Model harian = Opus (effort medium); `/effort low` untuk edit kecil, `/effort high` hanya untuk bug sulit/rancangan. Sonnet boleh untuk langkah mekanis.
 

@@ -181,7 +181,7 @@ func waktuLog(t time.Time) string {
 // objekLog memformat objek log menjadi "Ujian #3" (tanpa nomor bila ObjekID 0).
 func objekLog(objek string, id uint64) string {
 	if objek == "" {
-		return "–"
+		return "—"
 	}
 	s := hurufAwalBesar(objek)
 	if id != 0 {

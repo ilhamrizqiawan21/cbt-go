@@ -17,10 +17,20 @@ import (
 )
 
 type mulaiFixture struct {
-	c       *sql.DB
-	l       *sesi.LayananDB
-	p       sesi.Perangkat
-	u, g, k uint64
+	c           *sql.DB
+	l           *sesi.LayananDB
+	p           sesi.Perangkat
+	u, g, k     uint64
+	soalFixture uint64
+}
+
+// hapusSoalFixture membuang soal bawaan fixture agar tes yang menyusun soal sendiri
+// menghitung hanya soalnya. Aman dipanggil berulang.
+func (f *mulaiFixture) hapusSoalFixture(t *testing.T) {
+	t.Helper()
+	if _, err := f.c.Exec("DELETE FROM soal WHERE id=?", f.soalFixture); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func mulaiExec(t *testing.T, c *sql.DB, q string, args ...any) uint64 {
@@ -51,11 +61,13 @@ func mulaiBaruDari(t *testing.T, c *sql.DB) *mulaiFixture {
 	s := mulaiExec(t, c, "INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", "mulai-001", "Siswa Uji", k)
 	u := mulaiExec(t, c, "INSERT INTO ujian(judul,mapel_id,guru_id,durasi_menit,mulai,selesai,batas_pelanggaran) VALUES (?,?,?,60,NOW()-INTERVAL 10 MINUTE,NOW()+INTERVAL 2 HOUR,5)", "Ujian Mulai", m, g)
 	mulaiExec(t, c, "INSERT INTO ujian_kelas(ujian_id,kelas_id) VALUES (?,?)", u, k)
+	// SE-11: ujian tanpa soal tidak bisa dimulai. Tes yang memakai soal sendiri menghapus soal ini dulu.
+	sf := mulaiExec(t, c, `INSERT INTO soal(ujian_id,urutan,tipe,pertanyaan,opsi,kunci,bobot) VALUES (?,1,'pg','Soal fixture','[{"id":"A","teks":"A"},{"id":"B","teks":"B"}]','"A"',2)`, u)
 	p, err := auth.BaruPenyimpanDB(c).Buat(context.Background(), auth.SesiBaru{SiswaID: s})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &mulaiFixture{c: c, l: sesi.BaruLayananDB(c, nil), p: sesi.Perangkat{SiswaID: s, DeviceHash: mulaiHash(p.DeviceToken), Jenis: "laptop"}, u: u, g: g, k: k}
+	return &mulaiFixture{c: c, l: sesi.BaruLayananDB(c, nil), p: sesi.Perangkat{SiswaID: s, DeviceHash: mulaiHash(p.DeviceToken), Jenis: "laptop"}, u: u, g: g, k: k, soalFixture: sf}
 }
 func (f *mulaiFixture) mulai(t *testing.T) sesi.Info {
 	t.Helper()
@@ -244,6 +256,15 @@ func TestMulai_DiLuarJadwal(t *testing.T) {
 				t.Fatal("sesi dibuat di luar jadwal")
 			}
 		})
+	}
+}
+func TestMulai_TanpaSoal(t *testing.T) {
+	t.Parallel()
+	f := mulaiBaru(t)
+	mulaiExec(t, f.c, "DELETE FROM soal WHERE ujian_id=?", f.u)
+	mulaiTolak(t, f, sesi.ErrBelumAdaSoal)
+	if mulaiJumlah(t, f) != 0 {
+		t.Fatal("sesi dibuat untuk ujian tanpa soal")
 	}
 }
 func TestMulai_KelasLain(t *testing.T) {

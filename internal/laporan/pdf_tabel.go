@@ -39,17 +39,25 @@ const (
 	padSel       = 1.8
 	tinggiGaris  = 4.6
 	lebarMaksKol = 70.0
-	batasKolPotr = 6 // lebih dari ini = lanskap
 )
+
+// BatasKolomPotret: tabel dengan kolom lebih dari ini (rekap ujian, leger nilai, analisis butir,
+// daftar ujian, papan nilai essay yang soalnya banyak) dicetak A4 lanskap agar tetap terbaca;
+// tabel yang lebih sempit tetap A4 potret (G-131, menggantikan G-130 butir 2).
+const BatasKolomPotret = 8
+
+// LanskapPDF melaporkan apakah tabel berkolom jmlKolom dicetak A4 lanskap.
+func LanskapPDF(jmlKolom int) bool { return jmlKolom > BatasKolomPotret }
 
 // TulisPDFTabel menyusun laporan tabel sebagai PDF A4: kop sekolah berlogo, judul, ringkasan,
 // tabel berkepala berwarna dengan baris selang-seling dan kepala berulang tiap halaman, blok
-// tanda tangan, serta nomor halaman. Lanskap otomatis bila kolom banyak.
+// tanda tangan, serta nomor halaman. Potret, kecuali kolom lebih dari BatasKolomPotret.
 func TulisPDFTabel(w io.Writer, t Tabel, o OpsiPDF) error {
 	orient := "P"
-	if len(t.Kolom) > batasKolPotr {
+	if LanskapPDF(len(t.Kolom)) {
 		orient = "L"
 	}
+	t.Baris = BarisTampil(t.Kolom, t.Baris)
 	pdf := fpdf.New(orient, "mm", "A4", "")
 	tr := pdf.UnicodeTranslatorFromDescriptor("")
 	judulDok := t.Judul
@@ -78,6 +86,9 @@ func TulisPDFTabel(w io.Writer, t Tabel, o OpsiPDF) error {
 		pdf.CellFormat(lebar*0.75, 4, tr(kiri), "", 0, "L", false, 0, "")
 		pdf.CellFormat(lebar*0.25, 4, fmt.Sprintf("Halaman %d dari {nb}", pdf.PageNo()), "", 0, "R", false, 0, "")
 	})
+	if tabelAdaArab(t) {
+		pdf.AddUTF8FontFromBytes(fontArab, "", fontAmiri)
+	}
 	pdf.AddPage()
 
 	tulisKop(pdf, tr, t, o.Logo, lebar)
@@ -93,6 +104,22 @@ func TulisPDFTabel(w io.Writer, t Tabel, o OpsiPDF) error {
 		return fmt.Errorf("laporan: susun pdf: %w", err)
 	}
 	return pdf.Output(w)
+}
+
+func tabelAdaArab(t Tabel) bool {
+	for _, k := range t.Kolom {
+		if adaArab(k) {
+			return true
+		}
+	}
+	for _, b := range t.Baris {
+		for _, s := range b {
+			if adaArab(s) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func tulisKop(pdf *fpdf.Fpdf, tr func(string) string, t Tabel, logo []byte, lebar float64) {
@@ -241,7 +268,23 @@ func kolomTengah(t Tabel, c int) bool {
 	return t.Kolom[c] != "Nama" && t.Kolom[c] != "Ujian"
 }
 
+// ukuranTabelPDF mengecilkan huruf, padding, dan tinggi baris saat kolom padat: potret 7-8
+// kolom, atau lanskap lebih dari 12 kolom (leger dengan banyak mapel, analisis butir).
+func ukuranTabelPDF(jmlKolom int) (font, pad, tinggi float64) {
+	switch {
+	case jmlKolom > 12:
+		return 7.0, 1.1, 3.8
+	case jmlKolom > BatasKolomPotret:
+		return 8.0, 1.4, 4.2
+	case jmlKolom > 6:
+		return 7.5, 1.4, 4.2
+	default:
+		return 8.5, padSel, tinggiGaris
+	}
+}
+
 func tulisTabel(pdf *fpdf.Fpdf, tr func(string) string, t Tabel, lebar, batasBawah float64) {
+	ukuranFont, pad, tinggi := ukuranTabelPDF(len(t.Kolom))
 	lk := lebarKolom(pdf, t, lebar)
 	tengah := make([]bool, len(t.Kolom))
 	for c := range tengah {
@@ -250,58 +293,71 @@ func tulisTabel(pdf *fpdf.Fpdf, tr func(string) string, t Tabel, lebar, batasBaw
 	pdf.SetLineWidth(0.2)
 	pdf.SetDrawColor(pdfWarnaGaris[0], pdfWarnaGaris[1], pdfWarnaGaris[2])
 
-	baris := func(sel []string, tebal bool, minTinggi float64) float64 {
-		pdf.SetFont("Helvetica", map[bool]string{true: "B", false: ""}[tebal], 8.5)
-		maks := 1
-		for c, s := range sel {
-			maks = max(maks, len(bungkus(pdf, tr(s), lk[c]-2*padSel)))
-		}
-		return max(float64(maks)*tinggiGaris+2*padSel-1, minTinggi)
-	}
-	gambar := func(sel []string, y, h float64, kepala, zebra bool) {
-		x := marginSisi
+	// larikSel membungkus tiap sel satu baris tabel menjadi garis visual.
+	larikSel := func(sel []string, gaya string) [][]garis {
+		out := make([][]garis, len(t.Kolom))
 		for c := range t.Kolom {
 			s := ""
 			if c < len(sel) {
 				s = sel[c]
 			}
+			out[c] = bungkusSel(pdf, tr, s, lk[c]-2*pad, gaya, ukuranFont)
+		}
+		return out
+	}
+	tinggiGaris := func(n int) float64 { return float64(n)*tinggi + 2*pad - 1 }
+	// gambar menulis garis [dari, dari+n) tiap sel; potongan baris yang terbelah rata atas.
+	gambar := func(larik [][]garis, dari, n int, y, h float64, kepala, zebra, belah bool) {
+		x := marginSisi
+		gaya := ""
+		if kepala {
+			gaya = "B"
+		}
+		for c := range t.Kolom {
 			switch {
 			case kepala:
 				pdf.SetFillColor(pdfWarnaKepala[0], pdfWarnaKepala[1], pdfWarnaKepala[2])
 				pdf.Rect(x, y, lk[c], h, "DF")
 				pdf.SetTextColor(255, 255, 255)
-				pdf.SetFont("Helvetica", "B", 8.5)
 			case zebra:
 				pdf.SetFillColor(pdfWarnaZebra[0], pdfWarnaZebra[1], pdfWarnaZebra[2])
 				pdf.Rect(x, y, lk[c], h, "DF")
 				pdf.SetTextColor(pdfWarnaTeks[0], pdfWarnaTeks[1], pdfWarnaTeks[2])
-				pdf.SetFont("Helvetica", "", 8.5)
 			default:
 				pdf.Rect(x, y, lk[c], h, "D")
 				pdf.SetTextColor(pdfWarnaTeks[0], pdfWarnaTeks[1], pdfWarnaTeks[2])
-				pdf.SetFont("Helvetica", "", 8.5)
 			}
 			rata := "L"
 			if kepala || tengah[c] {
 				rata = "C"
 			}
-			larik := bungkus(pdf, tr(s), lk[c]-2*padSel)
-			atas := y + (h-float64(len(larik))*tinggiGaris)/2 // pusatkan secara vertikal
-			for i, ln := range larik {
-				pdf.SetXY(x+padSel, atas+float64(i)*tinggiGaris)
-				pdf.CellFormat(lk[c]-2*padSel, tinggiGaris, ln, "", 0, rata, false, 0, "")
+			gs := larik[c][min(dari, len(larik[c])):min(dari+n, len(larik[c]))]
+			atas := y + pad - 0.5
+			if !belah {
+				atas = y + (h-float64(len(gs))*tinggi)/2 // pusatkan secara vertikal
+			}
+			for i, g := range gs {
+				tulisGaris(pdf, g, x+pad, atas+float64(i)*tinggi, lk[c]-2*pad, tinggi, rata, gaya, ukuranFont)
 			}
 			x += lk[c]
 		}
 	}
+	jumlahGaris := func(larik [][]garis) int {
+		n := 1
+		for _, g := range larik {
+			n = max(n, len(g))
+		}
+		return n
+	}
 
-	tinggiKepala := baris(t.Kolom, true, 8)
+	kepala := larikSel(t.Kolom, "B")
+	tinggiKepala := max(tinggiGaris(jumlahGaris(kepala)), 8)
 	y := pdf.GetY()
 	if y+tinggiKepala+10 > batasBawah {
 		pdf.AddPage()
 		y = marginAtas
 	}
-	gambar(t.Kolom, y, tinggiKepala, true, false)
+	gambar(kepala, 0, jumlahGaris(kepala), y, tinggiKepala, true, false, false)
 	y += tinggiKepala
 	if len(t.Baris) == 0 {
 		pdf.SetXY(marginSisi, y+3)
@@ -311,6 +367,12 @@ func tulisTabel(pdf *fpdf.Fpdf, tr func(string) string, t Tabel, lebar, batasBaw
 		pdf.SetY(y + 10)
 		return
 	}
+	halamanBaru := func() {
+		pdf.AddPage()
+		y = marginAtas
+		gambar(kepala, 0, jumlahGaris(kepala), y, tinggiKepala, true, false, false)
+		y += tinggiKepala
+	}
 	for i, b := range t.Baris {
 		minTinggi := 0.0
 		for c, judul := range t.Kolom {
@@ -318,17 +380,50 @@ func tulisTabel(pdf *fpdf.Fpdf, tr func(string) string, t Tabel, lebar, batasBaw
 				minTinggi = 9
 			}
 		}
-		h := baris(b, false, minTinggi)
-		if y+h > batasBawah {
-			pdf.AddPage()
-			y = marginAtas
-			gambar(t.Kolom, y, tinggiKepala, true, false)
-			y += tinggiKepala
+		larik := larikSel(b, "")
+		n := jumlahGaris(larik)
+		h := max(tinggiGaris(n), minTinggi)
+		muatSehalaman := marginAtas+tinggiKepala+h <= batasBawah
+		if y+h > batasBawah && muatSehalaman {
+			halamanBaru()
 		}
-		gambar(b, y, h, false, i%2 == 1)
-		y += h
+		if y+h <= batasBawah {
+			gambar(larik, 0, n, y, h, false, i%2 == 1, false)
+			y += h
+			continue
+		}
+		// HO-359 #10: baris lebih tinggi dari satu halaman dipecah dan diteruskan.
+		for dari := 0; dari < n; {
+			muat := int((batasBawah - y - 2*pad + 1) / tinggi)
+			if muat < 1 {
+				halamanBaru()
+				continue
+			}
+			k := min(muat, n-dari)
+			hk := tinggiGaris(k)
+			gambar(larik, dari, k, y, hk, false, i%2 == 1, true)
+			y += hk
+			dari += k
+			if dari < n {
+				halamanBaru()
+			}
+		}
 	}
 	pdf.SetY(y + 6)
+}
+
+// bungkusSel: teks tanpa huruf Arab memakai jalur lama (cp1252, kata panjang dipotong).
+func bungkusSel(pdf *fpdf.Fpdf, tr func(string) string, s string, lebarMaks float64, gaya string, ukuran float64) []garis {
+	if adaArab(s) {
+		return bungkusArab(pdf, s, lebarMaks, gaya, ukuran, tr)
+	}
+	pdf.SetFont("Helvetica", gaya, ukuran)
+	larik := bungkus(pdf, tr(s), lebarMaks)
+	out := make([]garis, len(larik))
+	for i, ln := range larik {
+		out[i] = garis{bagian: []potong{{ln, false}}}
+	}
+	return out
 }
 
 func tulisTandaTangan(pdf *fpdf.Fpdf, tr func(string) string, tanggal string, lebar, batasBawah float64) {

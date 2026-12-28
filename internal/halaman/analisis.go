@@ -80,7 +80,7 @@ func koma(v float64, digit int) string {
 
 func komaPtr(v *float64, digit int) string {
 	if v == nil {
-		return "–"
+		return "—"
 	}
 	return koma(*v, digit)
 }

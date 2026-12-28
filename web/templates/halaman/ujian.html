@@ -7,10 +7,14 @@
 <div class="kepala-halaman">
   <div>
     <h1 class="judul-halaman">Ujian</h1>
-    {{if .TotalSemua}}<p class="meta"><span class="angka">{{.Tabel.Info.Total}}</span>{{if .AdaFilter}} dari <span class="angka">{{.TotalSemua}}</span>{{end}} ujian</p>{{end}}
+    {{if .TotalSemua}}<p class="meta"><span class="angka">{{.Tabel.Info.Total}}</span>{{if .AdaFilter}} dari <span class="angka">{{.TotalSemua}}</span>{{end}} ujian{{if ne .Awal "/admin"}} · jadwal disusun admin, Anda mengisi soalnya{{end}}</p>{{end}}
   </div>
   <div class="aksi-kepala">
-    {{if and .PilihanMapel .TotalSemua}}
+    {{if .TotalSemua}}<div class="aksi-ekspor" role="group" aria-label="Unduh daftar ujian">
+      <button type="submit" class="tombol tombol-ikon pdf" form="f-ujian" formaction="{{.Awal}}/ujian/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></button>
+      <button type="submit" class="tombol tombol-ikon excel" form="f-ujian" formaction="{{.Awal}}/ujian/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></button>
+    </div>{{end}}
+    {{if and .PilihanMapel .TotalSemua (eq .Awal "/admin")}}
     {{template "tombol-tambah-ujian" .}}
     {{end}}
   </div>
@@ -18,7 +22,7 @@
 
 <div class="blok-daftar">
 {{if .TotalSemua}}
-<form method="get" action="{{.Awal}}/ujian" class="kartu filter-ujian" aria-label="Saring ujian">
+<form method="get" action="{{.Awal}}/ujian" id="f-ujian" class="kartu filter-ujian" aria-label="Saring ujian">
   <div class="filter-ujian-utama">
     <div class="field"{{if .Tabel.Galat}} data-galat{{end}}>
       <label class="label" for="f-cari-ujian">Cari ujian</label>
@@ -121,12 +125,14 @@
             <a class="tombol tombol-ikon tombol-kecil" href="{{$.Awal}}/ujian/{{.ID}}/soal" aria-label="Kelola soal {{.Judul}}" title="Kelola soal dan kunci jawaban">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg>
             </a>
+            {{if eq $.Awal "/admin"}}
             <button class="tombol tombol-ikon tombol-kecil" type="button" data-muat-dialog="{{.URLUbah}}" aria-label="Ubah {{.Judul}}" title="Ubah {{.Judul}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
             </button>
             <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-ujian-hapus" data-aksi="{{$.Awal}}/ujian/{{.ID}}/hapus" data-judul="Hapus ujian {{.Judul}}?" aria-label="Hapus {{.Judul}}" title="Hapus {{.Judul}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
             </button>
+            {{end}}
           </span>
         </td>
       </tr>
@@ -149,7 +155,10 @@
     <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg>
   </div>
   <p>Belum ada ujian</p>
-  {{if .PilihanMapel}}
+  {{if ne .Awal "/admin"}}
+  <p class="meta">{{if .PilihanMapel}}Admin belum menjadwalkan ujian untuk mata pelajaran yang Anda ampu. Soal bisa disiapkan lebih dulu di bank soal.{{else}}Belum ada mata pelajaran yang Anda ampu. Minta admin menugaskan Anda di halaman Mapel.{{end}}</p>
+  {{if .PilihanMapel}}<a class="tombol" href="{{.Awal}}/bank-soal">Buka bank soal</a>{{end}}
+  {{else if .PilihanMapel}}
   {{template "tombol-tambah-ujian" .}}
   {{else}}
   <p class="meta">{{if eq .Awal "/admin"}}Tambahkan mata pelajaran sebelum membuat ujian.{{else}}Belum ada mata pelajaran yang Anda ampu.{{end}}</p>
@@ -160,11 +169,13 @@
 
 {{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 
+{{if eq .Awal "/admin"}}
 <dialog class="dialog dialog-form-ujian" id="dlg-ujian-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="duf-judul">
   <form method="post" action="{{.FormAction}}">
     <input type="hidden" name="kueri" value="{{.Tabel.Kueri.Bawa}}">
     <div class="isi">
-      <h2 class="judul-kartu" id="duf-judul" data-judul-dialog>{{if .FormTambah}}Tambah ujian{{else}}Ubah ujian{{end}}</h2>
+      <h2 class="judul-kartu" id="duf-judul" data-judul-dialog>{{if .DuplikatID}}Duplikat ujian{{else if .FormTambah}}Tambah ujian{{else}}Ubah ujian{{end}}</h2>
+      {{if .DuplikatID}}<p class="meta">Soal dan kelas peserta disalin dari <strong>{{.DuplikatJudul}}</strong>. Token, sesi siswa, dan nilai tidak ikut.</p>{{end}}
       {{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
       <fieldset class="bagian-form-ujian">
         <legend class="label">Identitas ujian</legend>
@@ -177,9 +188,9 @@
           <div class="field"{{if .GalatMapel}} data-galat{{end}}>
             <label class="label wajib" for="fu-mapel">Mapel</label>
             <select class="select" id="fu-mapel" name="mapel_id" required{{if .GalatMapel}} aria-invalid="true" aria-describedby="g-mapel-ujian"{{end}}>
-              <option value="">Pilih mapel</option>
+              {{if not .DuplikatID}}<option value="">Pilih mapel</option>{{end}}
               {{$m := .FormMapelID}}
-              {{range .PilihanMapel}}<option value="{{.ID}}"{{if eq $m .ID}} selected{{end}}>{{.Nama}}</option>{{end}}
+              {{range .PilihanMapel}}{{if or (not $.DuplikatID) (eq $m .ID)}}<option value="{{.ID}}"{{if eq $m .ID}} selected{{end}}>{{.Nama}}</option>{{end}}{{end}}
             </select>
             {{if .GalatMapel}}<p class="galat" id="g-mapel-ujian">{{.GalatMapel}}</p>{{end}}
           </div>
@@ -239,7 +250,7 @@
     </div>
     <div class="kaki">
       <button class="tombol" type="button" data-tutup-dialog>Batal</button>
-      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan ujian</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>{{if .DuplikatID}}Buat salinan{{else}}Simpan ujian{{end}}</button>
     </div>
   </form>
 </dialog>
@@ -298,4 +309,5 @@
 </dialog>
 
 {{template "dialog-hapus" (dict "ID" "dlg-ujian-hapus" "Kueri" .Tabel.Kueri.Bawa "Buka" .DialogHapusBuka "Judul" (printf "Hapus ujian %s?" .HapusJudul) "Teks" "Penugasan kelas ikut terhapus. Ujian yang sudah punya sesi siswa tidak bisa dihapus." "Galat" .GalatHapus "Aksi" (printf "%s/ujian/%d/hapus" .Awal .HapusID) "Tombol" "Hapus ujian")}}
+{{end}}
 {{end}}

@@ -128,8 +128,8 @@ func TestFungsi_Desimal(t *testing.T) {
 	}{
 		{"2", "2,00"},
 		{"13.5", "13,50"},
-		{"", "–"},
-		{"–", "–"},
+		{"", "—"},
+		{"—", "—"},
 	} {
 		if got := desimal(tc.in); got != tc.want {
 			t.Errorf("desimal(%q) = %q, harap %q", tc.in, got, tc.want)

@@ -14,8 +14,8 @@ async page => {
   await page.keyboard.press('Tab');
   cek(await fokus('.jalur-utama'), 'Tautan lompat harus mengarah ke pilihan peran');
   await page.click('.jalur:last-child');
-  await page.fill('#username', 'fixture-admin');
-  await page.fill('#sandi', 'FixtureAdmin123!');
+  await page.fill('#username', 'admin');
+  await page.fill('#sandi', 'admin1234567');
   await page.click('button[type=submit]');
 
   for (const width of [360, 1280]) {

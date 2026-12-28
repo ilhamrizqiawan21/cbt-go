@@ -130,7 +130,7 @@ func tanganiProfilGuru(d Deps) http.HandlerFunc {
 			data.GalatNama = "Nama wajib diisi, maksimal 150 karakter."
 		}
 		if _, err := master.NormalisasiNIP(data.NIP); err != nil {
-			data.GalatNIP = "Isi 5 sampai 32 karakter: huruf, angka, titik, strip, atau spasi."
+			data.GalatNIP = pesanNIPTidakSah
 		}
 		if data.GalatNama != "" || data.GalatNIP != "" {
 			status = http.StatusBadRequest

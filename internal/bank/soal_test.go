@@ -115,7 +115,7 @@ func setupBank(t *testing.T) (*sql.DB, *bank.LayananSoal, uint64, uint64, uint64
 
 	ax := akses.Baru(conn)
 	ul := ujian.BaruLayanan(conn, ax)
-	u, err := ul.Buat(ctx, auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}, ujian.Masukan{
+	u, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 		Judul: "Ujian Bank", MapelID: mA.ID, DurasiMenit: 60,
 		Mulai:   time.Date(2026, 12, 10, 8, 0, 0, 0, time.FixedZone("WIB", 7*3600)),
 		Selesai: time.Date(2026, 12, 10, 10, 0, 0, 0, time.FixedZone("WIB", 7*3600)),
@@ -677,4 +677,15 @@ func TestSoal_ParalelMulaiDanUbah(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+}
+
+// adminUji mengembalikan admin pertama di DB tes. Sejak UJ-07 (G-122) hanya admin
+// yang membuat ujian; guru mengisi soal pada ujian mapel yang diampu.
+func adminUji(t *testing.T, conn *sql.DB) auth.Pelaku {
+	t.Helper()
+	var id uint64
+	if err := conn.QueryRow(`SELECT id FROM pengguna WHERE peran = 'admin' ORDER BY id LIMIT 1`).Scan(&id); err != nil {
+		t.Fatalf("cari admin uji: %v", err)
+	}
+	return auth.Pelaku{ID: id, Peran: auth.PeranAdmin}
 }

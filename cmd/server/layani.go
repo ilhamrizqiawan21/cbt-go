@@ -1,0 +1,66 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net"
+	"net/http"
+	"time"
+
+	"cbt-go/internal/perangkat"
+)
+
+const batasBerhenti = 15 * time.Second
+
+// buatServer menyiapkan server alamat biasa dan, bila addrLaptop diisi, alamat khusus laptop
+// (G-135). Keduanya memakai handler yang sama; yang kedua menandai permintaannya.
+func buatServer(addr, addrLaptop string, h http.Handler) []*http.Server {
+	srvs := []*http.Server{{Addr: addr, Handler: h, ReadHeaderTimeout: 5 * time.Second}}
+	if addrLaptop != "" {
+		srvs = append(srvs, &http.Server{Addr: addrLaptop, Handler: perangkat.TandaiAlamatLaptop(h), ReadHeaderTimeout: 5 * time.Second})
+	}
+	return srvs
+}
+
+// layani membuka semua alamat sebelum melayani satu pun, lalu berjalan sampai ctx selesai
+// atau salah satu server gagal; semua server dihentikan bersama.
+func layani(ctx context.Context, log *slog.Logger, srvs []*http.Server) error {
+	pendengar := make([]net.Listener, 0, len(srvs))
+	for _, srv := range srvs {
+		l, err := net.Listen("tcp", srv.Addr)
+		if err != nil {
+			for _, p := range pendengar {
+				p.Close()
+			}
+			return err
+		}
+		pendengar = append(pendengar, l)
+	}
+
+	errc := make(chan error, len(srvs))
+	for i, srv := range srvs {
+		log.Info("server mulai", "addr", srv.Addr, "versi", versi, "khusus_laptop", i > 0)
+		go func() { errc <- srv.Serve(pendengar[i]) }()
+	}
+
+	var gagal error
+	select {
+	case err := <-errc:
+		if !errors.Is(err, http.ErrServerClosed) {
+			gagal = err
+		}
+	case <-ctx.Done():
+	}
+
+	henti, cancel := context.WithTimeout(context.Background(), batasBerhenti)
+	defer cancel()
+	hasil := make(chan error, len(srvs))
+	for _, srv := range srvs {
+		go func() { hasil <- srv.Shutdown(henti) }()
+	}
+	for range srvs {
+		gagal = errors.Join(gagal, <-hasil)
+	}
+	return gagal
+}

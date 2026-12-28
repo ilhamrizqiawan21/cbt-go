@@ -57,6 +57,11 @@ type dataMapel struct {
 	PesanSukses     string
 	URLTambah       string
 	DialogFormBuka  bool
+	DialogKKMBuka   bool
+	KKMID           uint64
+	KKMNama         string
+	FormKKM         string
+	GalatKKM        string
 	FormModeTambah  bool
 	FormAction      string
 	FormKode        string
@@ -435,6 +440,9 @@ func tanganiMapelHapus(d Deps) http.HandlerFunc {
 			HapusID:         id,
 			GalatHapus:      "Mapel ini sudah dipakai ujian, jadi tidak bisa dihapus.",
 		}
+		if errors.Is(err, master.ErrMapelPunyaBankSoal) {
+			data.GalatHapus = "Mapel ini masih punya butir di bank soal. Hapus atau pindahkan butir soalnya dulu."
+		}
 		if m, errAmbil := d.Mapel.Ambil(r.Context(), id); errAmbil == nil {
 			data.HapusNama = m.Nama
 		}
@@ -640,7 +648,17 @@ func tanganiKKM(d Deps, pengatur pengaturKKM) http.HandlerFunc {
 		}
 		kkm, err := strconv.Atoi(r.FormValue("kkm"))
 		if err != nil || kkm < 0 || kkm > 100 {
-			d.Renderer.Galat(w, http.StatusBadRequest)
+			m, err := d.Mapel.Ambil(r.Context(), id)
+			if err != nil {
+				jawabGalatEssay(w, d, err, "ambil mapel KKM")
+				return
+			}
+			data := dataMapel{DialogKKMBuka: true, KKMID: id, KKMNama: m.Nama, FormKKM: r.FormValue("kkm"), GalatKKM: "Isi KKM 0 sampai 100."}
+			if !muatDaftarMapel(r, d, &data) {
+				d.Renderer.Galat(w, http.StatusInternalServerError)
+				return
+			}
+			renderHalamanMapel(w, d, p, http.StatusBadRequest, &data)
 			return
 		}
 		if err := pengatur.AturKKM(r.Context(), p.ID, id, kkm); err != nil {

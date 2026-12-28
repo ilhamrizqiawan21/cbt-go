@@ -1,52 +1,73 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
-<h1 class="judul-halaman">Akun admin</h1>
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Akun admin</h1>
+  <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-admin-tambah">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+    Tambah admin
+  </button>
+</div>
 {{if .Pesan}}<template data-toast="sukses">{{.Pesan}}</template>{{end}}
+{{if .GalatUmum}}<div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>{{end}}
 {{if .Sandi}}
 <section class="kartu form-halaman" aria-labelledby="sandi-baru">
   <h2 class="judul-kartu" id="sandi-baru">Kata sandi baru</h2>
   <p class="meta">Salin kata sandi sekarang dan berikan langsung kepada pemilik akun.</p>
-  <p><code>{{.Sandi}}</code></p>
+  <p><code class="akun-admin-sandi">{{.Sandi}}</code></p>
   <a class="tombol" href="/admin/akun">Tutup kata sandi</a>
 </section>
 {{end}}
 {{if .Daftar}}
 <div class="tabel-bungkus tabel-responsif">
-  <table class="tabel">
-    <thead><tr><th scope="col">Nama</th><th scope="col">Nama pengguna</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
+  <table class="tabel tabel-akun-admin">
+    <thead><tr><th scope="col">Akun</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
     <tbody>
     {{range .Daftar}}
       <tr>
-        <th scope="row" data-utama data-label="Nama">{{.Nama}}</th><td data-label="Nama pengguna">{{.Username}}</td>
-        <td data-label="Status">{{if .Aktif}}Aktif{{else}}Nonaktif{{end}}</td>
-        <td data-label="Aksi"><div class="aksi-baris">
+        <th scope="row" class="kiri" data-utama>
+          {{.Nama}}{{if eq .ID $.Pelaku.ID}} <span class="badge st-netral">Akun Anda</span>{{end}}
+          <span class="meta akun-admin-username">{{.Username}}</span>
+        </th>
+        <td data-label="Status"><span class="badge {{if .Aktif}}st-selesai{{else}}st-netral{{end}}">{{if .Aktif}}Aktif{{else}}Nonaktif{{end}}</span></td>
+        <td class="kolom-aksi" data-label="Aksi"><div class="aksi-baris">
           <button class="tombol tombol-ikon" type="button" data-buka-dialog="dlg-admin-ubah-{{.ID}}" aria-label="Ubah akun {{.Nama}}" title="Ubah akun"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg></button>
           {{if ne .ID $.Pelaku.ID}}
           <button class="tombol" type="button" data-buka-dialog="dlg-admin-status-{{.ID}}" aria-label="{{if .Aktif}}Nonaktifkan{{else}}Aktifkan{{end}} akun {{.Nama}}">{{if .Aktif}}Nonaktifkan{{else}}Aktifkan{{end}}</button>
           <button class="tombol" type="button" data-buka-dialog="dlg-admin-reset-{{.ID}}" aria-label="Reset sandi akun {{.Nama}}">Reset sandi</button>
-          {{else}}<span class="meta">Akun Anda</span>{{end}}
+          {{end}}
         </div></td>
       </tr>
     {{end}}
     </tbody>
   </table>
 </div>
-{{else}}<p class="meta">Belum ada akun admin.</p>{{end}}
-<form class="kartu form-halaman" method="post">
-  <h2 class="judul-kartu">Tambah admin</h2>
-  <input type="hidden" name="aksi" value="buat">
-  <div class="field"><label class="label wajib" for="admin-nama">Nama</label><input class="input" id="admin-nama" name="nama" required maxlength="150"></div>
-  <div class="field"><label class="label wajib" for="admin-user">Nama pengguna</label><input class="input" id="admin-user" name="username" required maxlength="64" autocomplete="off"></div>
-  <div class="bilah-alat"><button class="tombol tombol-utama" type="submit" data-kirim>Buat akun</button></div>
-</form>
+{{else}}<div class="kartu kosong"><p class="meta">Belum ada akun admin.</p></div>{{end}}
+{{$tambah := and .DialogBuka (not .UbahID)}}
+<dialog class="dialog" id="dlg-admin-tambah"{{if $tambah}} open data-buka-otomatis{{end}} aria-labelledby="admin-tambah-judul">
+  <form method="post">
+    <input type="hidden" name="aksi" value="buat" data-bawaan="buat">
+    <div class="isi">
+      <h2 class="judul-kartu" id="admin-tambah-judul">Tambah admin</h2>
+      <div class="field"><label class="label wajib" for="admin-nama">Nama</label><input class="input" id="admin-nama" name="nama" value="{{if $tambah}}{{.FormNama}}{{end}}" required maxlength="150"{{if and $tambah $.GalatNama}} aria-invalid="true" aria-describedby="g-admin-nama"{{end}}>{{if and $tambah $.GalatNama}}<p class="galat" id="g-admin-nama" role="alert">{{$.GalatNama}}</p>{{end}}</div>
+      <div class="field"><label class="label wajib" for="admin-user">Nama pengguna</label><input class="input" id="admin-user" name="username" value="{{if $tambah}}{{.FormUsername}}{{end}}" required maxlength="64" autocomplete="off"{{if and $tambah $.GalatUsername}} aria-invalid="true" aria-describedby="g-admin-user"{{end}}>{{if and $tambah $.GalatUsername}}<p class="galat" id="g-admin-user" role="alert">{{$.GalatUsername}}</p>{{end}}</div>
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Buat akun</button>
+    </div>
+  </form>
+</dialog>
 {{range .Daftar}}
-<dialog class="dialog" id="dlg-admin-ubah-{{.ID}}" aria-labelledby="admin-ubah-judul-{{.ID}}">
+{{$ubah := and $.DialogBuka (eq $.UbahID .ID)}}
+<dialog class="dialog" id="dlg-admin-ubah-{{.ID}}"{{if $ubah}} open data-buka-otomatis{{end}} aria-labelledby="admin-ubah-judul-{{.ID}}">
   <h2 id="admin-ubah-judul-{{.ID}}" class="judul-kartu">Ubah akun admin</h2>
   <form method="post">
     <input type="hidden" name="aksi" value="ubah" data-bawaan="ubah">
     <input type="hidden" name="admin_id" value="{{.ID}}" data-bawaan="{{.ID}}">
-    <div class="field"><label class="label wajib" for="admin-ubah-nama-{{.ID}}">Nama</label><input class="input" id="admin-ubah-nama-{{.ID}}" name="nama" value="{{.Nama}}" data-bawaan="{{.Nama}}" maxlength="150" required></div>
-    <div class="field"><label class="label wajib" for="admin-ubah-user-{{.ID}}">Nama pengguna</label><input class="input" id="admin-ubah-user-{{.ID}}" name="username" value="{{.Username}}" data-bawaan="{{.Username}}" maxlength="64" required></div>
+    <div class="isi">
+      <div class="field"><label class="label wajib" for="admin-ubah-nama-{{.ID}}">Nama</label><input class="input" id="admin-ubah-nama-{{.ID}}" name="nama" value="{{if $ubah}}{{$.FormNama}}{{else}}{{.Nama}}{{end}}" data-bawaan="{{.Nama}}" required maxlength="150"{{if and $ubah $.GalatNama}} aria-invalid="true" aria-describedby="g-admin-ubah-nama-{{.ID}}"{{end}}>{{if and $ubah $.GalatNama}}<p class="galat" id="g-admin-ubah-nama-{{.ID}}" role="alert">{{$.GalatNama}}</p>{{end}}</div>
+      <div class="field"><label class="label wajib" for="admin-ubah-user-{{.ID}}">Nama pengguna</label><input class="input" id="admin-ubah-user-{{.ID}}" name="username" value="{{if $ubah}}{{$.FormUsername}}{{else}}{{.Username}}{{end}}" data-bawaan="{{.Username}}" required maxlength="64" autocomplete="off"{{if and $ubah $.GalatUsername}} aria-invalid="true" aria-describedby="g-admin-ubah-user-{{.ID}}"{{end}}>{{if and $ubah $.GalatUsername}}<p class="galat" id="g-admin-ubah-user-{{.ID}}" role="alert">{{$.GalatUsername}}</p>{{end}}</div>
+    </div>
     <div class="kaki">
       <button class="tombol" type="button" data-tutup-dialog>Batal</button>
       <button class="tombol tombol-utama" type="submit" data-kirim>Simpan perubahan</button>
@@ -59,9 +80,10 @@
   <form method="post">
     <input type="hidden" name="aksi" value="{{if .Aktif}}nonaktif{{else}}aktif{{end}}" data-bawaan="{{if .Aktif}}nonaktif{{else}}aktif{{end}}">
     <input type="hidden" name="admin_id" value="{{.ID}}" data-bawaan="{{.ID}}">
+    <div class="isi"><p>{{if .Aktif}}Admin ini langsung keluar dari semua perangkat dan tidak bisa masuk sampai diaktifkan lagi.{{else}}Admin ini bisa masuk lagi dengan sandi terakhirnya.{{end}}</p></div>
     <div class="kaki">
-      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
-      <button class="tombol tombol-utama" type="submit" data-kirim>{{if .Aktif}}Nonaktifkan{{else}}Aktifkan{{end}} akun</button>
+      <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
+      <button class="tombol {{if .Aktif}}tombol-bahaya{{else}}tombol-utama{{end}}" type="submit" data-kirim>{{if .Aktif}}Nonaktifkan{{else}}Aktifkan{{end}} akun</button>
     </div>
   </form>
 </dialog>
@@ -70,9 +92,10 @@
   <form method="post">
     <input type="hidden" name="aksi" value="reset" data-bawaan="reset">
     <input type="hidden" name="admin_id" value="{{.ID}}" data-bawaan="{{.ID}}">
+    <div class="isi"><p>Sandi lama tidak berlaku, admin ini keluar dari semua perangkat, dan sandi baru hanya ditampilkan sekali.</p></div>
     <div class="kaki">
-      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
-      <button class="tombol tombol-utama" type="submit" data-kirim>Reset sandi</button>
+      <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
+      <button class="tombol tombol-bahaya" type="submit" data-kirim>Reset sandi</button>
     </div>
   </form>
 </dialog>

@@ -250,15 +250,18 @@ type BeritaAcara struct {
 	Mulai       time.Time
 	Selesai     time.Time
 	DurasiMenit int
-	Peserta     int // siswa aktif di kelas ujian (tersaring kelas bila KelasID != 0)
+	Peserta     int // siswa aktif di kelas ujian (tersaring kelas dan ruang bila dipilih)
 	Hadir       int // punya sesi selain belum_mulai
 	TidakHadir  int // Peserta - Hadir (tidak negatif)
+	SesiSelesai int // sesi berstatus selesai
+	Terkunci    int // sesi keluar_paksa (terkunci) saat laporan dibuat
 	Pelanggaran int // total baris pelanggaran
 	Bermasalah  []SiswaBermasalah
 }
 
-// BeritaAcara menyusun berita acara satu ujian; kelasID 0 = semua kelas peserta.
-func (l *Layanan) BeritaAcara(ctx context.Context, p auth.Pelaku, ujianID, kelasID uint64) (BeritaAcara, error) {
+// BeritaAcara menyusun berita acara satu ujian; kelasID 0 = semua kelas peserta, ruangID 0 =
+// semua ruang. Dengan ruangID hanya peserta yang duduk di ruang itu (penempatan_ruang, PW-04b).
+func (l *Layanan) BeritaAcara(ctx context.Context, p auth.Pelaku, ujianID, kelasID, ruangID uint64) (BeritaAcara, error) {
 	if err := l.akses.BolehKelolaUjian(ctx, p, ujianID); err != nil {
 		return BeritaAcara{}, err
 	}
@@ -283,16 +286,26 @@ OR EXISTS(SELECT 1 FROM riwayat_peserta_ujian WHERE ujian_id = ? AND kelas_id = 
 			return BeritaAcara{}, galat.ErrTidakDitemukan
 		}
 	}
-	if err := l.conn.QueryRowContext(ctx, `SELECT COUNT(*) FROM (`+peserta.PetaSQL+`) r WHERE r.ujian_id = ? AND (? = 0 OR r.kelas_id = ?)`,
-		ujianID, kelasID, kelasID).Scan(&b.Peserta); err != nil {
+	if ruangID != 0 {
+		var ada int
+		if err := l.conn.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM ruang WHERE id = ?)`, ruangID).Scan(&ada); err != nil {
+			return BeritaAcara{}, fmt.Errorf("laporan: cek ruang berita acara: %w", err)
+		}
+		if ada == 0 {
+			return BeritaAcara{}, galat.ErrTidakDitemukan
+		}
+	}
+	const diRuang = `(? = 0 OR EXISTS(SELECT 1 FROM penempatan_ruang pr WHERE pr.siswa_id = %s AND pr.ruang_id = ?))`
+	if err := l.conn.QueryRowContext(ctx, `SELECT COUNT(*) FROM (`+peserta.PetaSQL+`) r WHERE r.ujian_id = ? AND (? = 0 OR r.kelas_id = ?) AND `+fmt.Sprintf(diRuang, "r.siswa_id"),
+		ujianID, kelasID, kelasID, ruangID, ruangID).Scan(&b.Peserta); err != nil {
 		return BeritaAcara{}, fmt.Errorf("laporan: hitung peserta: %w", err)
 	}
 	rs, err := l.conn.QueryContext(ctx, `SELECT sw.nis, sw.nama, k.nama, s.status, COUNT(pl.id)
  FROM sesi_ujian s JOIN siswa sw ON sw.id = s.siswa_id
  LEFT JOIN riwayat_peserta_ujian r ON r.ujian_id = s.ujian_id AND r.siswa_id = s.siswa_id
  JOIN kelas k ON k.id = COALESCE(r.kelas_id, sw.kelas_id) LEFT JOIN pelanggaran pl ON pl.sesi_id = s.id
- WHERE s.ujian_id = ? AND s.status <> 'belum_mulai' AND (? = 0 OR k.id = ?)
- GROUP BY s.id, sw.id, k.id ORDER BY k.nama, sw.nama, sw.nis`, ujianID, kelasID, kelasID)
+ WHERE s.ujian_id = ? AND s.status <> 'belum_mulai' AND (? = 0 OR k.id = ?) AND `+fmt.Sprintf(diRuang, "sw.id")+`
+ GROUP BY s.id, sw.id, k.id ORDER BY k.nama, sw.nama, sw.nis`, ujianID, kelasID, kelasID, ruangID, ruangID)
 	if err != nil {
 		return BeritaAcara{}, fmt.Errorf("laporan: muat sesi berita acara: %w", err)
 	}
@@ -304,6 +317,12 @@ OR EXISTS(SELECT 1 FROM riwayat_peserta_ujian WHERE ujian_id = ? AND kelas_id = 
 		}
 		b.Hadir++
 		b.Pelanggaran += v.Pelanggaran
+		switch v.Status {
+		case StatusSelesai:
+			b.SesiSelesai++
+		case StatusKeluarPaksa:
+			b.Terkunci++
+		}
 		if v.Pelanggaran > 0 || v.Status == StatusKeluarPaksa {
 			b.Bermasalah = append(b.Bermasalah, v)
 		}

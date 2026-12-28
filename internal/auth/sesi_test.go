@@ -280,6 +280,50 @@ func TestCari_JenisSiswa(t *testing.T) {
 	if pelKosong.Jenis != "laptop" {
 		t.Fatalf("user_agent kosong Jenis = %q, ingin laptop", pelKosong.Jenis)
 	}
+	if pelHP.Aplikasi != "" || pelLap.Aplikasi != "" {
+		t.Fatalf("browser biasa Aplikasi = %q/%q, ingin kosong", pelHP.Aplikasi, pelLap.Aplikasi)
+	}
+
+	uaAPK := "Mozilla/5.0 (Linux; Android 10; SM-N960F; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.8154.58 Mobile Safari/537.36 CBTGoUjian/1.1.0"
+	vAPK := buatSesi(t, p, SesiBaru{SiswaID: s, UserAgent: uaAPK, IP: "127.0.0.1"})
+	pelAPK, err := p.Cari(context.Background(), vAPK.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pelAPK.Jenis != "hp" || pelAPK.Aplikasi != "1.1.0" {
+		t.Fatalf("APK sekolah Jenis/Aplikasi = %q/%q, ingin hp/1.1.0", pelAPK.Jenis, pelAPK.Aplikasi)
+	}
+	if pelAPK.AplikasiTerverifikasi {
+		t.Fatal("sesi baru sudah terverifikasi, ingin belum")
+	}
+}
+
+func TestTandaiAplikasiTerverifikasi(t *testing.T) {
+	c, p, u, s := sesiFixture(t)
+	ctx := context.Background()
+	v := buatSesi(t, p, SesiBaru{SiswaID: s, UserAgent: "x CBTGoUjian/1.1.0", IP: "127.0.0.1"})
+	lain := buatSesi(t, p, SesiBaru{SiswaID: s, UserAgent: "x CBTGoUjian/1.1.0", IP: "127.0.0.1"})
+	// Dua kali berturut-turut (detik yang sama) tetap sukses.
+	for i := 0; i < 2; i++ {
+		if err := TandaiAplikasiTerverifikasi(ctx, c, v.SesiID); err != nil {
+			t.Fatalf("tandai ke-%d: %v", i+1, err)
+		}
+	}
+	pel, err := p.Cari(ctx, v.Token)
+	if err != nil || !pel.AplikasiTerverifikasi {
+		t.Fatalf("setelah tandai: terverifikasi=%v err=%v", pel.AplikasiTerverifikasi, err)
+	}
+	// Tanda melekat pada sesi login, bukan pada siswa: login lain tetap belum terbukti.
+	if pel, err := p.Cari(ctx, lain.Token); err != nil || pel.AplikasiTerverifikasi {
+		t.Fatalf("sesi lain: terverifikasi=%v err=%v", pel.AplikasiTerverifikasi, err)
+	}
+	staf := buatSesi(t, p, SesiBaru{PenggunaID: u, IP: "127.0.0.1"})
+	if err := TandaiAplikasiTerverifikasi(ctx, c, staf.SesiID); !errors.Is(err, ErrSesiKedaluwarsa) {
+		t.Fatalf("sesi staf: %v, ingin ErrSesiKedaluwarsa", err)
+	}
+	if err := TandaiAplikasiTerverifikasi(ctx, c, 0); !errors.Is(err, ErrSesiKedaluwarsa) {
+		t.Fatalf("sesi tidak ada: %v, ingin ErrSesiKedaluwarsa", err)
+	}
 }
 
 func TestCari_JenisStafKosong(t *testing.T) {

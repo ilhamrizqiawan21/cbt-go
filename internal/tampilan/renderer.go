@@ -246,6 +246,12 @@ func (r *Renderer) Galat(w http.ResponseWriter, status int) {
 	case http.StatusForbidden:
 		judul = "Akses ditolak"
 		pesan = "Halaman ini tidak tersedia untuk akun Anda."
+	case http.StatusBadRequest:
+		judul = "Isian tidak sah"
+		pesan = "Kembali ke halaman sebelumnya, periksa isian, lalu coba lagi."
+	case http.StatusConflict:
+		judul = "Perubahan tidak bisa disimpan"
+		pesan = "Data masih dipakai atau sudah berubah. Kembali ke halaman sebelumnya, muat ulang, lalu coba lagi."
 	}
 
 	data := map[string]any{
@@ -312,18 +318,18 @@ func formatDesimal(v any) string {
 	switch p := v.(type) {
 	case *int:
 		if p == nil {
-			return "–"
+			return "—"
 		}
 		return formatDesimal(*p)
 	case *string:
 		if p == nil {
-			return "–"
+			return "—"
 		}
 		return formatDesimal(*p)
 	}
 	s := strings.TrimSpace(fmt.Sprint(v))
-	if s == "" || s == "<nil>" || s == "–" || s == "-" {
-		return "–"
+	if s == "" || s == "<nil>" || s == "–" || s == "—" || s == "-" {
+		return "—"
 	}
 	s = strings.ReplaceAll(s, ",", ".")
 	n, err := strconv.ParseFloat(s, 64)

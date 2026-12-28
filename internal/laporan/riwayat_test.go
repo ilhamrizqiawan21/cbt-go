@@ -62,7 +62,7 @@ func TestRekapSetelahPemetaanRombel(t *testing.T) {
 	if err != nil || len(leger.Baris) != 2 || leger.Baris[1].Nilai[f.ujian] == nil || *leger.Baris[1].Nilai[f.ujian] != 80 {
 		t.Fatalf("leger historis: %+v, %v", leger.Baris, err)
 	}
-	berita, err := l.BeritaAcara(ctx, admin, f.ujian, f.kelasA)
+	berita, err := l.BeritaAcara(ctx, admin, f.ujian, f.kelasA, 0)
 	if err != nil || berita.Peserta != 2 || berita.Hadir != 1 || berita.TidakHadir != 1 {
 		t.Fatalf("berita acara historis: %+v, %v", berita, err)
 	}
@@ -75,6 +75,7 @@ func TestRekapSetelahPemetaanRombel(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	exec(t, c, `INSERT INTO soal(ujian_id,urutan,tipe,pertanyaan,opsi,kunci,bobot) VALUES (?,1,'pg','Soal riwayat','[{"id":"A","teks":"A"},{"id":"B","teks":"B"}]','"A"',2)`, f.ujian)
 	if _, err := sesi.BaruLayananDB(c, akses.Baru(c)).Mulai(ctx, sesi.Perangkat{SiswaID: pelaku.ID, DeviceHash: pelaku.DeviceHash}, f.ujian, ""); err != nil {
 		t.Fatal(err)
 	}

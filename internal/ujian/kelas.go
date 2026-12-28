@@ -51,7 +51,7 @@ func selisihID(lama, baru []uint64) (dicabut, ditambah []uint64) {
 
 // AturKelas mengganti seluruh kelas peserta ujian dengan kelasIDs (duplikat diabaikan).
 func (l *Layanan) AturKelas(ctx context.Context, p auth.Pelaku, ujianID uint64, kelasIDs []uint64) error {
-	if err := l.akses.BolehKelolaUjian(ctx, p, ujianID); err != nil {
+	if err := akses.WajibAdmin(p); err != nil {
 		return err
 	}
 
@@ -82,19 +82,6 @@ func (l *Layanan) AturKelas(ctx context.Context, p auth.Pelaku, ujianID uint64, 
 			}
 			if cocok != len(ids) {
 				return fmt.Errorf("%w: ada kelas yang tidak ditemukan", ErrInputUjian)
-			}
-			if p.Peran == auth.PeranGuru {
-				args := append(appendUint64Args(nil, ids), ujianID, p.ID)
-				if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM ujian u
-                    JOIN guru_mapel gm ON gm.mapel_id = u.mapel_id
-                    JOIN kelas k ON k.id IN (`+placeholderIN(len(ids))+`)
-                    WHERE u.id = ? AND gm.pengguna_id = ? AND `+akses.SyaratRombel("k.id"),
-					args...).Scan(&cocok); err != nil {
-					return fmt.Errorf("ujian: cek cakupan kelas baru: %w", err)
-				}
-				if cocok != len(ids) {
-					return akses.ErrTidakBerwenang
-				}
 			}
 		}
 

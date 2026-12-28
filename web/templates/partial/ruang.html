@@ -1,0 +1,27 @@
+{{/* Dialog pindah/beri kursi (RU-01). Data: Kembali (path halaman ruang), PilihanRuang. Pemicu mengisi siswa_id, ruang_id, kursi. */}}
+{{define "dialog-pindah-kursi"}}
+<dialog class="dialog" id="dlg-pindah" aria-labelledby="dpk-judul">
+  <form method="post" action="/admin/ruang/pindah">
+    <input type="hidden" name="siswa_id">
+    <input type="hidden" name="kembali" data-bawaan="{{.Kembali}}" value="{{.Kembali}}">
+    <div class="isi">
+      <h2 class="judul-kartu" id="dpk-judul" data-judul-dialog>Pindahkan kursi</h2>
+      <div class="field">
+        <label class="label wajib" for="fp-ruang">Ruang tujuan</label>
+        <select class="select" id="fp-ruang" name="ruang_id" required{{with .PilihanRuang}} data-bawaan="{{(index . 0).ID}}"{{end}}>
+          {{range .PilihanRuang}}<option value="{{.ID}}">{{.Nama}} ({{.Kursi}} kursi)</option>{{end}}
+        </select>
+      </div>
+      <div class="field">
+        <label class="label wajib" for="fp-kursi">Nomor kursi</label>
+        <input class="input" id="fp-kursi" name="kursi" type="number" inputmode="numeric" min="1" max="200" required aria-describedby="bp-kursi">
+        <p class="meta" id="bp-kursi">Kursi ganjil di kiri, genap di kanan (kursi 5 dan 6 = bangku 3). Bila kursi tujuan terisi, kedua siswa bertukar tempat.</p>
+      </div>
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan kursi</button>
+    </div>
+  </form>
+</dialog>
+{{end}}

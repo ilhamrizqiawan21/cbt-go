@@ -43,7 +43,7 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	a := api{d}
 	tulis := batas.BaruLaju(BatasTulisPerMenit, jendelaBatasLaju, nil)
 	baca := batas.BaruLaju(BatasBacaPerMenit, jendelaBatasLaju, nil)
-	pasang := func(pola string, handler http.HandlerFunc) {
+	pasangTanpaGerbang := func(pola string, handler http.HandlerFunc) {
 		dilindungi := auth.WajibPeran(auth.PeranSiswa)(handler)
 		mux.Handle(pola, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// Header dipasang sebelum otorisasi agar galat 401/403 juga tidak disimpan.
@@ -51,11 +51,21 @@ func Pasang(mux *http.ServeMux, d Deps) {
 			dilindungi.ServeHTTP(w, r)
 		}))
 	}
+	pasang := func(pola string, handler http.HandlerFunc) {
+		pasangTanpaGerbang(pola, a.gerbangBukti(handler))
+	}
+	if d.Bukti != nil {
+		a.pasangBukti(pasangTanpaGerbang)
+	}
 	pasang("GET /api/sesi/{id}/soal", a.handler(a.batasi(baca, a.muat)))
 	pasang("POST /api/sesi/{id}/jawaban", a.handler(a.batasi(tulis, a.jawaban)))
 	pasang("POST /api/sesi/{id}/selesai", a.handler(a.selesai))
 	pasang("POST /api/sesi/{id}/detak", a.handler(a.batasi(tulis, a.detak)))
 	pasang("POST /api/sesi/{id}/pelanggaran", a.handler(a.batasi(tulis, a.pelanggaran)))
+	if keluar, ok := d.Sesi.(penanganKeluar); ok {
+		salah := batas.Baru(sesi.MaksSalahPINKeluar, sesi.JedaSalahPINKeluar, nil)
+		pasang("POST /api/sesi/{id}/keluar-aplikasi", a.handler(a.batasi(tulis, a.keluarAplikasi(keluar, salah))))
+	}
 	if pembaca, ok := d.Sesi.(interface {
 		PengumumanBaru(context.Context, sesi.Perangkat, uint64, uint64) ([]sesi.Pengumuman, error)
 	}); ok {
@@ -80,6 +90,50 @@ func Pasang(mux *http.ServeMux, d Deps) {
 			httpx.TulisJSON(w, http.StatusOK, daftar)
 		})))
 	}
+}
+
+// keluarAplikasi: PIN keluar APK (EB-02, G-124). PIN salah dihitung per siswa; setelah
+// sesi.MaksSalahPINKeluar kali, ditolak 429 selama sesi.JedaSalahPINKeluar tanpa memanggil
+// layanan. Galat sesi lain tidak dihitung.
+func (a api) keluarAplikasi(layanan penanganKeluar, salah *batas.Pembatas) func(http.ResponseWriter, *http.Request, sesi.Perangkat, uint64) {
+	return func(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, id uint64) {
+		kunci := strconv.FormatUint(p.SiswaID, 10)
+		if sisa := salah.Sisa(kunci); sisa > 0 {
+			tulisTunggu(w, sisa)
+			a.galat(w, r, galat.ErrTerlaluBanyak)
+			return
+		}
+		var in struct {
+			PIN string `json:"pin"`
+		}
+		if err := httpx.BacaJSON(w, r, &in, BatasBodyPelanggaran); err != nil {
+			a.galat(w, r, err)
+			return
+		}
+		err := layanan.KeluarAplikasi(r.Context(), p, id, in.PIN)
+		if errors.Is(err, sesi.ErrPINKeluarSalah) {
+			if sisa := salah.Gagal(kunci); sisa > 0 {
+				tulisTunggu(w, sisa)
+				a.galat(w, r, galat.ErrTerlaluBanyak)
+				return
+			}
+		}
+		if err != nil {
+			a.galat(w, r, err)
+			return
+		}
+		salah.Lupakan(kunci)
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+type penanganKeluar interface {
+	KeluarAplikasi(context.Context, sesi.Perangkat, uint64, string) error
+}
+
+func tulisTunggu(w http.ResponseWriter, sisa time.Duration) {
+	detik := int64((sisa + time.Second - 1) / time.Second)
+	w.Header().Set("Retry-After", strconv.FormatInt(detik, 10))
 }
 
 func (a api) handler(next func(http.ResponseWriter, *http.Request, sesi.Perangkat, uint64)) http.HandlerFunc {
@@ -134,7 +188,11 @@ func (a api) jawaban(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, i
 }
 
 func (a api) selesai(w http.ResponseWriter, r *http.Request, p sesi.Perangkat, id uint64) {
-	out, err := a.Sesi.Selesai(r.Context(), p, id)
+	akhiri := a.Sesi.Selesai
+	if r.URL.Query().Get("otomatis") == "1" {
+		akhiri = a.Sesi.SelesaiOtomatis
+	}
+	out, err := akhiri(r.Context(), p, id)
 	if err != nil {
 		a.galat(w, r, err)
 		return

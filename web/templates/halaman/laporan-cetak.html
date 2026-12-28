@@ -1,41 +1,32 @@
 {{define "layout"}}admin{{end}}
 {{define "bilah-unduh"}}<div class="bilah-alat">
   {{if .URLExcel}}<a class="tombol tombol-excel" href="{{.URLExcel}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg><span>Unduh Excel</span></a>{{end}}
-  {{if .URLPDF}}<a class="tombol tombol-utama" href="{{.URLPDF}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg><span>Unduh PDF</span></a>{{end}}
+  {{if .URLPDF}}<a class="tombol pdf" href="{{.URLPDF}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg><span>Unduh PDF</span></a>{{end}}
 </div>{{end}}
 {{define "konten"}}
-<section class="laporan-cetak">
+<section class="laporan-cetak{{if .Lanskap}} cetak-lanskap{{end}}">
   {{$rekap := eq .Bentuk "rekap"}}
   {{$leger := eq .Bentuk "leger"}}
   <div class="kepala-halaman laporan-kontrol">
     <div>
       <h1 class="judul-halaman">{{if $rekap}}Laporan{{else}}{{.Judul}}{{end}}</h1>
-      {{if $rekap}}<p class="meta">Semua ujian tampil di bawah. Atur saringan untuk mempersempit, lalu unduh sebagai PDF atau Excel.</p>{{else if $leger}}<p class="meta"><a href="{{.Awal}}/laporan">Kembali ke laporan</a>.</p>{{else if eq .Bentuk "pelanggaran"}}{{end}}
+      {{if $rekap}}<p class="meta">Semua ujian tampil di bawah. Atur saringan untuk mempersempit, lalu unduh sebagai PDF atau Excel.</p>{{else if $leger}}<p class="meta"><a href="{{.Awal}}/laporan">Kembali ke laporan</a>.</p>{{else if .Subjudul}}<p class="meta">{{.Subjudul}}</p>{{end}}
     </div>
+    {{if and $rekap (eq .Awal "/guru")}}<a class="tombol" href="/guru/analisis">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-activity"></use></svg>
+      <span>Analisis butir soal</span>
+    </a>{{end}}
     {{if and .Kolom (not $rekap)}}{{template "bilah-unduh" .}}{{end}}
   </div>
   {{template "tab-ujian" .}}
   {{if .JenisNav}}<nav class="pilih-jenis laporan-kontrol" aria-label="Jenis laporan ujian"><ul>{{range .JenisNav}}<li><a href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Label}}</a></li>{{end}}</ul></nav>{{end}}
+  {{if .PilihanRuang}}<form class="bilah-alat pilih-ruang-laporan laporan-kontrol" method="get" action="{{.URLRuang}}" aria-label="Saring per ruang">
+    {{if .KelasID}}<input type="hidden" name="kelas" value="{{.KelasID}}">{{end}}
+    <div class="field"><label class="label" for="pilih-ruang">Ruang</label>
+    <select class="select" id="pilih-ruang" name="ruang"><option value="">Semua ruang</option>{{range .PilihanRuang}}<option value="{{.ID}}"{{if eq .ID $.RuangID}} selected{{end}}>{{.Nama}}</option>{{end}}</select></div>
+    <button class="tombol" type="submit">Tampilkan</button>
+  </form>{{end}}
   {{if $rekap}}
-  <form class="kartu panel-leger laporan-kontrol" method="get" action="{{.Awal}}/laporan" aria-labelledby="pl-leger">
-    <input type="hidden" name="jenis" value="leger">
-    <div class="kepala-panel-laporan">
-      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-chart-column"></use></svg></span>
-      <div><h2 class="judul-kartu" id="pl-leger">Leger nilai</h2><p class="meta">Nilai semua ujian per siswa dalam satu kelas.</p></div>
-    </div>
-    {{if .Kelas}}
-    <div class="field"><label class="label" for="leger-kelas">Kelas</label>
-    <select class="select" id="leger-kelas" name="kelas" required>
-      {{range .Kelas}}<option value="{{.ID}}">{{.Nama}}</option>{{end}}
-    </select></div>
-    <div class="bilah-alat">
-      <button class="tombol tombol-excel" type="submit" name="format" value="xlsx"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg><span>Ekspor Excel</span></button>
-      <button class="tombol tombol-utama" type="submit" name="format" value="pdf"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-text"></use></svg><span>Ekspor PDF</span></button>
-    </div>
-    {{else}}
-    <p class="meta">Belum ada kelas. Tambahkan kelas dulu di menu Kelas.</p>
-    {{end}}
-  </form>
   <form class="kartu panel-saringan laporan-kontrol" method="get" action="{{.Awal}}/laporan" aria-labelledby="pl-rekap">
     <h2 class="judul-kartu" id="pl-rekap">Rekap ujian</h2>
     <div class="grid-saringan">
@@ -50,6 +41,25 @@
       <button class="tombol tombol-utama" type="submit">Terapkan saringan</button>
       <a class="tombol" href="{{.Awal}}/laporan">Atur ulang</a>
     </div>
+  </form>
+  <form class="kartu panel-leger laporan-kontrol" method="get" action="{{.Awal}}/laporan" aria-labelledby="pl-leger">
+    <input type="hidden" name="jenis" value="leger">
+    <div class="kepala-panel-laporan">
+      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{aset "icons/ikon.svg"}}#i-chart-column"></use></svg></span>
+      <div><h2 class="judul-kartu" id="pl-leger">Leger nilai</h2><p class="meta">Nilai semua ujian per siswa dalam satu kelas.</p></div>
+    </div>
+    {{if .Kelas}}
+    <div class="field"><label class="label" for="leger-kelas">Kelas</label>
+    <select class="select" id="leger-kelas" name="kelas" required>
+      {{range .Kelas}}<option value="{{.ID}}">{{.Nama}}</option>{{end}}
+    </select></div>
+    <div class="bilah-alat">
+      <button class="tombol tombol-excel" type="submit" name="format" value="xlsx"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg><span>Ekspor Excel</span></button>
+      <button class="tombol pdf" type="submit" name="format" value="pdf"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg><span>Ekspor PDF</span></button>
+    </div>
+    {{else}}
+    <p class="meta">{{if eq .Awal "/admin"}}Belum ada kelas. Tambahkan kelas dulu di menu Kelas.{{else}}Belum ada kelas. Hubungi admin sekolah.{{end}}</p>
+    {{end}}
   </form>
   {{end}}
   {{if .Galat}}<p class="peringatan-galat" role="alert">{{.Galat}}</p>{{end}}

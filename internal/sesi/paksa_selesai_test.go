@@ -131,6 +131,7 @@ func TestPaksaSelesai_PenilaianGagalRollback(t *testing.T) {
 	l, oleh := tambahanLayanan(t, f)
 	v := tambahanSeed(t, f, "keluar_paksa")
 	before := tambahanBaca(t, f, v.id)
+	f.hapusSoalFixture(t)
 	mulaiExec(t, f.c, "INSERT INTO soal(ujian_id,urutan,tipe,pertanyaan,kunci,bobot) VALUES (?,1,'pg',?,?,2)", f.u, "Soal rusak", `{}`)
 	out, err := l.PaksaSelesai(context.Background(), oleh, v.id)
 	if err == nil || out != (sesi.Info{}) {

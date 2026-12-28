@@ -59,6 +59,7 @@ func TestMonitor_Isi(t *testing.T) {
 	ctx := context.Background()
 
 	// Tambah 3 soal (total 3)
+	f.hapusSoalFixture(t)
 	s1 := mulaiExec(t, f.c, `INSERT INTO soal(ujian_id, urutan, tipe, pertanyaan, opsi, kunci, bobot) VALUES (?, 1, 'pg', 'Q1', '[{"id":"A","teks":"A"},{"id":"B","teks":"B"},{"id":"C","teks":"C"},{"id":"D","teks":"D"}]', '"A"', 2)`, f.u)
 	s2 := mulaiExec(t, f.c, `INSERT INTO soal(ujian_id, urutan, tipe, pertanyaan, opsi, kunci, bobot) VALUES (?, 2, 'pg', 'Q2', '[{"id":"A","teks":"A"},{"id":"B","teks":"B"},{"id":"C","teks":"C"},{"id":"D","teks":"D"}]', '"A"', 2)`, f.u)
 	s3 := mulaiExec(t, f.c, `INSERT INTO soal(ujian_id, urutan, tipe, pertanyaan, opsi, kunci, bobot) VALUES (?, 3, 'pg', 'Q3', '[{"id":"A","teks":"A"},{"id":"B","teks":"B"},{"id":"C","teks":"C"},{"id":"D","teks":"D"}]', '"A"', 2)`, f.u)
@@ -277,6 +278,7 @@ func TestMonitor_Batas(t *testing.T) {
 func TestMonitor_ParalelDenganTulis(t *testing.T) {
 	f := mulaiBaru(t)
 	ctx := context.Background()
+	f.hapusSoalFixture(t)
 	s1 := mulaiExec(t, f.c, `INSERT INTO soal(ujian_id, urutan, tipe, pertanyaan, opsi, kunci, bobot) VALUES (?, 1, 'pg', 'Q1', '[{"id":"A","teks":"A"},{"id":"B","teks":"B"},{"id":"C","teks":"C"},{"id":"D","teks":"D"}]', '"A"', 2)`, f.u)
 	info := f.mulai(t)
 	admin := auth.Pelaku{ID: 1, Peran: auth.PeranAdmin}

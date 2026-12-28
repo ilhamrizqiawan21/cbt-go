@@ -14,6 +14,8 @@ import (
 	"cbt-go/internal/auth"
 	"cbt-go/internal/bank"
 	"cbt-go/internal/halaman"
+	"cbt-go/internal/laporan"
+	"cbt-go/internal/master"
 	"cbt-go/internal/ujian"
 )
 
@@ -168,7 +170,7 @@ func TestBankMassalHalaman_DaftarMemuatBilahAksi(t *testing.T) {
 	bp := &bankHalamanPalsu{butir: []bank.ButirBank{butirPGPalsu()}}
 	rec := kirim(routerBank(t, bp), reqToken(http.MethodGet, "/guru/bank-soal", "", "tok-guru"))
 	b := rec.Body.String()
-	for _, harap := range []string{`data-form-massal`, `name="id" value="5"`, `data-pilih-semua`, `/guru/bank-soal/impor`, `/guru/bank-soal/ekspor.xlsx`, `value="cetak-kisi"`} {
+	for _, harap := range []string{`data-form-massal`, `name="id" value="5"`, `data-pilih-semua`, `/guru/bank-soal/impor`, `/guru/bank-soal/ekspor.pdf`, `/guru/bank-soal/ekspor.xlsx`, `value="cetak-kisi"`} {
 		if !strings.Contains(b, harap) {
 			t.Fatalf("halaman bank tidak memuat %q", harap)
 		}
@@ -190,6 +192,16 @@ func TestBankEksporHalaman(t *testing.T) {
 	rec = kirim(h, reqToken(http.MethodGet, "/guru/bank-soal/ekspor.xlsx", "", "tok-guru"))
 	if rec.Code != http.StatusOK || !bytes.HasPrefix(rec.Body.Bytes(), []byte("PK")) {
 		t.Fatalf("ekspor xlsx = %d", rec.Code)
+	}
+	rec = kirim(h, reqToken(http.MethodGet, "/guru/bank-soal/ekspor.pdf", "", "tok-guru"))
+	if rec.Code != http.StatusOK || !bytes.HasPrefix(rec.Body.Bytes(), []byte("%PDF-")) || !strings.Contains(rec.Header().Get("Content-Type"), "application/pdf") {
+		t.Fatalf("ekspor pdf = %d ct=%q", rec.Code, rec.Header().Get("Content-Type"))
+	}
+	if !bytes.Contains(rec.Body.Bytes(), []byte("0 0 595.28 841.89")) {
+		t.Fatal("ekspor pdf bank soal harus A4 potret")
+	}
+	if rec = kirim(h, reqToken(http.MethodGet, "/guru/bank-soal/ekspor.pdf", "", "tok-siswa")); rec.Code != http.StatusForbidden {
+		t.Fatalf("siswa pdf = %d", rec.Code)
 	}
 	if rec = kirim(h, reqToken(http.MethodGet, "/guru/bank-soal/ekspor.csv?tipe=aneh", "", "tok-guru")); rec.Code != http.StatusBadRequest {
 		t.Fatalf("filter rusak = %d", rec.Code)
@@ -358,6 +370,17 @@ func TestSoalKeBankHalaman(t *testing.T) {
 	if rec := kirim(h, reqToken(http.MethodPost, "/guru/ujian/7/soal/ke-bank", "", "tok-guru")); rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Centang minimal satu soal") {
 		t.Fatalf("tanpa centang = %d", rec.Code)
 	}
+	// Mode "Ambil dari bank" (?untuk=7) menampilkan tombol langsung tanpa dropdown 9 aksi massal.
+	bpAmbil := &bankHalamanPalsu{butir: []bank.ButirBank{butirPGPalsu()}}
+	ambil := kirim(routerBank(t, bpAmbil), reqToken(http.MethodGet, "/guru/bank-soal?untuk=7&mapel=3", "", "tok-guru")).Body.String()
+	for _, harap := range []string{`Ambil soal dari bank`, `name="aksi" value="ke-ujian"`, `name="ujian_id" value="7"`, `Masukkan ke ujian`} {
+		if !strings.Contains(ambil, harap) {
+			t.Fatalf("mode ambil dari bank kurang %q", harap)
+		}
+	}
+	if strings.Contains(ambil, `data-aksi-massal`) || strings.Contains(ambil, `value="cetak-kisi"`) {
+		t.Fatal("mode ambil dari bank tidak boleh menampilkan dropdown aksi massal")
+	}
 	rec := kirim(h, reqToken(http.MethodPost, "/guru/ujian/7/soal/ke-bank", "soal_id=21", "tok-guru"))
 	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/guru/ujian/7/soal?pesan=ke-bank" {
 		t.Fatalf("ke bank = %d loc=%q", rec.Code, rec.Header().Get("Location"))
@@ -377,8 +400,28 @@ func TestPratinjauUjianHalaman(t *testing.T) {
 	rec := kirim(h, reqToken(http.MethodGet, "/guru/ujian/7/pratinjau", "", "tok-guru"))
 	b := rec.Body.String()
 	if rec.Code != http.StatusOK || !strings.Contains(b, `data-pratinjau="1"`) || !strings.Contains(b, `data-url-soal="/guru/ujian/7/pratinjau/soal"`) ||
+		!strings.Contains(b, `data-mode-pratinjau="laptop"`) || !strings.Contains(b, `data-mode-pratinjau="hp"`) || !strings.Contains(b, "Kembali ke soal") ||
 		!strings.Contains(b, "Keluar dari pratinjau") || !strings.Contains(b, "js/pratinjau.js") || strings.Contains(b, "js/pelanggaran.js") || strings.Contains(b, "js/antrean.js") {
 		t.Fatalf("halaman pratinjau = %d, isi tidak sesuai", rec.Code)
+	}
+	hp := kirim(h, reqToken(http.MethodGet, "/guru/ujian/7/pratinjau?mode=hp", "", "tok-guru"))
+	if hp.Code != http.StatusOK || !strings.Contains(hp.Body.String(), `data-perangkat="hp"`) || !strings.Contains(hp.Body.String(), `data-mode-pratinjau="hp" aria-pressed="true"`) {
+		t.Fatalf("pratinjau mode hp = %d, isi tidak sesuai", hp.Code)
+	}
+	menu := kirim(h, reqToken(http.MethodGet, "/guru/ujian/7/pratinjau?dari=menu", "", "tok-guru"))
+	if menu.Code != http.StatusOK || !strings.Contains(menu.Body.String(), `href="/guru/pratinjau-soal"`) {
+		t.Fatalf("pratinjau dari menu harus kembali ke /guru/pratinjau-soal: %d", menu.Code)
+	}
+	pilih := kirim(siapkanRouter(t, halaman.Deps{
+		Penyimpan: &penyimpanPalsu{sesiByToken: map[string]auth.Pelaku{
+			"tok-guru": {ID: 8, Nama: "Guru", Peran: auth.PeranGuru},
+		}},
+		Ujian:  &ujianPalsu{daftar: []ujian.Ujian{{ID: 7, Judul: "UH 1", MapelID: 3}}},
+		Mapel:  &mapelPalsu{daftar: []master.Mapel{{ID: 3, Nama: "IPA"}}},
+		Dasbor: &dasborPalsu{status: map[uint64]laporan.StatusUjian{7: {JumlahSoal: 10}}},
+	}), reqToken(http.MethodGet, "/guru/pratinjau-soal", "", "tok-guru"))
+	if pilih.Code != http.StatusOK || !strings.Contains(pilih.Body.String(), `/guru/ujian/7/pratinjau?dari=menu`) || !strings.Contains(pilih.Body.String(), `/guru/ujian/7/pratinjau?mode=hp&amp;dari=menu`) {
+		t.Fatalf("halaman pilih pratinjau = %d: %s", pilih.Code, pilih.Body.String())
 	}
 	if strings.Contains(b, "Ujian <b>") || !strings.Contains(b, "Ujian &lt;b&gt;") {
 		t.Fatalf("judul ujian harus di-escape")

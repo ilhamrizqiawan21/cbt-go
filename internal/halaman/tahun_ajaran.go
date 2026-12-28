@@ -21,6 +21,8 @@ type pembacaTahunAjaran interface {
 type pengelolaTahunAjaran interface {
 	pembacaTahunAjaran
 	BuatTahunAjaran(context.Context, uint64, string, string, bool) (master.TahunAjaran, error)
+	UbahTahunAjaran(context.Context, uint64, uint64, string, string) (master.TahunAjaran, error)
+	HapusTahunAjaran(context.Context, uint64, uint64) error
 	AktifkanTahunAjaran(context.Context, uint64, uint64) (master.TahunAjaran, error)
 	PetakanRombel(context.Context, uint64, []master.PetaRombel) (master.HasilPetaRombel, error)
 }
@@ -43,8 +45,20 @@ type tingkatRombel struct {
 
 type dataTahunAjaran struct {
 	Layout
-	Daftar []master.TahunAjaran
-	Pesan  string
+	Daftar          []master.TahunAjaran
+	Pesan           string
+	DialogFormBuka  bool
+	FormModeTambah  bool
+	FormAction      string
+	FormNama        string
+	FormSemester    string
+	FormAktif       bool
+	GalatNama       string
+	GalatUmum       string
+	DialogHapusBuka bool
+	HapusID         uint64
+	HapusNama       string
+	GalatHapus      string
 }
 
 type dataPemetaanRombel struct {
@@ -71,12 +85,16 @@ func tanganiTahunAjaran(d Deps, l pengelolaTahunAjaran) http.HandlerFunc {
 			data.Pesan = "Tahun ajaran disimpan."
 		case "tahun-aktif":
 			data.Pesan = "Tahun ajaran aktif diperbarui."
+		case "tahun-diubah":
+			data.Pesan = "Tahun ajaran diperbarui."
+		case "tahun-dihapus":
+			data.Pesan = "Tahun ajaran dihapus."
 		}
-		renderTahunAjaran(w, r, d, l, p, data)
+		renderTahunAjaran(w, r, d, l, p, http.StatusOK, data)
 	}
 }
 
-func renderTahunAjaran(w http.ResponseWriter, r *http.Request, d Deps, l pengelolaTahunAjaran, p auth.Pelaku, data dataTahunAjaran) {
+func renderTahunAjaran(w http.ResponseWriter, r *http.Request, d Deps, l pengelolaTahunAjaran, p auth.Pelaku, status int, data dataTahunAjaran) {
 	daftar, err := l.DaftarTahunAjaran(r.Context())
 	if err != nil {
 		jawabGalatEssay(w, d, err, "daftar tahun ajaran")
@@ -85,7 +103,15 @@ func renderTahunAjaran(w http.ResponseWriter, r *http.Request, d Deps, l pengelo
 	data.Layout = Layout{Judul: "Tahun ajaran", Pelaku: p, Menu: MenuUntuk(p.Peran, "/admin/pengaturan"),
 		Remah: remahStaf("/admin", Remah{Label: "Pengaturan", Href: "/admin/pengaturan"}, Remah{Label: "Tahun ajaran"})}
 	data.Daftar = daftar
-	if err := d.Renderer.Render(w, http.StatusOK, "tahun-ajaran", data); err != nil && d.Log != nil {
+	if data.FormAction == "" {
+		data.FormAction = urlTahunAjaran
+	}
+	for _, t := range daftar {
+		if t.ID == data.HapusID {
+			data.HapusNama = t.Nama + " " + t.Semester
+		}
+	}
+	if err := d.Renderer.Render(w, status, "tahun-ajaran", data); err != nil && d.Log != nil {
 		d.Log.Error("render tahun ajaran", "err", err)
 	}
 }
@@ -251,10 +277,81 @@ func simpanTahunAjaran(w http.ResponseWriter, r *http.Request, d Deps, l pengelo
 		return
 	}
 	if err != nil {
-		jawabGalatEssay(w, d, err, "simpan tahun ajaran")
+		form := dataTahunAjaran{FormModeTambah: true, FormAction: urlTahunAjaran, FormNama: r.PostForm.Get("nama"),
+			FormSemester: r.PostForm.Get("semester"), FormAktif: r.PostForm.Get("aktif") == "1"}
+		galatFormTahunAjaran(w, r, d, l, p, form, err, "simpan tahun ajaran")
 		return
 	}
 	http.Redirect(w, r, "/admin/tahun-ajaran?pesan="+pesan, http.StatusSeeOther)
+}
+
+const urlTahunAjaran = "/admin/tahun-ajaran"
+
+// galatFormTahunAjaran menampilkan ulang dialog dengan isian semula bila galat berasal dari isian.
+func galatFormTahunAjaran(w http.ResponseWriter, r *http.Request, d Deps, l pengelolaTahunAjaran, p auth.Pelaku, data dataTahunAjaran, err error, konteks string) {
+	status := http.StatusBadRequest
+	switch {
+	case errors.Is(err, master.ErrTahunAjaranAda):
+		status = http.StatusConflict
+		data.GalatNama = "Tahun ajaran dan semester ini sudah ada."
+	case errors.Is(err, master.ErrInputTahunAjaran):
+		data.GalatNama = "Tulis seperti 2026/2027. Tahun kedua harus satu tahun setelah tahun pertama."
+	default:
+		jawabGalatEssay(w, d, err, konteks)
+		return
+	}
+	data.DialogFormBuka = true
+	renderTahunAjaran(w, r, d, l, p, status, data)
+}
+
+func tanganiTahunAjaranUbah(d Deps, l pengelolaTahunAjaran) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		p, ada := auth.PelakuDari(r.Context())
+		id, sah := parseIDKelas(r.PathValue("id"))
+		if !ada || !sah {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 8<<10)
+		if err := r.ParseForm(); err != nil {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+		nama, semester := r.PostForm.Get("nama"), r.PostForm.Get("semester")
+		if _, err := l.UbahTahunAjaran(r.Context(), p.ID, id, nama, semester); err != nil {
+			form := dataTahunAjaran{FormAction: fmt.Sprintf("%s/%d", urlTahunAjaran, id), FormNama: nama, FormSemester: semester}
+			galatFormTahunAjaran(w, r, d, l, p, form, err, "ubah tahun ajaran")
+			return
+		}
+		http.Redirect(w, r, urlTahunAjaran+"?pesan=tahun-diubah", http.StatusSeeOther)
+	}
+}
+
+func tanganiTahunAjaranHapus(d Deps, l pengelolaTahunAjaran) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		p, ada := auth.PelakuDari(r.Context())
+		id, sah := parseIDKelas(r.PathValue("id"))
+		if !ada || !sah {
+			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		err := l.HapusTahunAjaran(r.Context(), p.ID, id)
+		if err == nil {
+			http.Redirect(w, r, urlTahunAjaran+"?pesan=tahun-dihapus", http.StatusSeeOther)
+			return
+		}
+		data := dataTahunAjaran{DialogHapusBuka: true, HapusID: id}
+		switch {
+		case errors.Is(err, master.ErrTahunAjaranDipakai):
+			data.GalatHapus = "Tahun ajaran ini sudah dipakai ujian, jadi tidak bisa dihapus."
+		case errors.Is(err, master.ErrTahunAjaranAktif):
+			data.GalatHapus = "Tahun ajaran ini sedang aktif. Aktifkan tahun ajaran lain dulu."
+		default:
+			jawabGalatEssay(w, d, err, "hapus tahun ajaran")
+			return
+		}
+		renderTahunAjaran(w, r, d, l, p, http.StatusConflict, data)
+	}
 }
 
 func simpanPemetaanRombel(w http.ResponseWriter, r *http.Request, d Deps, l pengelolaTahunAjaran, p auth.Pelaku) {

@@ -106,6 +106,12 @@ type Pelaku struct {
 	// Jenis: perangkat.Jenis(sesi_login.user_agent), hanya siswa (AU-07, G-046); kosong
 	// untuk staf. Diteruskan ke sesi.Perangkat.Jenis.
 	Jenis string
+	// Aplikasi: perangkat.Aplikasi(sesi_login.user_agent), versi APK ujian sekolah, hanya
+	// siswa (EB-03, G-123); kosong bila login bukan dari APK.
+	Aplikasi string
+	// AplikasiTerverifikasi: sesi_login.aplikasi_terverifikasi_pada terisi, yaitu sesi ini
+	// lolos bukti APK asli (key attestation, EB-07, G-127). Hanya siswa.
+	AplikasiTerverifikasi bool
 }
 
 // SesiBaru adalah masukan Penyimpan.Buat. Tepat satu dari PenggunaID/SiswaID terisi;

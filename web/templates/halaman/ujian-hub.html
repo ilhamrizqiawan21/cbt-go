@@ -6,18 +6,28 @@
     <p class="meta">{{.NamaMapel}}{{if .Ujian.Jenis}} · {{.Ujian.Jenis}}{{end}} <span class="badge {{.KelasSt}}">{{.Status}}</span></p>
   </div>
   <div class="aksi-kepala">
+    <a class="tombol" href="{{.Awal}}/ujian/{{.Ujian.ID}}/pratinjau">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-eye"></use></svg>
+      <span>Pratinjau sebagai siswa</span>
+    </a>
     <a class="tombol tombol-utama" href="{{.Awal}}/ujian/{{.Ujian.ID}}/soal">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-clipboard-list"></use></svg>
       <span>Kelola soal dan kunci</span>
     </a>
+    {{if eq .Awal "/admin"}}
     <button class="tombol" type="button" data-muat-dialog="{{.URLUbah}}">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
       <span>Ubah</span>
     </button>
-    <button class="tombol tombol-bahaya" type="button" data-buka-dialog="dlg-ujian-hapus" data-aksi="{{.Awal}}/ujian/{{.Ujian.ID}}/hapus" data-judul="Hapus ujian {{.Ujian.Judul}}?">
+    <button class="tombol" type="button" data-muat-dialog="{{.URLDuplikat}}">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-copy"></use></svg>
+      <span>Duplikat</span>
+    </button>
+    <button class="tombol tombol-garis-bahaya" type="button" data-buka-dialog="dlg-ujian-hapus" data-aksi="{{.Awal}}/ujian/{{.Ujian.ID}}/hapus" data-judul="Hapus ujian {{.Ujian.Judul}}?">
       <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
       <span>Hapus</span>
     </button>
+    {{end}}
   </div>
 </div>
 
@@ -44,8 +54,11 @@
   </section>
 </div>
 
+{{if eq .Awal "/admin"}}
+{{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 <dialog class="dialog dialog-konfirmasi" id="dlg-ujian-hapus" aria-labelledby="duh-judul">
   <div class="isi"><h2 class="judul-kartu" id="duh-judul" data-judul-dialog>Hapus ujian?</h2><p>Penugasan kelas ikut terhapus. Ujian yang sudah punya sesi siswa tidak bisa dihapus.</p></div>
   <div class="kaki"><button class="tombol" type="button" data-tutup-dialog>Batal</button><form method="post" action="{{.Awal}}/ujian/{{.Ujian.ID}}/hapus"><button class="tombol tombol-bahaya" type="submit" data-kirim>Hapus ujian</button></form></div>
 </dialog>
+{{end}}
 {{end}}

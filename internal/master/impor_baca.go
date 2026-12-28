@@ -11,8 +11,37 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
+// spesImpor menentukan kolom dan batas baris satu jenis impor.
+type spesImpor struct {
+	wajib []string
+	boleh []string // diterima tetapi tidak wajib
+	maks  int
+}
+
+// barisMentah adalah satu baris data yang sudah dipetakan ke nama kolom.
+type barisMentah struct {
+	nomor int
+	nilai map[string]string
+}
+
+// "pin" berasal dari template lama; nilainya diabaikan.
+var spesImporSiswa = spesImpor{wajib: KolomImpor, boleh: []string{"pin"}, maks: MaksBarisImpor}
+
 // BacaImpor membaca berkas CSV atau XLSX menjadi daftar BarisImpor tanpa menyentuh DB.
 func BacaImpor(r io.Reader, f FormatImpor) ([]BarisImpor, error) {
+	mentah, err := bacaTabelImpor(r, f, spesImporSiswa)
+	if err != nil {
+		return nil, err
+	}
+	var hasil []BarisImpor
+	for _, b := range mentah {
+		hasil = append(hasil, BarisImpor{Baris: b.nomor, NIS: b.nilai["nis"], Nama: b.nilai["nama"], Kelas: b.nilai["kelas"]})
+	}
+	return hasil, nil
+}
+
+// bacaTabelImpor membaca CSV atau XLSX (lembar pertama) menurut spes; baris kosong dilewati.
+func bacaTabelImpor(r io.Reader, f FormatImpor, spes spesImpor) ([]barisMentah, error) {
 	if f != FormatCSV && f != FormatXLSX {
 		return nil, fmt.Errorf("%w: format impor tidak dikenal", ErrFileImpor)
 	}
@@ -25,12 +54,12 @@ func BacaImpor(r io.Reader, f FormatImpor) ([]BarisImpor, error) {
 	}
 
 	if f == FormatCSV {
-		return bacaImporCSV(data)
+		return bacaImporCSV(data, spes)
 	}
-	return bacaImporXLSX(data)
+	return bacaImporXLSX(data, spes)
 }
 
-func bacaImporCSV(data []byte) ([]BarisImpor, error) {
+func bacaImporCSV(data []byte, spes spesImpor) ([]barisMentah, error) {
 	data = bytes.TrimPrefix(data, []byte{0xEF, 0xBB, 0xBF})
 
 	cr := csv.NewReader(bytes.NewReader(data))
@@ -56,12 +85,12 @@ func bacaImporCSV(data []byte) ([]BarisImpor, error) {
 		}
 	}
 
-	peta, err := petakanHeaderImpor(header)
+	peta, err := petakanHeaderImpor(header, spes)
 	if err != nil {
 		return nil, err
 	}
 
-	var hasil []BarisImpor
+	var hasil []barisMentah
 	for {
 		rec, err := cr.Read()
 		if err == io.EOF {
@@ -83,15 +112,15 @@ func bacaImporCSV(data []byte) ([]BarisImpor, error) {
 		if kosong {
 			continue
 		}
-		if len(hasil) >= MaksBarisImpor {
-			return nil, fmt.Errorf("%w: jumlah baris melebihi batas %d", ErrFileImpor, MaksBarisImpor)
+		if len(hasil) >= spes.maks {
+			return nil, fmt.Errorf("%w: jumlah baris melebihi batas %d", ErrFileImpor, spes.maks)
 		}
 		hasil = append(hasil, item)
 	}
 	return hasil, nil
 }
 
-func bacaImporXLSX(data []byte) ([]BarisImpor, error) {
+func bacaImporXLSX(data []byte, spes spesImpor) ([]barisMentah, error) {
 	xf, err := excelize.OpenReader(bytes.NewReader(data), excelize.Options{
 		UnzipSizeLimit:    MaksUnzipImpor,
 		UnzipXMLSizeLimit: MaksUnzipImpor,
@@ -121,12 +150,12 @@ func bacaImporXLSX(data []byte) ([]BarisImpor, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: gagal membaca kolom header XLSX: %v", ErrFileImpor, err)
 	}
-	peta, err := petakanHeaderImpor(header)
+	peta, err := petakanHeaderImpor(header, spes)
 	if err != nil {
 		return nil, err
 	}
 
-	var hasil []BarisImpor
+	var hasil []barisMentah
 	barisKe := 1
 	for rows.Next() {
 		barisKe++
@@ -138,8 +167,8 @@ func bacaImporXLSX(data []byte) ([]BarisImpor, error) {
 		if kosong {
 			continue
 		}
-		if len(hasil) >= MaksBarisImpor {
-			return nil, fmt.Errorf("%w: jumlah baris melebihi batas %d", ErrFileImpor, MaksBarisImpor)
+		if len(hasil) >= spes.maks {
+			return nil, fmt.Errorf("%w: jumlah baris melebihi batas %d", ErrFileImpor, spes.maks)
 		}
 		hasil = append(hasil, item)
 	}
@@ -149,14 +178,16 @@ func bacaImporXLSX(data []byte) ([]BarisImpor, error) {
 	return hasil, nil
 }
 
-func petakanHeaderImpor(header []string) (map[string]int, error) {
-	diizinkan := make(map[string]bool, len(KolomImpor)+1)
-	for _, k := range KolomImpor {
+func petakanHeaderImpor(header []string, spes spesImpor) (map[string]int, error) {
+	diizinkan := make(map[string]bool, len(spes.wajib)+len(spes.boleh))
+	for _, k := range spes.wajib {
 		diizinkan[k] = true
 	}
-	diizinkan["pin"] = true // template lama; nilainya diabaikan
+	for _, k := range spes.boleh {
+		diizinkan[k] = true
+	}
 
-	peta := make(map[string]int, len(KolomImpor))
+	peta := make(map[string]int, len(header))
 	for i, h := range header {
 		nama := strings.ToLower(strings.TrimSpace(h))
 		if nama == "" {
@@ -171,7 +202,7 @@ func petakanHeaderImpor(header []string) (map[string]int, error) {
 		peta[nama] = i
 	}
 
-	for _, wajib := range []string{"nis", "nama", "kelas"} {
+	for _, wajib := range spes.wajib {
 		if _, ada := peta[wajib]; !ada {
 			return nil, fmt.Errorf("%w: kolom wajib %q tidak ada", ErrFileImpor, wajib)
 		}
@@ -179,7 +210,7 @@ func petakanHeaderImpor(header []string) (map[string]int, error) {
 	return peta, nil
 }
 
-func susunBarisImpor(barisKe int, cols []string, peta map[string]int) (BarisImpor, bool) {
+func susunBarisImpor(barisKe int, cols []string, peta map[string]int) (barisMentah, bool) {
 	kosong := true
 	for _, c := range cols {
 		if strings.TrimSpace(c) != "" {
@@ -188,31 +219,42 @@ func susunBarisImpor(barisKe int, cols []string, peta map[string]int) (BarisImpo
 		}
 	}
 	if kosong {
-		return BarisImpor{}, true
+		return barisMentah{}, true
 	}
-
-	ambil := func(kolom string) string {
-		idx, ok := peta[kolom]
-		if !ok || idx >= len(cols) {
-			return ""
+	nilai := make(map[string]string, len(peta))
+	for kolom, i := range peta {
+		if i < len(cols) {
+			nilai[kolom] = strings.TrimSpace(cols[i])
 		}
-		return strings.TrimSpace(cols[idx])
 	}
+	return barisMentah{nomor: barisKe, nilai: nilai}, false
+}
 
-	return BarisImpor{
-		Baris: barisKe,
-		NIS:   ambil("nis"),
-		Nama:  ambil("nama"),
-		Kelas: ambil("kelas"),
-	}, false
+// templateImpor menentukan isi template unduhan satu jenis impor.
+type templateImpor struct {
+	lembar   string
+	kolom    []string
+	teks     []string // huruf kolom XLSX yang diformat teks agar angka tidak berubah
+	lebar    map[string]float64
+	petunjuk [][]string
+}
+
+var templateImporSiswa = templateImpor{
+	lembar: "Siswa", kolom: KolomImpor, teks: []string{"A", "D"},
+	lebar:    map[string]float64{"A": 16, "B": 32, "C": 12, "D": 12},
+	petunjuk: petunjukTemplate,
 }
 
 // TulisTemplateImpor menulis template header impor CSV atau XLSX tanpa baris contoh.
 func TulisTemplateImpor(w io.Writer, f FormatImpor) error {
+	return tulisTemplate(w, f, templateImporSiswa)
+}
+
+func tulisTemplate(w io.Writer, f FormatImpor, t templateImpor) error {
 	switch f {
 	case FormatCSV:
 		cw := csv.NewWriter(w)
-		if err := cw.Write(KolomImpor); err != nil {
+		if err := cw.Write(t.kolom); err != nil {
 			return fmt.Errorf("master: tulis template CSV: %w", err)
 		}
 		cw.Flush()
@@ -226,7 +268,7 @@ func TulisTemplateImpor(w io.Writer, f FormatImpor) error {
 		defer func() { _ = xf.Close() }()
 
 		sheetAwal := xf.GetSheetName(0)
-		const namaSheet = "Siswa"
+		namaSheet := t.lembar
 		if err := xf.SetSheetName(sheetAwal, namaSheet); err != nil {
 			return fmt.Errorf("master: tulis template XLSX: %w", err)
 		}
@@ -234,12 +276,12 @@ func TulisTemplateImpor(w io.Writer, f FormatImpor) error {
 		if err != nil {
 			return fmt.Errorf("master: buat style template XLSX: %w", err)
 		}
-		for _, col := range []string{"A", "D"} {
+		for _, col := range t.teks {
 			if err := xf.SetColStyle(namaSheet, col, styleTeks); err != nil {
 				return fmt.Errorf("master: atur format teks template XLSX: %w", err)
 			}
 		}
-		for i, k := range KolomImpor {
+		for i, k := range t.kolom {
 			cell, err := excelize.CoordinatesToCellName(i+1, 1)
 			if err != nil {
 				return fmt.Errorf("master: koordinat header template XLSX: %w", err)
@@ -248,7 +290,7 @@ func TulisTemplateImpor(w io.Writer, f FormatImpor) error {
 				return fmt.Errorf("master: isi header template XLSX: %w", err)
 			}
 		}
-		if err := hiasTemplateXLSX(xf, namaSheet); err != nil {
+		if err := hiasTemplateXLSX(xf, t); err != nil {
 			return err
 		}
 		if err := xf.Write(w); err != nil {
@@ -273,7 +315,8 @@ var petunjukTemplate = [][]string{
 }
 
 // hiasTemplateXLSX menebalkan header, melebarkan kolom, dan menambah lembar Petunjuk.
-func hiasTemplateXLSX(xf *excelize.File, namaSheet string) error {
+func hiasTemplateXLSX(xf *excelize.File, t templateImpor) error {
+	namaSheet := t.lembar
 	tebal, err := xf.NewStyle(&excelize.Style{
 		Font: &excelize.Font{Bold: true},
 		Fill: excelize.Fill{Type: "pattern", Color: []string{"#E8EAF6"}, Pattern: 1},
@@ -284,7 +327,7 @@ func hiasTemplateXLSX(xf *excelize.File, namaSheet string) error {
 	if err := xf.SetCellStyle(namaSheet, "A1", "D1", tebal); err != nil {
 		return fmt.Errorf("master: gaya header template XLSX: %w", err)
 	}
-	for kol, lebar := range map[string]float64{"A": 16, "B": 32, "C": 12, "D": 12} {
+	for kol, lebar := range t.lebar {
 		if err := xf.SetColWidth(namaSheet, kol, kol, lebar); err != nil {
 			return fmt.Errorf("master: lebar kolom template XLSX: %w", err)
 		}
@@ -293,7 +336,7 @@ func hiasTemplateXLSX(xf *excelize.File, namaSheet string) error {
 	if _, err := xf.NewSheet(petunjuk); err != nil {
 		return fmt.Errorf("master: lembar petunjuk template XLSX: %w", err)
 	}
-	for i, baris := range petunjukTemplate {
+	for i, baris := range t.petunjuk {
 		for j, teks := range baris {
 			cell, err := excelize.CoordinatesToCellName(j+1, i+1)
 			if err != nil {

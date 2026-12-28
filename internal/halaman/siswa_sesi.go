@@ -14,10 +14,13 @@ type dataSiswaSesi struct {
 	Layout
 	Ujian       sesi.UjianSiswa
 	Perangkat   string
+	Aplikasi    bool // EB-03: dibuka dari APK sekolah; ujian.js memakai kunci aplikasi, bukan layar penuh
 	JedaSinkron int
 	JedaDetak   int
 	// UJ-03: mode pratinjau guru/admin. URLSoal menggantikan API sesi, URLKeluar tujuan tombol selesai.
 	Pratinjau bool
+	AcakSoal  bool
+	AcakOpsi  bool
 	URLSoal   string
 	URLKeluar string
 }
@@ -27,6 +30,11 @@ func tanganiSiswaSesi(d Deps) http.HandlerFunc {
 		pelaku, ok := auth.PelakuDari(r.Context())
 		if !ok {
 			http.Redirect(w, r, "/siswa/login", http.StatusSeeOther)
+			return
+		}
+
+		if wajibAplikasi(r.Context(), d, pelaku) {
+			renderWajibAplikasi(w, d, pelaku)
 			return
 		}
 
@@ -64,6 +72,7 @@ func tanganiSiswaSesi(d Deps) http.HandlerFunc {
 			Layout:      Layout{Judul: u.Judul, Pelaku: pelaku},
 			Ujian:       u,
 			Perangkat:   perangkat,
+			Aplikasi:    pelaku.Aplikasi != "",
 			JedaSinkron: int(sesi.JedaSinkronKlien.Seconds()),
 			JedaDetak:   int(sesi.JedaDetak.Seconds()),
 		}); err != nil && d.Log != nil {

@@ -2,6 +2,7 @@ package halaman
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -211,6 +212,96 @@ func tanganiBankSoalEkspor(d Deps, pm pengelolaBankMassal, format bank.FormatBer
 		if err := bank.TulisButir(w, format, butir); err != nil && d.Log != nil {
 			d.Log.Error("tulis ekspor bank soal", "err", err)
 		}
+	}
+}
+
+// isiSoalPDF menyusun sel Pertanyaan (berikut opsi PG) dan Kunci satu butir untuk PDF bank soal.
+func isiSoalPDF(s bank.Soal, br barisSoal) (tanya, kunci string) {
+	tanya, kunci = s.Pertanyaan, "—"
+	switch {
+	case len(br.Opsi) > 0:
+		opsi := make([]string, len(br.Opsi))
+		for i, op := range br.Opsi {
+			opsi[i] = op.ID + ". " + op.Teks
+		}
+		tanya += "\n" + strings.Join(opsi, "\n")
+		if br.KunciPG != "" {
+			kunci = br.KunciPG
+		}
+	case len(br.Pasangan) > 0:
+		pas := make([]string, len(br.Pasangan))
+		for i, p := range br.Pasangan {
+			pas[i] = p.Kiri + " => " + p.Kanan
+		}
+		kunci = strings.Join(pas, "\n")
+	case s.Tipe == bank.TipeBenarSalah:
+		var bs string
+		if err := json.Unmarshal(s.Kunci, &bs); err == nil {
+			switch bs {
+			case "benar":
+				kunci = "Benar"
+			case "salah":
+				kunci = "Salah"
+			}
+		}
+	case s.Tipe.EssayDinilaiGuru():
+		kunci = "Manual"
+	}
+	return tanya, kunci
+}
+
+// tanganiBankSoalEksporPDF mengunduh butir bank soal sesuai saringan halaman sebagai PDF A4 potret.
+func tanganiBankSoalEksporPDF(d Deps, pm pengelolaBankMassal) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		pelaku, ok := auth.PelakuDari(r.Context())
+		if !ok {
+			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		k, galatKueri := bacaKueri(r.URL.Query(), spesBankSoal)
+		f, sah := saringDariKueri(k)
+		if galatKueri != "" || !sah {
+			d.Renderer.Galat(w, http.StatusBadRequest)
+			return
+		}
+		butir, err := pm.DaftarSemua(r.Context(), pelaku, f)
+		if err != nil {
+			if status, lanjut := jawabGalatBank(w, d, err, "ekspor pdf bank soal"); lanjut {
+				d.Renderer.Galat(w, status)
+			}
+			return
+		}
+		soal := make([]bank.Soal, len(butir))
+		for i, b := range butir {
+			soal[i] = b.SebagaiSoal()
+		}
+		baris, err := susunBarisSoal(soal)
+		if err != nil {
+			if d.Log != nil {
+				d.Log.Error("susun baris pdf bank soal", "err", err)
+			}
+			d.Renderer.Galat(w, http.StatusInternalServerError)
+			return
+		}
+		sub := "Semua butir bank soal"
+		if k.AdaFilter() {
+			sub = "Sesuai saringan aktif"
+		}
+		tabel := tabelEkspor(d, "Bank soal", "Bank soal", sub)
+		tabel.Ringkasan = []string{fmt.Sprintf("%d soal", len(butir))}
+		tabel.Kolom = []string{"No", "Mapel", "Tipe", "Pertanyaan", "Kunci", "Bobot"}
+		for i, b := range butir {
+			tanya, kunci := isiSoalPDF(soal[i], baris[i])
+			tabel.Baris = append(tabel.Baris, []string{
+				strconv.Itoa(i + 1),
+				b.NamaMapel,
+				labelTipeBank(b.Tipe),
+				tanya,
+				kunci,
+				formatBobotForm(b.BobotSeratus),
+			})
+		}
+		kirimPDFTabel(w, r, d, tabel, "bank-soal")
 	}
 }
 

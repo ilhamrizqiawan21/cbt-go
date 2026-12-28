@@ -110,6 +110,55 @@ func tanganiImporTemplate(d Deps, format master.FormatImpor) http.HandlerFunc {
 	}
 }
 
+type unggahanImpor struct {
+	isi    []byte
+	nama   string
+	format master.FormatImpor
+}
+
+// bacaUnggahanImpor membaca field "berkas" (.csv/.xlsx, maksimal MaksUkuranImpor). Bila gagal,
+// pesan berisi teks untuk pengguna dan status HTTP-nya.
+func bacaUnggahanImpor(w http.ResponseWriter, r *http.Request) (u unggahanImpor, status int, pesan string) {
+	const terlaluBesar, takTerbaca, pilih = "File lebih dari 5 MB.", "File tidak bisa dibaca.", "Pilih file .csv atau .xlsx."
+	galatBaca := func(err error) (unggahanImpor, int, string) {
+		var maks *http.MaxBytesError
+		if errors.As(err, &maks) {
+			return unggahanImpor{}, http.StatusRequestEntityTooLarge, terlaluBesar
+		}
+		return unggahanImpor{}, http.StatusBadRequest, takTerbaca
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, master.MaksUkuranImpor+(1<<20))
+	if err := r.ParseMultipartForm(master.MaksUkuranImpor); err != nil {
+		return galatBaca(err)
+	}
+	file, hdr, err := r.FormFile("berkas")
+	if err != nil {
+		return u, http.StatusBadRequest, pilih
+	}
+	defer file.Close()
+	u.nama = filepath.Base(hdr.Filename)
+	switch strings.ToLower(filepath.Ext(hdr.Filename)) {
+	case ".csv":
+		u.format = master.FormatCSV
+	case ".xlsx":
+		u.format = master.FormatXLSX
+	default:
+		return u, http.StatusBadRequest, pilih
+	}
+	if u.isi, err = io.ReadAll(io.LimitReader(file, master.MaksUkuranImpor+1)); err != nil {
+		return galatBaca(err)
+	}
+	if len(u.isi) > master.MaksUkuranImpor {
+		return u, http.StatusRequestEntityTooLarge, terlaluBesar
+	}
+	return u, http.StatusOK, ""
+}
+
+// rincianFileImpor mengambil penjelasan sesudah awalan ErrFileImpor.
+func rincianFileImpor(err error) string {
+	return strings.TrimSpace(strings.TrimPrefix(strings.TrimPrefix(err.Error(), master.ErrFileImpor.Error()), ":"))
+}
+
 func tanganiImporPratinjau(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		pelaku, ok := auth.PelakuDari(r.Context())
@@ -122,62 +171,20 @@ func tanganiImporPratinjau(d Deps) http.HandlerFunc {
 			return
 		}
 
-		r.Body = http.MaxBytesReader(w, r.Body, master.MaksUkuranImpor+(1<<20))
-		if err := r.ParseMultipartForm(master.MaksUkuranImpor); err != nil {
-			var maxErr *http.MaxBytesError
-			if errors.As(err, &maxErr) {
-				renderGalatUnggahImpor(w, d, pelaku, http.StatusRequestEntityTooLarge, "File lebih dari 5 MB.", "")
-				return
-			}
-			renderGalatUnggahImpor(w, d, pelaku, http.StatusBadRequest, "File tidak bisa dibaca.", "")
+		unggahan, status, pesan := bacaUnggahanImpor(w, r)
+		if pesan != "" {
+			renderGalatUnggahImpor(w, d, pelaku, status, pesan, "")
 			return
 		}
+		format := unggahan.format
 
-		file, hdr, err := r.FormFile("berkas")
-		if err != nil {
-			renderGalatUnggahImpor(w, d, pelaku, http.StatusBadRequest, "Pilih file .csv atau .xlsx.", "")
-			return
-		}
-		defer file.Close()
-
-		var format master.FormatImpor
-		switch strings.ToLower(filepath.Ext(hdr.Filename)) {
-		case ".csv":
-			format = master.FormatCSV
-		case ".xlsx":
-			format = master.FormatXLSX
-		default:
-			renderGalatUnggahImpor(w, d, pelaku, http.StatusBadRequest, "Pilih file .csv atau .xlsx.", "")
-			return
-		}
-
-		isi, err := io.ReadAll(io.LimitReader(file, master.MaksUkuranImpor+1))
-		if err != nil {
-			var maxErr *http.MaxBytesError
-			if errors.As(err, &maxErr) {
-				renderGalatUnggahImpor(w, d, pelaku, http.StatusRequestEntityTooLarge, "File lebih dari 5 MB.", "")
-				return
-			}
-			if d.Log != nil {
-				d.Log.Error("baca unggahan impor", "err", err)
-			}
-			d.Renderer.Galat(w, http.StatusInternalServerError)
-			return
-		}
-		if len(isi) > master.MaksUkuranImpor {
-			renderGalatUnggahImpor(w, d, pelaku, http.StatusRequestEntityTooLarge, "File lebih dari 5 MB.", "")
-			return
-		}
-
-		baris, err := master.BacaImpor(bytes.NewReader(isi), format)
+		baris, err := master.BacaImpor(bytes.NewReader(unggahan.isi), format)
 		if err != nil {
 			if errors.Is(err, master.ErrFileImpor) {
 				if d.Log != nil {
-					d.Log.Warn("file impor tidak sah", "nama", hdr.Filename, "err", err)
+					d.Log.Warn("file impor tidak sah", "nama", unggahan.nama, "err", err)
 				}
-				rincian := strings.TrimPrefix(err.Error(), master.ErrFileImpor.Error())
-				rincian = strings.TrimSpace(strings.TrimPrefix(rincian, ":"))
-				renderGalatUnggahImpor(w, d, pelaku, http.StatusBadRequest, "File tidak bisa dibaca.", rincian)
+				renderGalatUnggahImpor(w, d, pelaku, http.StatusBadRequest, "File tidak bisa dibaca.", rincianFileImpor(err))
 				return
 			}
 			if d.Log != nil {
@@ -198,7 +205,7 @@ func tanganiImporPratinjau(d Deps) http.HandlerFunc {
 
 		data := dataImpor{
 			Keadaan:     "pratinjau",
-			NamaFile:    filepath.Base(hdr.Filename),
+			NamaFile:    unggahan.nama,
 			JumlahValid: len(hasil.Valid),
 			JumlahGalat: len(hasil.Galat),
 			GalatBaris:  urutGalatBaris(hasil.Galat),

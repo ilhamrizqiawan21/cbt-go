@@ -1,6 +1,7 @@
 package halaman
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"cbt-go/internal/auth"
+	"cbt-go/internal/perangkat"
 	"cbt-go/internal/sesi"
 )
 
@@ -29,6 +31,7 @@ type dataSiswaKonfirmasi struct {
 	Layout
 	Ujian         sesi.UjianSiswa
 	RentangJam    string
+	JamMulai      string
 	TeksPerangkat string
 	BolehMulai    bool
 	TeksJendela   string
@@ -59,7 +62,7 @@ func formatRentangUjian(u sesi.UjianSiswa, kini time.Time) string {
 	m := u.Mulai.In(zonaWIB)
 	s := u.Selesai.In(zonaWIB)
 	k := kini.In(zonaWIB)
-	rentang := formatJamWIB(m) + "-" + formatJamWIB(s)
+	rentang := formatJamWIB(m) + "–" + formatJamWIB(s)
 	if m.Year() == k.Year() && m.Month() == k.Month() && m.Day() == k.Day() {
 		return rentang
 	}
@@ -101,7 +104,7 @@ func tanganiSiswaBeranda(d Deps) http.HandlerFunc {
 				item.LabelAksi = "Lanjutkan"
 				item.HrefAksi = fmt.Sprintf("/siswa/sesi/%d", u.SesiID)
 			case u.Jendela == sesi.JendelaTerbuka:
-				item.LabelAksi = "Mulai"
+				item.LabelAksi = "Buka ujian"
 				item.HrefAksi = fmt.Sprintf("/siswa/ujian/%d", u.UjianID)
 			case u.Jendela == sesi.JendelaBelumDibuka:
 				item.TeksStatus = "Dibuka pukul " + formatJamWIB(u.Mulai)
@@ -120,7 +123,65 @@ func tanganiSiswaBeranda(d Deps) http.HandlerFunc {
 	}
 }
 
-func teksPerangkatSiswa(jenis string, batas int) string {
+// wajibAplikasi: siswa yang belum memenuhi syarat aplikasi ditolak di konfirmasi, mulai, dan
+// halaman sesi. Mode wajib (EB-07, G-127): setiap siswa butuh sesi login yang lolos bukti APK
+// asli, sehingga browser biasa (termasuk mode "situs desktop" di HP) tertolak. Mode ua
+// (EB-03, G-123): hanya HP tanpa penanda UA yang ditolak; penanda bisa dipalsukan (G-046).
+// G-135: laptop yang masuk lewat ADDR_LAPTOP dikecualikan di kedua mode.
+func wajibAplikasi(ctx context.Context, d Deps, p auth.Pelaku) bool {
+	if perluPerbarui(p) {
+		return true
+	}
+	if perangkat.LaptopSekolah(ctx, p.Jenis, p.Aplikasi) {
+		return false
+	}
+	if d.WajibBuktiAplikasi {
+		return !p.AplikasiTerverifikasi
+	}
+	return p.Jenis == perangkat.HP && p.Aplikasi == ""
+}
+
+// perluPerbarui: dibuka dari APK sekolah yang lebih lama dari perangkat.VersiAPKMinimal (EB-04).
+func perluPerbarui(p auth.Pelaku) bool {
+	return p.Aplikasi != "" && perangkat.VersiDiBawah(p.Aplikasi, perangkat.VersiAPKMinimal)
+}
+
+type dataSiswaWajibAplikasi struct {
+	Layout
+	// Perbarui: APK lama; halaman meminta memasang versi terbaru dari /unduh/aplikasi.
+	Perbarui     bool
+	VersiMinimal string
+	// Periksa: dibuka dari APK sekolah tetapi sesi belum terbukti; halaman menjalankan
+	// bukti.js (tantangan -> attestation di APK -> kirim rantai) lalu memuat ulang.
+	Periksa bool
+}
+
+func renderWajibAplikasi(w http.ResponseWriter, d Deps, pelaku auth.Pelaku) {
+	w.Header().Set("Cache-Control", "no-store")
+	perbarui := perluPerbarui(pelaku)
+	periksa := !perbarui && d.WajibBuktiAplikasi && pelaku.Aplikasi != ""
+	judul := "Gunakan aplikasi ujian sekolah"
+	switch {
+	case perbarui:
+		judul = "Perbarui aplikasi ujian"
+	case periksa:
+		judul = "Memeriksa aplikasi ujian"
+	}
+	if err := d.Renderer.Render(w, http.StatusForbidden, "siswa-wajib-aplikasi", dataSiswaWajibAplikasi{
+		Layout:       Layout{Judul: judul, Pelaku: pelaku},
+		Perbarui:     perbarui,
+		VersiMinimal: perangkat.VersiAPKMinimal,
+		Periksa:      periksa,
+	}); err != nil && d.Log != nil {
+		d.Log.Error("render siswa wajib aplikasi", "err", err)
+	}
+}
+
+func teksPerangkatSiswa(p auth.Pelaku, batas int) string {
+	if p.Aplikasi != "" {
+		return fmt.Sprintf("Perangkat terdeteksi: HP dengan aplikasi ujian sekolah. Layar dikunci selama ujian. Melepas kunci layar atau berpindah aplikasi dihitung pelanggaran, dan %d kali mengunci ujian sampai pengawas membukanya. Untuk keluar di tengah ujian, minta PIN keluar ke pengawas.", batas)
+	}
+	jenis := p.Jenis
 	if jenis == "hp" {
 		return fmt.Sprintf("Perangkat terdeteksi: HP. Ujian berjalan dalam layar penuh. Keluar dari layar penuh atau berpindah aplikasi dihitung pelanggaran. Pindah aplikasi %d kali mengunci ujian sampai pengawas membukanya.", batas)
 	}
@@ -143,7 +204,8 @@ func renderKonfirmasiSiswa(w http.ResponseWriter, d Deps, status int, pelaku aut
 		Layout:        Layout{Judul: u.Judul, Pelaku: pelaku},
 		Ujian:         u,
 		RentangJam:    formatRentangUjian(u, kini),
-		TeksPerangkat: teksPerangkatSiswa(pelaku.Jenis, u.BatasPelanggaran),
+		JamMulai:      formatJamWIB(u.Mulai),
+		TeksPerangkat: teksPerangkatSiswa(pelaku, u.BatasPelanggaran),
 		BolehMulai:    u.Jendela == sesi.JendelaTerbuka,
 		TeksJendela:   teksJendela,
 		GalatUmum:     galatUmum,
@@ -163,6 +225,11 @@ func tanganiSiswaKonfirmasi(d Deps) http.HandlerFunc {
 		ujianID, valid := parseIDKelas(r.PathValue("id"))
 		if !valid {
 			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+
+		if wajibAplikasi(r.Context(), d, pelaku) {
+			renderWajibAplikasi(w, d, pelaku)
 			return
 		}
 
@@ -207,6 +274,10 @@ func tanganiSiswaMulai(d Deps) http.HandlerFunc {
 		ujianID, valid := parseIDKelas(r.PathValue("id"))
 		if !valid {
 			d.Renderer.Galat(w, http.StatusNotFound)
+			return
+		}
+		if wajibAplikasi(r.Context(), d, pelaku) {
+			renderWajibAplikasi(w, d, pelaku)
 			return
 		}
 		if err := r.ParseForm(); err != nil {
@@ -264,6 +335,10 @@ func tanganiSiswaMulai(d Deps) http.HandlerFunc {
 		}
 		if errors.Is(err, sesi.ErrDiLuarJadwal) {
 			renderKonfirmasiSiswa(w, d, http.StatusForbidden, pelaku, u, "Ujian ini belum dibuka atau sudah ditutup.", "")
+			return
+		}
+		if errors.Is(err, sesi.ErrBelumAdaSoal) {
+			renderKonfirmasiSiswa(w, d, http.StatusConflict, pelaku, u, "Soal ujian ini belum siap. Beri tahu pengawas ruangan.", "")
 			return
 		}
 		if errors.Is(err, sesi.ErrTokenLama) {

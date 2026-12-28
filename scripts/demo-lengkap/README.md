@@ -19,9 +19,9 @@ Buka [lab demo](http://127.0.0.1:18090). File `akses-demo.json` di direktori yan
 
 | Peran | Menu dan skenario |
 | --- | --- |
-| Admin | 4 rombel, 64 siswa, akun aktif dan nonaktif, kelulusan, 3 mapel dan PIN, penugasan guru, semester, konfigurasi sekolah dan logo, impor, ekspor, dan unduh backup |
-| Guru | 51 butir bank soal, lima tipe soal, teks kanan-ke-kiri, gambar, pratinjau, cetak, kisi-kisi, monitor, pengumuman, susulan, koreksi esai, analisis butir, dan ekspor |
-| Guru IPA terbatas | Kelola ujian IPA kelas VII-A Lab. Ujian IPA rombel lain tersedia untuk menguji perbedaan cakupan |
+| Admin | `admin` / `demo12345678` — 4 rombel, 64 siswa, akun aktif dan nonaktif, kelulusan, 3 mapel dan PIN, penugasan guru, semester, konfigurasi sekolah dan logo, impor, ekspor, dan unduh backup |
+| Guru | `guru` / `demo12345678` — 51 butir bank soal, lima tipe soal, teks kanan-ke-kiri, gambar, pratinjau, cetak, kisi-kisi, monitor, pengumuman, susulan, koreksi esai, analisis butir, dan ekspor |
+| Guru IPA terbatas | `guru-ipa` / `demo12345678` — Kelola ujian IPA kelas VII-A Lab. Ujian IPA rombel lain tersedia untuk menguji perbedaan cakupan |
 | Siswa | `LAB-08-001` dengan PIN `741082` dan token `LABVIII` untuk mencoba ujian dari awal. `LAB-08-002` memakai PIN yang sama untuk melihat kondisi terkunci |
 | Siswa susulan | `LAB-08-004`, PIN `741082`, ujian Matematika VIII · Ujian susulan |
 | Siswa dengan nilai akhir | `LAB-07-004`, PIN `742073`, ujian IPA VII · Hasil dan analisis butir |

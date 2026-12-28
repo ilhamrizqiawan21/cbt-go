@@ -63,6 +63,10 @@ func (l *layananTiruan) Selesai(_ context.Context, p sesi.Perangkat, id uint64) 
 	info.Status = sesi.StatusSelesai
 	return info, l.err
 }
+func (l *layananTiruan) SelesaiOtomatis(_ context.Context, p sesi.Perangkat, id uint64) (sesi.Info, error) {
+	l.catat("selesai_otomatis", p, id)
+	return infoUji(), l.err
+}
 func (l *layananTiruan) Detak(_ context.Context, p sesi.Perangkat, id uint64) error {
 	l.catat("detak", p, id)
 	return l.err
@@ -410,5 +414,17 @@ func TestAPI_BatasLaju(t *testing.T) {
 	}
 	if w := tulis(&b); w.Code != 204 {
 		t.Fatalf("siswa B terkena batas siswa A: %d", w.Code)
+	}
+}
+
+// HO-359 #1: ?otomatis=1 memanggil SelesaiOtomatis, tanpa itu Selesai biasa.
+func TestAPI_SelesaiOtomatis(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ path, method string }{{"/api/sesi/5/selesai?otomatis=1", "selesai_otomatis"}, {"/api/sesi/5/selesai", "selesai"}, {"/api/sesi/5/selesai?otomatis=0", "selesai"}} {
+		l := &layananTiruan{}
+		w := minta(muxUji(l), "POST", c.path, "", "", &siswa)
+		if w.Code != 200 || l.method != c.method || l.id != 5 {
+			t.Fatalf("%s: status=%d method=%s", c.path, w.Code, l.method)
+		}
 	}
 }

@@ -62,6 +62,43 @@ type FilterSiswa struct {
 	KelasID uint64 // 0 = semua
 	Cari    string // TrimSpace, maks 100 rune; cocok sebagian nama ATAU NIS
 	Halaman int    // mulai 1; < 1 dianggap 1
+	Status  string // "" = semua, StatusSiswaAktif, StatusSiswaNonaktif (belum lulus), StatusSiswaLulus
+	Urut    string // "" = kelas; selain itu kunci urutanSiswa
+	Turun   bool
+}
+
+// Nilai FilterSiswa.Status.
+const (
+	StatusSiswaAktif    = "aktif"
+	StatusSiswaNonaktif = "nonaktif"
+	StatusSiswaLulus    = "lulus"
+)
+
+var syaratStatusSiswa = map[string]string{
+	StatusSiswaAktif:    `s.aktif`,
+	StatusSiswaNonaktif: `(NOT s.aktif AND s.lulus_pada IS NULL)`,
+	StatusSiswaLulus:    `s.lulus_pada IS NOT NULL`,
+}
+
+// urutanSiswa adalah peta tertutup kunci urut ke kolom; arah hanya berlaku untuk kolom ini.
+var urutanSiswa = map[string][]string{
+	"":       {"k.tingkat", "k.nama"},
+	"nis":    {"s.nis"},
+	"nama":   {"s.nama"},
+	"status": {"(s.lulus_pada IS NOT NULL)", "(NOT s.aktif)"},
+}
+
+// urutSiswaSQL menyusun ORDER BY dari peta tertutup; seri dipecah kelas, nama, lalu id.
+func urutSiswaSQL(kunci string, turun bool) (string, bool) {
+	kolom, ada := urutanSiswa[kunci]
+	if !ada {
+		return "", false
+	}
+	arah := ""
+	if turun {
+		arah = " DESC"
+	}
+	return strings.Join(kolom, arah+", ") + arah + ", k.tingkat, k.nama, s.nama, s.id", true
 }
 
 // HalamanSiswa berisi daftar siswa satu halaman dan total seluruh baris sesuai filter.
@@ -171,7 +208,8 @@ func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa
 	return s, nil
 }
 
-// UbahSiswa mengubah NIS, nama, kelas, dan status aktif siswa.
+// UbahSiswa mengubah NIS, nama, kelas, dan status aktif siswa. Menonaktifkan ditolak selama siswa
+// masih ujian dan mencabut sesi login, sama dengan aksi massal (G-137).
 func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanSiswa, aktif bool) (Siswa, error) {
 	nis, nama, err := normalisasiSiswa(m)
 	if err != nil {
@@ -186,6 +224,12 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 		}
 		if lama.Lulus && (aktif || m.KelasID != lama.KelasID) {
 			return ErrSiswaSudahLulus
+		}
+		dinonaktifkan := lama.Aktif && !aktif
+		if dinonaktifkan {
+			if err := tolakSedangUjian(ctx, tx, []any{id}); err != nil {
+				return err
+			}
 		}
 
 		var namaKelas string
@@ -214,6 +258,11 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 		}
 		if err != nil {
 			return fmt.Errorf("master: ubah siswa: %w", err)
+		}
+		if dinonaktifkan {
+			if err := cabutLoginSiswa(ctx, tx, []any{id}); err != nil {
+				return err
+			}
 		}
 
 		hasil = Siswa{
@@ -317,6 +366,18 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 		args = append(args, pola, pola)
 	}
 
+	if f.Status != "" {
+		syarat, ada := syaratStatusSiswa[f.Status]
+		if !ada {
+			return HalamanSiswa{}, fmt.Errorf("%w: status tidak dikenal", ErrInputSiswa)
+		}
+		klausa = append(klausa, syarat)
+	}
+	urutSQL, ada := urutSiswaSQL(f.Urut, f.Turun)
+	if !ada {
+		return HalamanSiswa{}, fmt.Errorf("%w: kolom urut tidak dikenal", ErrInputSiswa)
+	}
+
 	whereSQL := ""
 	if len(klausa) > 0 {
 		whereSQL = " WHERE " + strings.Join(klausa, " AND ")
@@ -336,7 +397,7 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 		`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif, s.lulus_pada IS NOT NULL
 		 FROM siswa s
 		 JOIN kelas k ON k.id = s.kelas_id`+whereSQL+`
-		 ORDER BY k.tingkat, k.nama, s.nama
+		 ORDER BY `+urutSQL+`
 		 LIMIT ? OFFSET ?`,
 		argsSelect...,
 	)

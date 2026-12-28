@@ -29,7 +29,7 @@
     i.classList.add("ikon"); i.setAttribute("aria-hidden", "true"); u.setAttribute("href", sprite(ikon[jenis])); i.appendChild(u);
     var isi = document.createElement("div"), strong = document.createElement("strong"); strong.textContent = pesan; isi.appendChild(strong);
     var b = document.createElement("button"), ix = document.createElementNS("http://www.w3.org/2000/svg", "svg"), ux = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    b.className = "tombol tombol-ikon tombol-kecil tombol-hantu"; b.type = "button"; b.setAttribute("aria-label", "Tutup notifikasi"); b.dataset.tutupToast = "";
+    b.className = "tombol tombol-ikon tombol-kecil tombol-hantu"; b.type = "button"; b.title = "Tutup notifikasi"; b.setAttribute("aria-label", b.title); b.dataset.tutupToast = "";
     ix.classList.add("ikon"); ix.setAttribute("aria-hidden", "true"); ux.setAttribute("href", sprite("i-x")); ix.appendChild(ux); b.appendChild(ix);
     t.append(i, isi, b); areaToast.appendChild(t);
     var ms = durasi[jenis];
@@ -49,16 +49,16 @@
 
   function bersihkanURL() {
     var p = new URLSearchParams(location.search);
-    if (!p.has("pesan")) return;
-    p.delete("pesan");
+    if (!p.has("pesan") && !p.has("pengumuman")) return;
+    p.delete("pesan"); p.delete("pengumuman");
     var q = p.toString(); history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + location.hash);
   }
 
   function tombolTutup(d) {
-    if (d.querySelector(".kepala [data-tutup-dialog]")) return;
+    if (d.dataset.tanpaSilang !== undefined || d.querySelector(".kepala [data-tutup-dialog]")) return;
     var judul = d.querySelector("h2[id]"); if (!judul) return;
     var kepala = document.createElement("div"), b = document.createElement("button"), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    kepala.className = "kepala"; b.className = "tombol tombol-ikon tombol-hantu"; b.type = "button"; b.setAttribute("aria-label", "Tutup"); b.dataset.tutupDialog = "";
+    kepala.className = "kepala"; b.className = "tombol tombol-ikon tombol-hantu"; b.type = "button"; b.title = "Tutup"; b.setAttribute("aria-label", b.title); b.dataset.tutupDialog = "";
     svg.classList.add("ikon"); svg.setAttribute("aria-hidden", "true"); use.setAttribute("href", sprite("i-x")); svg.appendChild(use); b.appendChild(svg); kepala.append(judul, b); d.insertBefore(kepala, d.firstChild);
   }
 
@@ -75,14 +75,21 @@
     if (kirim && pemicu.dataset.tombol) kirim.textContent = pemicu.dataset.tombol;
     Array.prototype.forEach.call(form.elements, function (f) {
       if (!f.name || f.name === "kueri") return;
+      if (f.type === "hidden" && f.dataset.tetap !== undefined) return;
       var key = "isi" + f.name.charAt(0).toUpperCase() + f.name.slice(1), value = pemicu.dataset[key];
       if (value === undefined) value = f.dataset.bawaan || "";
       if (f.type === "checkbox" || f.type === "radio") f.checked = value === "1" || value === f.value; else f.value = value;
     });
+    if (pemicu.dataset.mode) d.querySelectorAll("[data-hanya]").forEach(function (e) { e.hidden = e.dataset.hanya !== pemicu.dataset.mode; });
     kosongkanGalat(d);
   }
 
-  function focusPertama(d) { var f = d.querySelector("input:not([type=hidden]):not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled])"); if (f) f.focus(); }
+  // Tombol silang di .kepala dilewati: fokus ke kolom pertama, atau tombol pertama bila tanpa kolom.
+  function focusPertama(d) {
+    function bisa(e) { return !e.disabled && !e.closest(".kepala") && e.getClientRects().length > 0; }
+    var cari = function (s) { return Array.from(d.querySelectorAll(s)).find(bisa); };
+    var f = cari("[autofocus]") || cari("input:not([type=hidden]),select,textarea") || cari("button,a.tombol"); if (f) f.focus();
+  }
 
   function server(d) {
     var form = d.querySelector("form"), pemicu = null;

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -66,6 +67,26 @@ func jenisKolom(judul string, baris [][]string, c int) int {
 		return jenisTeks
 	}
 	return jenis
+}
+
+// BarisTampil menyalin baris dengan koma desimal pada kolom angka desimal, untuk layar dan PDF.
+// XLSX memakai baris asli (titik) supaya selnya tetap bertipe angka.
+func BarisTampil(kolom []string, baris [][]string) [][]string {
+	out := make([][]string, len(baris))
+	for i, b := range baris {
+		out[i] = slices.Clone(b)
+	}
+	for c, judul := range kolom {
+		if jenisKolom(judul, baris, c) != jenisDesimal {
+			continue
+		}
+		for _, b := range out {
+			if c < len(b) {
+				b[c] = strings.Replace(b[c], ".", ",", 1)
+			}
+		}
+	}
+	return out
 }
 
 func bersihkanNamaLembar(s string) string {

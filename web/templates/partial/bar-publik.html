@@ -18,8 +18,21 @@
 </header>
 {{end}}
 
+{{define "bar-publik-apk"}}
+<header class="publik-bar">
+  <div class="publik-merek">
+    {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="40" height="40" alt="">
+    {{else}}<span class="publik-lambang" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-school"></use></svg></span>{{end}}
+    <span class="publik-nama">{{namaSekolah}}</span>
+  </div>
+  <div class="publik-aksi">
+  {{template "tombol-tema" .}}
+  </div>
+</header>
+{{end}}
+
 {{define "tombol-tema"}}
-    <button type="button" class="tombol tombol-ikon" data-ganti-tema aria-label="Pakai tema gelap" aria-pressed="false">
+    <button type="button" class="tombol tombol-ikon" data-ganti-tema aria-label="Pakai tema gelap" title="Pakai tema gelap" aria-pressed="false">
       <svg class="ikon ikon-terang" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-moon"></use></svg>
       <svg class="ikon ikon-gelap" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-sun"></use></svg>
     </button>

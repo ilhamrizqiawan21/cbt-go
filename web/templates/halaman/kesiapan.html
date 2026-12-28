@@ -1,0 +1,67 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <div>
+    <h1 class="judul-halaman">Cek kesiapan ujian</h1>
+    <p class="meta">Periksa sebelum hari ujian: soal, rombel peserta, PIN mapel per jenjang, jadwal, dan kursi siswa. Dihitung ulang setiap halaman dibuka.</p>
+  </div>
+</div>
+
+<div class="blok-daftar">
+<dl class="kartu strip-ringkas" aria-label="Ringkasan kesiapan">
+  <div><dt>Ujian terjadwal</dt><dd>{{len .Daftar}}</dd></div>
+  <div><dt>Siap</dt><dd>{{.JumlahSiap}}</dd></div>
+  <div><dt>Perlu perbaikan</dt><dd{{if .JumlahPerbaikan}} class="status-bahaya"{{end}}>{{.JumlahPerbaikan}}</dd></div>
+  <div><dt>Siswa tanpa kursi</dt><dd{{if and .AdaRuang .Ruang.Belum}} class="status-peringatan"{{end}}>{{if .AdaRuang}}{{len .Ruang.Belum}}{{else}}&ndash;{{end}}</dd></div>
+</dl>
+
+{{if .AdaRuang}}
+<section class="kartu" aria-labelledby="judul-cek-ruang">
+  <h2 class="judul-kartu" id="judul-cek-ruang">Ruang dan kursi</h2>
+  <ul class="daftar-cek-kesiapan">
+    {{if not .Ruang.JumlahRuang}}
+    <li data-tingkat-masalah="bahaya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-alert"></use></svg><span>Belum ada ruang ujian. Pengawas belum punya daftar peserta per ruang.</span><a class="tombol tombol-kecil" href="/admin/ruang">Tambah ruang</a></li>
+    {{else if .KurangKursi}}
+    <li data-tingkat-masalah="bahaya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-alert"></use></svg><span>Kursi kurang {{.KurangKursi}} untuk {{.Ruang.SiswaAktif}} siswa aktif.</span><a class="tombol tombol-kecil" href="/admin/ruang">Atur ruang</a></li>
+    {{else if .Ruang.Belum}}
+    <li data-tingkat-masalah="peringatan"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-triangle-alert"></use></svg><span>{{len .Ruang.Belum}} siswa aktif belum punya kursi.</span><a class="tombol tombol-kecil" href="/admin/ruang">Beri kursi</a></li>
+    {{else}}
+    <li data-tingkat-masalah="siap"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-check"></use></svg><span>Semua {{.Ruang.SiswaAktif}} siswa aktif sudah punya kursi di {{.Ruang.JumlahRuang}} ruang.</span><a class="tombol tombol-kecil" href="/admin/ruang">Lihat ruang</a></li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
+{{if .Daftar}}
+<ol class="daftar-kesiapan">
+  {{range .Daftar}}
+  <li class="kartu kartu-kesiapan">
+    <div class="kepala-kesiapan">
+      <div>
+        <h2 class="judul-kartu"><a class="tautan-judul" href="/admin/ujian/{{.UjianID}}">{{.Judul}}</a></h2>
+        <p class="meta">{{.Mapel}} · {{hari .Mulai}}, {{tanggalRingkas .Mulai}} · {{jam .Mulai}}–{{jam .Selesai}} WIB · <span class="angka">{{.JumlahSoal}}</span> soal · <span class="angka">{{.Rombel}}</span> rombel · <span class="angka">{{.Peserta}}</span> peserta</p>
+      </div>
+      {{if not .Siap}}<span class="badge st-terkunci">Perlu perbaikan</span>{{else if .Masalah}}<span class="badge st-menunggu">Siap, ada catatan</span>{{else}}<span class="badge st-selesai">Siap</span>{{end}}
+    </div>
+    {{if .Masalah}}
+    <ul class="daftar-cek-kesiapan">
+      {{range .Masalah}}
+      <li data-tingkat-masalah="{{.Tingkat}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#{{if eq .Tingkat "bahaya"}}i-circle-alert{{else}}i-triangle-alert{{end}}"></use></svg><span>{{.Teks}}</span>{{if .Href}}<a class="tombol tombol-kecil" href="{{.Href}}">{{.Aksi}}</a>{{end}}</li>
+      {{end}}
+    </ul>
+    {{end}}
+  </li>
+  {{end}}
+</ol>
+{{else}}
+<div class="kartu kosong kat-ujian">
+  <div class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-calendar"></use></svg>
+  </div>
+  <p>Tidak ada ujian terjadwal</p>
+  <p class="meta">Ujian yang jadwal selesainya belum lewat akan diperiksa di sini.</p>
+  <a class="tombol tombol-utama" href="/admin/ujian?tambah=1">Buat ujian</a>
+</div>
+{{end}}
+</div>
+{{end}}

@@ -4,7 +4,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -28,6 +27,7 @@ import (
 	"cbt-go/internal/laporan"
 	"cbt-go/internal/master"
 	"cbt-go/internal/penilaian"
+	"cbt-go/internal/perangkat"
 	"cbt-go/internal/sesi"
 	"cbt-go/internal/tampilan"
 	"cbt-go/internal/ujian"
@@ -152,6 +152,7 @@ func run(log *slog.Logger) error {
 		Mapel:     masterLayanan,
 
 		PINMapel:     masterLayanan,
+		Ruang:        masterLayanan,
 		KelolaUjian:  ujianLayanan,
 		Soal:         layananSoal,
 		BankSoal:     layananSoal.Bank(),
@@ -171,42 +172,36 @@ func run(log *slog.Logger) error {
 		Monitor:    layananSesi,
 		Pemulai:    pemulai,
 	}
+	// EB-07 (G-127): bukti APK asli. APK_SIDIK kosong = hanya kunci rilis.
+	sidikAPK := cfg.SidikAPK
+	if len(sidikAPK) == 0 {
+		sidikAPK = []string{perangkat.SidikAPKRilis}
+	}
+	bukti := &apisiswa.Bukti{
+		Wajib:  cfg.BuktiAplikasi == config.BuktiWajib,
+		Aturan: perangkat.AturanBukti{Sidik: sidikAPK},
+		Tandai: func(ctx context.Context, sesiLoginID uint64) error {
+			return auth.TandaiAplikasiTerverifikasi(ctx, conn, sesiLoginID)
+		},
+	}
+	halamanDeps.WajibBuktiAplikasi = bukti.Wajib
+	halamanDeps.DirektoriAPK = cfg.DirektoriAPK
+	log.Info("bukti aplikasi", "mode", cfg.BuktiAplikasi, "jumlah_sidik", len(sidikAPK))
 	if os.Getenv("CBT_BACKUP_MANUAL") == "1" {
 		halamanDeps.PermintaanBackup = "/var/lib/cbt-backup-permintaan/jalankan"
 	}
 
-	srv := &http.Server{
-		Addr: cfg.Addr,
-		Handler: httpx.NewRouter(httpx.Deps{
-			DB:       conn,
-			Log:      log,
-			Cfg:      cfg,
-			Renderer: rend,
-			Rute: func(mux *http.ServeMux) {
-				pasangRute(mux, halamanDeps, apisiswa.Deps{Log: log, Sesi: layananSesi}, apistaf.Deps{Log: log, Monitor: layananSesi, Sesi: layananSesi})
-			},
-			Sesi: auth.Sesi(penyimpan, cfg.CookieSecure, log),
-		}),
-		ReadHeaderTimeout: 5 * time.Second,
-	}
-
-	errc := make(chan error, 1)
-	go func() {
-		log.Info("server mulai", "addr", cfg.Addr, "versi", versi)
-		errc <- srv.ListenAndServe()
-	}()
-
-	select {
-	case err := <-errc:
-		if !errors.Is(err, http.ErrServerClosed) {
-			return err
-		}
-	case <-ctx.Done():
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		return srv.Shutdown(shutdownCtx)
-	}
-	return nil
+	h := httpx.NewRouter(httpx.Deps{
+		DB:       conn,
+		Log:      log,
+		Cfg:      cfg,
+		Renderer: rend,
+		Rute: func(mux *http.ServeMux) {
+			pasangRute(mux, halamanDeps, apisiswa.Deps{Log: log, Sesi: layananSesi, Bukti: bukti}, apistaf.Deps{Log: log, Monitor: layananSesi, Sesi: layananSesi})
+		},
+		Sesi: auth.Sesi(penyimpan, cfg.CookieSecure, log),
+	})
+	return layani(ctx, log, buatServer(cfg.Addr, cfg.AddrLaptop, h))
 }
 
 func pasangRute(mux *http.ServeMux, h halaman.Deps, a apisiswa.Deps, s apistaf.Deps) {

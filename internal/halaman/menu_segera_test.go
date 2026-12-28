@@ -28,16 +28,23 @@ func TestMenu_SegeraBukanTautanDanTakPernahAktif(t *testing.T) {
 }
 
 func TestMenu_AnalisisButirAdaUntukAdminDanGuru(t *testing.T) {
-	for peran, href := range map[auth.Peran]string{auth.PeranAdmin: "/admin/analisis", auth.PeranGuru: "/guru/analisis"} {
-		var aktif bool
-		for _, m := range halaman.MenuUntuk(peran, href+"/") {
-			if m.Href == href {
-				aktif = m.Aktif
-			}
+	var aktifAdmin bool
+	for _, m := range halaman.MenuUntuk(auth.PeranAdmin, "/admin/analisis/") {
+		if m.Href == "/admin/analisis" {
+			aktifAdmin = m.Aktif
 		}
-		if !aktif {
-			t.Fatalf("menu %s: Analisis butir soal harus ada dan aktif di %s", peran, href)
+	}
+	if !aktifAdmin {
+		t.Fatal("menu admin: Analisis butir soal harus ada dan aktif di /admin/analisis")
+	}
+	var aktifGuru bool
+	for _, m := range halaman.MenuUntuk(auth.PeranGuru, "/guru/analisis/") {
+		if m.Href == "/guru/laporan" {
+			aktifGuru = m.Aktif
 		}
+	}
+	if !aktifGuru {
+		t.Fatal("menu guru: /guru/analisis harus menyorot menu Laporan")
 	}
 }
 

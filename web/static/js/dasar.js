@@ -15,7 +15,8 @@
     akar.dataset.tema = t;
     try { localStorage.setItem("tema", t); } catch (e) { /* penyimpanan tema tidak wajib */ }
     document.querySelectorAll("[data-ganti-tema]").forEach(function (b) {
-      b.setAttribute("aria-label", t === "gelap" ? "Pakai tema terang" : "Pakai tema gelap");
+      b.title = t === "gelap" ? "Pakai tema terang" : "Pakai tema gelap";
+      b.setAttribute("aria-label", b.title);
       b.setAttribute("aria-pressed", String(t === "gelap"));
     });
   }
@@ -55,7 +56,9 @@
       var lihat = inp.type === "password";
       inp.type = lihat ? "text" : "password";
       el.setAttribute("aria-pressed", String(lihat));
-      el.setAttribute("aria-label", lihat ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
+      var namaSandi = inp.name === "pin" ? "PIN" : "kata sandi";
+      el.title = (lihat ? "Sembunyikan " : "Tampilkan ") + namaSandi;
+      el.setAttribute("aria-label", el.title);
     } else if (el.hasAttribute("data-tutup-toast")) window.CBT_TUTUP_TOAST(el.closest(".toast"));
     else if (el.hasAttribute("data-muat-ulang")) location.reload();
     else if (el.getAttribute("role") === "tab") el.parentElement.querySelectorAll("[role=tab]").forEach(function (t) {

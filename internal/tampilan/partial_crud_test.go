@@ -118,19 +118,14 @@ func TestCSS_StickyHanyaThead(t *testing.T) {
 	}
 }
 
-// Label "Keluar" disembunyikan hanya di ponsel (<= 600px), bukan di tablet.
-func TestCSS_KeluarIkonHanyaDiPonsel(t *testing.T) {
+// Label "Keluar" hanya disembunyikan saat sidebar diringkas (layar lebar).
+func TestCSS_KeluarIkonHanyaSaatSidebarRingkas(t *testing.T) {
 	b, err := os.ReadFile(filepath.Join("..", "..", "web", "static", "css", "app.css"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	css := string(b)
-	i := strings.Index(css, ".topbar .teks-keluar { display: none; }")
-	if i < 0 {
-		t.Fatal("aturan .teks-keluar tidak ada")
-	}
-	if !strings.Contains(css[strings.LastIndex(css[:i], "@media"):i], "max-width: 600px") {
-		t.Error(".teks-keluar harus berada di media query max-width: 600px")
+	if n := strings.Count(string(b), ".teks-keluar"); n != 1 || !strings.Contains(string(b), `:root[data-sidebar="ringkas"] .teks-keluar { display: none; }`) {
+		t.Errorf("aturan .teks-keluar = %d, harap hanya untuk sidebar ringkas", n)
 	}
 }
 

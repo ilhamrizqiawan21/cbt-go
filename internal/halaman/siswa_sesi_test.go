@@ -32,7 +32,7 @@ func siapkanRouterSiswaSesi(t *testing.T, ss halaman.PembacaSesiSiswa, jenis str
 	return siapkanRouter(t, halaman.Deps{
 		Penyimpan: &penyimpanPalsu{
 			sesiByToken: map[string]auth.Pelaku{
-				"tok-siswa": {ID: 10, Nama: "Nabila", Peran: auth.PeranSiswa, DeviceHash: "hash-dev", Jenis: jenis},
+				"tok-siswa": pelakuSiswaTes(jenis),
 				"tok-admin": {ID: 1, Nama: "Admin", Peran: auth.PeranAdmin},
 			},
 		},
@@ -151,4 +151,30 @@ func TestSiswaSesi_AksesDanStatus(t *testing.T) {
 			t.Fatalf("jenis kosong harus diperlakukan laptop")
 		}
 	})
+}
+
+// EB-03 (G-123): halaman sesi menolak HP tanpa APK; HP lewat APK mendapat data-aplikasi.
+func TestSiswaSesi_Aplikasi(t *testing.T) {
+	ss := &sesiSiswaPalsu{ambil: map[uint64]sesi.UjianSiswa{
+		12: {UjianID: 7, Judul: "PAS", SesiID: 12, StatusSesi: sesi.StatusSedangUjian, BatasPelanggaran: 3},
+	}}
+	get := func(jenis string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/siswa/sesi/12", nil)
+		req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-siswa"})
+		rec := httptest.NewRecorder()
+		siapkanRouterSiswaSesi(t, ss, jenis).ServeHTTP(rec, req)
+		return rec
+	}
+
+	if rec := get("hp-browser"); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "Gunakan aplikasi ujian sekolah") {
+		t.Fatalf("HP browser: status=%d", rec.Code)
+	}
+	rec := get("hp")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `data-aplikasi="1"`) {
+		t.Fatalf("HP aplikasi: status=%d, harap 200 + data-aplikasi", rec.Code)
+	}
+	rec = get("laptop")
+	if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "data-aplikasi") {
+		t.Fatalf("laptop: status=%d, harap 200 tanpa data-aplikasi", rec.Code)
+	}
 }

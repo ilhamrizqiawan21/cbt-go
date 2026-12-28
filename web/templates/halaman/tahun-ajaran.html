@@ -1,35 +1,54 @@
 {{define "layout"}}admin{{end}}
 {{define "konten"}}
-<h1 class="judul-halaman">Tahun ajaran</h1>
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Tahun ajaran</h1>
+  <button class="tombol tombol-utama" type="button" data-buka-dialog="dlg-ta-form" data-mode="tambah" data-aksi="/admin/tahun-ajaran" data-judul="Tambah tahun ajaran" data-isi-semester="ganjil">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+    Tambah tahun ajaran
+  </button>
+</div>
 {{if .Pesan}}<template data-toast="sukses">{{.Pesan}}</template>{{end}}
 {{if .Daftar}}
 <div class="tabel-bungkus tabel-responsif">
   <table class="tabel">
-    <thead><tr><th scope="col">Tahun ajaran</th><th scope="col">Semester</th><th scope="col">Ujian</th><th scope="col">Status</th></tr></thead>
+    <thead><tr><th scope="col">Tahun ajaran</th><th scope="col">Semester</th><th scope="col">Ujian</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead>
     <tbody>
     {{range .Daftar}}
       <tr{{if .Aktif}} class="ta-baris-aktif" aria-current="true"{{end}}><th scope="row" data-utama data-label="Tahun ajaran">{{.Nama}}</th><td data-label="Semester"><span class="ta-semester"{{if .Aktif}} data-aktif{{end}} data-semester="{{.Semester}}">{{.Semester}}</span></td><td data-label="Ujian">{{.JumlahUjian}}</td>
       <td data-label="Status">{{if .Aktif}}<span class="badge st-selesai">Aktif</span>{{else}}<form method="post">
         <input type="hidden" name="aksi" value="aktifkan"><input type="hidden" name="tahun_id" value="{{.ID}}">
         <button class="tombol" type="submit" data-kirim aria-label="Aktifkan {{.Nama}} semester {{.Semester}}">Aktifkan</button>
-      </form>{{end}}</td></tr>
+      </form>{{end}}</td>
+      <td class="kolom-aksi" data-label="Aksi"><span class="aksi">
+        <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-ta-form" data-mode="ubah" data-aksi="/admin/tahun-ajaran/{{.ID}}" data-judul="Ubah tahun ajaran" data-isi-nama="{{.Nama}}" data-isi-semester="{{.Semester}}" aria-label="Ubah {{.Nama}} {{.Semester}}" title="Ubah {{.Nama}} {{.Semester}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg></button>
+        <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-ta-hapus" data-aksi="/admin/tahun-ajaran/{{.ID}}/hapus" data-judul="Hapus tahun ajaran {{.Nama}} {{.Semester}}?" aria-label="Hapus {{.Nama}} {{.Semester}}" title="Hapus {{.Nama}} {{.Semester}}"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg></button>
+      </span></td></tr>
     {{end}}
     </tbody>
   </table>
 </div>
 {{else}}<p class="meta">Belum ada tahun ajaran.</p>{{end}}
 
-<form class="kartu form-halaman" method="post">
-  <h2 class="judul-kartu">Tambah tahun ajaran</h2>
-  <input type="hidden" name="aksi" value="buat">
-  <div class="field"><label class="label wajib" for="ta-nama">Tahun ajaran</label>
-    <input class="input" id="ta-nama" name="nama" pattern="[0-9]{4}/[0-9]{4}" maxlength="9" required aria-describedby="ta-format">
-    <p class="meta" id="ta-format">Isi tahun awal dan akhir dengan format 2026/2027.</p>
-  </div>
-  <div class="field"><label class="label wajib" for="ta-semester">Semester</label>
-    <select class="select" id="ta-semester" name="semester"><option value="ganjil">Ganjil</option><option value="genap">Genap</option></select>
-  </div>
-  <label class="label"><input type="checkbox" name="aktif" value="1"> Jadikan semester aktif</label>
-  <div class="bilah-alat"><button class="tombol tombol-utama" type="submit" data-kirim>Simpan tahun ajaran</button></div>
-</form>
+<dialog class="dialog" id="dlg-ta-form"{{if .DialogFormBuka}} open data-buka-otomatis{{end}} aria-labelledby="ta-judul">
+  <form method="post" action="{{.FormAction}}">
+    <input type="hidden" name="aksi" value="buat" data-bawaan="buat">
+    <div class="isi">
+      <h2 class="judul-kartu" id="ta-judul" data-judul-dialog>{{if or .FormModeTambah (not .DialogFormBuka)}}Tambah tahun ajaran{{else}}Ubah tahun ajaran{{end}}</h2>
+      <div class="field"><label class="label wajib" for="ta-nama">Tahun ajaran</label>
+        <input class="input" id="ta-nama" name="nama" value="{{.FormNama}}" pattern="[0-9]{4}/[0-9]{4}" maxlength="9" autocomplete="off" required aria-describedby="ta-format{{if .GalatNama}} g-ta-nama{{end}}"{{if .GalatNama}} aria-invalid="true"{{end}} autofocus>
+        <p class="meta" id="ta-format">Isi tahun awal dan akhir dengan format 2026/2027.</p>
+        {{if .GalatNama}}<p class="galat" id="g-ta-nama" role="alert">{{.GalatNama}}</p>{{end}}
+      </div>
+      <div class="field"><label class="label wajib" for="ta-semester">Semester</label>
+        <select class="select" id="ta-semester" name="semester"><option value="ganjil"{{if eq .FormSemester "ganjil"}} selected{{end}}>Ganjil</option><option value="genap"{{if eq .FormSemester "genap"}} selected{{end}}>Genap</option></select>
+      </div>
+      <label class="cek" data-hanya="tambah"{{if and .DialogFormBuka (not .FormModeTambah)}} hidden{{end}}><input type="checkbox" name="aktif" value="1"{{if .FormAktif}} checked{{end}}> <span>Jadikan semester aktif</span></label>
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan tahun ajaran</button>
+    </div>
+  </form>
+</dialog>
+{{template "dialog-hapus" (dict "ID" "dlg-ta-hapus" "Buka" .DialogHapusBuka "Judul" (printf "Hapus tahun ajaran %s?" .HapusNama) "Teks" "Hanya tahun ajaran yang belum dipakai ujian yang bisa dihapus." "Galat" .GalatHapus "Aksi" (printf "/admin/tahun-ajaran/%d/hapus" .HapusID) "Tombol" "Hapus tahun ajaran")}}
 {{end}}

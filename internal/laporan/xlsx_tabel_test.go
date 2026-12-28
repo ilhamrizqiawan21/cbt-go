@@ -98,3 +98,15 @@ func TestNamaBerkasTabel(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+func TestBarisTampil_KomaHanyaPadaKolomDesimal(t *testing.T) {
+	kolom := []string{"NIS", "Catatan", "Rata-rata"}
+	asal := [][]string{{"12.5", "pukul 07.30", "80.5"}, {"0012", "-", ""}, {"3", "x", "75"}}
+	got := laporan.BarisTampil(kolom, asal)
+	if got[0][0] != "12.5" || got[0][1] != "pukul 07.30" || got[0][2] != "80,5" || got[1][2] != "" || got[2][2] != "75" {
+		t.Fatalf("hasil: %q", got)
+	}
+	if asal[0][2] != "80.5" {
+		t.Fatalf("baris asal ikut berubah: %q", asal[0][2])
+	}
+}

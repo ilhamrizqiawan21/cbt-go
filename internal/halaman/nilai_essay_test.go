@@ -97,7 +97,7 @@ func TestNilaiEssay_GETMenampilkanPapanTerEscape(t *testing.T) {
 		t.Fatalf("kode %d", rec.Code)
 	}
 	b := rec.Body.String()
-	for _, mau := range []string{`name="skor_21_11"`, `name="skor_21_12"`, `name="skor_22_11"`, `value="2.50"`, "Ani &lt;i&gt;", "Maks 4,00", "Maks 3,00", "Menunggu essay", "Final"} {
+	for _, mau := range []string{`name="skor_21_11"`, `name="skor_21_12"`, `name="skor_22_11"`, `value="2,50"`, "Ani &lt;i&gt;", "Maks 4,00", "Maks 3,00", "Menunggu essay", "Final", `data-form-essay`, `data-hanya-belum`, `data-isi-maks="4.00"`, `js/nilai-essay.js`, `bar-simpan-essay`, `st-menunggu`, `st-selesai`} {
 		if !strings.Contains(b, mau) {
 			t.Errorf("tidak memuat %q", mau)
 		}
@@ -209,4 +209,21 @@ func TestNilaiEssay_POSTSiswaDitolak(t *testing.T) {
 func (e *essayPalsu) PratinjauImpor(_ context.Context, p auth.Pelaku, id uint64, b []penilaian.BarisImporEssay) (penilaian.HasilImporEssay, error) {
 	e.pelaku, e.ujianID, e.barisImpor = p, id, b
 	return e.hasilImpor, e.errImpor
+}
+
+// HO-359 #2: render ulang setelah 400 harus mempertahankan nilai asal DB di kolom
+// awal_*, bukan isian guru; bila tidak, sel yang belum tersimpan terlewat saat simpan ulang.
+func TestNilaiEssay_POSTGalatMempertahankanNilaiAsal(t *testing.T) {
+	ep := &essayPalsu{papan: papanContoh()}
+	body := formNilaiEssay(url.Values{"awal_22_11": {""}, "skor_22_11": {"0003"}, "awal_22_12": {""}, "skor_22_12": {"1"}, "awal_21_11": {"2.50"}, "skor_21_11": {"2.50"}})
+	rec := jalankanEssay(routerEssay(t, ep), reqToken("POST", "/admin/ujian/7/nilai-essay", body, "tok-admin"))
+	if rec.Code != http.StatusBadRequest || ep.simpan != 0 {
+		t.Fatalf("kode %d simpan %d", rec.Code, ep.simpan)
+	}
+	b := rec.Body.String()
+	for _, ingin := range []string{`name="awal_22_12" value=""`, `name="awal_22_11" value=""`, `name="awal_21_11" value="2,50"`, `name="skor_22_12" inputmode`} {
+		if !strings.Contains(b, ingin) {
+			t.Errorf("tidak ada %q", ingin)
+		}
+	}
 }

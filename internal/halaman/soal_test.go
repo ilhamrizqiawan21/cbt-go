@@ -240,7 +240,7 @@ func TestSoalHalaman_BuatDanUbahMenjodohkan(t *testing.T) {
 		t.Fatalf("GET ubah menjodohkan = %d: %s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`action="/guru/ujian/7/soal/4"`, `value="k1"`, `value="n3"`, `value="n2" selected`, `value="2.75"`, "Ubah soal menjodohkan"} {
+	for _, want := range []string{`action="/guru/ujian/7/soal/4"`, `value="k1"`, `value="n3"`, `value="n2" selected`, `value="2,75"`, "Ubah soal menjodohkan"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("form menjodohkan tidak memuat %q", want)
 		}
@@ -276,6 +276,27 @@ func TestSoalHalaman_ValidasiMenjodohkan(t *testing.T) {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Fatalf("galat validasi tidak memuat %q", want)
 		}
+	}
+}
+
+func TestSoalHalaman_MenjodohkanIDKosongOtomatis(t *testing.T) {
+	v := url.Values{
+		"tipe":       {"menjodohkan"},
+		"pertanyaan": {"Pasangkan istilah"},
+		"arah_teks":  {"ltr"},
+		"bobot":      {"2"},
+		"kiri_id":    {"", ""},
+		"kiri_teks":  {"Satu", "Dua"},
+		"kanan_id":   {"", ""},
+		"kanan_teks": {"Jawaban satu", "Jawaban dua"},
+		"kunci":      {"n2", "n1"},
+	}
+	sp := &soalHalamanPalsu{}
+	h := routerSoal(t, sp, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/guru/ujian/7/soal", v.Encode(), "tok-guru"))
+	if rec.Code != http.StatusSeeOther || sp.panggilBuat != 1 {
+		t.Fatalf("status=%d panggil=%d body=%s", rec.Code, sp.panggilBuat, rec.Body.String())
 	}
 }
 
@@ -321,7 +342,7 @@ func TestSoalHalaman_BuatDanUbahEssayKertas(t *testing.T) {
 		t.Fatalf("GET ubah essay = %d: %s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`action="/guru/ujian/7/soal/6"`, `value="2.75"`, "Ubah soal essay kertas", "Jawab soal ini di lembar jawaban kertas"} {
+	for _, want := range []string{`action="/guru/ujian/7/soal/6"`, `value="2,75"`, "Ubah soal essay kertas", "Jawab soal ini di lembar jawaban kertas"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("form essay tidak memuat %q", want)
 		}
@@ -386,7 +407,7 @@ func TestSoalHalaman_UbahPG(t *testing.T) {
 		t.Fatalf("GET ubah = %d", rec.Code)
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`action="/guru/ujian/7/soal/4"`, `value="rtl" selected`, `value="C" checked`, `value="1.25"`} {
+	for _, want := range []string{`action="/guru/ujian/7/soal/4"`, `value="rtl" selected`, `value="C" checked`, `value="1,25"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("form ubah tidak memuat %q", want)
 		}
@@ -511,5 +532,32 @@ func TestSoalHalaman_Gambar(t *testing.T) {
 	if w.Code != http.StatusOK || w.Header().Get("Content-Type") != "image/png" ||
 		w.Header().Get("Cache-Control") != "private, max-age=3600" || w.Header().Get("X-Content-Type-Options") != "nosniff" {
 		t.Fatalf("media guru: status %d, header %v", w.Code, w.Header())
+	}
+}
+
+// HO-359 #5: PG berlima (opsi E, G-103) dari impor harus bisa dibuka dan disimpan lewat form ubah.
+func TestSoalHalaman_UbahPGLimaOpsi(t *testing.T) {
+	sp := &soalHalamanPalsu{daftar: []bank.Soal{{
+		ID: 4, UjianID: 7, Urutan: 1, Tipe: bank.TipePG, Pertanyaan: "Lama", ArahTeks: "ltr",
+		Opsi:  json.RawMessage(`[{"id":"A","teks":"Satu"},{"id":"B","teks":"Dua"},{"id":"C","teks":"Tiga"},{"id":"D","teks":"Empat"},{"id":"E","teks":"Lima"}]`),
+		Kunci: json.RawMessage(`"E"`), BobotSeratus: 200,
+	}}}
+	h := routerSoal(t, sp, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodGet, "/guru/ujian/7/soal?ubah=4", "", "tok-guru"))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `value="Lima"`) || !strings.Contains(rec.Body.String(), `value="E" checked`) {
+		t.Fatalf("GET ubah = %d", rec.Code)
+	}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/guru/ujian/7/soal/4", formPG(map[string]string{"opsi_E": "Lima", "kunci": "E"}), "tok-guru"))
+	var opsi []bank.OpsiPG
+	if rec.Code != http.StatusSeeOther || json.Unmarshal(sp.masukan.Opsi, &opsi) != nil || len(opsi) != 5 || string(sp.masukan.Kunci) != `"E"` {
+		t.Fatalf("POST lima: status=%d masukan=%s %s", rec.Code, sp.masukan.Opsi, sp.masukan.Kunci)
+	}
+	sp.panggilUbah = 0
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqToken(http.MethodPost, "/guru/ujian/7/soal/4", formPG(map[string]string{"kunci": "E"}), "tok-guru"))
+	if rec.Code != http.StatusBadRequest || sp.panggilUbah != 0 {
+		t.Fatalf("kunci E tanpa opsi E: status=%d panggil=%d", rec.Code, sp.panggilUbah)
 	}
 }

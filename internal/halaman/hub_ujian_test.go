@@ -37,19 +37,28 @@ func TestHubUjian_TabTautanDanEscape(t *testing.T) {
 			t.Errorf("%s: judul tidak di-escape", c.path)
 		}
 		for _, mau := range []string{
-			"Ringkasan", "Soal", "Kelas", "Token", "Monitor", "Nilai essay", "Rekap",
+			"Ringkasan", "Soal", "Monitor", "Nilai essay", "Rekap",
 			`href="` + c.awal + `/ujian/7/soal"`,
 			`href="` + c.awal + `/ujian/7/monitor"`,
 			`href="` + c.awal + `/ujian/7/nilai-essay"`,
 			`href="` + c.awal + `/ujian/7/rekap"`,
-			`href="` + c.awal + `/ujian?kelas=7"`,
-			`href="` + c.awal + `/ujian?token=7"`,
-			`data-muat-dialog="` + c.awal + `/ujian?ubah=7"`,
-			`#i-lock-open`, "ABC234", "7A", "7B", "Matematika",
+			"ABC234", "7A", "7B", "Matematika",
 			`href="` + c.awal + `/ujian"`, // remah Daftar ujian
 		} {
 			if !strings.Contains(b, mau) {
 				t.Errorf("%s: hub kurang %q", c.path, mau)
+			}
+		}
+		// UJ-07 (G-122): pengaturan jadwal, rombel, token, dan hapus hanya untuk admin.
+		khususAdmin := []string{
+			`href="` + c.awal + `/ujian?kelas=7"`,
+			`href="` + c.awal + `/ujian?token=7"`,
+			`data-muat-dialog="` + c.awal + `/ujian?ubah=7"`,
+			`data-aksi="` + c.awal + `/ujian/7/hapus"`,
+		}
+		for _, x := range khususAdmin {
+			if ada := strings.Contains(b, x); ada != (c.awal == "/admin") {
+				t.Errorf("%s: kontrol jadwal %q tampil=%v", c.path, x, ada)
 			}
 		}
 	}

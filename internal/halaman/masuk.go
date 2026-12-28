@@ -9,7 +9,12 @@ import (
 	"time"
 
 	"cbt-go/internal/auth"
+	"cbt-go/internal/perangkat"
 )
+
+func dariAplikasi(r *http.Request) bool {
+	return perangkat.Aplikasi(r.UserAgent()) != ""
+}
 
 type dataLogin struct {
 	Judul    string
@@ -45,6 +50,10 @@ func tanganiRoot(d Deps) http.HandlerFunc {
 			http.Redirect(w, r, tujuan, http.StatusSeeOther)
 			return
 		}
+		if dariAplikasi(r) {
+			http.Redirect(w, r, "/siswa/login", http.StatusSeeOther)
+			return
+		}
 		if err := d.Renderer.Render(w, http.StatusOK, "landing", dataLogin{Judul: "Portal ujian"}); err != nil && d.Log != nil {
 			d.Log.Error("render halaman depan", "err", err)
 		}
@@ -58,6 +67,10 @@ func tanganiLoginGet(d Deps) http.HandlerFunc {
 				http.Redirect(w, r, tujuanBeranda(pelaku.Peran), http.StatusSeeOther)
 				return
 			}
+		}
+		if dariAplikasi(r) {
+			http.Redirect(w, r, "/siswa/login", http.StatusSeeOther)
+			return
 		}
 		if err := d.Renderer.Render(w, http.StatusOK, "login", dataLogin{Judul: "Masuk"}); err != nil && d.Log != nil {
 			d.Log.Error("render login", "err", err)
@@ -126,6 +139,9 @@ func tanganiLoginPost(d Deps) http.HandlerFunc {
 func tanganiLogoutPost(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		tujuan := "/login"
+		if dariAplikasi(r) {
+			tujuan = "/siswa/login"
+		}
 		if pelaku, ok := auth.PelakuDari(r.Context()); ok {
 			if pelaku.Peran == auth.PeranSiswa {
 				tujuan = "/siswa/login"

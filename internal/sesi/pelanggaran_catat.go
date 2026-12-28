@@ -55,7 +55,7 @@ func (l *LayananDB) Catat(ctx context.Context, p Perangkat, sesiID uint64, jenis
 			if err := tx.QueryRowContext(ctx, `SELECT `+hitungPelanggaranSQL+`,u.batas_pelanggaran FROM sesi_ujian s JOIN ujian u ON u.id=s.ujian_id WHERE s.id=?`, sesiID).Scan(&jumlah, &batas); err != nil {
 				return err
 			}
-			if jumlah >= batas {
+			if jumlah >= batas || jenis == JenisLepasSematan {
 				if !TransisiSah(status, StatusKeluarPaksa) {
 					return ErrSesiTidakAktif
 				}

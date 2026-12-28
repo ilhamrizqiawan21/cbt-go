@@ -107,7 +107,7 @@ Rinciannya di `docs/TODO.md` A.1; di sini hanya ringkasan:
 - Jam acuan = jam database (`NOW()`), zona Asia/Jakarta.
 
 **UI**
-- UI WAJIB mengikuti `~/Projects/standar-ui-project` (global + `projects/cbt-sekolah/`) dan lulus skill **antislop-ui** (laporan PASS/FAIL dilampirkan di HANDOFF). Bahasa antarmuka Indonesia.
+- UI WAJIB mengikuti `~/Projects/standard-project` (global + `projects/cbt-sekolah/`) dan lulus skill **antislop-ui** (laporan PASS/FAIL dilampirkan di HANDOFF). Bahasa antarmuka Indonesia.
 
 **Pembuktian dan batas percobaan**
 - Jangan menandai selesai tanpa bukti. "Belum diverifikasi" wajib ditulis jujur.
@@ -124,6 +124,8 @@ fixture_dir="$(mktemp -d /tmp/cbt-fixture-sesi.XXXXXX)"; trap 'rm -rf "$fixture_
 CBT_WAJIB_DB=1 make check   # gofmt + vet + test; tanpa DSN tes DB dilewati diam-diam
 make test-race
 bash docs/eksekusi/scripts/verifikasi.sh   # gerbang penuh (butuh git + govulncheck)
+make perbarui-bukti-aplikasi    # EB-07 (G-127): salin ulang akar + daftar cabut key attestation Google (butuh internet) sebelum rilis
+source scripts/android-env.sh   # APK (EB, G-123): JDK 17 + Android SDK dipinjam dari ~/Projects/siata-mobile/.tooling; keystore rilis ~/.config/cbt-go/rilis.{jks,properties} (di luar repo, cadangkan). Mesin ini tanpa KVM: emulator tidak jalan, uji di HP nyata lewat adb
 ```
 
 ## Peta kode

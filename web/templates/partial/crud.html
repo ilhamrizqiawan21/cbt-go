@@ -14,7 +14,7 @@
     <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
     <form method="post" action="{{.Aksi}}">
       {{if .Kueri}}<input type="hidden" name="kueri" value="{{.Kueri}}">
-      {{end}}{{range .Tersembunyi}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}">
+      {{end}}{{range .Tersembunyi}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}" data-tetap>
       {{end}}<button class="tombol tombol-bahaya" type="submit" data-kirim data-tombol-kirim>{{.Tombol}}</button>
     </form>
   </div>
@@ -30,16 +30,16 @@
   <p class="meta">Menampilkan {{.Mulai}}-{{.Akhir}} dari {{.Total}} {{$satuan}}</p>
   <nav aria-label="Halaman">
     {{if .Sebelumnya}}
-    <a class="tombol tombol-ikon tombol-kecil" href="{{.Sebelumnya}}" aria-label="Halaman sebelumnya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg></a>
+    <a class="tombol tombol-ikon tombol-kecil" href="{{.Sebelumnya}}" aria-label="Halaman sebelumnya" title="Halaman sebelumnya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg></a>
     {{else}}
-    <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman sebelumnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg></span>
+    <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman sebelumnya" title="Halaman sebelumnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-left"></use></svg></span>
     {{end}}
     {{range .Nomor}}<a class="tombol tombol-kecil tombol-ikon" href="{{.Href}}"{{if .Aktif}} aria-current="page"{{end}}>{{.Nomor}}</a>
     {{end}}
     {{if .Berikutnya}}
-    <a class="tombol tombol-ikon tombol-kecil" href="{{.Berikutnya}}" aria-label="Halaman berikutnya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></a>
+    <a class="tombol tombol-ikon tombol-kecil" href="{{.Berikutnya}}" aria-label="Halaman berikutnya" title="Halaman berikutnya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></a>
     {{else}}
-    <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></span>
+    <span class="tombol tombol-ikon tombol-kecil" aria-label="Halaman berikutnya" title="Halaman berikutnya" aria-disabled="true"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-right"></use></svg></span>
     {{end}}
   </nav>
 </div>

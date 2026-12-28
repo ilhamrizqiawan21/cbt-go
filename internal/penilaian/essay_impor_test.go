@@ -171,7 +171,7 @@ func TestPratinjauImporEssay_GalatPerBaris(t *testing.T) {
 	if len(h.Galat) != 6 {
 		t.Fatalf("harap 6 galat, dapat %d: %+v", len(h.Galat), h.Galat)
 	}
-	if !strings.Contains(h.Galat[0].Pesan, "0 sampai 4.00") || h.Galat[0].Baris != 2 || h.Galat[0].Kolom != "soal 3" {
+	if !strings.Contains(h.Galat[0].Pesan, "0 sampai 4,00") || h.Galat[0].Baris != 2 || h.Galat[0].Kolom != "soal 3" {
 		t.Fatalf("galat bobot salah: %+v", h.Galat[0])
 	}
 	if len(h.Perubahan) != 0 {

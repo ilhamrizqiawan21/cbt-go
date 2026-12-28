@@ -1,0 +1,46 @@
+{{define "layout"}}dasar{{end}}
+{{define "konten"}}
+<div class="publik">
+  <a class="lompat-konten" href="#isi">Lompat ke isi</a>
+  {{template "bar-publik" true}}
+  <main id="isi" tabindex="-1" class="publik-isi">
+    <section class="masuk unduh-aplikasi" aria-labelledby="judul-unduh">
+      <header class="masuk-kepala">
+        <span class="jalur-ikon" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg></span>
+        <div>
+          <h1 id="judul-unduh" class="masuk-judul">Aplikasi CBT Ujian</h1>
+          <p class="meta">Wajib untuk ujian lewat HP. Android 7 atau lebih baru.</p>
+        </div>
+      </header>
+      {{if .Ada}}
+      <a class="tombol tombol-utama tombol-sentuh tombol-penuh" href="/unduh/cbt-ujian.apk" download="{{.APK.Nama}}">
+        <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg>
+        Unduh versi {{.APK.Versi}} ({{.UkuranTeks}})
+      </a>
+      <ol class="langkah-unduh">
+        <li>Bila CBT Ujian versi 1.2.0 atau lebih lama sudah terpasang, hapus dulu aplikasinya. Versi baru tidak bisa dipasang di atas versi itu.</li>
+        <li>Ketuk tombol unduh. Bila browser memperingatkan berkas berbahaya, pilih <strong>Tetap unduh</strong>.</li>
+        <li>Buka <strong>{{.APK.Nama}}</strong> dari notifikasi unduhan. Bila diminta, izinkan <strong>Pasang aplikasi tidak dikenal</strong> untuk browser ini, lalu kembali dan ketuk <strong>Pasang</strong>.</li>
+        <li>Bila Play Protect memperingatkan aplikasi tidak dikenal, pilih <strong>Detail lainnya</strong> lalu <strong>Tetap pasang</strong>. Aplikasi ini dibuat sekolah dan tidak ada di Play Store.</li>
+        <li>Buka <strong>CBT Ujian</strong>. Bila diminta alamat server, isi <code class="alamat-server">{{.AlamatServer}}</code></li>
+        <li>Sebelum ujian, matikan <strong>Opsi pengembang</strong> dan tutup aplikasi gelembung, perekam layar, atau pembantu layar. HP yang di-root atau sistemnya diubah tidak bisa dipakai.</li>
+      </ol>
+      <details class="rincian-apk">
+        <summary>Untuk operator: cek keaslian berkas</summary>
+        <dl>
+          <dt>Berkas</dt><dd>{{.APK.Nama}}</dd>
+          <dt>SHA-256</dt><dd><code>{{.APK.SHA256}}</code></dd>
+          <dt>Versi minimum</dt><dd>{{.VersiMinimal}}</dd>
+        </dl>
+      </details>
+      {{else}}
+      <div class="kosong-unduh" role="status">
+        <p><strong>Aplikasi belum tersedia di server ini.</strong></p>
+        <p class="meta">Minta operator sekolah menyalin berkas <code>cbt-ujian-&lt;versi&gt;.apk</code> ke folder APK server (APK_DIR, bawaan <code>data/apk</code>), lalu muat ulang halaman ini.</p>
+      </div>
+      {{end}}
+      <p class="masuk-silang">Sudah terpasang? Buka aplikasinya, lalu <a href="/siswa/login">masuk sebagai siswa</a></p>
+    </section>
+  </main>
+</div>
+{{end}}

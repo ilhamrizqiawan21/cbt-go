@@ -23,10 +23,11 @@
   var elKelas = document.getElementById("kelas-monitor");
   var elKosongSaring = document.getElementById("kosong-saring");
   var btnResetSaring = document.getElementById("reset-saring");
-  var elJumlahAktif = document.getElementById("jumlah-aktif");
   var elJumlahSelesai = document.getElementById("jumlah-selesai");
   var elJumlahPeserta = document.getElementById("jumlah-peserta");
-  var elProgresSelesai = document.getElementById("progres-selesai");
+  var elJumlahSisa = document.getElementById("jumlah-sisa");
+  var elJumlahTampil = document.getElementById("jumlah-tampil");
+  var elJumlahSemua = document.getElementById("jumlah-semua");
   var elJumlahTindakan = document.getElementById("jumlah-tindakan");
 
   var kartuMap = new Map();
@@ -48,14 +49,18 @@
   var perluPollUlang = false;
 
   var elTambahSemua = document.getElementById("tombol-tambah-semua");
+  var elTambahSemuaHp = document.getElementById("tambah-semua-hp");
 
   var dlgKelola = document.getElementById("dlg-kelola");
   var elKelolaJudul = document.getElementById("kelola-judul");
   var elKelolaMeta = document.getElementById("kelola-meta");
-  var elKelolaRingkasan = document.getElementById("kelola-ringkasan");
   var elKelolaStatus = document.getElementById("kelola-status");
   var elKelolaTerjawab = document.getElementById("kelola-terjawab");
   var elKelolaPelanggaran = document.getElementById("kelola-pelanggaran");
+  var elKelolaBarisSisa = document.getElementById("kelola-baris-sisa");
+  var elKelolaKet = document.getElementById("kelola-ket");
+  var elKelolaBagianWaktu = document.getElementById("kelola-bagian-waktu");
+  var elKelolaBagianPaksa = document.getElementById("kelola-bagian-paksa");
   var elKelolaSisa = document.getElementById("kelola-sisa");
   var elKelolaGalat = document.getElementById("kelola-galat");
   var elKelolaSelesai = document.getElementById("kelola-status-selesai");
@@ -168,11 +173,7 @@
   }
 
   function subSiswa(s) {
-    var bagian = ["NIS " + (s.nis || "")];
-    if (s.kelas) bagian.push(s.kelas);
-    var p = formatPerangkat(s.perangkat);
-    if (p) bagian.push(p);
-    return bagian.join(" · ");
+    return [s.nis, s.kelas].filter(Boolean).join(" · ");
   }
 
   function klasifikasiStatus(b) {
@@ -194,7 +195,7 @@
         lencana: "badge st-menunggu",
         tindakan: butuh,
         peringkat: butuh ? 2 : 9,
-        bingkai: butuh ? "kartu-aksen" : ""
+        bingkai: ""
       };
     }
     if (b.status === "sedang_ujian" && b.online) {
@@ -262,87 +263,53 @@
     }
   }
 
+  // Seluruh kartu membuka panel peserta lewat tombol nama (area kliknya selebar kartu).
   function buatKartu(siswaId) {
     var li = document.createElement("li");
     li.className = "kartu kartu-monitor";
     li.dataset.siswaId = String(siswaId);
 
-    var atas = document.createElement("div");
-    atas.className = "kartu-monitor-atas";
-
-    var no = document.createElement("span");
-    no.className = "penanda angka";
-
     var info = document.createElement("div");
     info.className = "kartu-monitor-info";
 
-    var nama = document.createElement("div");
+    var nama = document.createElement("button");
+    nama.type = "button";
     nama.className = "kartu-monitor-nama";
-
-    var sub = document.createElement("div");
-    sub.className = "meta";
-
-    info.appendChild(nama);
-    info.appendChild(sub);
-    atas.appendChild(no);
-    atas.appendChild(info);
-
-    var status = document.createElement("div");
-    status.className = "kartu-monitor-status";
-
-    var lencana = document.createElement("span");
-    lencana.className = "badge st-netral";
-
-    var ket = document.createElement("span");
-    ket.className = "meta";
-
-    status.appendChild(lencana);
-    status.appendChild(ket);
-
-    var bawah = document.createElement("div");
-    bawah.className = "kartu-monitor-bawah";
-
-    var kanan = document.createElement("div");
-    kanan.className = "kartu-monitor-kanan meta angka";
-
-    var dijawab = document.createElement("span");
-    var pelanggaran = document.createElement("span");
-    var waktu = document.createElement("span");
-    var jejak = document.createElement("span");
-
-    var aksiBtn = document.createElement("button");
-    aksiBtn.type = "button";
-    aksiBtn.className = "tombol tombol-kecil";
-    aksiBtn.hidden = true;
-    aksiBtn.addEventListener("click", function () {
-      tombolPemicu = aksiBtn;
+    nama.setAttribute("aria-haspopup", "dialog");
+    nama.addEventListener("click", function () {
+      tombolPemicu = nama;
       bukaDialogKelola(siswaId);
     });
 
-    kanan.appendChild(dijawab);
-    kanan.appendChild(pelanggaran);
-    kanan.appendChild(jejak);
-    kanan.appendChild(waktu);
-    bawah.appendChild(kanan);
-    bawah.appendChild(aksiBtn);
+    var sub = document.createElement("div");
+    sub.className = "meta";
+    info.appendChild(nama);
+    info.appendChild(sub);
 
-    li.appendChild(atas);
+    var progres = document.createElement("progress");
+    progres.className = "progres-peserta";
+    progres.setAttribute("aria-hidden", "true");
+
+    var status = document.createElement("div");
+    status.className = "kartu-monitor-status";
+    var lencana = document.createElement("span");
+    lencana.className = "badge st-netral";
+    var dijawab = document.createElement("span");
+    dijawab.className = "angka kartu-monitor-jumlah";
+    status.appendChild(lencana);
+    status.appendChild(dijawab);
+
+    li.appendChild(info);
+    li.appendChild(progres);
     li.appendChild(status);
-    li.appendChild(bawah);
 
     return {
       li: li,
-      no: no,
       nama: nama,
       sub: sub,
       lencana: lencana,
-      ket: ket,
-      bawah: bawah,
       dijawab: dijawab,
-      pelanggaran: pelanggaran,
-      jejak: jejak,
-      waktu: waktu,
-      aksiBtn: aksiBtn,
+      progres: progres,
       statusKunci: "",
       tindakan: false,
       sisaDasar: 0,
@@ -399,7 +366,7 @@
         }
         setTeks(elHitungTutup, "00:00:00");
       } else {
-        setTeks(elLabelTutup, "Ujian ditutup dalam");
+        setTeks(elLabelTutup, "Ditutup dalam");
         setTeks(elHitungTutup, formatHHMMSS(sisaUjian));
       }
     }
@@ -413,7 +380,6 @@
       }
       if (sesiAktif(entri.statusKunci)) {
         var sisa = Math.max(0, entri.sisaDasar - lewatDetik);
-        setTeks(entri.waktu, "Sisa " + formatSisa(sisa));
         if (dlgKelola && dlgKelola.open && b.siswa_id === siswaIdAktif && elKelolaSisa) {
           setTeks(elKelolaSisa, formatSisa(sisa));
         }
@@ -426,14 +392,16 @@
       var btn = filterBtns[i];
       btn.setAttribute("aria-pressed", btn.dataset.filter === filterAktif ? "true" : "false");
     }
-    var adaTampil = false;
+    var jumlahTampil = 0;
     kartuMap.forEach(function (entri) {
       var tampil = cocokSaring(entri);
       entri.li.hidden = !tampil;
-      if (tampil) adaTampil = true;
+      if (tampil) jumlahTampil++;
     });
+    setTeks(elJumlahTampil, String(jumlahTampil));
+    setTeks(elJumlahSemua, String(kartuMap.size));
     if (elKosongSaring) {
-      elKosongSaring.hidden = adaTampil || kartuMap.size === 0;
+      elKosongSaring.hidden = jumlahTampil > 0 || kartuMap.size === 0;
     }
   }
 
@@ -450,7 +418,6 @@
 
     var baris = Array.isArray(mon.baris) ? mon.baris : [];
     var jumlahSoal = mon.jumlah_soal || 0;
-    var batasPel = mon.batas_pelanggaran || 0;
 
     if (elKerangka) {
       elKerangka.hidden = true;
@@ -506,13 +473,10 @@
     if (elTambahSemua) {
       elTambahSemua.disabled = jumlahAktifTerakhir === 0;
     }
-    if (elJumlahAktif) setTeks(elJumlahAktif, "(" + jumlahAktifTerakhir + ")");
+    if (elTambahSemuaHp) elTambahSemuaHp.disabled = jumlahAktifTerakhir === 0;
     if (elJumlahSelesai) setTeks(elJumlahSelesai, String(hitung.selesai));
     if (elJumlahPeserta) setTeks(elJumlahPeserta, String(hitung.semua));
-    if (elProgresSelesai) {
-      elProgresSelesai.max = Math.max(1, hitung.semua);
-      elProgresSelesai.value = hitung.selesai;
-    }
+    if (elJumlahSisa) setTeks(elJumlahSisa, String(hitung.semua - hitung.selesai));
     if (elJumlahTindakan) {
       setTeks(elJumlahTindakan, String(hitung.tindakan));
       setKelas(elJumlahTindakan, hitung.tindakan > 0 ? "status-bahaya" : "");
@@ -541,40 +505,18 @@
       entri.teksCari = ((s.nama || "") + " " + (s.nis || "")).toLowerCase();
 
       setKelas(entri.li, cls.bingkai ? "kartu kartu-monitor " + cls.bingkai : "kartu kartu-monitor");
-      setTeks(entri.no, String(k + 1));
       setTeks(entri.nama, s.nama || "");
       entri.nama.title = s.nama || "";
       setTeks(entri.sub, subSiswa(s));
       setKelas(entri.lencana, cls.lencana);
       setTeks(entri.lencana, cls.label);
-      setTeks(entri.ket, teksKetKartu(s, cls));
 
-      if (cls.kunci === "belum") {
-        setTeks(entri.dijawab, "");
-        setTeks(entri.pelanggaran, "");
-      } else {
-        setTeks(entri.dijawab, "Terjawab " + (s.dijawab || 0) + "/" + jumlahSoal);
-        setTeks(entri.pelanggaran, "Pelanggaran " + (s.pelanggaran || 0) + "/" + batasPel);
-      }
-      setKelas(entri.pelanggaran, s.pelanggaran > 0 && cls.kunci !== "belum" ? "status-peringatan" : "");
-      setTeks(entri.jejak, cls.kunci === "belum" ? "" : teksJejak(s));
-      setKelas(entri.jejak, "status-peringatan");
-      setTeks(entri.waktu, sesiAktif(cls.kunci) ? "Sisa " + formatSisa(s.sisa_detik || 0) : "");
-      entri.bawah.hidden = cls.kunci === "belum";
-
-      if (s.status === "keluar_paksa") {
-        entri.aksiBtn.hidden = false;
-        setKelas(entri.aksiBtn, "tombol tombol-kecil tombol-utama");
-        setTeks(entri.aksiBtn, "Buka kunci");
-        entri.aksiBtn.setAttribute("aria-label", "Buka kunci " + (s.nama || ""));
-      } else if (s.status === "sedang_ujian") {
-        entri.aksiBtn.hidden = false;
-        setKelas(entri.aksiBtn, "tombol tombol-kecil");
-        setTeks(entri.aksiBtn, "Kelola");
-        entri.aksiBtn.setAttribute("aria-label", "Kelola " + (s.nama || ""));
-      } else {
-        entri.aksiBtn.hidden = true;
-      }
+      var jumlahDijawab = s.dijawab || 0;
+      entri.li.dataset.statusPeserta = cls.kunci;
+      entri.progres.max = Math.max(1, jumlahSoal);
+      entri.progres.value = jumlahDijawab;
+      setTeks(entri.dijawab, jumlahDijawab + "/" + jumlahSoal);
+      entri.dijawab.setAttribute("aria-label", jumlahDijawab + " dari " + jumlahSoal + " soal terjawab");
 
       if (semuaBaru) {
         fragBaru.appendChild(entri.li);
@@ -770,37 +712,35 @@
     var jumlahSoal = (dataTerakhir && dataTerakhir.jumlah_soal) || 0;
     var batasPel = (dataTerakhir && dataTerakhir.batas_pelanggaran) || 0;
 
-    if (!s || (s.status !== "sedang_ujian" && s.status !== "keluar_paksa")) {
-      if (s) {
-        setTeks(elKelolaJudul, s.nama || "");
-        setTeks(elKelolaMeta, subSiswa(s));
-      }
-      if (elKelolaRingkasan) elKelolaRingkasan.hidden = true;
-      if (elKelolaSelesai) elKelolaSelesai.hidden = false;
-      if (elKelolaBagianBuka) elKelolaBagianBuka.hidden = true;
-      if (!sedangAksi) {
-        if (btnBukaKunci) btnBukaKunci.disabled = true;
-        if (btnTambahSatu) btnTambahSatu.disabled = true;
-        if (btnBukaPaksa) btnBukaPaksa.disabled = true;
-      }
+    if (!s) {
       return;
     }
 
     var cls = klasifikasiStatus(s);
+    var aktif = sesiAktif(cls.kunci);
     setTeks(elKelolaJudul, s.nama || "");
     setTeks(elKelolaMeta, subSiswa(s));
-    if (elKelolaRingkasan) elKelolaRingkasan.hidden = false;
-    var ket = teksKetKartu(s, cls);
-    setTeks(elKelolaStatus, cls.label + (ket ? " · " + ket : ""));
-    setTeks(elKelolaTerjawab, (s.dijawab || 0) + " dari " + jumlahSoal + " soal");
-    setTeks(elKelolaPelanggaran, (s.pelanggaran || 0) + " dari batas " + batasPel);
+    setTeks(elKelolaStatus, cls.label);
+    setKelas(elKelolaStatus, cls.kunci === "terkunci" ? "status-bahaya" : "");
+    setTeks(elKelolaTerjawab, (s.dijawab || 0) + " dari " + jumlahSoal);
+    setTeks(elKelolaPelanggaran, (s.pelanggaran || 0) + " dari " + batasPel);
     setTeks(elKelolaSisa, formatSisa(s.sisa_detik || 0));
-    if (elKelolaSelesai) elKelolaSelesai.hidden = true;
-    if (elKelolaBagianBuka) elKelolaBagianBuka.hidden = s.status !== "keluar_paksa";
+    elKelolaBarisSisa.hidden = !aktif;
+
+    // Rincian yang tidak dimuat di kartu: keterangan status, perangkat, dan jejak koneksi.
+    var ket = [cls.kunci === "terkunci" ? "" : teksKetKartu(s, cls), formatPerangkat(s.perangkat), cls.kunci === "belum" ? "" : teksJejak(s)].filter(Boolean).join(" · ");
+    setTeks(elKelolaKet, ket);
+    elKelolaKet.hidden = !ket;
+
+    setTeks(elKelolaSelesai, cls.kunci === "selesai" ? "Siswa ini sudah selesai. Tidak ada tindakan yang bisa dilakukan." : "Siswa ini belum memulai ujian.");
+    elKelolaSelesai.hidden = aktif;
+    elKelolaBagianBuka.hidden = cls.kunci !== "terkunci";
+    elKelolaBagianWaktu.hidden = !aktif;
+    elKelolaBagianPaksa.hidden = !aktif;
     if (!sedangAksi) {
-      if (btnBukaKunci) btnBukaKunci.disabled = s.status !== "keluar_paksa";
-      if (btnTambahSatu) btnTambahSatu.disabled = false;
-      if (btnBukaPaksa) btnBukaPaksa.disabled = false;
+      btnBukaKunci.disabled = cls.kunci !== "terkunci";
+      btnTambahSatu.disabled = !aktif;
+      btnBukaPaksa.disabled = !aktif;
     }
   }
 
@@ -975,6 +915,9 @@
       setTeks(elSemuaInfo, jumlahAktifTerakhir + " siswa aktif (mengerjakan, offline, atau terkunci) akan mendapat tambahan waktu.");
       dlgSemua.showModal();
     });
+  }
+  if (elTambahSemuaHp && elTambahSemua) {
+    elTambahSemuaHp.addEventListener("click", function () { elTambahSemua.click(); });
   }
   if (dlgSemua) {
     dlgSemua.addEventListener("close", function () {

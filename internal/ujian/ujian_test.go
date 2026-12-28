@@ -110,15 +110,15 @@ func setupLayanan(t *testing.T) (*sql.DB, *ujian.Layanan, *master.Layanan, uint6
 }
 
 func TestUjian_BuatDanAmbil(t *testing.T) {
-	_, ul, _, _, guruAID, _, mapelAID, _ := setupLayanan(t)
+	conn, ul, _, adminID, _, _, mapelAID, _ := setupLayanan(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	guruA := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	pengelola := adminUji(t, conn) // UJ-07: jadwal diatur admin
 	mulai := waktuWIB(2026, 12, 10, 8, 0)
 	selesai := waktuWIB(2026, 12, 10, 10, 0)
 
-	dibuat, err := ul.Buat(ctx, guruA, ujian.Masukan{
+	dibuat, err := ul.Buat(ctx, pengelola, ujian.Masukan{
 		Judul:            "  Ujian Tengah Semester  ",
 		MapelID:          mapelAID,
 		DurasiMenit:      90,
@@ -131,7 +131,7 @@ func TestUjian_BuatDanAmbil(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Buat: %v", err)
 	}
-	if dibuat.ID == 0 || dibuat.Judul != "Ujian Tengah Semester" || dibuat.GuruID != guruAID {
+	if dibuat.ID == 0 || dibuat.Judul != "Ujian Tengah Semester" || dibuat.GuruID != adminID {
 		t.Fatalf("hasil Buat tidak sesuai: %+v", dibuat)
 	}
 	if dibuat.BatasPelanggaran != ujian.BawaanBatasPelanggaran {
@@ -144,11 +144,11 @@ func TestUjian_BuatDanAmbil(t *testing.T) {
 		t.Fatalf("waktu Buat berubah: %v..%v, harap %v..%v", dibuat.Mulai, dibuat.Selesai, mulai, selesai)
 	}
 
-	diambil, err := ul.Ambil(ctx, guruA, dibuat.ID)
+	diambil, err := ul.Ambil(ctx, pengelola, dibuat.ID)
 	if err != nil {
 		t.Fatalf("Ambil: %v", err)
 	}
-	if diambil.ID != dibuat.ID || diambil.Judul != dibuat.Judul || diambil.GuruID != guruAID ||
+	if diambil.ID != dibuat.ID || diambil.Judul != dibuat.Judul || diambil.GuruID != adminID ||
 		diambil.DurasiMenit != 90 || diambil.BatasPelanggaran != ujian.BawaanBatasPelanggaran ||
 		!diambil.AcakSoal || diambil.AcakOpsi || diambil.Token != "" {
 		t.Fatalf("Ambil = %+v, harap %+v", diambil, dibuat)
@@ -192,7 +192,7 @@ func TestUjian_InputTidakSah(t *testing.T) {
 }
 
 func TestUjian_IDOR(t *testing.T) {
-	_, ul, _, _, guruAID, guruBID, mapelAID, mapelBID := setupLayanan(t)
+	conn, ul, _, _, guruAID, guruBID, mapelAID, mapelBID := setupLayanan(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
@@ -201,7 +201,7 @@ func TestUjian_IDOR(t *testing.T) {
 	mulai := waktuWIB(2026, 12, 10, 8, 0)
 	selesai := waktuWIB(2026, 12, 10, 10, 0)
 
-	uA, err := ul.Buat(ctx, guruA, ujian.Masukan{
+	uA, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 		Judul: "Ujian A", MapelID: mapelAID, DurasiMenit: 60, Mulai: mulai, Selesai: selesai,
 	})
 	if err != nil {
@@ -240,7 +240,7 @@ func TestUjian_IDOR(t *testing.T) {
 }
 
 func TestUjian_Daftar(t *testing.T) {
-	_, ul, _, adminID, guruAID, guruBID, mapelAID, mapelBID := setupLayanan(t)
+	conn, ul, _, adminID, guruAID, guruBID, mapelAID, mapelBID := setupLayanan(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
@@ -249,14 +249,14 @@ func TestUjian_Daftar(t *testing.T) {
 	guruB := auth.Pelaku{ID: guruBID, Peran: auth.PeranGuru}
 	siswa := auth.Pelaku{ID: 99, Peran: auth.PeranSiswa}
 
-	uA, err := ul.Buat(ctx, guruA, ujian.Masukan{
+	uA, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 		Judul: "Ujian A", MapelID: mapelAID, DurasiMenit: 60,
 		Mulai: waktuWIB(2026, 12, 10, 8, 0), Selesai: waktuWIB(2026, 12, 10, 10, 0),
 	})
 	if err != nil {
 		t.Fatalf("Buat uA: %v", err)
 	}
-	uB, err := ul.Buat(ctx, guruB, ujian.Masukan{
+	uB, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 		Judul: "Ujian B", MapelID: mapelBID, DurasiMenit: 60,
 		Mulai: waktuWIB(2026, 12, 11, 8, 0), Selesai: waktuWIB(2026, 12, 11, 10, 0),
 	})
@@ -280,21 +280,25 @@ func TestUjian_Daftar(t *testing.T) {
 		t.Fatalf("Daftar guruA = %+v, harap [uA]", milikA)
 	}
 
+	if milikB, err := ul.Daftar(ctx, guruB); err != nil || len(milikB) != 1 || milikB[0].ID != uB.ID {
+		t.Fatalf("Daftar guruB = %+v, %v, harap [uB]", milikB, err)
+	}
+
 	if _, err := ul.Daftar(ctx, siswa); !errors.Is(err, akses.ErrTidakBerwenang) {
 		t.Fatalf("Daftar siswa = %v, harap ErrTidakBerwenang", err)
 	}
 }
 
 func TestUjian_UbahSaatBerjalan(t *testing.T) {
-	conn, ul, _, _, guruAID, _, mapelAID, _ := setupLayanan(t)
+	conn, ul, _, _, _, _, mapelAID, _ := setupLayanan(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	guruA := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	pengelola := adminUji(t, conn) // UJ-07: jadwal diatur admin
 	mulai := waktuWIB(2026, 12, 10, 8, 0)
 	selesai := waktuWIB(2026, 12, 10, 10, 0)
 
-	u1, err := ul.Buat(ctx, guruA, ujian.Masukan{
+	u1, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 		Judul: "Ujian Berjalan", MapelID: mapelAID, DurasiMenit: 60,
 		Mulai: mulai, Selesai: selesai, BatasPelanggaran: 3, AcakSoal: true, AcakOpsi: true,
 	})
@@ -305,19 +309,19 @@ func TestUjian_UbahSaatBerjalan(t *testing.T) {
 	seedSesiUjian(t, conn, u1.ID, siswa1, "sedang_ujian")
 
 	// Ubah durasi saat sedang_ujian -> ErrUjianBerjalan
-	if _, err := ul.Ubah(ctx, guruA, u1.ID, ujian.Masukan{
+	if _, err := ul.Ubah(ctx, pengelola, u1.ID, ujian.Masukan{
 		Judul: "Ujian Berjalan", MapelID: mapelAID, DurasiMenit: 90,
 		Mulai: mulai, Selesai: selesai, BatasPelanggaran: 3, AcakSoal: true, AcakOpsi: true,
 	}); !errors.Is(err, ujian.ErrUjianBerjalan) {
 		t.Fatalf("Ubah durasi saat sedang_ujian = %v, harap ErrUjianBerjalan", err)
 	}
-	tetap, _ := ul.Ambil(ctx, guruA, u1.ID)
+	tetap, _ := ul.Ambil(ctx, pengelola, u1.ID)
 	if tetap.DurasiMenit != 60 {
 		t.Fatalf("durasi berubah menjadi %d padahal ditolak", tetap.DurasiMenit)
 	}
 
 	// Ubah judul saja saat sedang_ujian -> sukses
-	diubah, err := ul.Ubah(ctx, guruA, u1.ID, ujian.Masukan{
+	diubah, err := ul.Ubah(ctx, pengelola, u1.ID, ujian.Masukan{
 		Judul: "Ujian Berjalan Revisi", MapelID: mapelAID, DurasiMenit: 60,
 		Mulai: mulai, Selesai: selesai, BatasPelanggaran: 3, AcakSoal: true, AcakOpsi: true,
 	})
@@ -329,7 +333,7 @@ func TestUjian_UbahSaatBerjalan(t *testing.T) {
 	}
 
 	// Sesi selesai saja -> ubah durasi sukses
-	u2, err := ul.Buat(ctx, guruA, ujian.Masukan{
+	u2, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 		Judul: "Ujian Selesai", MapelID: mapelAID, DurasiMenit: 60,
 		Mulai: mulai, Selesai: selesai,
 	})
@@ -339,7 +343,7 @@ func TestUjian_UbahSaatBerjalan(t *testing.T) {
 	siswa2 := seedKelasDanSiswa(t, conn, "S-UBAH-2")
 	seedSesiUjian(t, conn, u2.ID, siswa2, "selesai")
 
-	u2Baru, err := ul.Ubah(ctx, guruA, u2.ID, ujian.Masukan{
+	u2Baru, err := ul.Ubah(ctx, pengelola, u2.ID, ujian.Masukan{
 		Judul: "Ujian Selesai", MapelID: mapelAID, DurasiMenit: 75,
 		Mulai: mulai, Selesai: selesai,
 	})
@@ -352,16 +356,16 @@ func TestUjian_UbahSaatBerjalan(t *testing.T) {
 }
 
 func TestUjian_HapusPunyaSesiDanTanpaSesi(t *testing.T) {
-	conn, ul, _, adminID, guruAID, _, mapelAID, _ := setupLayanan(t)
+	conn, ul, _, adminID, _, _, mapelAID, _ := setupLayanan(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
 	admin := auth.Pelaku{ID: adminID, Peran: auth.PeranAdmin}
-	guruA := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	pengelola := adminUji(t, conn) // UJ-07: jadwal diatur admin
 	mulai := waktuWIB(2026, 12, 10, 8, 0)
 	selesai := waktuWIB(2026, 12, 10, 10, 0)
 
-	u1, err := ul.Buat(ctx, guruA, ujian.Masukan{
+	u1, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 		Judul: "Punya Sesi", MapelID: mapelAID, DurasiMenit: 60, Mulai: mulai, Selesai: selesai,
 	})
 	if err != nil {
@@ -370,14 +374,14 @@ func TestUjian_HapusPunyaSesiDanTanpaSesi(t *testing.T) {
 	siswa1 := seedKelasDanSiswa(t, conn, "S-HPS-1")
 	seedSesiUjian(t, conn, u1.ID, siswa1, "selesai")
 
-	if err := ul.Hapus(ctx, guruA, u1.ID); !errors.Is(err, ujian.ErrUjianDipakai) {
+	if err := ul.Hapus(ctx, pengelola, u1.ID); !errors.Is(err, ujian.ErrUjianDipakai) {
 		t.Fatalf("Hapus punya sesi = %v, harap ErrUjianDipakai", err)
 	}
-	if _, err := ul.Ambil(ctx, guruA, u1.ID); err != nil {
+	if _, err := ul.Ambil(ctx, pengelola, u1.ID); err != nil {
 		t.Fatalf("u1 hilang setelah gagal hapus: %v", err)
 	}
 
-	u2, err := ul.Buat(ctx, guruA, ujian.Masukan{
+	u2, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 		Judul: "Tanpa Sesi", MapelID: mapelAID, DurasiMenit: 60, Mulai: mulai, Selesai: selesai,
 	})
 	if err != nil {
@@ -385,7 +389,7 @@ func TestUjian_HapusPunyaSesiDanTanpaSesi(t *testing.T) {
 	}
 	seedSoal(t, conn, u2.ID)
 
-	if err := ul.Hapus(ctx, guruA, u2.ID); err != nil {
+	if err := ul.Hapus(ctx, pengelola, u2.ID); err != nil {
 		t.Fatalf("Hapus tanpa sesi: %v", err)
 	}
 	if _, err := ul.Ambil(ctx, admin, u2.ID); !errors.Is(err, ujian.ErrUjianTidakAda) {
@@ -401,12 +405,12 @@ func TestUjian_HapusPunyaSesiDanTanpaSesi(t *testing.T) {
 }
 
 func TestUjian_AturToken(t *testing.T) {
-	conn, ul, _, _, guruAID, _, mapelAID, _ := setupLayanan(t)
+	conn, ul, _, _, _, _, mapelAID, _ := setupLayanan(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	guruA := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
-	u, err := ul.Buat(ctx, guruA, ujian.Masukan{
+	pengelola := adminUji(t, conn) // UJ-07: jadwal diatur admin
+	u, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 		Judul: "Ujian Token", MapelID: mapelAID, DurasiMenit: 60,
 		Mulai: waktuWIB(2026, 12, 10, 8, 0), Selesai: waktuWIB(2026, 12, 10, 10, 0),
 	})
@@ -414,7 +418,7 @@ func TestUjian_AturToken(t *testing.T) {
 		t.Fatalf("Buat: %v", err)
 	}
 
-	tok1, err := ul.AturToken(ctx, guruA, u.ID, true)
+	tok1, err := ul.AturToken(ctx, pengelola, u.ID, true)
 	if err != nil {
 		t.Fatalf("AturToken 1: %v", err)
 	}
@@ -427,7 +431,7 @@ func TestUjian_AturToken(t *testing.T) {
 		}
 	}
 
-	tok2, err := ul.AturToken(ctx, guruA, u.ID, true)
+	tok2, err := ul.AturToken(ctx, pengelola, u.ID, true)
 	if err != nil {
 		t.Fatalf("AturToken 2: %v", err)
 	}
@@ -435,14 +439,14 @@ func TestUjian_AturToken(t *testing.T) {
 		t.Fatalf("tok2 sama dengan tok1 (%q)", tok1)
 	}
 
-	kosong, err := ul.AturToken(ctx, guruA, u.ID, false)
+	kosong, err := ul.AturToken(ctx, pengelola, u.ID, false)
 	if err != nil {
 		t.Fatalf("AturToken off: %v", err)
 	}
 	if kosong != "" {
 		t.Fatalf("AturToken false = %q, harap kosong", kosong)
 	}
-	diambil, err := ul.Ambil(ctx, guruA, u.ID)
+	diambil, err := ul.Ambil(ctx, pengelola, u.ID)
 	if err != nil {
 		t.Fatalf("Ambil: %v", err)
 	}
@@ -468,29 +472,29 @@ func TestUjian_AturToken(t *testing.T) {
 }
 
 func TestUjian_AuditDitulis(t *testing.T) {
-	conn, ul, _, _, guruAID, _, mapelAID, _ := setupLayanan(t)
+	conn, ul, _, _, _, _, mapelAID, _ := setupLayanan(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	guruA := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	pengelola := adminUji(t, conn) // UJ-07: jadwal diatur admin
 	mulai := waktuWIB(2026, 12, 10, 8, 0)
 	selesai := waktuWIB(2026, 12, 10, 10, 0)
 
-	u, err := ul.Buat(ctx, guruA, ujian.Masukan{
+	u, err := ul.Buat(ctx, adminUji(t, conn), ujian.Masukan{
 		Judul: "Audit 1", MapelID: mapelAID, DurasiMenit: 60, Mulai: mulai, Selesai: selesai,
 	})
 	if err != nil {
 		t.Fatalf("Buat: %v", err)
 	}
-	if _, err := ul.Ubah(ctx, guruA, u.ID, ujian.Masukan{
+	if _, err := ul.Ubah(ctx, pengelola, u.ID, ujian.Masukan{
 		Judul: "Audit 2", MapelID: mapelAID, DurasiMenit: 60, Mulai: mulai, Selesai: selesai,
 	}); err != nil {
 		t.Fatalf("Ubah: %v", err)
 	}
-	if _, err := ul.AturToken(ctx, guruA, u.ID, true); err != nil {
+	if _, err := ul.AturToken(ctx, pengelola, u.ID, true); err != nil {
 		t.Fatalf("AturToken: %v", err)
 	}
-	if err := ul.Hapus(ctx, guruA, u.ID); err != nil {
+	if err := ul.Hapus(ctx, pengelola, u.ID); err != nil {
 		t.Fatalf("Hapus: %v", err)
 	}
 
@@ -522,4 +526,58 @@ func TestUjian_AuditDitulis(t *testing.T) {
 			t.Fatalf("audit[%d] = %q, harap %q", i, aksi[i], harap[i])
 		}
 	}
+}
+
+// UJ-07 (G-122): jadwal ujian hanya ditentukan admin. Guru pengampu tetap boleh
+// melihat ujian mapelnya, tetapi tidak membuat, mengubah, menghapus, mengatur rombel,
+// atau token.
+func TestUjian_JadwalHanyaAdmin(t *testing.T) {
+	_, ul, _, adminID, guruAID, _, mapelAID, _ := setupLayanan(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	admin := auth.Pelaku{ID: adminID, Peran: auth.PeranAdmin}
+	guruA := auth.Pelaku{ID: guruAID, Peran: auth.PeranGuru}
+	m := ujian.Masukan{Judul: "PAS Matematika", MapelID: mapelAID, DurasiMenit: 90,
+		Mulai: waktuWIB(2026, 12, 10, 8, 0), Selesai: waktuWIB(2026, 12, 10, 10, 0)}
+
+	if _, err := ul.Buat(ctx, guruA, m); !errors.Is(err, akses.ErrTidakBerwenang) {
+		t.Fatalf("guru pengampu Buat = %v, harap ErrTidakBerwenang", err)
+	}
+	u, err := ul.Buat(ctx, admin, m)
+	if err != nil {
+		t.Fatalf("admin Buat: %v", err)
+	}
+	m.DurasiMenit = 60
+	if _, err := ul.Ubah(ctx, guruA, u.ID, m); !errors.Is(err, akses.ErrTidakBerwenang) {
+		t.Fatalf("guru Ubah = %v, harap ErrTidakBerwenang", err)
+	}
+	if err := ul.AturKelas(ctx, guruA, u.ID, nil); !errors.Is(err, akses.ErrTidakBerwenang) {
+		t.Fatalf("guru AturKelas = %v, harap ErrTidakBerwenang", err)
+	}
+	if _, err := ul.AturToken(ctx, guruA, u.ID, true); !errors.Is(err, akses.ErrTidakBerwenang) {
+		t.Fatalf("guru AturToken = %v, harap ErrTidakBerwenang", err)
+	}
+	if err := ul.Hapus(ctx, guruA, u.ID); !errors.Is(err, akses.ErrTidakBerwenang) {
+		t.Fatalf("guru Hapus = %v, harap ErrTidakBerwenang", err)
+	}
+	if got, err := ul.Ambil(ctx, guruA, u.ID); err != nil || got.ID != u.ID {
+		t.Fatalf("guru Ambil = %+v, %v", got, err)
+	}
+	if daftar, err := ul.Daftar(ctx, guruA); err != nil || len(daftar) != 1 {
+		t.Fatalf("guru Daftar = %d, %v", len(daftar), err)
+	}
+	if _, err := ul.KelasUjian(ctx, guruA, u.ID); err != nil {
+		t.Fatalf("guru KelasUjian: %v", err)
+	}
+}
+
+// adminUji mengembalikan admin pertama di DB tes (pembuat ujian sejak UJ-07, G-122).
+func adminUji(t *testing.T, conn *sql.DB) auth.Pelaku {
+	t.Helper()
+	var id uint64
+	if err := conn.QueryRow(`SELECT id FROM pengguna WHERE peran = 'admin' ORDER BY id LIMIT 1`).Scan(&id); err != nil {
+		t.Fatalf("cari admin uji: %v", err)
+	}
+	return auth.Pelaku{ID: id, Peran: auth.PeranAdmin}
 }

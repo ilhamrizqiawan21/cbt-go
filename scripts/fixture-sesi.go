@@ -192,12 +192,12 @@ type fixtureData struct {
 }
 
 const (
-	demoAdminUser     = "fixture-admin"
-	demoAdminPassword = "FixtureAdmin123!"
-	demoGuruUser      = "fixture-guru-demo"
-	demoGuruPassword  = "FixtureGuru123!"
-	demoStudentNIS    = "FIX-DEMO-001"
-	demoStudentPIN    = "864202"
+	demoAdminUser     = "admin"
+	demoAdminPassword = "admin1234567"
+	demoGuruUser      = "guru"
+	demoGuruPassword  = "guru1234"
+	demoStudentNIS    = "10001"
+	demoStudentPIN    = "123456"
 )
 
 func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string, demo bool) (fixtureData, error) {
@@ -250,8 +250,14 @@ func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string, dem
 	}
 
 	pelakuGuru := auth.Pelaku{ID: guru.ID, Peran: auth.PeranGuru, Nama: guru.Nama}
+	// Jadwal ujian hanya boleh dibuat admin (SE-11); fixture memakai admin sintetis sendiri.
+	adminID, err := auth.BuatAdmin(ctx, conn, auth.AdminBaru{Username: "fixture-sesi-admin", Nama: "Admin Fixture Sesi", Password: "FixtureSandiAdmin123!"})
+	if err != nil {
+		return fixtureData{}, fmt.Errorf("buat admin fixture: %w", err)
+	}
+	pelakuAdmin := auth.Pelaku{ID: adminID, Peran: auth.PeranAdmin, Nama: "Admin Fixture Sesi"}
 	ujianLayanan := ujian.BaruLayanan(conn, akses.Baru(conn))
-	u, err := ujianLayanan.Buat(ctx, pelakuGuru, ujian.Masukan{
+	u, err := ujianLayanan.Buat(ctx, pelakuAdmin, ujian.Masukan{
 		Judul:            "Ujian Fixture Sesi",
 		MapelID:          mapel.ID,
 		DurasiMenit:      120,
@@ -262,7 +268,7 @@ func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string, dem
 	if err != nil {
 		return fixtureData{}, fmt.Errorf("buat ujian fixture: %w", err)
 	}
-	if err := ujianLayanan.AturKelas(ctx, pelakuGuru, u.ID, []uint64{kelas.ID}); err != nil {
+	if err := ujianLayanan.AturKelas(ctx, pelakuAdmin, u.ID, []uint64{kelas.ID}); err != nil {
 		return fixtureData{}, fmt.Errorf("atur kelas ujian fixture: %w", err)
 	}
 
@@ -416,10 +422,11 @@ func tambahDataDemo(ctx context.Context, conn *sql.DB, kini time.Time, masterLay
 	}
 
 	pelakuGuru := auth.Pelaku{ID: guru.ID, Peran: auth.PeranGuru, Nama: guru.Nama}
+	pelakuAdmin := auth.Pelaku{ID: adminID, Peran: auth.PeranAdmin, Nama: "Administrator Demo"}
 	ujianLayanan := ujian.BaruLayanan(conn, akses.Baru(conn))
 	soalLayanan := bank.BaruLayananSoal(conn, akses.Baru(conn))
 
-	ujianBerlangsung, err := ujianLayanan.Buat(ctx, pelakuGuru, ujian.Masukan{
+	ujianBerlangsung, err := ujianLayanan.Buat(ctx, pelakuAdmin, ujian.Masukan{
 		Judul:            "Demo Matematika Berlangsung",
 		MapelID:          mapelMat.ID,
 		DurasiMenit:      90,
@@ -432,15 +439,15 @@ func tambahDataDemo(ctx context.Context, conn *sql.DB, kini time.Time, masterLay
 	if err != nil {
 		return "", fmt.Errorf("buat ujian berlangsung demo: %w", err)
 	}
-	tokenDemo, err := ujianLayanan.AturToken(ctx, pelakuGuru, ujianBerlangsung.ID, true)
+	tokenDemo, err := ujianLayanan.AturToken(ctx, pelakuAdmin, ujianBerlangsung.ID, true)
 	if err != nil {
 		return "", fmt.Errorf("terbitkan token ujian berlangsung demo: %w", err)
 	}
-	if err := ujianLayanan.AturKelas(ctx, pelakuGuru, ujianBerlangsung.ID, []uint64{kelas8.ID}); err != nil {
+	if err := ujianLayanan.AturKelas(ctx, pelakuAdmin, ujianBerlangsung.ID, []uint64{kelas8.ID}); err != nil {
 		return "", fmt.Errorf("atur kelas ujian berlangsung demo: %w", err)
 	}
 
-	ujianSelesai, err := ujianLayanan.Buat(ctx, pelakuGuru, ujian.Masukan{
+	ujianSelesai, err := ujianLayanan.Buat(ctx, pelakuAdmin, ujian.Masukan{
 		Judul:            "Demo IPA Selesai",
 		MapelID:          mapelBio.ID,
 		DurasiMenit:      75,
@@ -453,11 +460,11 @@ func tambahDataDemo(ctx context.Context, conn *sql.DB, kini time.Time, masterLay
 	if err != nil {
 		return "", fmt.Errorf("buat ujian selesai demo: %w", err)
 	}
-	if err := ujianLayanan.AturKelas(ctx, pelakuGuru, ujianSelesai.ID, []uint64{kelas7.ID}); err != nil {
+	if err := ujianLayanan.AturKelas(ctx, pelakuAdmin, ujianSelesai.ID, []uint64{kelas7.ID}); err != nil {
 		return "", fmt.Errorf("atur kelas ujian selesai demo: %w", err)
 	}
 
-	ujianMendatang, err := ujianLayanan.Buat(ctx, pelakuGuru, ujian.Masukan{
+	ujianMendatang, err := ujianLayanan.Buat(ctx, pelakuAdmin, ujian.Masukan{
 		Judul:            "Demo Matematika Mendatang",
 		MapelID:          mapelMat.ID,
 		DurasiMenit:      60,
@@ -470,7 +477,7 @@ func tambahDataDemo(ctx context.Context, conn *sql.DB, kini time.Time, masterLay
 	if err != nil {
 		return "", fmt.Errorf("buat ujian mendatang demo: %w", err)
 	}
-	if err := ujianLayanan.AturKelas(ctx, pelakuGuru, ujianMendatang.ID, []uint64{kelas8.ID}); err != nil {
+	if err := ujianLayanan.AturKelas(ctx, pelakuAdmin, ujianMendatang.ID, []uint64{kelas8.ID}); err != nil {
 		return "", fmt.Errorf("atur kelas ujian mendatang demo: %w", err)
 	}
 
@@ -753,7 +760,7 @@ func mulaiServer(binary, root, dsn, alamat string) (*serverProcess, error) {
 	env := make([]string, 0, len(os.Environ())+4)
 	for _, item := range os.Environ() {
 		kunci, _, ok := strings.Cut(item, "=")
-		if ok && (kunci == "DATABASE_DSN" || kunci == "TEST_DATABASE_DSN" || kunci == "ADDR" || kunci == "AUTO_MIGRATE" || kunci == "APP_ENV" || kunci == "COOKIE_SECURE") {
+		if ok && (kunci == "DATABASE_DSN" || kunci == "TEST_DATABASE_DSN" || kunci == "ADDR" || kunci == "AUTO_MIGRATE" || kunci == "APP_ENV" || kunci == "COOKIE_SECURE" || kunci == "BUKTI_APLIKASI") {
 			continue
 		}
 		env = append(env, item)
@@ -764,6 +771,8 @@ func mulaiServer(binary, root, dsn, alamat string) (*serverProcess, error) {
 		"AUTO_MIGRATE=true",
 		"APP_ENV=produksi",
 		"COOKIE_SECURE=false",
+		// Uji browser (Playwright) memerankan siswa laptop; bukti APK (EB-07) diuji di HP nyata.
+		"BUKTI_APLIKASI=ua",
 	)
 	cmd := exec.Command(binary)
 	cmd.Dir = root

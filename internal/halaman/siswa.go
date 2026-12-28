@@ -14,11 +14,12 @@ import (
 )
 
 var pesanSiswaMap = map[string]string{
-	"siswa-dibuat":  "Siswa ditambahkan",
-	"siswa-diubah":  "Data siswa diperbarui",
-	"siswa-dihapus": "Siswa dihapus",
-	"siswa-lulus":   "Siswa kelas 9 diluluskan",
-	"siswa-massal":  "Aksi massal diterapkan",
+	"siswa-dibuat":      "Siswa ditambahkan",
+	"siswa-diubah":      "Data siswa diperbarui",
+	"siswa-dihapus":     "Siswa dihapus",
+	"siswa-lulus":       "Siswa kelas 9 diluluskan",
+	"siswa-batal-lulus": "Kelulusan dibatalkan. Siswa kembali aktif di kelas terakhirnya",
+	"siswa-massal":      "Aksi massal diterapkan",
 }
 
 type barisSiswa struct {
@@ -56,6 +57,12 @@ type dataSiswa struct {
 	ImporBuka       bool
 	URLTambah       string
 	URLHapusFilter  string
+	URLEksporPDF    string
+	URLEksporXLSX   string
+	KepalaNIS       kepalaUrut
+	KepalaNama      kepalaUrut
+	KepalaKelas     kepalaUrut
+	KepalaStatus    kepalaUrut
 	DialogFormBuka  bool
 	FormModeTambah  bool
 	FormAction      string
@@ -77,19 +84,68 @@ type dataSiswa struct {
 	MassalTerpilih  map[uint64]bool
 }
 
-func parseFilterSiswa(cariRaw, kelasRaw, halRaw string) (master.FilterSiswa, bool) {
-	cari := strings.TrimSpace(cariRaw)
-	cariSah := utf8.RuneCountInString(cari) <= master.MaksRuneCari
-	kelasID, _ := parseIDKelas(strings.TrimSpace(kelasRaw))
-	hal, err := strconv.Atoi(strings.TrimSpace(halRaw))
-	if err != nil || hal < 1 {
-		hal = 1
+// kunciUrutSiswa adalah kunci urut yang sah pada URL; "kelas" = bawaan.
+var kunciUrutSiswa = []string{"kelas", "nis", "nama", "status"}
+
+// bacaFilterSiswa membaca filter daftar lewat ambil (query GET atau field f_* pada POST). Nilai yang
+// tidak dikenal dibuang dan dilaporkan sebagai pesan galat.
+func bacaFilterSiswa(ambil func(string) string) (master.FilterSiswa, string) {
+	nilai := func(n string) string { return strings.TrimSpace(ambil(n)) }
+	f := master.FilterSiswa{Cari: nilai("cari"), Halaman: 1}
+	f.KelasID, _ = parseIDKelas(nilai("kelas"))
+	if hal, err := strconv.Atoi(nilai("hal")); err == nil && hal > 1 {
+		f.Halaman = hal
 	}
-	return master.FilterSiswa{
-		KelasID: kelasID,
-		Cari:    cari,
-		Halaman: hal,
-	}, cariSah
+	galat := ""
+	if utf8.RuneCountInString(f.Cari) > master.MaksRuneCari {
+		f.Cari = ""
+		galat = fmt.Sprintf("Pencarian maksimal %d karakter.", master.MaksRuneCari)
+	}
+	switch s := nilai("status"); s {
+	case "", master.StatusSiswaAktif, master.StatusSiswaNonaktif, master.StatusSiswaLulus:
+		f.Status = s
+	default:
+		galat = "Filter tidak dikenal."
+	}
+	if u := nilai("urut"); u != "" && u != kunciUrutSiswa[0] {
+		if berisi(kunciUrutSiswa, u) {
+			f.Urut = u
+		} else {
+			galat = "Kolom urut tidak dikenal."
+		}
+	}
+	switch nilai("arah") {
+	case "", "naik":
+	case "turun":
+		f.Turun = true
+	default:
+		galat = "Arah urut tidak dikenal."
+	}
+	return f, galat
+}
+
+// filterSiswaPOST membaca filter daftar yang dibawa formulir; nilai rusak cukup dibuang.
+func filterSiswaPOST(r *http.Request) master.FilterSiswa {
+	f, _ := bacaFilterSiswa(func(n string) string { return r.PostFormValue("f_" + n) })
+	return f
+}
+
+// kepalaSiswa membuat header kolom yang bisa diurut dengan filter lain dipertahankan.
+func kepalaSiswa(f master.FilterSiswa, kunci, label string) kepalaUrut {
+	h := kepalaUrut{Label: label, Arah: "none"}
+	if kunci == kunciUrutSiswa[0] {
+		kunci = ""
+	}
+	tuju := f
+	tuju.Urut, tuju.Turun, tuju.Halaman = kunci, false, 1
+	if f.Urut == kunci {
+		h.Arah, tuju.Turun = "ascending", !f.Turun
+		if f.Turun {
+			h.Arah = "descending"
+		}
+	}
+	h.Href = urlSiswa(tuju)
+	return h
 }
 
 func queryFilterSiswa(f master.FilterSiswa) url.Values {
@@ -99,6 +155,15 @@ func queryFilterSiswa(f master.FilterSiswa) url.Values {
 	}
 	if f.KelasID > 0 {
 		v.Set("kelas", strconv.FormatUint(f.KelasID, 10))
+	}
+	if f.Status != "" {
+		v.Set("status", f.Status)
+	}
+	if f.Urut != "" {
+		v.Set("urut", f.Urut)
+	}
+	if f.Turun {
+		v.Set("arah", arahTeks(true))
 	}
 	if f.Halaman > 1 {
 		v.Set("hal", strconv.Itoa(f.Halaman))
@@ -266,7 +331,19 @@ func renderHalamanSiswa(w http.ResponseWriter, r *http.Request, d Deps, status i
 	data.URLSebelumnya = urlSeb
 	data.URLBerikutnya = urlBer
 	data.DaftarHalaman = buatTautanHalaman(data.Filter, data.Filter.Halaman, jumlahHal)
-	data.AdaFilter = data.Filter.KelasID > 0 || data.Filter.Cari != ""
+	data.AdaFilter = data.Filter.KelasID > 0 || data.Filter.Cari != "" || data.Filter.Status != ""
+	data.KepalaNIS = kepalaSiswa(data.Filter, "nis", "NIS")
+	data.KepalaNama = kepalaSiswa(data.Filter, "nama", "Nama siswa")
+	data.KepalaKelas = kepalaSiswa(data.Filter, "kelas", "Kelas")
+	data.KepalaStatus = kepalaSiswa(data.Filter, "status", "Status")
+	ekspor := data.Filter
+	ekspor.Halaman = 1
+	kueriEkspor := ""
+	if v := queryFilterSiswa(ekspor); len(v) > 0 {
+		kueriEkspor = "?" + v.Encode()
+	}
+	data.URLEksporPDF = "/admin/siswa/ekspor.pdf" + kueriEkspor
+	data.URLEksporXLSX = "/admin/siswa/ekspor.xlsx" + kueriEkspor
 	data.URLTambah = urlSiswa(data.Filter, "tambah", "1")
 	data.URLHapusFilter = "/admin/siswa"
 
@@ -284,16 +361,15 @@ func tanganiSiswaDaftar(d Deps) http.HandlerFunc {
 		}
 
 		q := r.URL.Query()
-		filter, cariSah := parseFilterSiswa(q.Get("cari"), q.Get("kelas"), q.Get("hal"))
+		filter, galatFilter := bacaFilterSiswa(q.Get)
 		data := dataSiswa{
 			Filter:      filter,
 			PesanSukses: pesanSiswaMap[q.Get("pesan")],
 			ImporBuka:   q.Get("impor") == "1",
 			FormAction:  "/admin/siswa",
 		}
-		if !cariSah {
-			data.Filter.Cari = ""
-			data.GalatCari = fmt.Sprintf("Pencarian maksimal %d karakter.", master.MaksRuneCari)
+		if galatFilter != "" {
+			data.GalatCari = galatFilter
 			renderHalamanSiswa(w, r, d, http.StatusBadRequest, pelaku, nil, data, false)
 			return
 		}
@@ -365,10 +441,7 @@ func tanganiSiswaBuat(d Deps) http.HandlerFunc {
 			return
 		}
 
-		filter, cariSah := parseFilterSiswa(r.PostFormValue("f_cari"), r.PostFormValue("f_kelas"), r.PostFormValue("f_hal"))
-		if !cariSah {
-			filter.Cari = ""
-		}
+		filter := filterSiswaPOST(r)
 
 		daftarKelas, err := d.Kelas.DaftarKelas(r.Context())
 		if err != nil {
@@ -454,10 +527,7 @@ func tanganiSiswaUbah(d Deps) http.HandlerFunc {
 			return
 		}
 
-		filter, cariSah := parseFilterSiswa(r.PostFormValue("f_cari"), r.PostFormValue("f_kelas"), r.PostFormValue("f_hal"))
-		if !cariSah {
-			filter.Cari = ""
-		}
+		filter := filterSiswaPOST(r)
 
 		daftarKelas, err := d.Kelas.DaftarKelas(r.Context())
 		if err != nil {
@@ -496,8 +566,19 @@ func tanganiSiswaUbah(d Deps) http.HandlerFunc {
 			http.Redirect(w, r, urlSiswa(filter, "pesan", "siswa-diubah"), http.StatusSeeOther)
 			return
 		}
+		tampilGalatUbah := func(pesan string) {
+			renderHalamanSiswa(w, r, d, http.StatusConflict, pelaku, daftarKelas, dataSiswa{
+				Filter: filter, DialogFormBuka: true, FormAction: action, FormNIS: nisRaw, FormNama: namaRaw,
+				FormKelasID: masukan.KelasID, FormAktif: aktif, GalatUmum: pesan,
+			}, true)
+		}
 		if errors.Is(err, master.ErrSiswaSudahLulus) {
-			jawabGalatEssay(w, d, err, "ubah siswa lulus")
+			tampilGalatUbah("Siswa ini sudah lulus. Pilih siswanya di daftar lalu jalankan aksi Batalkan kelulusan sebelum mengaktifkan atau memindahkannya.")
+			return
+		}
+		var sedangUjian *master.SiswaMassalSedangUjianError
+		if errors.As(err, &sedangUjian) {
+			tampilGalatUbah(fmt.Sprintf("%s sedang ujian, jadi belum bisa dinonaktifkan. Selesaikan ujiannya dulu.", sedangUjian.Nama))
 			return
 		}
 		if errors.Is(err, master.ErrSiswaTidakAda) {
@@ -556,10 +637,7 @@ func tanganiSiswaHapus(d Deps) http.HandlerFunc {
 			return
 		}
 
-		filter, cariSah := parseFilterSiswa(r.PostFormValue("f_cari"), r.PostFormValue("f_kelas"), r.PostFormValue("f_hal"))
-		if !cariSah {
-			filter.Cari = ""
-		}
+		filter := filterSiswaPOST(r)
 
 		err := d.Siswa.HapusSiswa(r.Context(), pelaku.ID, id)
 		if err == nil {
@@ -570,11 +648,11 @@ func tanganiSiswaHapus(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
 		}
-		if errors.Is(err, master.ErrSiswaSudahLulus) {
-			jawabGalatEssay(w, d, err, "hapus siswa lulus")
-			return
-		}
-		if errors.Is(err, master.ErrSiswaPunyaSesi) {
+		if errors.Is(err, master.ErrSiswaPunyaSesi) || errors.Is(err, master.ErrSiswaSudahLulus) {
+			pesan := "Siswa ini sudah pernah ujian, jadi tidak bisa dihapus. Nonaktifkan saja lewat Ubah."
+			if errors.Is(err, master.ErrSiswaSudahLulus) {
+				pesan = "Siswa ini sudah lulus, jadi datanya disimpan. Batalkan kelulusan dulu bila siswa ini salah diluluskan."
+			}
 			var nama string
 			if s, errAmbil := d.Siswa.AmbilSiswa(r.Context(), id); errAmbil == nil {
 				nama = s.Nama
@@ -584,7 +662,7 @@ func tanganiSiswaHapus(d Deps) http.HandlerFunc {
 				DialogHapusBuka: true,
 				HapusID:         id,
 				HapusNama:       nama,
-				GalatHapus:      "Siswa ini sudah pernah ujian, jadi tidak bisa dihapus. Nonaktifkan saja lewat Ubah.",
+				GalatHapus:      pesan,
 			}, true)
 			return
 		}
@@ -606,10 +684,7 @@ func tanganiSiswaMassal(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusBadRequest)
 			return
 		}
-		filter, cariSah := parseFilterSiswa(r.PostFormValue("f_cari"), r.PostFormValue("f_kelas"), r.PostFormValue("f_hal"))
-		if !cariSah {
-			filter.Cari = ""
-		}
+		filter := filterSiswaPOST(r)
 		ids := make([]uint64, 0, len(r.Form["siswa_id"]))
 		terpilih := make(map[uint64]bool, len(r.Form["siswa_id"]))
 		for _, raw := range r.Form["siswa_id"] {
@@ -629,6 +704,9 @@ func tanganiSiswaMassal(d Deps) http.HandlerFunc {
 			if aksi == master.AksiSiswaLuluskan {
 				pesan = "siswa-lulus"
 			}
+			if aksi == master.AksiSiswaBatalLulus {
+				pesan = "siswa-batal-lulus"
+			}
 			http.Redirect(w, r, urlSiswa(filter, "pesan", pesan), http.StatusSeeOther)
 			return
 		}
@@ -638,7 +716,10 @@ func tanganiSiswaMassal(d Deps) http.HandlerFunc {
 		switch {
 		case errors.Is(err, master.ErrSiswaSudahLulus):
 			status = http.StatusConflict
-			pesan = "Siswa yang sudah lulus tidak dapat diaktifkan atau dipindahkan."
+			pesan = "Siswa yang sudah lulus tidak dapat diaktifkan atau dipindahkan. Batalkan kelulusannya dulu."
+		case errors.Is(err, master.ErrSiswaBelumLulus):
+			status = http.StatusConflict
+			pesan = "Ada siswa yang belum lulus. Pilih hanya siswa berstatus Lulus untuk membatalkan kelulusan."
 		case errors.Is(err, master.ErrSiswaLulusTingkat):
 			status = http.StatusBadRequest
 			pesan = "Hanya siswa kelas 9 yang dapat diluluskan."
@@ -666,15 +747,14 @@ func tanganiSiswaMassal(d Deps) http.HandlerFunc {
 	}
 }
 
-// HapusTersembunyi membawa filter dan halaman daftar ke form hapus agar kembali ke tampilan yang sama.
-func (d dataSiswa) HapusTersembunyi() []map[string]any {
-	kelas := ""
-	if d.Filter.KelasID > 0 {
-		kelas = strconv.FormatUint(uint64(d.Filter.KelasID), 10)
+// Tersembunyi membawa filter, urutan, dan halaman daftar ke setiap formulir agar kembali ke tampilan yang sama.
+func (d dataSiswa) Tersembunyi() []map[string]any {
+	v := queryFilterSiswa(d.Filter)
+	out := make([]map[string]any, 0, len(v))
+	for _, nama := range []string{"cari", "kelas", "status", "urut", "arah", "hal"} {
+		if nilai := v.Get(nama); nilai != "" {
+			out = append(out, map[string]any{"Nama": "f_" + nama, "Nilai": nilai})
+		}
 	}
-	return []map[string]any{
-		{"Nama": "f_cari", "Nilai": d.Filter.Cari},
-		{"Nama": "f_kelas", "Nilai": kelas},
-		{"Nama": "f_hal", "Nilai": d.Filter.Halaman},
-	}
+	return out
 }

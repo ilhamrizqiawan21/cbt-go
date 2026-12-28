@@ -149,12 +149,52 @@ func (l *Layanan) AktifkanTahunAjaran(ctx context.Context, pelakuID, id uint64) 
 	return t, nil
 }
 
-// HapusTahunAjaran menghapus baris yang belum dirujuk ujian.
+// UbahTahunAjaran memperbaiki nama dan semester tanpa mengubah status aktif maupun ujian di dalamnya.
+func (l *Layanan) UbahTahunAjaran(ctx context.Context, pelakuID, id uint64, nama, semester string) (TahunAjaran, error) {
+	nama, semester, err := normalisasiTahunAjaran(nama, semester)
+	if err != nil {
+		return TahunAjaran{}, err
+	}
+	var t TahunAjaran
+	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		lama, err := kunciTahunAjaran(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE tahun_ajaran SET nama = ?, semester = ? WHERE id = ?`, nama, semester, id)
+		if nomorMySQL(err) == kodeDuplikat {
+			return ErrTahunAjaranAda
+		}
+		if err != nil {
+			return fmt.Errorf("master: ubah tahun ajaran: %w", err)
+		}
+		t = TahunAjaran{ID: id, Nama: nama, Semester: semester, Aktif: lama.Aktif}
+		return catatTA(ctx, tx, pelakuID, audit.AksiTahunAjaranUbah, id, map[string]any{
+			"nama_lama": lama.Nama, "semester_lama": lama.Semester, "nama": nama, "semester": semester,
+		})
+	})
+	if err != nil {
+		return TahunAjaran{}, err
+	}
+	return t, nil
+}
+
+// HapusTahunAjaran menghapus baris yang tidak aktif dan belum dirujuk ujian.
 func (l *Layanan) HapusTahunAjaran(ctx context.Context, pelakuID, id uint64) error {
 	return db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		t, err := kunciTahunAjaran(ctx, tx, id)
 		if err != nil {
 			return err
+		}
+		var dipakai bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM ujian WHERE tahun_ajaran_id = ?)`, id).Scan(&dipakai); err != nil {
+			return fmt.Errorf("master: cek ujian tahun ajaran: %w", err)
+		}
+		if dipakai {
+			return ErrTahunAjaranDipakai
+		}
+		if t.Aktif {
+			return ErrTahunAjaranAktif
 		}
 		_, err = tx.ExecContext(ctx, `DELETE FROM tahun_ajaran WHERE id = ?`, id)
 		if nomorMySQL(err) == kodeFKDirujuk {

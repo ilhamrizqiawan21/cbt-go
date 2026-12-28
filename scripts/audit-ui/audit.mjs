@@ -73,7 +73,7 @@ async function jelajah({ ctx, p }, peran, rute) {
   }
 }
 
-const admin = await masuk('fixture-admin', 'FixtureAdmin123!');
+const admin = await masuk('admin', 'admin1234567');
 await admin.p.goto(base + '/admin/ujian');
 const idUjian = await admin.p.$$eval('a[href^="/admin/ujian/"]', (a) => a.map((x) => x.getAttribute('href')).find((h) => /^\/admin\/ujian\/\d+$/.test(h)));
 const ruteAdmin = [['beranda', '/admin'], ['pemantauan', '/admin/pemantauan'], ['pelanggaran', '/admin/pelanggaran'], ['log', '/admin/log'], ['kelas', '/admin/kelas'], ['siswa', '/admin/siswa'], ['guru', '/admin/guru'], ['mapel', '/admin/mapel'], ['kartu', '/admin/siswa/kartu'], ['ujian', '/admin/ujian'], ['hub', idUjian], ['soal', idUjian + '/soal'], ['monitor', idUjian + '/monitor'], ['essay', idUjian + '/nilai-essay'], ['impor', idUjian + '/nilai-essay/impor'], ['rekap', idUjian + '/rekap'], ['hasil', '/admin/hasil'], ['pengaturan', '/admin/pengaturan']];
@@ -87,12 +87,12 @@ if (ok) { const t0 = Date.now(); await p.keyboard.press('Enter'); await p.waitFo
 
 // Performa: muat pertama vs kedua /admin/siswa (aset statis dari jaringan).
 const c2 = await b.newContext(); const q = await c2.newPage(); const aset = [];
-await q.goto(base + '/login'); await q.fill('#username', 'fixture-admin'); await q.fill('#sandi', 'FixtureAdmin123!'); await q.click('button[type=submit]'); await q.waitForLoadState('networkidle');
+await q.goto(base + '/login'); await q.fill('#username', 'admin'); await q.fill('#sandi', 'admin1234567'); await q.click('button[type=submit]'); await q.waitForLoadState('networkidle');
 for (const n of [1, 2]) { aset.length = 0; await q.goto(base + '/admin/siswa'); await q.waitForLoadState('networkidle');
   const r = await q.evaluate(() => { const e = performance.getEntriesByType('resource').filter((x) => x.name.includes('/static/')); return { total: e.length, jaringan: e.filter((x) => x.transferSize > 0).length, byte: e.reduce((a, x) => a + x.transferSize, 0) }; });
   catat('/admin/siswa', '-', '-', 'PERF muat ke-' + n, r.total + ' aset statis, ' + r.jaringan + ' lewat jaringan, ' + r.byte + ' byte'); }
 
-const guru = await masuk('fixture-guru-demo', 'FixtureGuru123!');
+const guru = await masuk('guru', 'guru1234');
 await guru.p.goto(base + '/guru/ujian');
 const idG = await guru.p.$$eval('a[href^="/guru/ujian/"]', (a) => a.map((x) => x.getAttribute('href')).find((h) => /^\/guru\/ujian\/\d+$/.test(h)));
 const ruteGuru = [['beranda', '/guru'], ['ujian', '/guru/ujian']].concat(idG ? [['hub', idG], ['soal', idG + '/soal'], ['monitor', idG + '/monitor'], ['rekap', idG + '/rekap']] : []);

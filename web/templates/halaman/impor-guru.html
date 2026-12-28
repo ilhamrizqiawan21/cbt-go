@@ -1,0 +1,95 @@
+{{define "layout"}}admin{{end}}
+{{define "form-unggah-guru"}}
+<form method="post" action="/admin/guru/impor" enctype="multipart/form-data" class="form-halaman">
+  <div class="field">
+    <label class="label wajib" for="f-berkas-guru">{{.}}</label>
+    <input class="input" id="f-berkas-guru" type="file" name="berkas" accept=".csv,.xlsx" required>
+  </div>
+  <div class="kaki-form"><button class="tombol tombol-utama" type="submit" data-kirim>Unggah dan pratinjau</button></div>
+</form>
+{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <h1 class="judul-halaman">Impor guru</h1>
+</div>
+
+{{if eq .Keadaan "unggah"}}
+  {{if .GalatUnggah}}<div class="peringatan-galat" role="alert">
+    <p><strong>{{.GalatUnggah}}</strong></p>
+    {{if .GalatRincian}}<p class="meta">{{.GalatRincian}}</p>{{end}}
+  </div>{{end}}
+  <section class="kartu kartu-susun">
+    <h2 class="judul-kartu">Unggah data guru</h2>
+    <p class="meta">Unduh template, isi data guru, lalu unggah dan periksa pratinjau sebelum menyimpan. Kolom: <strong>nama</strong>, <strong>username</strong>, dan <strong>nip</strong> (boleh kosong). Kata sandi dibuat otomatis. Maksimal {{.MaksBaris}} guru, 5 MB.</p>
+    <div class="bilah-alat">
+      <a class="tombol" href="/admin/guru/impor/template.csv">Unduh template CSV</a>
+      <a class="tombol" href="/admin/guru/impor/template.xlsx">Unduh template Excel</a>
+    </div>
+    {{template "form-unggah-guru" "File guru (.csv atau .xlsx)"}}
+  </section>
+  <div class="bilah-alat"><a class="tombol tombol-hantu" href="/admin/guru">Ke daftar guru</a></div>
+
+{{else if eq .Keadaan "pratinjau"}}
+  <div class="kartu">
+    <h2 class="judul-kartu">Ringkasan pratinjau</h2>
+    <p class="meta">{{if .NamaFile}}File: <strong>{{.NamaFile}}</strong> · {{end}}Lolos: <span class="angka">{{.JumlahValid}}</span> · Galat: <span class="angka">{{len .GalatBaris}}</span></p>
+  </div>
+  {{if .GalatBaris}}
+  <div class="peringatan-galat" role="alert">Perbaiki file lalu unggah lagi. Tidak ada yang disimpan.</div>
+  <div class="tabel-bungkus tabel-responsif">
+    <table class="tabel">
+      <thead><tr><th scope="col">Baris</th><th scope="col">Kolom</th><th scope="col">Pesan</th></tr></thead>
+      <tbody>
+        {{range .GalatBaris}}
+        <tr><td class="angka" data-label="Baris">{{.Baris}}</td><td data-label="Kolom">{{.Kolom}}</td><td class="kiri" data-label="Pesan">{{.Pesan}}</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  <div class="kartu">{{template "form-unggah-guru" "Unggah file yang sudah diperbaiki"}}</div>
+  {{else}}
+  <div class="bilah-alat">
+    <form method="post" action="/admin/guru/impor/simpan">
+      <input type="hidden" name="token" value="{{.Token}}">
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan {{.JumlahValid}} guru</button>
+    </form>
+    <a class="tombol" href="/admin/guru/impor">Unggah ulang</a>
+  </div>
+  <p class="meta">Menyimpan banyak akun bisa memakan waktu hingga 1 menit. Jangan tutup halaman ini: kata sandi awal hanya ditampilkan sekali sesudahnya.</p>
+  <div class="tabel-bungkus tabel-responsif">
+    <table class="tabel">
+      <thead><tr><th scope="col">Baris</th><th scope="col">Nama</th><th scope="col">Username</th><th scope="col">NIP</th></tr></thead>
+      <tbody>
+        {{range .Baris}}
+        <tr><td class="angka no" data-label="Baris">{{.Baris}}</td><td class="kiri" data-utama data-label="Nama">{{.Nama}}</td><td data-label="Username">{{.Username}}</td><td data-label="NIP">{{if .NIP}}{{.NIP}}{{else}}-{{end}}</td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+
+{{else if eq .Keadaan "hasil"}}
+  <div class="kartu kartu-susun hasil-impor tanpa-cetak" role="status">
+    <h2 class="judul-kartu">{{len .Hasil}} guru berhasil disimpan</h2>
+    <p class="meta">Catat atau cetak kata sandi awal di bawah sekarang. Sesudah halaman ini ditutup, kata sandi tidak bisa dilihat lagi dan hanya bisa direset.</p>
+    <div class="bilah-alat">
+      <button class="tombol tombol-utama" type="button" data-cetak-kartu>Cetak daftar akun</button>
+      <a class="tombol" href="/admin/guru">Ke daftar guru</a>
+    </div>
+  </div>
+  <section class="laporan-cetak">
+  <div class="judul-cetak"><h2 class="judul-cetak-utama">Akun awal guru</h2><p class="judul-cetak-sub">{{len .Hasil}} guru</p></div>
+  <div class="tabel-bungkus tabel-responsif">
+    <table class="tabel">
+      <thead><tr><th scope="col">Nama</th><th scope="col">Username</th><th scope="col">Kata sandi awal</th></tr></thead>
+      <tbody>
+        {{range .Hasil}}
+        <tr><td class="kiri" data-utama data-label="Nama">{{.Nama}}</td><td data-label="Username">{{.Username}}</td><td data-label="Kata sandi awal"><span class="kode">{{.Sandi}}</span></td></tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  </section>
+{{end}}
+{{end}}
+{{define "skrip"}}<script src="{{aset "js/kartu.js"}}" defer></script>{{end}}

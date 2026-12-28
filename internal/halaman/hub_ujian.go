@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	"cbt-go/internal/auth"
@@ -29,11 +30,13 @@ type dataTabUjian struct {
 type dataUjianHub struct {
 	Layout
 	dataTabUjian
-	Kelas    []string
-	URLUbah  string
-	URLHapus string
-	URLKelas string
-	URLToken string
+	Kelas       []string
+	URLUbah     string
+	URLDuplikat string
+	PesanSukses string
+	URLHapus    string
+	URLKelas    string
+	URLToken    string
 }
 
 // indukHub menentukan item sidebar dan breadcrumb induk untuk halaman anak ujian, supaya
@@ -61,6 +64,10 @@ func buatTabUjian(awal string, u ujian.Ujian, namaMapel, status, kelasSt, aktif 
 		{Label: "Nilai essay", Href: dasar + "/nilai-essay", Ikon: "i-pen-line"},
 		{Label: "Rekap", Href: dasar + "/rekap", Ikon: "i-chart-column"},
 		{Label: "Analisis", Href: dasar + "/analisis", Ikon: "i-activity"},
+	}
+	if awal != "/admin" {
+		// UJ-07 (G-122): rombel peserta dan token diatur admin, jadi guru tidak diberi tab itu.
+		tab = slices.DeleteFunc(tab, func(t tabHub) bool { return t.Label == "Kelas" || t.Label == "Token" })
 	}
 	for i := range tab {
 		tab[i].Aktif = tab[i].Label == aktif
@@ -161,6 +168,8 @@ func susunHubUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, u u
 		dataTabUjian: buatTabUjian(awal, u, namaMapel, st, cls, "Ringkasan"),
 		Kelas:        nama,
 		URLUbah:      fmt.Sprintf("%s/ujian?ubah=%d", awal, u.ID),
+		URLDuplikat:  fmt.Sprintf("%s/ujian?duplikat=%d", awal, u.ID),
+		PesanSukses:  pesanUjianMap[r.URL.Query().Get("pesan")],
 		URLHapus:     fmt.Sprintf("%s/ujian?hapus=%d", awal, u.ID),
 		URLKelas:     fmt.Sprintf("%s/ujian?kelas=%d", awal, u.ID),
 		URLToken:     fmt.Sprintf("%s/ujian?token=%d", awal, u.ID),

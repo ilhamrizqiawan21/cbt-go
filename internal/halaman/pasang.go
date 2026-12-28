@@ -43,6 +43,8 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.Handle("GET /admin/reset-sandi", hanyaAdmin(tanganiSandi(d, true)))
 	mux.Handle("POST /admin/reset-sandi", hanyaAdmin(tanganiSandi(d, true)))
 	mux.Handle("GET /admin/log", hanyaAdmin(tanganiLog(d)))
+	mux.Handle("GET /admin/log/ekspor.xlsx", hanyaAdmin(tanganiEksporLog(d, false)))
+	mux.Handle("GET /admin/log/ekspor.pdf", hanyaAdmin(tanganiEksporLog(d, true)))
 	mux.Handle("GET /admin/pemantauan", hanyaAdmin(tanganiPantau(d)))
 	mux.Handle("GET /admin/pelanggaran", hanyaAdmin(tanganiPelanggaran(d)))
 	mux.Handle("GET /admin/pelanggaran/ekspor.xlsx", hanyaAdmin(tanganiEksporPelanggaran(d)))
@@ -70,21 +72,28 @@ func Pasang(mux *http.ServeMux, d Deps) {
 			mux.Handle("GET "+awal+"/ujian/{id}/susulan", hanya(tanganiSusulan(d, awal, susulan)))
 			mux.Handle("POST "+awal+"/ujian/{id}/susulan", hanya(tanganiSusulan(d, awal, susulan)))
 		}
+		if riwayat, ok := d.Monitor.(pengelolaRiwayatPengumuman); ok {
+			mux.Handle("POST "+awal+"/ujian/{id}/pengumuman/{pid}/tarik", hanya(tanganiTarikPengumuman(d, awal, riwayat)))
+		}
 		if pengirim, ok := d.Monitor.(pengirimPengumuman); ok {
 			mux.Handle("POST "+awal+"/ujian/{id}/pengumuman", hanya(tanganiKirimPengumuman(d, awal, pengirim)))
 		}
 		mux.Handle("GET "+awal+"/ujian", hanya(tanganiUjianDaftar(d, awal)))
+		mux.Handle("GET "+awal+"/ujian/ekspor.xlsx", hanya(tanganiEksporUjian(d, awal, false)))
+		mux.Handle("GET "+awal+"/ujian/ekspor.pdf", hanya(tanganiEksporUjian(d, awal, true)))
 		mux.Handle("POST "+awal+"/ujian", hanya(tanganiUjianBuat(d, awal)))
 		mux.Handle("GET "+awal+"/ujian/{id}", hanya(tanganiUjianHub(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}", hanya(tanganiUjianUbah(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/kelas", hanya(tanganiUjianKelas(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/token", hanya(tanganiUjianToken(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/hapus", hanya(tanganiUjianHapus(d, awal)))
+		mux.Handle("GET "+awal+"/pratinjau-soal", hanya(tanganiPratinjauPilih(d, awal)))
 		mux.Handle("GET "+awal+"/ujian/{id}/pratinjau", hanya(tanganiPratinjauUjian(d, awal)))
 		mux.Handle("GET "+awal+"/ujian/{id}/pratinjau/soal", hanya(tanganiPratinjauSoal(d)))
 		if pm, ok := d.BankSoal.(pengelolaBankMassal); ok {
 			simpanImpor := baruPenyimpanPratinjauBank()
 			mux.Handle("POST "+awal+"/bank-soal/massal", hanya(tanganiBankSoalMassal(d, awal, pm)))
+			mux.Handle("GET "+awal+"/bank-soal/ekspor.pdf", hanya(tanganiBankSoalEksporPDF(d, pm)))
 			mux.Handle("GET "+awal+"/bank-soal/ekspor.xlsx", hanya(tanganiBankSoalEkspor(d, pm, bank.FormatXLSX)))
 			mux.Handle("GET "+awal+"/bank-soal/ekspor.csv", hanya(tanganiBankSoalEkspor(d, pm, bank.FormatCSV)))
 			mux.Handle("GET "+awal+"/bank-soal/cetak", hanya(tanganiBankSoalCetak(d, awal, pm)))
@@ -107,7 +116,8 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("POST "+awal+"/ujian/{id}/soal/{soalID}", hanya(tanganiSoalUbah(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/soal/{soalID}/hapus", hanya(tanganiSoalHapus(d, awal)))
 		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay", hanya(tanganiNilaiEssay(d, awal)))
-		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay/ekspor.xlsx", hanya(tanganiEksporNilaiEssay(d)))
+		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay/ekspor.xlsx", hanya(tanganiEksporNilaiEssay(d, false)))
+		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay/ekspor.pdf", hanya(tanganiEksporNilaiEssay(d, true)))
 		mux.Handle("POST "+awal+"/ujian/{id}/nilai-essay", hanya(tanganiNilaiEssay(d, awal)))
 		mux.Handle("GET "+awal+"/ujian/{id}/nilai-essay/impor", hanya(tanganiNilaiEssayImporUnggah(d, awal)))
 		mux.Handle("POST "+awal+"/ujian/{id}/nilai-essay/impor", hanya(tanganiNilaiEssayImporPratinjau(d, awal)))
@@ -122,33 +132,73 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("GET "+awal+"/ujian/{id}/rekap/ekspor.csv", hanya(tanganiRekapEkspor(d, laporan.FormatCSV)))
 	}
 	mux.Handle("GET /admin/kelas", hanyaAdmin(tanganiKelasDaftar(d)))
+	mux.Handle("GET /admin/kelas/ekspor.xlsx", hanyaAdmin(tanganiEksporKelas(d, false)))
+	mux.Handle("GET /admin/kelas/ekspor.pdf", hanyaAdmin(tanganiEksporKelas(d, true)))
 	mux.Handle("POST /admin/kelas", hanyaAdmin(tanganiKelasBuat(d)))
 	mux.Handle("POST /admin/kelas/{id}", hanyaAdmin(tanganiKelasUbah(d)))
 	mux.Handle("POST /admin/kelas/{id}/hapus", hanyaAdmin(tanganiKelasHapus(d)))
 
 	mux.Handle("GET /admin/siswa", hanyaAdmin(tanganiSiswaDaftar(d)))
-	mux.Handle("GET /admin/siswa/ekspor.xlsx", hanyaAdmin(tanganiEksporSiswa(d)))
+	mux.Handle("GET /admin/siswa/ekspor.xlsx", hanyaAdmin(tanganiEksporSiswa(d, false)))
+	mux.Handle("GET /admin/siswa/ekspor.pdf", hanyaAdmin(tanganiEksporSiswa(d, true)))
 	mux.Handle("POST /admin/siswa", hanyaAdmin(tanganiSiswaBuat(d)))
 	mux.Handle("POST /admin/siswa/massal", hanyaAdmin(tanganiSiswaMassal(d)))
+	if pd, ok := d.KelolaUjian.(pendugaUjian); ok {
+		mux.Handle("POST /admin/ujian/{id}/duplikat", hanyaAdmin(tanganiUjianDuplikat(d, pd)))
+	}
+	if ig, ok := d.Guru.(pengimporGuru); ok {
+		simpan := baruPratinjau[master.BarisImporGuru](UmurPratinjauImpor, MaksPratinjauImpor, d.Jam)
+		mux.Handle("GET /admin/guru/impor", hanyaAdmin(tanganiGuruImporUnggah(d)))
+		mux.Handle("GET /admin/guru/impor/template.csv", hanyaAdmin(tanganiGuruImporTemplate(d, master.FormatCSV)))
+		mux.Handle("GET /admin/guru/impor/template.xlsx", hanyaAdmin(tanganiGuruImporTemplate(d, master.FormatXLSX)))
+		mux.Handle("POST /admin/guru/impor", hanyaAdmin(tanganiGuruImporPratinjau(d, ig, simpan)))
+		mux.Handle("POST /admin/guru/impor/simpan", hanyaAdmin(tanganiGuruImporSimpan(d, ig, simpan)))
+	}
 	mux.Handle("GET /admin/siswa/impor", hanyaAdmin(tanganiImporUnggah(d)))
 	mux.Handle("GET /admin/siswa/impor/template.csv", hanyaAdmin(tanganiImporTemplate(d, master.FormatCSV)))
 	mux.Handle("GET /admin/siswa/impor/template.xlsx", hanyaAdmin(tanganiImporTemplate(d, master.FormatXLSX)))
 	mux.Handle("POST /admin/siswa/impor", hanyaAdmin(tanganiImporPratinjau(d)))
 	mux.Handle("POST /admin/siswa/impor/simpan", hanyaAdmin(tanganiImporSimpan(d)))
+	if k, ok := d.KelolaUjian.(pemeriksaKesiapan); ok {
+		mux.Handle("GET /admin/kesiapan", hanyaAdmin(tanganiKesiapan(d, k)))
+	}
+	if d.Ruang != nil {
+		mux.Handle("GET /admin/ruang", hanyaAdmin(tanganiRuangDaftar(d)))
+		mux.Handle("GET /admin/ruang/ekspor.xlsx", hanyaAdmin(tanganiEksporRuangDaftar(d, false)))
+		mux.Handle("GET /admin/ruang/ekspor.pdf", hanyaAdmin(tanganiEksporRuangDaftar(d, true)))
+		mux.Handle("POST /admin/ruang", hanyaAdmin(tanganiRuangSimpan(d, true)))
+		mux.Handle("POST /admin/ruang/tempatkan", hanyaAdmin(tanganiRuangTempatkan(d)))
+		mux.Handle("POST /admin/ruang/pindah", hanyaAdmin(tanganiRuangPindah(d)))
+		if pk, ok := d.Ruang.(pengosongKursi); ok {
+			mux.Handle("POST /admin/ruang/lepas", hanyaAdmin(tanganiRuangLepas(d, pk)))
+			mux.Handle("POST /admin/ruang/kosongkan", hanyaAdmin(tanganiRuangKosongkan(d, pk)))
+		}
+		mux.Handle("GET /admin/ruang/{id}", hanyaAdmin(tanganiRuangDenah(d)))
+		mux.Handle("GET /admin/ruang/{id}/ekspor.xlsx", hanyaAdmin(tanganiEksporRuangDenah(d, false)))
+		mux.Handle("GET /admin/ruang/{id}/ekspor.pdf", hanyaAdmin(tanganiEksporRuangDenah(d, true)))
+		mux.Handle("POST /admin/ruang/{id}", hanyaAdmin(tanganiRuangSimpan(d, false)))
+		mux.Handle("POST /admin/ruang/{id}/hapus", hanyaAdmin(tanganiRuangHapus(d)))
+	}
 	if d.PINMapel != nil {
 		mux.Handle("GET /admin/pin-ujian", hanyaAdmin(tanganiPINUjian(d)))
+		mux.Handle("GET /admin/pin-ujian/ekspor.xlsx", hanyaAdmin(tanganiEksporPINUjian(d, false)))
+		mux.Handle("GET /admin/pin-ujian/ekspor.pdf", hanyaAdmin(tanganiEksporPINUjian(d, true)))
 		mux.Handle("POST /admin/pin-ujian", hanyaAdmin(tanganiPINUjian(d)))
 	}
 	mux.Handle("POST /admin/siswa/{id}", hanyaAdmin(tanganiSiswaUbah(d)))
 	mux.Handle("POST /admin/siswa/{id}/hapus", hanyaAdmin(tanganiSiswaHapus(d)))
 
 	mux.Handle("GET /admin/guru", hanyaAdmin(tanganiGuruDaftar(d)))
+	mux.Handle("GET /admin/guru/ekspor.xlsx", hanyaAdmin(tanganiEksporGuru(d, false)))
+	mux.Handle("GET /admin/guru/ekspor.pdf", hanyaAdmin(tanganiEksporGuru(d, true)))
 	mux.Handle("POST /admin/guru", hanyaAdmin(tanganiGuruBuat(d)))
 	mux.Handle("POST /admin/guru/{id}", hanyaAdmin(tanganiGuruUbah(d)))
 	mux.Handle("POST /admin/guru/{id}/reset-sandi", hanyaAdmin(tanganiGuruResetSandi(d)))
 	mux.Handle("POST /admin/guru/{id}/hapus", hanyaAdmin(tanganiGuruHapus(d)))
 
 	mux.Handle("GET /admin/mapel", hanyaAdmin(tanganiMapelDaftar(d)))
+	mux.Handle("GET /admin/mapel/ekspor.xlsx", hanyaAdmin(tanganiEksporMapel(d, false)))
+	mux.Handle("GET /admin/mapel/ekspor.pdf", hanyaAdmin(tanganiEksporMapel(d, true)))
 	mux.Handle("POST /admin/mapel", hanyaAdmin(tanganiMapelBuat(d)))
 	mux.Handle("POST /admin/mapel/{id}", hanyaAdmin(tanganiMapelUbah(d)))
 	mux.Handle("POST /admin/mapel/{id}/guru", hanyaAdmin(tanganiMapelGuru(d)))
@@ -176,6 +226,8 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	if tahun, ok := d.Pengaturan.(pengelolaTahunAjaran); ok && d.Kelas != nil {
 		mux.Handle("GET /admin/tahun-ajaran", hanyaAdmin(tanganiTahunAjaran(d, tahun)))
 		mux.Handle("POST /admin/tahun-ajaran", hanyaAdmin(tanganiTahunAjaran(d, tahun)))
+		mux.Handle("POST /admin/tahun-ajaran/{id}", hanyaAdmin(tanganiTahunAjaranUbah(d, tahun)))
+		mux.Handle("POST /admin/tahun-ajaran/{id}/hapus", hanyaAdmin(tanganiTahunAjaranHapus(d, tahun)))
 		mux.Handle("GET /admin/pemetaan-rombel", hanyaAdmin(tanganiPemetaanRombel(d, tahun)))
 		mux.Handle("POST /admin/pemetaan-rombel", hanyaAdmin(tanganiPemetaanRombel(d, tahun)))
 	}
@@ -194,6 +246,9 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("POST /admin/pengaturan/logo/reset", hanyaAdmin(tanganiLogoReset(d, logo, &muLogo)))
 	}
 
+	// EB-04: unduh APK ujian, publik (dipasang sebelum siswa bisa masuk).
+	mux.HandleFunc("GET /unduh/aplikasi", tanganiUnduhAplikasi(d))
+	mux.HandleFunc("GET /unduh/cbt-ujian.apk", tanganiUnduhAPK(d))
 	mux.HandleFunc("GET /siswa/login", tanganiSiswaLoginGet(d))
 	mux.HandleFunc("POST /siswa/login", tanganiSiswaLoginPost(d))
 	hanyaSiswa := auth.WajibPeranHalaman(terlarang, auth.PeranSiswa)

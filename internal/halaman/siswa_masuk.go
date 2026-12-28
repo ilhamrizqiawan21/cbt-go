@@ -11,9 +11,10 @@ import (
 )
 
 type dataSiswaLogin struct {
-	Judul string
-	NIS   string
-	Galat string
+	Judul    string
+	NIS      string
+	Galat    string
+	Aplikasi bool
 }
 
 func tanganiSiswaLoginGet(d Deps) http.HandlerFunc {
@@ -22,7 +23,7 @@ func tanganiSiswaLoginGet(d Deps) http.HandlerFunc {
 			http.Redirect(w, r, "/siswa", http.StatusSeeOther)
 			return
 		}
-		if err := d.Renderer.Render(w, http.StatusOK, "siswa-login", dataSiswaLogin{Judul: "Masuk Siswa"}); err != nil && d.Log != nil {
+		if err := d.Renderer.Render(w, http.StatusOK, "siswa-login", dataSiswaLogin{Judul: "Masuk Siswa", Aplikasi: dariAplikasi(r)}); err != nil && d.Log != nil {
 			d.Log.Error("render siswa login", "err", err)
 		}
 	}
@@ -55,20 +56,23 @@ func tanganiSiswaLoginPost(d Deps) http.HandlerFunc {
 			return
 		}
 
+		apk := dariAplikasi(r)
 		if errors.Is(err, auth.ErrKredensialSalah) || errors.Is(err, auth.ErrAkunNonaktif) {
 			_ = d.Renderer.Render(w, http.StatusUnauthorized, "siswa-login", dataSiswaLogin{
-				Judul: "Masuk Siswa",
-				NIS:   nis,
-				Galat: "NIS atau PIN salah.",
+				Judul:    "Masuk Siswa",
+				NIS:      nis,
+				Galat:    "NIS atau PIN salah.",
+				Aplikasi: apk,
 			})
 			return
 		}
 
 		if errors.Is(err, auth.ErrSesiAktifDiPerangkatLain) {
 			_ = d.Renderer.Render(w, http.StatusConflict, "siswa-login", dataSiswaLogin{
-				Judul: "Masuk Siswa",
-				NIS:   nis,
-				Galat: "Ujianmu sedang berjalan di perangkat lain. Bila perangkat itu mati atau terputus, tunggu sekitar 1 menit lalu masuk lagi. Bila bukan kamu yang sedang ujian, lapor ke pengawas.",
+				Judul:    "Masuk Siswa",
+				NIS:      nis,
+				Galat:    "Ujianmu sedang berjalan di perangkat lain. Bila perangkat itu mati atau terputus, tunggu sekitar 1 menit lalu masuk lagi. Bila bukan kamu yang sedang ujian, lapor ke pengawas.",
+				Aplikasi: apk,
 			})
 			return
 		}
@@ -81,9 +85,10 @@ func tanganiSiswaLoginPost(d Deps) http.HandlerFunc {
 			}
 			w.Header().Set("Retry-After", strconv.FormatInt(detik, 10))
 			_ = d.Renderer.Render(w, http.StatusTooManyRequests, "siswa-login", dataSiswaLogin{
-				Judul: "Masuk Siswa",
-				NIS:   nis,
-				Galat: fmt.Sprintf("Terlalu banyak percobaan. Coba lagi dalam %d detik.", detik),
+				Judul:    "Masuk Siswa",
+				NIS:      nis,
+				Galat:    fmt.Sprintf("Terlalu banyak percobaan. Coba lagi dalam %d detik.", detik),
+				Aplikasi: apk,
 			})
 			return
 		}

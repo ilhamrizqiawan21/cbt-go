@@ -3,7 +3,7 @@
 
   // AC-03 (G-086): jalur lapor pelanggaran ke POST /api/sesi/{id}/pelanggaran.
   // Pemicu (pindah tab, salin, layar penuh) dipasang AC-04..06 lewat lapor(jenis).
-  var JENIS_SAH = ["pindah_tab", "blur", "keluar_fullscreen", "copy_paste"];
+  var JENIS_SAH = ["pindah_tab", "blur", "keluar_fullscreen", "copy_paste", "lepas_sematan"];
   var JEDA_DEDUP_MS = 3000; // cermin sesi.JedaDedup
   var JEDA_KIRIM_MS = 3100; // > JedaDedup agar antrean offline tidak digabung server
   var MAKS_ANTRE = 20; // ujian.MaksBatasPelanggaran
@@ -193,6 +193,7 @@
   var COOLDOWN_FOKUS_MS = 2000;
   var DEBOUNCE_BLUR_MS = 400;
   var PESAN_PINTASAN = "Pintasan ini dinonaktifkan selama ujian.";
+  var MAKS_JEDA_APLIKASI_MS = 30000;
   var TENGGANG_LAYAR_PENUH = 10; // detik (AC-06, G-088)
 
   function pasangPemicu(lapor, opsi) {
@@ -217,11 +218,17 @@
       }
     }
 
+    // EB-02: APK menjeda deteksi selama dialog sematan layar dari sistem tampil (berbatas waktu).
+    var jedaSampai = 0;
+
     function laporFokus(jenis) {
       if (!aktif()) {
         return;
       }
       var kini = Date.now();
+      if (kini < jedaSampai) {
+        return;
+      }
       if (kini - terakhirFokus < COOLDOWN_FOKUS_MS) {
         return;
       }
@@ -363,6 +370,27 @@
     }
 
     return {
+      // EB-02 (G-123): APK sekolah melapor pindah aplikasi/kehilangan fokus dari native;
+      // memakai cooldown yang sama dengan visibilitychange/blur agar satu insiden satu hitungan.
+      laporAplikasi: function (jenis) {
+        // EB-06: lepas sematan selalu dilaporkan (tanpa cooldown/jeda); server langsung mengunci.
+        if (jenis === "lepas_sematan") {
+          jedaSampai = 0;
+          if (aktif()) {
+            terakhirFokus = Date.now();
+            lapor(jenis);
+          }
+          return;
+        }
+        if (jenis === "pindah_tab" || jenis === "blur") {
+          jedaSampai = 0;
+          laporFokus(jenis);
+        }
+      },
+      jedaAplikasi: function (aktifkan) {
+        batalBlur();
+        jedaSampai = aktifkan ? Date.now() + MAKS_JEDA_APLIKASI_MS : 0;
+      },
       periksa: periksaFs,
       reset: resetFs,
       masukLayarPenuh: function () {

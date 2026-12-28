@@ -1,0 +1,52 @@
+{{define "layout"}}siswa{{end}}
+{{define "konten"}}
+{{if .Perbarui}}
+<div class="layar-blokir" data-gerbang-aplikasi>
+  <span class="lencana-ikon" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg>
+  </span>
+  <h1 class="judul-halaman">Perbarui aplikasi ujian</h1>
+  <p>Aplikasi di HP ini versi lama. Ujian membutuhkan versi {{.VersiMinimal}} atau lebih baru. Unduh dan pasang versi terbaru, lalu masuk lagi dengan NIS dan PIN.</p>
+  <a class="tombol tombol-utama tombol-sentuh" href="/unduh/aplikasi">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg>
+    Unduh versi terbaru
+  </a>
+  <a class="tombol tombol-sentuh" href="/siswa">Kembali ke beranda</a>
+</div>
+{{else if .Periksa}}
+<div class="layar-blokir" data-gerbang-aplikasi data-bukti>
+  <span class="lencana-ikon lencana-primer" aria-hidden="true">
+    <svg class="ikon ikon-24 ikon-putar-terus" data-bukti-ikon><use href="{{aset "icons/ikon.svg"}}#i-loader-circle"></use></svg>
+  </span>
+  <h1 class="judul-halaman" data-bukti-judul>Memeriksa aplikasi ujian</h1>
+  <p data-bukti-pesan role="status" aria-live="polite">Sekolah memastikan aplikasi ini asli dan sistem HP tidak diubah. Biasanya selesai dalam beberapa detik.</p>
+  <button type="button" class="tombol tombol-utama tombol-sentuh" data-bukti-ulang hidden>
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-history"></use></svg>
+    Periksa lagi
+  </button>
+  <a class="tombol tombol-sentuh" href="/unduh/aplikasi" data-bukti-unduh hidden>
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg>
+    Unduh versi terbaru
+  </a>
+  <a class="tombol tombol-sentuh" href="/siswa">Kembali ke beranda</a>
+</div>
+{{else}}
+<div class="layar-blokir" data-gerbang-aplikasi>
+  <span class="lencana-ikon lencana-primer" aria-hidden="true">
+    <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-lock"></use></svg>
+  </span>
+  <h1 class="judul-halaman">Gunakan aplikasi ujian sekolah</h1>
+  <p>Ujian hanya bisa dikerjakan lewat aplikasi CBT Ujian milik sekolah di HP Android, supaya layar terkunci selama ujian. Browser biasa dan Exambro tidak diterima.</p>
+  <ol class="langkah-pasang">
+    <li>Unduh dan pasang aplikasinya dari tautan di bawah.</li>
+    <li>Buka aplikasi CBT Ujian, lalu masuk lagi dengan NIS dan PIN.</li>
+  </ol>
+  <a class="tombol tombol-utama tombol-sentuh" href="/unduh/aplikasi">
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-down"></use></svg>
+    Unduh aplikasi CBT Ujian
+  </a>
+  <a class="tombol tombol-sentuh" href="/siswa">Kembali ke beranda</a>
+</div>
+{{end}}
+{{end}}
+{{define "skrip"}}{{if .Periksa}}<script src="{{aset "js/bukti.js"}}" defer></script>{{end}}{{end}}

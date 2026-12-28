@@ -8,3 +8,14 @@ dist/
 
 # Artefak playwright-cli (simpan di luar repo)
 .playwright-cli/
+
+# Android (EB, G-123): artefak build dan rahasia tanda tangan
+android/.gradle/
+android/**/build/
+android/local.properties
+*.jks
+*.keystore
+output/*.apk
+
+# EB-04: APK yang dibagikan server (salinan dari output/)
+data/apk/

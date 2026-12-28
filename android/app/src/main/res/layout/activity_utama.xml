@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/akar"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <WebView
+        android:id="@+id/web"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <ProgressBar
+        android:id="@+id/muat"
+        style="@android:style/Widget.Material.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_gravity="top"
+        android:contentDescription="@string/memuat"
+        android:indeterminate="true"
+        android:indeterminateTint="@color/primer"
+        android:visibility="gone" />
+
+    <!-- Menghubungkan: muat pertama ke server (berbatas waktu, lalu layar galat) -->
+    <LinearLayout
+        android:id="@+id/panel_muat"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/latar"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone">
+
+        <ProgressBar
+            style="@android:style/Widget.Material.ProgressBar"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:indeterminateTint="@color/primer"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            style="@style/Teks.Isi"
+            android:id="@+id/teks_muat"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:text="@string/muat_hubung" />
+    </LinearLayout>
+
+    <!-- Layar setup alamat server -->
+    <ScrollView
+        android:id="@+id/panel_setup"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_margin="16dp"
+            android:background="@drawable/latar_kartu"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                style="@style/Teks.Judul"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                tools:targetApi="28"
+                android:text="@string/setup_judul" />
+
+            <TextView
+                style="@style/Teks.Isi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/setup_isi" />
+
+            <TextView
+                android:id="@+id/label_alamat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:labelFor="@+id/isian_alamat"
+                android:text="@string/setup_label"
+                android:textColor="@color/teks"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/isian_alamat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:autofillHints="none"
+                android:background="@drawable/latar_isian"
+                android:imeOptions="actionGo"
+                android:importantForAutofill="no"
+                android:inputType="textUri"
+                android:minHeight="48dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:singleLine="true"
+                android:textColor="@color/teks"
+                android:textColorHint="@color/teks_redup"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/galat_alamat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:text="@string/setup_galat"
+                android:textColor="@color/bahaya"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/tombol_simpan"
+                style="@style/Tombol.Utama"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/setup_simpan" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Server tidak terjangkau -->
+    <ScrollView
+        android:id="@+id/panel_galat"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_margin="16dp"
+            android:background="@drawable/latar_kartu"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                style="@style/Teks.Judul"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                tools:targetApi="28"
+                android:text="@string/galat_judul" />
+
+            <TextView
+                style="@style/Teks.Isi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/galat_isi" />
+
+            <TextView
+                android:id="@+id/teks_alamat_dicoba"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:textColor="@color/teks_redup"
+                android:textIsSelectable="false"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/tombol_coba_lagi"
+                style="@style/Tombol.Utama"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/galat_coba_lagi" />
+
+            <Button
+                android:id="@+id/tombol_ubah_alamat"
+                style="@style/Tombol.Kedua"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/galat_ubah_alamat" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- Ujian berjalan tetapi layar belum disematkan: soal ditutup sampai siswa menyetujui -->
+    <ScrollView
+        android:id="@+id/panel_sematkan"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/latar"
+        android:clickable="true"
+        android:fillViewport="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_margin="16dp"
+            android:background="@drawable/latar_kartu"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                style="@style/Teks.Judul"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                tools:targetApi="28"
+                android:text="@string/sematkan_judul" />
+
+            <TextView
+                style="@style/Teks.Isi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/sematkan_isi" />
+
+            <Button
+                android:id="@+id/tombol_sematkan"
+                style="@style/Tombol.Utama"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/sematkan_tombol" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- HP tidak memenuhi syarat ujian (aksesibilitas asing, root, opsi pengembang, dst.) -->
+    <ScrollView
+        android:id="@+id/panel_perangkat"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/latar"
+        android:clickable="true"
+        android:fillViewport="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_margin="16dp"
+            android:background="@drawable/latar_kartu"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                style="@style/Teks.Judul"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                tools:targetApi="28"
+                android:text="@string/perangkat_judul" />
+
+            <TextView
+                style="@style/Teks.Isi"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/perangkat_isi" />
+
+            <TextView
+                style="@style/Teks.Isi"
+                android:id="@+id/daftar_perangkat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:accessibilityLiveRegion="polite" />
+
+            <Button
+                android:id="@+id/tombol_periksa_lagi"
+                style="@style/Tombol.Utama"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/perangkat_periksa_lagi" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

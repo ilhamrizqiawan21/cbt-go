@@ -88,30 +88,34 @@ func TestMenuUntuk(t *testing.T) {
 		jumlah    int
 		hrefAktif string
 	}{
-		{"admin beranda pas", auth.PeranAdmin, "/admin", 16, "/admin"},
-		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 16, "/admin/kelas"},
-		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 16, "/admin/kelas"},
-		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 16, "/admin"},
-		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 16, "/admin/siswa"},
-		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 16, "/admin/siswa"},
-		{"admin impor siswa lebih spesifik", auth.PeranAdmin, "/admin/siswa/impor", 16, "/admin/siswa"},
-		{"admin guru pas", auth.PeranAdmin, "/admin/guru", 16, "/admin/guru"},
-		{"admin guru subrute", auth.PeranAdmin, "/admin/guru/5", 16, "/admin/guru"},
-		{"admin mapel pas", auth.PeranAdmin, "/admin/mapel", 16, "/admin/mapel"},
-		{"admin mapel subrute", auth.PeranAdmin, "/admin/mapel/5", 16, "/admin/mapel"},
-		{"admin pengaturan pas", auth.PeranAdmin, "/admin/pengaturan", 16, "/admin/pengaturan"},
-		{"admin ujian pas", auth.PeranAdmin, "/admin/ujian", 16, "/admin/ujian"},
-		{"admin ujian monitor subrute", auth.PeranAdmin, "/admin/ujian/4/monitor", 16, "/admin/ujian"},
-		{"guru ujian subrute", auth.PeranGuru, "/guru/ujian/4/monitor", 9, "/guru/ujian"},
-		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 16, ""},
-		{"guru beranda pas", auth.PeranGuru, "/guru", 9, "/guru"},
-		{"guru prefiks bukan segmen", auth.PeranGuru, "/gurux", 9, ""},
-		{"admin laporan", auth.PeranAdmin, "/admin/laporan", 16, "/admin/laporan"},
-		{"guru pelanggaran", auth.PeranGuru, "/guru/pelanggaran", 9, "/guru/pelanggaran"},
-		{"guru laporan", auth.PeranGuru, "/guru/laporan", 9, "/guru/laporan"},
-		{"guru profil", auth.PeranGuru, "/guru/profil", 9, "/guru/profil"},
-		{"admin bank soal", auth.PeranAdmin, "/admin/bank-soal", 16, "/admin/bank-soal"},
-		{"guru bank soal", auth.PeranGuru, "/guru/bank-soal", 9, "/guru/bank-soal"},
+		{"admin beranda pas", auth.PeranAdmin, "/admin", 19, "/admin"},
+		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 19, "/admin/kelas"},
+		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 19, "/admin/kelas"},
+		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 19, "/admin"},
+		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 19, "/admin/siswa"},
+		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 19, "/admin/siswa"},
+		{"admin impor siswa lebih spesifik", auth.PeranAdmin, "/admin/siswa/impor", 19, "/admin/siswa"},
+		{"admin guru pas", auth.PeranAdmin, "/admin/guru", 19, "/admin/guru"},
+		{"admin guru subrute", auth.PeranAdmin, "/admin/guru/5", 19, "/admin/guru"},
+		{"admin mapel pas", auth.PeranAdmin, "/admin/mapel", 19, "/admin/mapel"},
+		{"admin mapel subrute", auth.PeranAdmin, "/admin/mapel/5", 19, "/admin/mapel"},
+		{"admin pengaturan pas", auth.PeranAdmin, "/admin/pengaturan", 19, "/admin/pengaturan"},
+		{"admin ujian pas", auth.PeranAdmin, "/admin/ujian", 19, "/admin/ujian"},
+		{"admin ujian monitor subrute", auth.PeranAdmin, "/admin/ujian/4/monitor", 19, "/admin/ujian"},
+		{"guru ujian subrute", auth.PeranGuru, "/guru/ujian/4/monitor", 7, "/guru/ujian"},
+		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 19, ""},
+		{"guru beranda pas", auth.PeranGuru, "/guru", 7, "/guru"},
+		{"guru prefiks bukan segmen", auth.PeranGuru, "/gurux", 7, ""},
+		{"admin laporan", auth.PeranAdmin, "/admin/laporan", 19, "/admin/laporan"},
+		{"guru pelanggaran", auth.PeranGuru, "/guru/pelanggaran", 7, "/guru/pemantauan"},
+		{"guru analisis", auth.PeranGuru, "/guru/analisis", 7, "/guru/laporan"},
+		{"guru laporan", auth.PeranGuru, "/guru/laporan", 7, "/guru/laporan"},
+		{"guru pratinjau soal", auth.PeranGuru, "/guru/pratinjau-soal", 7, "/guru/pratinjau-soal"},
+		{"admin pratinjau soal", auth.PeranAdmin, "/admin/pratinjau-soal", 19, "/admin/pratinjau-soal"},
+		{"guru profil", auth.PeranGuru, "/guru/profil", 7, ""},
+		{"admin bank soal", auth.PeranAdmin, "/admin/bank-soal", 19, "/admin/bank-soal"},
+		{"admin denah ruang", auth.PeranAdmin, "/admin/ruang/3", 19, "/admin/ruang"},
+		{"guru bank soal", auth.PeranGuru, "/guru/bank-soal", 7, "/guru/bank-soal"},
 		{"siswa kosong", auth.PeranSiswa, "/ujian", 0, ""},
 		{"kosong", auth.Peran(""), "/", 0, ""},
 	}
@@ -572,25 +576,15 @@ func TestBeranda_Lengkap(t *testing.T) {
 
 	t.Run("admin: ringkasan angka dan data master", func(t *testing.T) {
 		body := ambil(t, "/admin", "tok-admin")
-		ringkas := potongBagian(t, body, `aria-label="Ringkasan"`)
-		// berlangsung 1, hari ini 2 (jalan + nanti siang); 7 hari ke depan 2 (nanti siang + besok).
-		for _, harap := range []string{`data-angka="berlangsung">1<`, `data-angka="hari-ini">2<`, `href="/admin/pemantauan"`, `href="/admin/pelanggaran"`} {
-			if !strings.Contains(ringkas, harap) {
-				t.Fatalf("ringkasan tidak memuat %s: %s", harap, ringkas)
+		grafik := potongBagian(t, body, `id="judul-grafik-kelas"`)
+		for _, harap := range []string{`data-angka="siswa">345<`, `data-angka="kelas">3<`, `data-angka="guru">2<`, `data-angka="mapel">1<`} {
+			if !strings.Contains(grafik, harap) {
+				t.Fatalf("total data master tidak memuat %s: %s", harap, grafik)
 			}
 		}
-		bagMaster := potongBagian(t, body, `aria-label="Data master"`)
-		for _, harap := range []string{`data-angka="siswa">345<`, `data-angka="kelas">3<`, `href="/admin/guru"`, `href="/admin/mapel"`} {
-			if !strings.Contains(bagMaster, harap) {
-				t.Fatalf("ubin data master tidak memuat %s: %s", harap, bagMaster)
-			}
-		}
-		if !strings.Contains(body, `data-angka="pekan-grafik">2<`) {
-			t.Fatalf("jumlah ujian 7 hari ke depan pada grafik tidak 2")
-		}
-		for _, harap := range []string{`data-angka="guru">2<`, `data-angka="mapel">1<`, `href="/admin/siswa"`, `href="/admin/ujian?tambah=1"`} {
-			if !strings.Contains(bagMaster, harap) && !strings.Contains(body, harap) {
-				t.Fatalf("data master/aksi tidak memuat %s", harap)
+		for _, harap := range []string{`href="/admin/siswa/impor"`, `href="/admin/ujian?tambah=1"`} {
+			if !strings.Contains(body, harap) {
+				t.Fatalf("aksi beranda tidak memuat %s", harap)
 			}
 		}
 	})
@@ -610,8 +604,8 @@ func TestBeranda_Lengkap(t *testing.T) {
 			}
 		}
 		jadwal := potongBagian(t, rec.Body.String(), `id="judul-grafik-jadwal"`)
-		// Hari ini 2 ujian (maks -> 100%), besok 1 (50%), sisanya 0.
-		for _, harap := range []string{`title="Hari ini, 8 Des: 2 ujian"`, `y="0%" height="100%"`, `title="Rab, 9 Des: 1 ujian"`, `y="50%" height="50%"`} {
+		// Hari ini 2 ujian (maks -> 96 px), besok 1 (48 px), sisanya garis 3 px.
+		for _, harap := range []string{`title="Sel, 8: 2 ujian"`, `height="96"`, `title="Rab, 9: 1 ujian"`, `height="48"`, `height="3"`} {
 			if !strings.Contains(jadwal, harap) {
 				t.Fatalf("grafik jadwal tidak memuat %s: %s", harap, jadwal)
 			}
@@ -626,8 +620,8 @@ func TestBeranda_Lengkap(t *testing.T) {
 		if strings.Contains(body, `aria-label="Data master"`) || strings.Contains(body, `id="judul-grafik-kelas"`) || strings.Contains(body, `data-angka="siswa"`) {
 			t.Fatalf("guru tidak boleh melihat data master atau grafik kelas")
 		}
-		if !strings.Contains(body, `data-angka="pekan-grafik">2<`) {
-			t.Fatalf("beranda guru tidak memuat 7 hari ke depan = 2")
+		if strings.Contains(body, `id="judul-grafik-jadwal"`) {
+			t.Fatalf("grafik 7 hari hanya untuk admin")
 		}
 		if strings.Contains(body, `/admin/pemantauan`) || strings.Contains(body, `/admin/pelanggaran`) || strings.Contains(body, `/admin/log`) {
 			t.Fatalf("beranda guru memuat tautan pemantauan admin")
@@ -652,7 +646,7 @@ func TestBeranda_Lengkap(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status=%d, harap 200", rec.Code)
 		}
-		if !strings.Contains(rec.Body.String(), `data-angka="siswa">–<`) {
+		if !strings.Contains(rec.Body.String(), `data-angka="siswa">—<`) {
 			t.Fatalf("angka siswa yang gagal dimuat harus tampil sebagai tanda pisah")
 		}
 	})

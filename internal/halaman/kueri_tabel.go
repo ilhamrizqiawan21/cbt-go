@@ -317,6 +317,14 @@ func (k kueriTabel) Bawa() string {
 	return q
 }
 
+// Ekspor membangun tautan unduhan dengan saringan dan urutan daftar, tanpa halaman.
+func (k kueriTabel) Ekspor(dasar string) string {
+	if len(k.spes.Urut) == 0 { // kueri belum dimuat (nilai nol)
+		return dasar
+	}
+	return k.URL(dasar, map[string]string{"hal": ""})
+}
+
 // Aksi membangun tautan pembuka dialog (?ubah=, ?hapus=, ?tambah=, ?reset=) dengan kueri daftar dipertahankan,
 // termasuk halaman aktif.
 func (k kueriTabel) Aksi(dasar, kunci, nilai string) string {
