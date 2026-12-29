@@ -14236,3 +14236,36 @@ Kelompok 5, nilai essay per siswa: LULUS. Perubahan hanya di klien (`nilai-essay
 
 Berkas diubah sesi ini: internal/laporan/cetak.go, internal/laporan/cetak_test.go, docs/TODO.md, docs/HANDOFF.md.
 Belum: kelompok 6 dan 7, uji browser ulang kelompok 2-4, commit (OP-09, butuh GV-11).
+
+### HO-402 | 2026-12-29 | Claude | QA-07 review tumpukan, kelompok 6 (EB-01, EB-02, EB-04, EB-06, EB-07, EB-10)
+Status QA-07 `[~]`: kelompok 6 LULUS, kelompok 7 belum. Reviewer Claude, sedangkan EB juga dibuat Claude di sesi lain (HO-344..HO-351, HO-358, HO-370), jadi review ini tidak independen dari pembuat. Owner dapat meminta review kedua oleh Codex. Kode yang direview sudah ter-commit sebelum QA-07: dfd9ec1, 4d0a626 (bagian APK), f4da8de, d1afa2d (bagian EB-10). Tidak ada perubahan kode di sesi ini.
+
+Gerbang pada HEAD 8a0b073 (bersih):
+```
+go test -race -count=1 ./internal/perangkat/ ./internal/apisiswa/ ./internal/sesi/ ./internal/halaman/ ./internal/config/ ./cmd/server/ ./internal/auth/
+ok cbt-go/internal/perangkat 1.211s | apisiswa 23.606s | sesi 352.677s | halaman 244.457s | config 1.038s | cmd/server 14.292s | auth 363.008s
+make apk-cek (testDebugUnitTest lintDebug) -> exit 0
+go vet ./internal/perangkat/ ./internal/apisiswa/ ./cmd/server/ && gofmt -l internal cmd -> bersih
+```
+`CBT_WAJIB_DB=1 make check` penuh tidak diulang: HEAD sama dengan pohon kerja yang lulus `make check` dan `make test-race` di HO-401.
+
+Diperiksa, tanpa BLOCKER atau MAJOR:
+- EB-07 `perangkat/bukti.go`: rantai 2..8 sertifikat, tiap tanda tangan dicek ke induknya (`CheckSignatureFrom` menolak induk bukan CA), ujung dikenali per kunci akar Google, seri dicabut ditolak di semua posisi, masa berlaku dinilai hanya untuk sertifikat antara (alasan di `:166`), tantangan dibandingkan waktu-konstan, tingkat perangkat lunak ditolak, rootOfTrust wajib di daftar perangkat keras + terkunci + Verified, tepat satu paket `id.cbtgo.ujian` dan semua sidik harus diterima.
+- `apisiswa/bukti.go`: nonce 32 byte acak per `sesi_login`, sekali pakai, 2 menit, peta dibatasi 10000; batas 10/menit per siswa; body 64 KiB; rute hanya peran siswa; galat ke siswa tanpa rincian teknis, rincian ke log. `auth.TandaiAplikasiTerverifikasi` memakai `NOW()` DB dan memeriksa sesi masih hidup.
+- Gerbang: `halaman/siswa_ujian.go:157` (konfirmasi, mulai) dan `siswa_sesi.go:36`, `apisiswa.gerbangBukti` untuk semua `/api/sesi/*`. Jenis perangkat dan versi APK dibaca dari `sesi_login.user_agent` saat login, bukan dari klaim request.
+- EB-02/EB-06 `sesi/aplikasi.go`, `pelanggaran_catat.go:58-70`: PIN 6 digit acak `crypto/rand`, cek pemilik + device + PIN waktu-konstan dalam transaksi `FOR UPDATE`, transisi `WHERE status=sedang_ujian` + `RowsAffected`, audit `sesi.keluar_aplikasi` tanpa PIN. 5 PIN salah per siswa lalu 429 selama 5 menit.
+- EB-04 `halaman/unduh_aplikasi.go`: nama berkas hanya `cbt-ujian-<angka bertitik>.apk`, dibuka lewat `os.Root`, `nosniff`, tanpa berkas = 404.
+- EB-10 `cmd/server/layani.go`, `perangkat/alamat_laptop.go`: tanda laptop dari listener, bukan header; semua alamat dibuka sebelum melayani; HP tetap ditolak di alamat laptop.
+- APK `MainActivity.kt:208-360`: file/content access mati, mixed content ditolak, izin dan pemilih berkas ditolak, navigasi dan redirect dibatasi ke asal server, jembatan `mulaiKunci`/`buktikan` hanya untuk URL di server yang sama, `selesaiKunci` ditolak selama masih di halaman sesi. Halaman sesi menimpa kerangka layout, jadi tidak ada tautan keluar atau tombol logout yang melepas kunci tanpa tercatat.
+
+Temuan MINOR:
+- `perangkat.AsalServer(r.Host)` (`apisiswa/bukti.go:158`): server tidak membatasi Host yang diterima. Proxy LAN milik siswa yang mempertahankan Host-nya sendiri dapat meneruskan bukti dari HP asli lalu memakai cookie yang sama di laptop. Syaratnya cookie dicuri lewat HTTP tanpa enkripsi, risiko yang sudah diterima di G-008. Belum diantrekan; penguat (daftar Host sah di config) butuh keputusan owner.
+- Urutan cek PIN keluar (`sesi/aplikasi.go:78-85`): PIN benar pada sesi yang tidak `sedang_ujian` menghasilkan galat lain dari PIN salah, jadi PIN dapat ditebak memakai sesi selesai. Dengan batas 5/5 menit per siswa butuh ribuan jam per siswa, dan PIN yang bocor hanya mengunci sesi. Disengaja menurut komentar; dibiarkan.
+- Rincian tidak cocok dengan kode, diperbaiki di TODO: EB-03 tertulis `[ ]` padahal 3 dari 4 subtugas ada di dfd9ec1 (`perangkat.Aplikasi`, lewati gerbang layar penuh di `ujian.js:8`, penolakan HP mode `ua`); kini `[~]`, sisa label "Aplikasi v<versi>/Browser" di monitor. EB-02 menjanjikan tes instrumentasi yang tidak ada; diganti catatan uji manual HP (HO-345). Butir EB-07 "sengaja tidak dibuat" diubah dari kotak centang menjadi catatan.
+- DoD: HO-349 mengakui `KunciTest` tidak dilihat merah dulu. EB-07 mengubah berkas di luar daftar EB (auth, config, apisiswa, cmd/server, migrasi), dicatat di G-127.
+- EB-10 subtugas router (port laptop ditutup dari Wi-Fi siswa) butuh jaringan sekolah; dipindah ke EB-05.
+
+Status TODO: EB-01, EB-02, EB-04, EB-06, EB-07, EB-10 `[x]`; EB-03 `[~]`. EB-08 tetap `[ ]` walau subtugasnya dicentang (di luar kelompok 6; perlu dicek di kelompok 7 atau item terpisah).
+Berkas diubah sesi ini: docs/TODO.md, docs/HANDOFF.md.
+Belum diverifikasi: APK di HP nyata dengan binary HEAD (EB-05), Android 12+/13+, merek lain, jaringan sekolah.
+Lanjutan: QA-07 kelompok 7 (UI-REF, SE-11, UJ-07, RU-01, UJ-08, PW-04/04b, BS-08/09, UJ-03, UJ-05, SE-07, UI-09, OP-06).

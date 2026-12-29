@@ -98,7 +98,7 @@ Disusun ulang dari analisis kematangan 2026-12-29 (HO-394; rincian item baru di 
 | No | Fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
 | 1 | F0 Amankan pekerjaan | OP-08 catat pekerjaan tanpa HO + `.gitignore` `data/unggahan/` | Cl | menunggu review | HO-395..HO-400; review ikut QA-07 |
-| 2 | F0 Amankan pekerjaan | QA-07 review tumpukan `[r]` (30 item) dan perubahan belum di-commit | Cl | sedang | HO-401: kelompok 1-5 LULUS (1 MAJOR diperbaiki, 1 ke NL-06); kelompok 6-7 belum |
+| 2 | F0 Amankan pekerjaan | QA-07 review tumpukan `[r]` (30 item) dan perubahan belum di-commit | Cl | sedang | HO-401: kelompok 1-5 LULUS (1 MAJOR diperbaiki, 1 ke NL-06); HO-402: kelompok 6 (EB) LULUS; kelompok 7 belum |
 | 3 | F0 Amankan pekerjaan | OP-09 commit bertahap per kelompok item | Cl | belum | Butuh GV-11; sesudah kelompok terkait LULUS di QA-07 |
 | 4 | F1 Pemblokir hari H | MS-10 nomor peserta: peringatan + jalur isi | Cl | rinci siap | K1: 389/389 siswa aktif belum punya nomor, tidak ada yang bisa login. Bagian tombol bentuk otomatis menunggu GV-12 |
 | 5 | F1 Pemblokir hari H | BS-18 penjaga tipe soal yang belum didukung layar siswa | Cl | rinci siap | K2; lanjutannya menunggu GV-07 |
@@ -178,16 +178,16 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 | [r] UI-15 | Beranda admin: data langsung (segar 10/60 dtk, status gagal), ujian hari ini, perlu tindakan ringkas, pekan ini, tanpa kartu [UI] | Cl | – | P0 | HO-389 |
 | [ ] PW-05 | Potongan PIN per ruang per jam ujian untuk map ruang (E) [UI] | Cl | RU-01 | P1 | G-144 |
 | [x] EB-00 | Toolchain Android + keystore | Cl | – | P1 | G-123, HO-344 |
-| [r] EB-01 | Kerangka APK pembungkus WebView | Cl | EB-00 | P1 | G-123, HO-344 |
-| [r] EB-02 | Penguncian kiosk di APK | Cl | EB-01 | P1 | G-123 |
-| [ ] EB-03 | Pengenalan APK di server + gerbang layar penuh [UI] | Cl | EB-01 | P1 | G-123 |
-| [r] EB-04 | Distribusi APK dari server [UI] | Cl | EB-02, EB-03 | P1 | G-123, G-128, HO-351 |
+| [x] EB-01 | Kerangka APK pembungkus WebView | Cl | EB-00 | P1 | G-123, HO-344, review HO-402 |
+| [x] EB-02 | Penguncian kiosk di APK | Cl | EB-01 | P1 | G-123, HO-345, HO-346, HO-349, review HO-402 |
+| [~] EB-03 | Pengenalan APK di server + gerbang layar penuh [UI] | Cl | EB-01 | P1 | G-123; 3 dari 4 subtugas ada di dfd9ec1 (HO-402), sisa label monitor |
+| [x] EB-04 | Distribusi APK dari server [UI] | Cl | EB-02, EB-03 | P1 | G-123, G-128, HO-351, review HO-402 |
 | [ ] EB-05 | Uji emulator + HP nyata | Cl+U | EB-04 | P1 | G-123, AC-07 |
-| [r] EB-06 | Lepas sematan = ujian langsung dikunci | Cl | EB-02 | P1 | G-124 |
-| [r] EB-07 | Bukti APK asli (key attestation) + tolak root/emulator/APK diubah | Cl | EB-03 | P1 | G-124, G-127, HO-350 |
+| [x] EB-06 | Lepas sematan = ujian langsung dikunci | Cl | EB-02 | P1 | G-124, HO-346, HO-349, review HO-402 |
+| [x] EB-07 | Bukti APK asli (key attestation) + tolak root/emulator/APK diubah | Cl | EB-03 | P1 | G-124, G-127, HO-350, review HO-402 |
 | [ ] EB-08 | Deteksi alat bantu curang (overlay, layar terbagi, aksesibilitas, cermin layar, opsi pengembang) | Cl | EB-02 | P1 | G-124 |
 | [ ] EB-09 | Foto berkala kamera terbuka + monitor pengawas [UI] | Cl | EB-02 | P1 | G-124 |
-| [r] EB-10 | Alamat khusus laptop sekolah (`ADDR_LAPTOP`) | Cl | EB-07 | P1 | G-135, HO-370 |
+| [x] EB-10 | Alamat khusus laptop sekolah (`ADDR_LAPTOP`) | Cl | EB-07 | P1 | G-135, HO-370, review HO-402 |
 
 #### UI-REF Tampilan ringan
 - [x] Hapus garis bawah judul kartu tautan dan uji navigasi keyboard.
@@ -272,13 +272,13 @@ Keputusan owner 2026-12-17 (G-123):
 - [x] Jembatan JS sempit `CBTGoUjian.mulaiKunci()/selesaiKunci()/versi()`; `mulaiKunci` hanya berlaku bila URL aktif = halaman sesi di server yang sama. `ujian.js` melewati gerbang layar penuh bila `data-aplikasi`
 - [x] Perbaikan EB-01: server tak terjangkau dulu layar putih >70 dtk; kini panel "Menghubungkan" lalu layar galat setelah 15 dtk; renderer WebView mati = Activity dibuat ulang
 - [x] Keluar saat ujian: tombol kembali membuka dialog PIN di halaman ujian; `POST /api/sesi/{id}/keluar-aplikasi` (5 salah per siswa lalu 429 5 menit); berhasil = sesi `keluar_paksa` + log `sesi.keluar_aplikasi`, tanpa pelanggaran (G-125); PIN tidak disimpan di APK; PIN tampil di monitor
-- Tes: instrumentasi minimal (FLAG_SECURE terpasang, URL luar ditolak); uji manual di emulator.
+- Tes: rencana awal instrumentasi + emulator; diganti uji manual di HP nyata SM-N960F karena mesin tanpa KVM (HO-345: screencap 0 byte, URL luar ditolak). Tes instrumentasi tidak ada (HO-402).
 - Batas teknis: tanpa mode device-owner, screen pinning bisa dilepas pengguna pada sebagian versi Android; pelepasan terdeteksi sebagai `blur`/`pindah_tab`, tidak dapat dicegah sepenuhnya.
 
 ##### EB-03 Server
-- [ ] `perangkat.Aplikasi(ua) (versi string, ok bool)` mengenali penanda `CBTGoUjian/`; tes tabel termasuk UA palsu dan Exambro
-- [ ] `pelanggaran.js`: gerbang layar penuh dilewati bila halaman ditandai `data-aplikasi="1"` (kiosk native menggantikan Fullscreen API; di WebView `requestFullscreen` tidak berlaku tanpa `onShowCustomView`)
-- [ ] Siswa HP tanpa penanda ditolak di halaman mulai ujian (dan API mulai) dengan pesan + tautan unduh; laptop tidak terpengaruh. Klien dinilai dari UA server, bukan klaim klien
+- [x] `perangkat.Aplikasi(ua) string` (versi kosong = bukan APK) mengenali penanda `CBTGoUjian/`; tes tabel `aplikasi_test.go` (dfd9ec1)
+- [x] Gerbang layar penuh dilewati bila halaman ditandai `data-aplikasi="1"` dan jembatan ada (dikerjakan di `ujian.js:8`, bukan `pelanggaran.js`) (kiosk native menggantikan Fullscreen API; di WebView `requestFullscreen` tidak berlaku tanpa `onShowCustomView`)
+- [x] Siswa HP tanpa penanda ditolak di halaman mulai ujian (dan API mulai) dengan pesan + tautan unduh; laptop tidak terpengaruh. Klien dinilai dari UA server, bukan klaim klien (mode `BUKTI_APLIKASI=ua`, `halaman/siswa_ujian.go:157`)
 - [ ] Monitor pengawas menampilkan "Aplikasi v<versi>" / "Browser" per sesi
 - Batas: penanda UA bisa dipalsukan (lihat G-046); ini penghalang, bukan bukti. Penguat opsional (tanda tangan HMAC per perangkat) tidak dikerjakan di v1.
 
@@ -296,7 +296,7 @@ Keputusan owner 2026-12-17 (G-123):
 - [x] Mode `BUKTI_APLIKASI=wajib` (bawaan): semua siswa wajib sesi terbukti di konfirmasi, mulai, halaman sesi, dan `/api/sesi/*`; `ua` = perilaku EB-03. Daftar cabut + akar Google tertanam, `make perbarui-bukti-aplikasi`
 - [x] Pemeriksaan lokal (`PemeriksaanPerangkat.kt`, HO-347): su/Magisk/KernelSU (jalur `su`, paket di `<queries>`, `test-keys`), Xposed/LSPosed (paket + kelas `XposedBridge`), Frida (port 27042 + `/proc/self/maps`), emulator (ciri `Build`), `debuggable`; gagal = panel "HP belum memenuhi syarat" dengan alasan, halaman server tidak dimuat. Diperiksa saat buka, saat kembali ke app, dan tiap 10 dtk selama ujian
 - [x] Pematangan (HO-348): debugger/ptrace (`TracerPid`), debugging nirkabel, ruang ganda (UID pengguna sekunder, direktori data bukan milik paket), isi-otomatis dan content capture dimatikan; build rilis ditolak di HP dengan debug USB aktif (terverifikasi di SM-N960F)
-- [ ] Pemeriksaan tanda tangan APK di klien sengaja tidak dibuat: APK yang dipatch ikut mematikannya; buktinya hanya sah lewat attestation server (butir pertama)
+- Sengaja tidak dibuat: pemeriksaan tanda tangan APK di klien: APK yang dipatch ikut mematikannya; buktinya hanya sah lewat attestation server (butir pertama)
 
 ##### EB-08 Alat bantu curang
 - [x] Tolak mulai/lanjut bila: layanan aksesibilitas non-sistem aktif (TalkBack bawaan lolos), opsi pengembang/debug USB aktif (hanya build rilis), layar presentasi (HDMI/cast/mirroring); HP lipat dengan layar sampul tidak ikut tertolak
@@ -310,11 +310,12 @@ Keputusan owner 2026-12-17 (G-123):
 
 ##### EB-10 Alamat laptop
 - [x] `ADDR_LAPTOP` divalidasi, alamat kedua pada proses yang sama; laptop boleh tanpa APK hanya di alamat itu (halaman dan API), HP tetap ditolak
-- [ ] Sekolah: port laptop ditutup dari Wi-Fi siswa di router, diuji dari HP
+- Uji router (port laptop ditutup dari Wi-Fi siswa, diuji dari HP) dipindah ke EB-05 karena butuh jaringan sekolah (HO-402)
 
 ##### EB-05 Uji
 - [ ] HP nyata Android 7-9 dan Android 13+ (emulator tidak tersedia, lihat EB-00): login, ujian penuh, pindah app terhitung, tangkapan layar hitam, URL luar ditolak, putus jaringan lalu sambung
 - [ ] HP nyata minimal dua merek (Samsung, Xiaomi/Oppo) bersama AC-07; hasil ke HANDOFF
+- [ ] Sekolah (EB-10): port `ADDR_LAPTOP` ditutup dari Wi-Fi siswa di router, diuji dari HP
 
 File boleh diubah: `android/**`, `Makefile`, `.gitignore`, `internal/perangkat/*`, `web/static/js/{pelanggaran,ujian}.js`, template halaman ujian/mulai/unduh, `internal/halaman` (rute unduh, monitor), `internal/pengaturan` (kunci PIN keluar, hash), `internal/sesi` (verifikasi PIN keluar), `AGENTS.md` (perintah), `docs/{TODO,DECISION,HANDOFF}.md`.
 Di luar scope: iOS, Play Store, MDM/device-owner, deteksi HP kedua, perubahan skema pelanggaran.
@@ -325,7 +326,7 @@ Sumber: analisis kemudahan, alur, keandalan, keamanan, penilaian, operasional, d
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [r] OP-08 | Catat pekerjaan sesudah HO-393 yang belum punya entri HO + abaikan `data/unggahan/` di git | Cl | – | P0 | HO-394, HO-395..HO-400 |
-| [~] QA-07 | Review terpisah tumpukan `[r]` dan perubahan belum di-commit, per kelompok item | Cl | OP-08 | P0 | HO-394, HO-401 |
+| [~] QA-07 | Review terpisah tumpukan `[r]` dan perubahan belum di-commit, per kelompok item | Cl | OP-08 | P0 | HO-394, HO-401, HO-402 |
 | [ ] OP-09 | Commit bertahap per kelompok yang LULUS | Cl | QA-07, GV-11 | P0 | HO-394 |
 | [ ] MS-10 | Nomor peserta kosong: cek kesiapan, peringatan, jalur isi [UI] [DB] | Cl | LP-05b | P0 | K1, G-146 |
 | [ ] BS-18 | Penjaga tipe soal yang belum didukung layar siswa [UI] [DB] | Cl | BS-12 | P0 | K2, G-107, G-143 |
@@ -348,13 +349,14 @@ Sumber: analisis kemudahan, alur, keandalan, keamanan, penilaian, operasional, d
 
 #### QA-07 Review tumpukan
 - [x] Kelompokkan 30 item `[r]` dan perubahan belum di-commit: (1) nomor peserta LP-05a/05b + migrasi 00021-00023; (2) beranda UI-15/UI-16/G-147 + migrasi 00024 pengawas; (3) laporan leger + alur Laporan; (4) bank BS-11..16 + desain ulang Bank soal; (5) nilai essay per siswa; (6) EB-01..07, EB-10; (7) sisa lama (UI-REF, SE-11, UJ-07, RU-01, UJ-08, PW-04/04b, BS-08/09, UJ-03, UJ-05, SE-07, UI-09, OP-06)
-- [~] Tiap kelompok: Prompt review (`docs/eksekusi/04-PROMPT.md`), `CBT_WAJIB_DB=1 make check`, `make test-race` bila menyentuh sesi; hasil LULUS/REVISI di HO. Kelompok 1-5 LULUS di HO-401; 6-7 belum
+- [~] Tiap kelompok: Prompt review (`docs/eksekusi/04-PROMPT.md`), `CBT_WAJIB_DB=1 make check`, `make test-race` bila menyentuh sesi; hasil LULUS/REVISI di HO. Kelompok 1-5 LULUS di HO-401, kelompok 6 LULUS di HO-402; 7 belum
 - [~] Temuan review yang berupa bug masuk antrean, bukan diperbaiki di tempat kecuali kecil. HO-401: leger kelas kosong diperbaiki di tempat (1 baris + tes), `LegerUjian` tanpa `benar_salah` ke NL-06
 - Bukti awal (HO-394): `CBT_WAJIB_DB=1 go test -cover ./...` lulus semua paket, `gofmt` bersih, `go vet` lulus; `make test-race` belum
 
 #### OP-09 Commit bertahap
 - [ ] Satu commit per kelompok QA-07 yang LULUS, format `<ID> <ringkasan>; HO-<n>`; migrasi ikut commit kelompoknya
 - [ ] Tidak push (wewenang owner)
+- Sudah: ca0cab4 (kelompok 4), 8a0b073 (kelompok 1, 2, 3, 5; hunk bertumpuk). Kelompok 6 (EB) sudah ter-commit sebelum QA-07 (dfd9ec1, 4d0a626, f4da8de, d1afa2d), jadi tidak butuh commit kode; hanya docs HO-402. Kelompok 7 belum
 
 #### MS-10 Nomor peserta kosong (K1)
 Masalah: login siswa mencari `NULLIF(nomor_peserta,'')` (`auth/siswa.go:29`); di DB dev 389 dari 389 siswa aktif tanpa nomor. Tidak ada peringatan di Cek kesiapan maupun beranda.
