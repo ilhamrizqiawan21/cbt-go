@@ -9,6 +9,7 @@ import (
 
 	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
+	"cbt-go/internal/bank"
 	"cbt-go/internal/galat"
 	"cbt-go/internal/penilaian"
 	"cbt-go/internal/ujian"
@@ -22,6 +23,9 @@ type selEssay struct {
 	Asal  string // nilai tersimpan di DB; tetap dipakai di awal_* saat render ulang (HO-359 #2)
 	Nilai string
 	Galat string
+	// Ketik: soal essay_ketik; Jawaban = teks ketikan siswa, kosong = tidak menjawab (GV-07 a).
+	Ketik   bool
+	Jawaban string
 }
 
 type barisNilaiEssay struct {
@@ -89,6 +93,9 @@ func susunBarisEssay(papan penilaian.PapanEssay) []barisNilaiEssay {
 		baris := barisNilaiEssay{BarisEssay: b, StatusLabel: labelStatusKoreksi(b.StatusKoreksi), StatusKelas: kelas}
 		for _, s := range papan.Soal {
 			sel := selEssay{Nama: fmt.Sprintf("skor_%d_%d", b.SesiID, s.ID), Awal: fmt.Sprintf("awal_%d_%d", b.SesiID, s.ID)}
+			if s.Tipe == bank.TipeEssayKetik {
+				sel.Ketik, sel.Jawaban = true, b.Jawaban[s.ID]
+			}
 			if v := b.Skor[s.ID]; v != nil {
 				sel.Nilai = skorTampil(*v)
 				sel.Asal = sel.Nilai

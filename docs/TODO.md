@@ -56,11 +56,11 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | GV-04 | Konflik G-006 vs PRD: G-006 menyatakan essay belum didukung, PRD v1 + G-018 + skema memuat `essay_kertas`. Usulan Claude: entri baru "menggantikan G-006: `essay_kertas` didukung di v1, essay diketik (B2) tetap tidak" | BS-01, BS-10, NL-01, NL-04 | [x] G-027 |
 | GV-05 | Lokasi `device_token` sebelum `sesi_ujian` ada. `sesi_login` tidak punya kolom token perangkat, sedangkan `sesi_ujian` baru dibuat saat mulai. Claude memutuskan di kontrak AU-01/SE-01 (opsi: buat `sesi_ujian` saat login, atau migrasi 00002 menambah kolom ke `sesi_login`) lalu minta persetujuan | AU-06, SE-02, RT-02 | [x] G-026 |
 | GV-06 | Rumus nilai akhir resmi. Rekap/ekspor/KKM memakai total poin / poin maksimal × 100 (PRD §5, `penilaian/skor.go:81`), leger memakai rata-rata PG, menjodohkan, essay / 3 (`laporan/leger_ujian.go:247`). Contoh: poin maks 60/20/20, siswa 54/10/10 → rekap 74, leger 63,3 | NL-06, LP-05 | [ ] |
-| GV-07 | Nasib `benar_salah` dan `essay_ketik` di v1: (a) lengkapi layar siswa (benar/salah + BS-17), atau (b) sembunyikan dari bank dan tolak masuk ujian. Penjaga sementara BS-18 tetap dikerjakan dulu | BS-18 lanjutan, BS-17 | [ ] |
+| GV-07 | Nasib `benar_salah` dan `essay_ketik` di v1: (a) lengkapi layar siswa (benar/salah + BS-17), atau (b) sembunyikan dari bank dan tolak masuk ujian. Penjaga sementara BS-18 tetap dikerjakan dulu | BS-18 lanjutan, BS-17 | [x] G-149 (a) |
 | GV-08 | Model pengawas ruang: (a) guru yang ditugaskan di matriks pengawas mendapat akses monitor ruangnya pada slot itu, (b) peran pengawas tersendiri (PW-03, B5), atau (c) tetap akun admin bersama | PW-09 | [ ] |
 | GV-09 | Apakah soal yang belum lolos verifikasi boleh dimulai siswa? Sekarang hanya peringatan (`ujian/kesiapan.go:83`) | UJ-13 | [ ] |
 | GV-10 | Mode `BUKTI_APLIKASI` untuk produksi (`wajib`/`ua`/`bebas`); dev kini `bebas` (G-142) | AC-07, QA-06 | [ ] |
-| GV-11 | Izin commit bertahap untuk perubahan yang belum di-commit (124 berkas per 2026-12-29) dan izin menjalankan `govulncheck` (mengirim daftar dependensi ke vuln.go.dev) | OP-09, QA-05 | [ ] |
+| GV-11 | Izin commit bertahap untuk perubahan yang belum di-commit (124 berkas per 2026-12-29) dan izin menjalankan `govulncheck` (mengirim daftar dependensi ke vuln.go.dev) | OP-09, QA-05 | [~] 2026-12-29: lepas 5 berkas `data/unggahan/` disetujui; `govulncheck` belum diizinkan (QA-05 tetap menunggu) |
 | GV-12 | Boleh ada tombol "bentuk nomor peserta" dari format yang diisi panitia (tetap aksi panitia, bukan migrasi; lihat G-146), atau isi hanya lewat impor/ubah? | MS-10 bagian isi massal | [ ] |
 
 ---
@@ -100,8 +100,6 @@ Disusun ulang dari analisis kematangan 2026-12-29 (HO-394; rincian item baru di 
 | 1 | F0 Amankan pekerjaan | OP-08 catat pekerjaan tanpa HO + `.gitignore` `data/unggahan/` | Cl | menunggu review | HO-395..HO-400; review ikut QA-07 |
 | 2 | F0 Amankan pekerjaan | QA-07 review tumpukan `[r]` (30 item) dan perubahan belum di-commit | Cl | selesai | HO-401: kelompok 1-5 LULUS (1 MAJOR diperbaiki, 1 ke NL-06); HO-402: kelompok 6 (EB) LULUS; HO-403: kelompok 7 LULUS kecuali BS-08/09 (ke BS-18), 1 MAJOR diperbaiki |
 | 3 | F0 Amankan pekerjaan | OP-09 commit bertahap per kelompok item | Cl | belum | Butuh GV-11; sesudah kelompok terkait LULUS di QA-07 |
-| 4 | F1 Pemblokir hari H | MS-10 nomor peserta: peringatan + jalur isi | Cl | [r] HO-404 | K1: 389/389 siswa aktif belum punya nomor, tidak ada yang bisa login. Bagian tombol bentuk otomatis menunggu GV-12 |
-| 5 | F1 Pemblokir hari H | BS-18 penjaga tipe soal yang belum didukung layar siswa | Cl | rinci siap | K2; lanjutannya menunggu GV-07 |
 | 6 | F1 Pemblokir hari H | NL-06 satu rumus nilai akhir | Cl | perlu rinci | T1; butuh GV-06 |
 | 7 | F1 Pemblokir hari H | UI-17 pengingat panitia kembali di beranda admin + lencana sidebar | Cl | rinci siap | Regresi desain ulang G-147 |
 | 8 | F2 Alur peran | UJ-11 pemberitahuan revisi dan tenggat untuk guru | Cl | rinci siap | T3 |
@@ -126,7 +124,7 @@ Disusun ulang dari analisis kematangan 2026-12-29 (HO-394; rincian item baru di 
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: OP-03 + OP-04 (HO-277, G-109, review HO-284), LP-04 (HO-253), OP-07 (HO-251), OP-02 (HO-247), LP-02 (HO-243), G-103 paritas CBT-Sekolah + UI-11b..h (HO-266 s.d. HO-283, review HO-284), LP-01 rekap nilai (HO-240, review HO-241), AC-06 layar penuh laptop (HO-238, review HO-239), AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: BS-18 layar siswa benar/salah + essay ketik (HO-406, G-149), MS-10 nomor peserta kosong (HO-404, review HO-405, G-148), OP-03 + OP-04 (HO-277, G-109, review HO-284), LP-04 (HO-253), OP-07 (HO-251), OP-02 (HO-247), LP-02 (HO-243), G-103 paritas CBT-Sekolah + UI-11b..h (HO-266 s.d. HO-283, review HO-284), LP-01 rekap nilai (HO-240, review HO-241), AC-06 layar penuh laptop (HO-238, review HO-239), AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -328,8 +326,8 @@ Sumber: analisis kemudahan, alur, keandalan, keamanan, penilaian, operasional, d
 | [r] OP-08 | Catat pekerjaan sesudah HO-393 yang belum punya entri HO + abaikan `data/unggahan/` di git | Cl | – | P0 | HO-394, HO-395..HO-400 |
 | [x] QA-07 | Review terpisah tumpukan `[r]` dan perubahan belum di-commit, per kelompok item | Cl | OP-08 | P0 | HO-394, HO-401, HO-402, HO-403 |
 | [ ] OP-09 | Commit bertahap per kelompok yang LULUS | Cl | QA-07, GV-11 | P0 | HO-394 |
-| [r] MS-10 | Nomor peserta kosong: cek kesiapan, peringatan, jalur isi [UI] [DB] | Cl | LP-05b | P0 | K1, G-146, G-148, HO-404 |
-| [ ] BS-18 | Penjaga tipe soal yang belum didukung layar siswa [UI] [DB] | Cl | BS-12 | P0 | K2, G-107, G-143 |
+| [x] MS-10 | Nomor peserta kosong: cek kesiapan, peringatan, jalur isi [UI] [DB] | Cl | LP-05b | P0 | K1, G-146, G-148, HO-404, review HO-405; tombol bentuk otomatis menunggu GV-12 |
+| [x] BS-18 | Penjaga tipe soal yang belum didukung layar siswa [UI] [DB] | Cl | BS-12 | P0 | K2, G-107, G-143, G-149, HO-406 (review LULUS putaran 2) |
 | [ ] NL-06 | Satu rumus nilai akhir di rekap, leger, ekspor, KKM [DB] | Cl | GV-06 | P0 | T1 |
 | [ ] UI-17 | Pengingat panitia di beranda admin + lencana angka di sidebar [UI] | Cl | – | P0 | Regresi G-147 |
 | [ ] UJ-11 | Pemberitahuan revisi dan tenggat soal untuk guru [UI] | Cl | UJ-09 | P0 | T3 |
@@ -368,18 +366,20 @@ Masalah: login siswa mencari `NULLIF(nomor_peserta,'')` (`auth/siswa.go:29`); di
 
 #### BS-18 Penjaga tipe soal (K2)
 Masalah: `ujian.js` hanya menggambar `pg`, `menjodohkan`, `essay_kertas`; `bank.AmbilKeUjian` (`bank/bank_pakai.go:46`) tanpa cek tipe; DB dev: 9 ujian memuat 18 `benar_salah` + 9 `essay_ketik`. Siswa melihat soal tanpa isian, nilai benar/salah selalu 0, penghitung "belum dijawab" tak pernah habis (`ujian.js:1294`).
-- [ ] Satu daftar tipe yang didukung layar siswa (sumber tunggal di Go, dipakai bank, salin, duplikat, impor)
-- [ ] `AmbilKeUjian`, salin soal, dan duplikat menolak tipe di luar daftar dengan pesan jelas
-- [ ] Cek kesiapan: masalah `tipe_tak_didukung` tingkat Bahaya
-- [ ] Bank soal: saringan dan strip tipe hanya menampilkan tipe yang bisa dibuat dan dipakai; label "Essay" diganti "Essay ketik"
-- [ ] Lanjutan sesudah GV-07: (a) layar siswa benar/salah + BS-17, lalu tipe masuk daftar; atau (b) tipe disembunyikan permanen
-- [ ] Tes regresi gagal dulu: bank ke ujian dengan `benar_salah` harus ditolak
+Owner memilih GV-07 (a) sebelum penjaga dikerjakan (G-149), jadi penjaga "tolak masuk ujian" diganti dengan melengkapi layar siswa; alur guru/panitia tidak berubah (editor tetap PG, menjodohkan, essay kertas; impor tidak diubah).
+- [x] Satu daftar tipe: `bank.SemuaTipe` + `bank.TipeSah`, dipakai validator jawaban, saringan bank, opsi tipe dan strip bank; tes `TestLayarSiswa_SemuaTipeSoalDigambar` gagal bila ada tipe tanpa cabang di `renderSoal` (`ujian.js`)
+- [x] ~~`AmbilKeUjian`, salin, duplikat menolak tipe di luar daftar~~ dan ~~Cek kesiapan `tipe_tak_didukung`~~: tidak diperlukan, semua tipe di daftar kini digambar layar siswa
+- [x] Bank soal: label "Essay" diganti "Essay ketik" (satu fungsi label `labelTipeSoal`, juga menamai benar/salah dan essay ketik di daftar soal ujian); saringan tetap menampilkan semua tipe karena semuanya bisa dipakai
+- [x] GV-07 (a): layar siswa benar/salah (tampilan opsi PG, dua opsi tanpa huruf) dan kotak ketik essay (maks 5000, simpan 0,4 dtk sesudah berhenti mengetik atau saat kotak ditinggalkan); batas JS siswa 68 KB (G-149)
+- [x] Papan nilai essay guru: sel skor essay ketik menampilkan "Lihat jawaban" (teks ketikan siswa) atau "Tidak menjawab"; ringkasan "N soal essay"
+- [x] Tes regresi gagal dulu: `TestLayarSiswa_SemuaTipeSoalDigambar` (merah untuk `benar_salah`, `essay_ketik`), `TestNilaiEssay_GETMenampilkanJawabanEssayKetik`
+- [ ] Sisa di luar BS-18: editor soal untuk benar/salah dan essay ketik (BS-08/BS-09, P2) dan saran skor kata kunci (BS-17, P1)
 
 #### NL-06 Satu rumus nilai akhir (T1)
 - [ ] Sesudah GV-06: satu fungsi di `internal/penilaian` dipakai rekap, ekspor, leger, KKM, analisis
 - [ ] Kolom dan teks ringkasan laporan menyebut rumus yang sama; ikon Excel di Rekap dan Laporan menghasilkan angka yang sama
 - [ ] Tes tabel dengan contoh GV-06 (60/20/20, siswa 54/10/10) di semua jalur ekspor
-- [ ] Temuan QA-07 (HO-401): `laporan.LegerUjian` (`laporan/leger_ujian.go:126-133,197-206`) menilai ulang jawaban sendiri dan melewatkan `benar_salah` (tidak masuk maksimum maupun skor). Pakai `penilaian.Hitung`; nasib `benar_salah` ikut GV-07
+- [ ] Temuan QA-07 (HO-401): `laporan.LegerUjian` (`laporan/leger_ujian.go:126-133,197-206`) menilai ulang jawaban sendiri dan melewatkan `benar_salah` (tidak masuk maksimum maupun skor). Pakai `penilaian.Hitung`; GV-07 = (a), jadi `benar_salah` wajib dihitung (G-149)
 
 #### UI-17 Pengingat panitia (regresi G-147)
 Masalah: `tindakanVerifikasi` tetap dihitung (`halaman/beranda.go:558`) tetapi `partial/beranda-admin.html` tidak menampilkannya; sidebar tanpa lencana.
@@ -820,8 +820,8 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | Cl | BS-02 | P1 | Rincian di bawah (`#### BS-05`); status `perlu rinci`; tunduk pada BS-07; pola impor siswa MS-03b |
 | [~] BS-06 | Salin soal antarujian | Cl | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI belum (P1, status `perlu rinci`, rincian di `#### BS-06`) |
 | [x] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | Cl | BS-02, NL-02, GV-01 | P0 | HO-218, review HO-219 (G-082) |
-| [~] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | Domain LULUS di HO-403 (G-107); renderer siswa dan editor ikut BS-18/GV-07 |
-| [~] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | Domain LULUS di HO-403 (G-107); renderer siswa dan editor ikut BS-18/GV-07 |
+| [~] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | Domain LULUS di HO-403 (G-107); renderer siswa benar/salah di BS-18 (HO-406); editor belum |
+| [~] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | Domain LULUS di HO-403 (G-107); layar ketik siswa + baca jawaban di papan nilai di BS-18 (HO-406); editor belum |
 | [x] BS-10 | Soal `essay_kertas` [UI] | Cl | BS-02, GV-04 | P0 | HO-214, review HO-215 |
 | [r] BS-11 | Bank soal mandiri: tabel `bank_soal`, CRUD, data lengkap (level, tag, pembahasan, sumber, tingkat), filter [UI] [DB] | Cl | BS-02 | P1 | G-114; rincian `#### BS-11` |
 | [r] BS-12 | Ambil soal dari bank ke ujian (salinan beku) dan simpan soal ujian ke bank [UI] [DB] | Cl | BS-11 | P1 | HO-333, menunggu review
@@ -829,7 +829,7 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | [r] BS-14 | Impor/ekspor bank XLSX/CSV dengan pratinjau galat per baris dan template [UI] [DB] | Cl | BS-11 | P1 | HO-333, menunggu review
 | [r] BS-15 | Cetak naskah, kunci, kisi-kisi dari butir bank terpilih [UI] | Cl | BS-13 | P1 | HO-333, menunggu review
 | [r] BS-16 | Bobot soal per tipe per mapel diatur admin (`BOBOT_SOAL=admin`) [UI] [DB] | Cl | BS-02 | P1 | G-143, HO-385, menunggu review |
-| [ ] BS-17 | Essay diketik: kata kunci berpoin sebagai saran skor, layar ketik siswa (menuntaskan BS-09) [UI] | Cl | BS-09, BS-16 | P1 | G-143 (2) |
+| [ ] BS-17 | Essay diketik: kata kunci berpoin sebagai saran skor, layar ketik siswa (menuntaskan BS-09) [UI] | Cl | BS-09, BS-16 | P1 | G-143 (2); layar ketik siswa sudah di BS-18 (HO-406), sisa saran skor |
 | [ ] NL-05 | Koreksi essay cepat per soal: saran terisi, Enter lanjut, kelompok jawaban kosong dan sama, terima semua saran [UI] | Cl | BS-17 | P1 | G-143 (2) |
 
 #### BS-01 Kontrak (Claude), implementasi Codex

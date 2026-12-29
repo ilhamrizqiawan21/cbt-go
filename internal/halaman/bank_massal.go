@@ -295,7 +295,7 @@ func tanganiBankSoalEksporPDF(d Deps, pm pengelolaBankMassal) http.HandlerFunc {
 			tabel.Baris = append(tabel.Baris, []string{
 				strconv.Itoa(i + 1),
 				b.NamaMapel,
-				labelTipeBank(b.Tipe),
+				labelTipeSoal(b.Tipe),
 				tanya,
 				kunci,
 				formatBobotForm(b.BobotSeratus),

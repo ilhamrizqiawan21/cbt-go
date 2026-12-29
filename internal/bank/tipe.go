@@ -23,6 +23,21 @@ const (
 	TipeEssayKetik Tipe = "essay_ketik"
 )
 
+// SemuaTipe adalah satu-satunya daftar tipe soal yang diterima bank, validator, saringan bank,
+// dan layar ujian siswa (BS-18). Menambah tipe berarti menambah cabangnya di ujian.js; tes
+// tampilan gagal bila belum.
+var SemuaTipe = []Tipe{TipePG, TipeMenjodohkan, TipeEssayKertas, TipeBenarSalah, TipeEssayKetik}
+
+// TipeSah melaporkan apakah t ada di SemuaTipe.
+func TipeSah(t Tipe) bool {
+	for _, x := range SemuaTipe {
+		if x == t {
+			return true
+		}
+	}
+	return false
+}
+
 // EssayDinilaiGuru: tipe yang tidak punya kunci dan skornya diisi guru (nilai_essay).
 func (t Tipe) EssayDinilaiGuru() bool { return t == TipeEssayKertas || t == TipeEssayKetik }
 

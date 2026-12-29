@@ -14331,3 +14331,65 @@ ok halaman 45.334s | master 572.910s | ujian 176.414s | sesi 498.238s | auth 544
 Belum diverifikasi: tampilan di browser (bilah peringatan 360/1280 px, halaman isi nomor) dan file Excel terkunci dibuka di Excel/LibreOffice; data dev `cbt_go` belum diisi nomornya.
 Berkas: internal/ujian/kesiapan.go, internal/ujian/kesiapan_test.go, internal/halaman/kesiapan.go, internal/halaman/kesiapan_test.go, internal/master/siswa.go, internal/master/crud_g137_test.go, internal/master/impor_baca.go, internal/master/siswa_nomor.go, internal/master/siswa_nomor_test.go, internal/audit/audit.go, internal/halaman/siswa.go, internal/halaman/siswa_nomor.go, internal/halaman/siswa_nomor_test.go, internal/halaman/pasang.go, web/templates/halaman/siswa.html, web/templates/halaman/siswa-nomor.html, web/static/css/app.css, docs/TODO.md, docs/DECISION.md, docs/PANDUAN_HARI_H.md, docs/HANDOFF.md.
 Lanjutan: review MS-10 (sesi bersih), cek browser, lalu isi nomor data dev lewat jalur baru; OP-09 sisa.
+
+### HO-405 | 2026-12-29 | Claude | Review MS-10 (sesi bersih)
+Review terpisah HO-404 (commit 37c1a2d) dengan Prompt review, di sesi baru tanpa konteks penulisan. Hasil: **LULUS**, MS-10 `[x]`.
+- Kebenaran: pratinjau hanya mengisi nomor kosong; duplikat NIS/nomor di file tidak peka huruf; nomor dipakai siswa lain, siswa nonaktif, dan siswa sudah bernomor ditolak per baris. `SimpanIsiNomor` satu transaksi `FOR UPDATE`, semua atau tidak, bentrok indeks unik dipetakan ke `ErrIsiNomorBerubah` (409, kembali ke unggah dengan pesan). Kueri memakai placeholder; kolom `IN` dibangun dari daftar tetap (`s.nis`/`s.nomor_peserta`), bukan input.
+- Otorisasi: kelima rute di `hanyaAdmin`; POST melewati `CrossOriginProtection`. Templat ter-escape; CSV menetralkan rumus di nama/kelas.
+- `nomor_peserta` `NOT NULL DEFAULT ''` (00021), jadi `sqlTanpaNomor` = `= ''` setara dengan `NULLIF` di login.
+- Excel terkunci (dicek dengan tes sekali pakai yang lalu dihapus): A2 terkunci, D2/D3/D50 terbuka dengan format teks, D1 (judul) terkunci; lembar pertama "Nomor peserta"; `BacaIsiNomor` membaca balik XLSX unduhan.
+- Browser (fixture `--demo` :18095, DB uji sementara): bilah "3 siswa aktif belum punya nomor peserta" + saringan "Tanpa nomor peserta" tampil di 1280 px tanpa luapan; unduh CSV -> isi -> unggah -> pratinjau 3 siswa -> simpan -> `?pesan=nomor-terisi`, bilah hilang, Cek kesiapan tanpa tanda nomor; simpan ulang -> "Data siswa berubah sejak pratinjau. Tidak ada nomor yang disimpan."
+- MINOR (tidak memblokir): unggah XLSX hanya diuji lewat tes sekali pakai di atas, belum ada tes permanen.
+Belum diverifikasi: tampilan 360 px dan tema gelap (jendela pratinjau T3 tidak menggambar ulang saat diubah ukurannya; tangkapan layar gagal), Excel/LibreOffice asli (tidak terpasang), data dev `cbt_go` belum diisi nomornya (butuh login admin dev).
+
+### HO-406 | 2026-12-29 | Claude | BS-18 layar siswa benar/salah + essay ketik (GV-07 a, G-149)
+Status BS-18 `[r]`. Owner memilih GV-07 (a) sebelum penjaga dikerjakan dan menyetujui rencana (berkas, batas JS 68 KB, "Lihat jawaban" di papan nilai). Batasan owner: alur yang dirancang tidak berubah. Editor soal tetap PG/menjodohkan/essay kertas, impor tidak diubah, alur menilai tetap.
+
+Temuan awal: editor guru/admin hanya membuat 3 tipe; `benar_salah`/`essay_ketik` masuk lewat impor bank atau data lama. Validasi jawaban server (`bank.ValidasiJawaban`) dan skor (`penilaian/skor.go`) sudah menerima keduanya; yang kurang hanya layar siswa dan tampilan jawaban di papan nilai. Anggaran JS siswa tersisa 34 byte.
+
+Perubahan:
+- `web/static/js/ujian.js`: benar/salah lewat cabang PG (`soal.tipe === "pg" || bs`, opsi tetap Benar/Salah, `penanda tanpa-huruf`); essay ketik `textarea` (maxLength 5000, `spellcheck=false`, autocomplete/autocorrect off, RTL bila soal RTL), simpan paling lambat 2 dtk sesudah ketikan pertama walau terus mengetik (throttle) dan segera saat `change`; spasi saja = `null`; tidak menulis lagi sesudah `selesai`/`diambilAlih`.
+- `web/static/css/app.css`: `.teks-essay-ketik` (+ varian `.arab`), `.jawaban-ketik` di papan nilai.
+- `internal/bank/tipe.go`: `SemuaTipe` + `TipeSah` (tambahan pada berkas kontrak BS-01, bukan perubahan bentuk); dipakai `ValidasiJawaban`, `SaringBank` (`bank_soal.go`, `tipeSah` lokal dihapus), `halaman/bank_soal.go` (spes saringan, opsi tipe, strip).
+- `internal/halaman/soal.go`: `labelTipeSoal` menamai semua tipe (Benar/salah, Essay ketik); `labelTipeBank` dihapus, pemanggilnya (`bank_soal.go`, `bank_cetak.go`, `bank_massal.go`, `bank_impor.go`) memakai `labelTipeSoal`. Label "Essay" -> "Essay ketik".
+- `internal/halaman/nilai_essay.go` + `nilai-essay.html`: sel essay ketik menampilkan `<details>` "Lihat jawaban" (nama siswa + nomor soal untuk pembaca layar, `dir="auto"`) atau "Tidak menjawab"; ringkasan "N soal essay".
+- `internal/tampilan/anggaran_aset_test.go`: batas 64 -> 68 KB (G-149); total kini ±66,7 KB.
+- `docs/TODO.md` (GV-07 `[x]`, GV-11 `[~]`, BS-18, BS-08/09/17, NL-06), `docs/DECISION.md` G-149.
+
+Tes gagal dulu:
+```
+go test ./internal/tampilan -run TestLayarSiswa
+--- FAIL: TestLayarSiswa_SemuaTipeSoalDigambar
+    renderSoal di ujian.js tidak punya cabang untuk tipe "benar_salah"
+    renderSoal di ujian.js tidak punya cabang untuk tipe "essay_ketik"
+go test ./internal/halaman -run TestNilaiEssay
+    tidak memuat "Lihat jawaban" | tidak memuat "Sapi &lt;b&gt;makan&lt;/b&gt; rumput" | tidak memuat "Tidak menjawab"
+```
+Sesudah perbaikan keduanya lulus. Tes `TestUjianJS_HurufPilihanMenurutPosisi` (pencocokan teks) disesuaikan dengan baris huruf baru; `TestBankSoal` mengharapkan `<dt>Essay ketik</dt>`.
+
+Browser (fixture `--serve`, DB uji sementara, soal benar/salah + essay ketik ditambah lewat SQL):
+- Soal benar/salah: 2 opsi "Benar"/"Salah" tanpa huruf; pilih "salah" -> `jawaban.isi = "salah"`. Soal essay: ketik -> tersimpan; dikosongkan -> `null`; muat ulang -> teks dan pilihan kembali.
+- Navigasi: keduanya `dijawab`; dialog kumpulkan "3 soal di aplikasi belum dijawab" (2 PG + 1 jodoh; essay kertas tidak dihitung). Sesudah kumpul: `skor_otomatis = 2.00` (benar/salah benar), nilai 13.
+- Ukuran (gerbang layar penuh disembunyikan sementara di DOM tab uji): 360 px label opsi 320x60, textarea 320x223, tanpa luapan; 1280 px 750x60 / 750x223.
+- Mengetik terus 4,5 dtk tanpa jeda -> `versi = 3` (tersimpan bertahap; sebelum perbaikan throttle hanya sekali di akhir).
+- Papan nilai guru: "2 soal essay", sel essay ketik "Lihat jawaban" berisi teks berbaris (`pre-wrap`), siswa lain "Tidak menjawab", 1280 px tanpa luapan.
+
+Review terpisah putaran 1 (agen go-reviewer): REVISI.
+- MAJOR: debounce 400 ms bisa menahan ketikan selama siswa terus mengetik -> diganti throttle 2 dtk.
+- MAJOR: entri HO belum ada -> entri ini.
+- MINOR diperbaiki: timer menulis cache sesudah selesai (dijaga `selesai || diambilAlih`), koreksi ejaan dimatikan, gaya `.arab` di textarea, `dir="auto"` + nama unik di "Lihat jawaban", tes penanda isian per tipe diperketat.
+- MINOR dicatat, tidak diubah:
+  - Batas body sinkron 256 KB (`apisiswa/kontrak.go:17`) baru terlampaui bila lebih dari ±25 jawaban essay Arab penuh dalam satu kiriman. Essay ketik belum bisa dibuat di editor.
+  - Ctrl+C/V di kotak essay tetap dihitung `copy_paste` (aturan AC-05 lama; alur anti-curang tidak diubah).
+  - Safari iPad bisa keluar layar penuh saat keyboard muncul. Belum diuji di perangkat (AC-07).
+
+Belum diverifikasi: tema gelap dan tangkapan layar (jendela pratinjau T3 tidak menggambar), HP/tablet nyata (AC-07), editor benar/salah & essay ketik (di luar lingkup, BS-08/09).
+
+Gerbang HO-406 (dijalankan sesudah perbaikan putaran 1; sesudahnya hanya CSS font jawaban Arab di papan nilai, `.jawaban-ketik p`):
+```
+CBT_WAJIB_DB=1 make check -> exit=0 (gofmt, go vet, go test -count=1 ./...)
+ok auth 544.610s | bank 369.476s | halaman 66.184s | master 579.791s | penilaian 82.876s | sesi 487.365s | tampilan 0.060s | semua paket ok
+```
+`make test-race` tidak dijalankan (hanya JS/templat/label, tanpa perubahan sesi, goroutine, atau `FOR UPDATE`).
+Review terpisah putaran 2 (agen go-reviewer): **LULUS**. Sisa MINOR "font Arab di jawaban papan nilai" sudah diperbaiki (urutan font Plus Jakarta Sans lalu `--font-arab`). BS-18 `[x]`.
+Lanjutan: OP-09 (lepas 5 berkas `data/unggahan/`), lalu UI-17 (F1 berikutnya yang tidak menunggu keputusan; NL-06 menunggu GV-06).

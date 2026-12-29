@@ -12,7 +12,7 @@ import (
 // ID asli agar kunci dan penilaian tidak berubah.
 func TestUjianJS_HurufPilihanMenurutPosisi(t *testing.T) {
 	js := bacaAsetUji(t, web.Static(), "js/ujian.js")
-	for _, mau := range []string{`spanKode.textContent = soal.tanpa_huruf ? "" : HURUF_PILIHAN.charAt(i)`, `"penanda tanpa-huruf"`, "radio.value = o.id;", "radio.checked = nilai === o.id;", "})(soal.id, o.id));"} {
+	for _, mau := range []string{`spanKode.textContent = soal.tanpa_huruf || bs ? "" : HURUF_PILIHAN.charAt(i)`, `"penanda tanpa-huruf"`, "radio.value = o.id;", "radio.checked = nilai === o.id;", "})(soal.id, o.id));"} {
 		if !strings.Contains(js, mau) {
 			t.Errorf("ujian.js tanpa %q", mau)
 		}

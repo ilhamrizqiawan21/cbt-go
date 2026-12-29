@@ -234,6 +234,10 @@ func labelTipeSoal(t bank.Tipe) string {
 		return "Menjodohkan"
 	case bank.TipeEssayKertas:
 		return "Essay kertas"
+	case bank.TipeBenarSalah:
+		return "Benar/salah"
+	case bank.TipeEssayKetik:
+		return "Essay ketik"
 	default:
 		return string(t)
 	}

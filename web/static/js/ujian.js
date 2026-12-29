@@ -650,7 +650,9 @@
 
     var nilai = jawabanLokal[soal.id];
 
-    if (soal.tipe === "pg") {
+    // Benar/salah memakai tampilan PG dengan dua opsi tetap tanpa huruf (GV-07 a).
+    var bs = soal.tipe === "benar_salah";
+    if (soal.tipe === "pg" || bs) {
       var fs = document.createElement("fieldset");
       var leg = document.createElement("legend");
       leg.className = "sr-only";
@@ -659,7 +661,7 @@
 
       var ul = document.createElement("ul");
       ul.className = "opsi";
-      var opsi = Array.isArray(soal.opsi) ? soal.opsi : [];
+      var opsi = bs ? [{ id: "benar", teks: "Benar" }, { id: "salah", teks: "Salah" }] : Array.isArray(soal.opsi) ? soal.opsi : [];
       for (var i = 0; i < opsi.length; i++) {
         var o = opsi[i];
         var li = document.createElement("li");
@@ -681,8 +683,8 @@
         lbl.setAttribute("for", inputId);
 
         var spanKode = document.createElement("span");
-        spanKode.className = soal.tanpa_huruf ? "penanda tanpa-huruf" : "penanda";
-        spanKode.textContent = soal.tanpa_huruf ? "" : HURUF_PILIHAN.charAt(i);
+        spanKode.className = soal.tanpa_huruf || bs ? "penanda tanpa-huruf" : "penanda";
+        spanKode.textContent = soal.tanpa_huruf || bs ? "" : HURUF_PILIHAN.charAt(i);
 
         var spanTeks = document.createElement("span");
         isiTeksArab(spanTeks, o.teks, adalahRTL, true);
@@ -771,6 +773,34 @@
       pEssay.className = "meta teks-essay-kertas";
       pEssay.textContent = "Jawab soal ini di lembar jawaban kertas.";
       elJawaban.appendChild(pEssay);
+    } else if (soal.tipe === "essay_ketik") {
+      // Essay diketik (GV-07 a): disimpan paling lambat 2 dtk sesudah ketikan pertama walau siswa
+      // terus mengetik, dan segera saat kotak ditinggalkan, lewat antrean yang sama dengan tipe
+      // lain. Batas = MaksJawabanEssay. Koreksi ejaan peramban dimatikan seperti lembar ujian.
+      var ta = document.createElement("textarea"), sIdE = soal.id, tunda = null;
+      ta.className = "textarea teks-essay-ketik";
+      ta.maxLength = 5000;
+      ta.rows = 8;
+      ta.spellcheck = false;
+      ta.setAttribute("autocomplete", "off");
+      ta.setAttribute("autocorrect", "off");
+      ta.value = typeof nilai === "string" ? nilai : "";
+      ta.setAttribute("aria-label", "Jawaban soal " + soal.urutan);
+      if (adalahRTL) {
+        ta.dir = "rtl";
+        ta.classList.add("arab");
+      }
+      var simpanEssay = function () {
+        clearTimeout(tunda);
+        tunda = null;
+        if (selesai || diambilAlih) return;
+        pilihJawaban(sIdE, ta.value.trim() ? ta.value : null);
+      };
+      ta.addEventListener("input", function () {
+        if (!tunda) tunda = setTimeout(simpanEssay, 2000);
+      });
+      ta.addEventListener("change", simpanEssay);
+      elJawaban.appendChild(ta);
     }
 
     var awal = indexAktif === 0;

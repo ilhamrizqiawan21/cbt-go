@@ -10,6 +10,7 @@ import (
 
 	"cbt-go/internal/akses"
 	"cbt-go/internal/auth"
+	"cbt-go/internal/bank"
 	"cbt-go/internal/halaman"
 	"cbt-go/internal/penilaian"
 	"cbt-go/internal/ujian"
@@ -225,5 +226,32 @@ func TestNilaiEssay_POSTGalatMempertahankanNilaiAsal(t *testing.T) {
 		if !strings.Contains(b, ingin) {
 			t.Errorf("tidak ada %q", ingin)
 		}
+	}
+}
+
+// GV-07 a: guru membaca jawaban essay ketik di papan nilai yang sama; essay kertas tanpa tautan.
+func TestNilaiEssay_GETMenampilkanJawabanEssayKetik(t *testing.T) {
+	p := papanContoh()
+	p.Soal[1].Tipe = bank.TipeEssayKetik
+	p.Soal[0].Tipe = bank.TipeEssayKertas
+	p.Baris[0].Jawaban = map[uint64]string{12: "Sapi <b>makan</b> rumput"}
+	rec := jalankanEssay(routerEssay(t, &essayPalsu{papan: p}), reqToken("GET", "/admin/ujian/7/nilai-essay", "", "tok-admin"))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("kode %d", rec.Code)
+	}
+	b := rec.Body.String()
+	for _, mau := range []string{"Lihat jawaban", "Sapi &lt;b&gt;makan&lt;/b&gt; rumput", "Tidak menjawab"} {
+		if !strings.Contains(b, mau) {
+			t.Errorf("tidak memuat %q", mau)
+		}
+	}
+	if n := strings.Count(b, "Lihat jawaban"); n != 1 {
+		t.Errorf("tautan Lihat jawaban = %d, mau 1 (hanya sel essay ketik yang dijawab)", n)
+	}
+	if strings.Contains(b, "soal essay kertas") {
+		t.Error("ringkasan masih menyebut semua soal sebagai essay kertas")
+	}
+	if strings.Contains(b, "<b>makan</b>") {
+		t.Error("jawaban tidak ter-escape")
 	}
 }

@@ -74,7 +74,7 @@ func tanganiBankSoalCetak(d Deps, awal string, pm pengelolaBankMassal) http.Hand
 		mapel := map[string]bool{}
 		total := 0
 		for i, b := range butir {
-			baris[i].TipeLabel = labelTipeBank(b.Tipe)
+			baris[i].TipeLabel = labelTipeSoal(b.Tipe)
 			c := barisCetakBank{barisSoal: baris[i], Butir: b, Nomor: i + 1}
 			if b.Tipe == bank.TipeMenjodohkan {
 				var teks []string

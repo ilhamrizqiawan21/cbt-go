@@ -610,6 +610,8 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .kartu-soal .opsi,
 .kartu-soal .jodoh-daftar,
 .kartu-soal .teks-essay-kertas { font-size: calc(var(--text-base) * var(--skala-teks-soal, 1)); line-height: 1.6; }
+.kartu-soal .teks-essay-ketik { width: 100%; min-height: 12rem; font-size: calc(var(--text-base) * var(--skala-teks-soal, 1)); line-height: 1.6; }
+.kartu-soal .teks-essay-ketik.arab { font-family: var(--font-arab); font-size: calc(1.35rem * var(--skala-teks-soal, 1)); line-height: 1.7; }
 .pertanyaan-soal.arab,
 .jodoh-kiri.arab {
   font-family: var(--font-arab);
@@ -879,6 +881,10 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .tabel-nilai-essay tbody tr:focus-within { background: color-mix(in oklab, var(--primary) 6%, var(--card)); box-shadow: inset 3px 0 0 var(--primary); }
 .tabel-nilai-essay th.kolom-skor-essay, .tabel-nilai-essay td.kolom-skor-essay { width: 1%; white-space: nowrap; text-align: left; }
 .tabel-nilai-essay th.kolom-skor-essay .meta { display: block; font-weight: 400; }
+/* GV-07 a: jawaban essay ketik dibaca di sel skornya; sel tetap nowrap, teks jawaban membungkus. */
+.tabel-nilai-essay .jawaban-ketik { margin: var(--s-1) 0 0; max-width: 22rem; white-space: normal; font-size: var(--text-sm); }
+.tabel-nilai-essay .jawaban-ketik summary { cursor: pointer; color: var(--primary-text); min-height: 24px; }
+.tabel-nilai-essay .jawaban-ketik p { margin: var(--s-1) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; font-family: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", var(--font-arab); }
 .tabel-nilai-essay th.kolom-total-essay, .tabel-nilai-essay td.kolom-total-essay { white-space: nowrap; text-align: right; font-weight: 600; color: var(--foreground); }
 .tabel-nilai-essay tr[data-belum] { background: color-mix(in oklab, var(--warning) 7%, transparent); }
 .tabel-nilai-essay tr[hidden] { display: none; }

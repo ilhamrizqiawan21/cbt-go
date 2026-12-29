@@ -34,10 +34,19 @@ var spesBankSoal = spesKueri{
 	Saring: map[string][]string{
 		"mapel":   nil,
 		"tingkat": nil,
-		"tipe":    {string(bank.TipePG), string(bank.TipeMenjodohkan), string(bank.TipeEssayKertas), string(bank.TipeBenarSalah), string(bank.TipeEssayKetik)},
+		"tipe":    tipeSaringBank(),
 		"level":   bank.LevelKognitif[:],
 		"tag":     nil,
 	},
+}
+
+// tipeSaringBank adalah nilai sah saringan tipe bank soal, dari bank.SemuaTipe (BS-18).
+func tipeSaringBank() []string {
+	out := make([]string, len(bank.SemuaTipe))
+	for i, t := range bank.SemuaTipe {
+		out[i] = string(t)
+	}
+	return out
 }
 
 type barisBank struct {
@@ -101,16 +110,6 @@ type dataBankSoal struct {
 type pilihanUjianBank struct {
 	ID    uint64
 	Label string
-}
-
-func labelTipeBank(t bank.Tipe) string {
-	switch t {
-	case bank.TipeBenarSalah:
-		return "Benar/salah"
-	case bank.TipeEssayKetik:
-		return "Essay"
-	}
-	return labelTipeSoal(t)
 }
 
 func renderBankSoal(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pelaku, awal string, status int, data *dataBankSoal) {
@@ -179,12 +178,9 @@ func muatDataBank(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pe
 	ctx := r.Context()
 	data.Awal, data.Dasar, data.Admin = awal, awal+"/bank-soal", pelaku.Peran == auth.PeranAdmin
 	data.PilihanLevel = bank.LevelKognitif[:]
-	data.PilihanTipe = []opsiPilih{
-		{Nilai: string(bank.TipePG), Label: "Pilihan ganda"},
-		{Nilai: string(bank.TipeMenjodohkan), Label: "Menjodohkan"},
-		{Nilai: string(bank.TipeEssayKertas), Label: "Essay kertas"},
-		{Nilai: string(bank.TipeBenarSalah), Label: "Benar/salah"},
-		{Nilai: string(bank.TipeEssayKetik), Label: "Essay"},
+	data.PilihanTipe = make([]opsiPilih, len(bank.SemuaTipe))
+	for i, t := range bank.SemuaTipe {
+		data.PilihanTipe[i] = opsiPilih{Nilai: string(t), Label: labelTipeSoal(t)}
 	}
 	var err error
 	if data.PilihanMapel, err = d.BankSoal.Mapel(ctx, pelaku); err != nil {
@@ -237,7 +233,7 @@ func muatDataBank(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pe
 		_, _ = jawabGalatBank(w, d, err, "hitung bank soal per tipe")
 		return false
 	}
-	for _, t := range []bank.Tipe{bank.TipePG, bank.TipeMenjodohkan, bank.TipeEssayKertas, bank.TipeBenarSalah, bank.TipeEssayKetik} {
+	for _, t := range bank.SemuaTipe {
 		aktif := data.FTipe == string(t)
 		nilaiBaru := string(t)
 		if aktif {
@@ -249,7 +245,7 @@ func muatDataBank(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pe
 		}
 		data.PerTipe = append(data.PerTipe, rincianTipe{
 			Tipe:   t,
-			Label:  labelTipeBank(t),
+			Label:  labelTipeSoal(t),
 			Jumlah: hitung[t],
 			Taut:   k.URL(data.Dasar, ub),
 			Aktif:  aktif,
@@ -269,7 +265,7 @@ func muatDataBank(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pe
 	}
 	data.Butir = make([]barisBank, len(baris))
 	for i := range baris {
-		baris[i].TipeLabel = labelTipeBank(hasil.Butir[i].Tipe)
+		baris[i].TipeLabel = labelTipeSoal(hasil.Butir[i].Tipe)
 		id := strconv.FormatUint(hasil.Butir[i].ID, 10)
 		data.Butir[i] = barisBank{barisSoal: baris[i], Butir: hasil.Butir[i], TautUbah: k.Aksi(data.Dasar, "ubah", id), TautHapus: k.Aksi(data.Dasar, "hapus", id)}
 	}

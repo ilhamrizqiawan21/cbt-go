@@ -317,7 +317,7 @@ func (l *LayananBank) Daftar(ctx context.Context, p auth.Pelaku, f SaringBank) (
 	if err := staf(p); err != nil {
 		return HasilBank{}, err
 	}
-	if f.Tipe != "" && !tipeSah(f.Tipe) || !LevelSah(f.Level) || f.Tingkat < 0 || f.Tingkat > MaksTingkat {
+	if f.Tipe != "" && !TipeSah(f.Tipe) || !LevelSah(f.Level) || f.Tingkat < 0 || f.Tingkat > MaksTingkat {
 		return HasilBank{}, fmt.Errorf("%w: saringan tidak sah", ErrInputSoal)
 	}
 	ukuran := f.Ukuran
@@ -629,12 +629,4 @@ func (l *LayananBank) Hapus(ctx context.Context, p auth.Pelaku, id uint64) error
 	}
 	l.s.hapusGambarSesudahCommit(ctx, berkasDihapus)
 	return nil
-}
-
-func tipeSah(t Tipe) bool {
-	switch t {
-	case TipePG, TipeMenjodohkan, TipeEssayKertas, TipeBenarSalah, TipeEssayKetik:
-		return true
-	}
-	return false
 }
