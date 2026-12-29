@@ -123,6 +123,8 @@
       dlgImg.src = btn.getAttribute("data-zoom-gambar") || "";
       dlgImg.alt = btn.getAttribute("data-zoom-judul") || "Gambar soal";
       if (dlgJudul) dlgJudul.textContent = btn.getAttribute("data-zoom-judul") || "Pratinjau gambar";
+      // Penangan close global (admin-dasar.js, dasar.js) mengembalikan fokus ke pemicu ini.
+      dlgGambar._cbtPemicu = btn;
       if (typeof dlgGambar.showModal === "function") {
         dlgGambar.showModal();
       } else {

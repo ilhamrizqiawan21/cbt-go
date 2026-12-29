@@ -64,7 +64,7 @@
       {{range .Daftar}}
       <tr>
         <td class="pilih-butir"><input type="checkbox" name="ujian_id" value="{{.ID}}" form="form-atur" aria-label="Pilih {{.NamaMapel}} {{.Judul}}"></td>
-        <td data-label="Jadwal">{{hari .Mulai}}, {{tanggalRingkas .Mulai}}<br><span class="meta">{{jam .Mulai}}–{{jam .Selesai}} WIB</span></td>
+        <td data-label="Jadwal">{{$mulai := tanggalRingkas .Mulai}}{{$selesai := tanggalRingkas .Selesai}}{{hari .Mulai}}, {{$mulai}}<br><span class="meta">{{if eq $mulai $selesai}}{{jam .Mulai}}–{{jam .Selesai}}{{else}}{{jam .Mulai}} – {{hari .Selesai}}, {{$selesai}} {{jam .Selesai}}{{end}} WIB</span></td>
         <td class="kiri" data-utama data-label="Ujian"><strong>{{.NamaMapel}}</strong><br><span class="meta">{{.Judul}}{{if .Kelas}} · {{.Kelas}}{{end}}</span></td>
         <td data-label="Pengampu">{{if .Pengampu}}{{.Pengampu}}{{else}}<span class="meta">Belum ada</span>{{end}}</td>
         <td data-label="Isi soal">
@@ -72,6 +72,7 @@
             <span{{if lt .Jumlah.PG .Target.PG}} data-kurang{{end}}>PG {{.Jumlah.PG}}{{if .Target.PG}}/{{.Target.PG}}{{end}}</span>
             <span{{if lt .Jumlah.Jodoh .Target.Jodoh}} data-kurang{{end}}>Jodoh {{.Jumlah.Jodoh}}{{if .Target.Jodoh}}/{{.Target.Jodoh}}{{end}}</span>
             <span{{if lt .Jumlah.Essay .Target.Essay}} data-kurang{{end}}>Essay {{.Jumlah.Essay}}{{if .Target.Essay}}/{{.Target.Essay}}{{end}}</span>
+            {{if .Jumlah.BS}}<span>Benar-salah {{.Jumlah.BS}}</span>{{end}}
           </span>
         </td>
         <td data-label="Status">

@@ -70,6 +70,34 @@ func siapkanRouterDengan(t *testing.T, ku halaman.PengelolaUjian) http.Handler {
 	})
 }
 
+func TestVerifikasiSoal_PapanBenarSalahDanJadwalMultiHari(t *testing.T) {
+	mulai := wib(2026, 12, 28, 18, 30)
+	v := &verifikatorPalsu{daftar: []ujian.BarisVerifikasi{
+		{Ujian: ujian.Ujian{ID: 7, Judul: "Contoh", Mulai: mulai, Selesai: wib(2027, 1, 27, 19, 30), StatusSoal: ujian.StatusSoalDraf},
+			NamaMapel: "MTK", Jumlah: ujian.JumlahSoal{PG: 2, Jodoh: 1, Essay: 1, BS: 1, Total: 5}},
+		{Ujian: ujian.Ujian{ID: 8, Judul: "Tanpa BS", Mulai: mulai, Selesai: mulai.Add(time.Hour), StatusSoal: ujian.StatusSoalDraf},
+			NamaMapel: "IPA", Jumlah: ujian.JumlahSoal{PG: 1, Total: 1}},
+	}}
+	rec := httptest.NewRecorder()
+	routerVerifikasi(t, v).ServeHTTP(rec, reqToken(http.MethodGet, "/admin/verifikasi-soal", "", "tok-admin"))
+	b := rec.Body.String()
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d", rec.Code)
+	}
+	if n := strings.Count(b, "Benar-salah "); n != 1 {
+		t.Fatalf("hitungan benar-salah tampil %d kali, ingin 1 (hanya ujian yang punya)", n)
+	}
+	if !strings.Contains(b, "Benar-salah 1") {
+		t.Fatal("hitungan benar-salah tidak tampil")
+	}
+	if !strings.Contains(b, "27 Jan 2027 19.30") {
+		t.Fatal("jadwal multi-hari tanpa tanggal selesai")
+	}
+	if !strings.Contains(b, "18.30–19.30 WIB") {
+		t.Fatal("jadwal satu hari berubah format")
+	}
+}
+
 func TestVerifikasiSoal_Papan(t *testing.T) {
 	mulai := wib(2026, 12, 30, 7, 30)
 	v := &verifikatorPalsu{daftar: []ujian.BarisVerifikasi{

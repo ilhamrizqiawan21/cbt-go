@@ -39,7 +39,7 @@
     <div class="kepala-kesiapan">
       <div>
         <h2 class="judul-kartu"><a class="tautan-judul" href="/admin/ujian/{{.UjianID}}">{{.Judul}}</a></h2>
-        <p class="meta">{{.Mapel}} · {{hari .Mulai}}, {{tanggalRingkas .Mulai}} · {{jam .Mulai}}–{{jam .Selesai}} WIB · <span class="angka">{{.JumlahSoal}}</span> soal · <span class="angka">{{.Rombel}}</span> rombel · <span class="angka">{{.Peserta}}</span> peserta</p>
+        <p class="meta">{{.Mapel}} · {{$mulai := tanggalRingkas .Mulai}}{{$selesai := tanggalRingkas .Selesai}}{{if eq $mulai $selesai}}{{hari .Mulai}}, {{$mulai}} · {{jam .Mulai}}–{{jam .Selesai}}{{else}}{{hari .Mulai}}, {{$mulai}} {{jam .Mulai}} – {{hari .Selesai}}, {{$selesai}} {{jam .Selesai}}{{end}} WIB · <span class="angka">{{.JumlahSoal}}</span> soal · <span class="angka">{{.Rombel}}</span> rombel · <span class="angka">{{.Peserta}}</span> peserta</p>
       </div>
       {{if not .Siap}}<span class="badge st-terkunci">Perlu perbaikan</span>{{else if .Masalah}}<span class="badge st-menunggu">Siap, ada catatan</span>{{else}}<span class="badge st-selesai">Siap</span>{{end}}
     </div>

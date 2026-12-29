@@ -56,6 +56,23 @@
 
   // Huruf menurut posisi di layar; ID asli pilihan tetap yang disimpan dan dinilai.
   var HURUF_PILIHAN = "ABCDEFGHIJ";
+  // Nama berkas gambar soal/opsi dari server: 32 hex + ekstensi (internal/gambar).
+  var POLA_GAMBAR = /^[0-9a-f]{32}\.(jpg|png)$/;
+
+  // Gambar opsi PG; berkasnya boleh dibuka siswa selama sesi (siswaBerhakGambar memeriksa soal.opsi).
+  function buatGambarOpsi(o) {
+    var img = document.createElement("img");
+    img.className = "gambar-opsi";
+    img.alt = "Gambar " + (o.teks || "pilihan");
+    img.src = "/media/soal/" + o.gambar;
+    img.addEventListener("error", function () {
+      var pesan = document.createElement("span");
+      pesan.className = "meta";
+      pesan.textContent = "Gambar pilihan belum termuat.";
+      img.replaceWith(pesan);
+    });
+    return img;
+  }
   var soalList = [];
   var jawabanLokal = {};
   var indexAktif = 0;
@@ -626,7 +643,7 @@
       while (elGambar.firstChild) {
         elGambar.removeChild(elGambar.firstChild);
       }
-      if (/^[0-9a-f]{32}\.(jpg|png)$/.test(soal.gambar || "")) {
+      if (POLA_GAMBAR.test(soal.gambar || "")) {
         var img = document.createElement("img");
         img.className = "gambar-soal";
         img.alt = "";
@@ -688,6 +705,9 @@
 
         var spanTeks = document.createElement("span");
         isiTeksArab(spanTeks, o.teks, adalahRTL, true);
+        if (!bs && POLA_GAMBAR.test(o.gambar || "")) {
+          spanTeks.appendChild(buatGambarOpsi(o));
+        }
 
         lbl.appendChild(spanKode);
         lbl.appendChild(spanTeks);
