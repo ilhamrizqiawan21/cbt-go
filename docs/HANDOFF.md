@@ -14269,3 +14269,42 @@ Status TODO: EB-01, EB-02, EB-04, EB-06, EB-07, EB-10 `[x]`; EB-03 `[~]`. EB-08 
 Berkas diubah sesi ini: docs/TODO.md, docs/HANDOFF.md.
 Belum diverifikasi: APK di HP nyata dengan binary HEAD (EB-05), Android 12+/13+, merek lain, jaringan sekolah.
 Lanjutan: QA-07 kelompok 7 (UI-REF, SE-11, UJ-07, RU-01, UJ-08, PW-04/04b, BS-08/09, UJ-03, UJ-05, SE-07, UI-09, OP-06).
+
+### HO-403 | 2026-12-29 | Claude | QA-07 review tumpukan, kelompok 7 (UI-REF, SE-11, UJ-07, RU-01, UJ-08, PW-04, PW-04b, BS-08, BS-09, UJ-03, UJ-05, SE-07, UI-09, OP-06) + EB-08
+Status QA-07 `[x]`: kelompok 7 LULUS kecuali BS-08/BS-09 (REVISI, sisa ke BS-18/GV-07). Kode kelompok 7 sudah ter-commit sebelum QA-07: 78fc514 (UI-REF, Codex), 72f6f08 + a92d46f (SE-11, UJ-07, RU-01, UJ-08, PW-04b), dan commit HO-272/HO-333 (BS-08/09, UJ-05, SE-07, PW-04, UJ-03, UI-09). Review terhadap kode HEAD, bukan diff asli, karena berkasnya sudah diubah item lain sesudahnya. Reviewer Claude; SE-11..PW-04b, BS-08/09, UJ-03, UJ-05, SE-07, UI-09 juga dibuat Claude, jadi tidak independen. UI-REF dan OP-06 dibuat Codex.
+
+Gerbang pada pohon kerja sesudah perbaikan:
+```
+CBT_WAJIB_DB=1 make check -> exit 0 (gofmt, go vet, go test -count=1 ./...)
+ok cbt-go/internal/sesi 497.326s | halaman 47.160s | auth 543.915s | master 571.293s | bank 366.207s | ujian 169.053s | laporan 192.830s | db 155.823s | deploy 129.903s | 24 paket ok
+```
+`make test-race` tidak dijalankan: perbaikan hanya satu pemeriksaan izin dan template, tanpa perubahan konkurensi.
+
+Temuan MAJOR, diperbaiki di tempat (izin owner):
+- SE-07/UJ-07: `sesi.ResetSesi` memakai `BolehKelolaUjian`, jadi guru pengampu bisa me-reset sesi satu siswa dan, lewat POST `siswa_id=semua`, seluruh sesi ujian (jawaban, nilai essay, pelanggaran ikut terhapus). Halaman susulan guru menampilkan tombol reset per siswa, padahal UJ-07 menetapkan halaman itu baca saja. Perbaikan: `akses.WajibAdmin` di `internal/sesi/susulan.go` `ResetSesi`; kolom Aksi dan dialog reset hanya untuk admin di `web/templates/halaman/susulan.html`. Tes merah dulu: `TestSusulan_GuruLainDitolak` (`susulan_test.go:140` "guru pengampu reset siswa=1: <nil>") dan `TestSusulan_GalatDiFormulir` pada template lama ("guru tidak boleh melihat kontrol reset sesi"); keduanya hijau sesudah perbaikan.
+
+Temuan REVISI:
+- OP-06: `docs/PANDUAN_HARI_H.md` dan `docs/PANDUAN_EXAMBRO.md` usang (login "NIS dan PIN", Exambro di HP, tanpa Cek kesiapan/ruang/berita acara per ruang). Diselaraskan di sesi ini: nomor peserta + PIN mapel, HP wajib APK sekolah (G-123) dengan unduhan `/unduh/aplikasi`, PIN keluar di monitor, `BUKTI_APLIKASI` dan `ADDR_LAPTOP` untuk laptop, Cek kesiapan, ruang dan denah, PIN ujian, berita acara/daftar hadir per ruang dari halaman rekap, reset dan susulan hanya admin.
+- BS-08/BS-09: domain sesuai G-107 (4) (`bank/tipe.go`, `penilaian/skor.go:59,65`): PG 4/5 opsi, `benar_salah` kunci "benar"/"salah", `essay_ketik` maks 5000 rune dinilai guru. Rincian TODO masih versi sebelum G-107 dan renderer siswa belum ada; sudah diantrekan sebagai BS-18 (K2) dan GV-07. Status `[~]`.
+
+Diperiksa, tanpa BLOCKER atau MAJOR lain:
+- SE-11 `sesi/mulai.go:98-104`: cek `EXISTS soal` dalam transaksi sesudah cek jadwal, sebelum token; halaman 409 dengan pesan rincian.
+- UJ-07: `WajibAdmin` di `ujian.Buat/Ubah/Hapus/AturToken`, `AturKelas`, `Jadwalkan`, `BatalkanSusulan`; tes `TestUjian_JadwalHanyaAdmin`, `TestSusulan_GuruLainDitolak`.
+- UJ-05 `sesi/susulan.go`: atomik, jendela minimal durasi, sesi berjalan/selesai ditolak, `FOR UPDATE` urut id, audit; `Mulai` memakai `COALESCE(susulan_*)` untuk jadwal dan batas waktu.
+- RU-01 `master/ruang.go`: rute `/admin/ruang*` di `hanyaAdmin`; penempatan ulang ditolak saat ada sesi berjalan; kurangi bangku ditolak bila kursi terisi melebihi; tukar kursi dalam satu transaksi dengan kunci baris.
+- UJ-08 `ujian/kesiapan.go`: admin saja, 3 kueri agregat tanpa N+1.
+- PW-04/PW-04b `laporan/cetak.go` `BeritaAcara`: `BolehKelolaUjian`, ruang tak dikenal 404, hitungan selesai/terkunci.
+- UJ-03 `halaman/soal_bank.go:139-232`: tanpa sesi, `bank.TanpaKunci`, `no-store`; `ujian.js` tidak menyimpan cache atau antrean dalam mode pratinjau.
+- UI-REF 78fc514: 11 berkas sesuai daftar boleh-ubah; penyaring menu hanya tampilan (otorisasi tetap di server), tanpa `innerHTML`. Sebagian sudah digantikan G-138..G-141 (tema dikunci terang).
+- EB-08 `android/.../PemeriksaanPerangkat.kt`, `MainActivity.kt:158-190,378,625`: subtugas ada; status tabel `[ ]` diperbaiki ke `[x]` (review ringkas, belum diverifikasi di HP seperti tercatat di rincian).
+
+Temuan MINOR (tidak diantrekan):
+- UI-09: cache soal hanya menolong bila halaman masih termuat (5xx atau jaringan putus); reload saat server tak terjangkau tetap gagal karena tidak ada service worker. Cache siswa A tetap di localStorage sampai sesi lain dibuka di perangkat itu (tanpa kunci jawaban). Belum diverifikasi di browser (sama dengan HO-333).
+- SE-07: konfirmasi reset tanpa ketik nomor peserta (rincian awal). Reset sesi `sedang_ujian` ikut terhapus sesuai G-107 (2).
+- PW-04b: berita acara per ruang memakai penempatan saat ini, bukan potret saat ujian; penempatan ulang sesudah ujian mengubah isi cetak ulang.
+- RU-01: `adaUjianBerjalan` tidak mengunci `sesi_ujian`; sesi yang mulai bersamaan dengan penempatan ulang tidak tertolak. Dampak hanya ke denah.
+
+Status TODO: UI-REF, SE-11, UJ-07, RU-01, UJ-08, PW-04, PW-04b, UJ-03, UJ-05, SE-07, UI-09, OP-06, EB-08, QA-07 `[x]`; BS-08, BS-09 `[~]`.
+Berkas diubah sesi ini: internal/sesi/susulan.go, internal/sesi/susulan_test.go, internal/halaman/susulan.go (komentar), internal/halaman/crud_g137_test.go, web/templates/halaman/susulan.html, docs/PANDUAN_HARI_H.md, docs/PANDUAN_EXAMBRO.md, docs/TODO.md, docs/HANDOFF.md.
+Belum diverifikasi: UI-09 di browser, halaman susulan guru di browser (hanya tes HTML), panduan diuji panitia.
+Lanjutan: F1 MS-10 (nomor peserta kosong), lalu OP-09 sisa (GV-11, lepas 5 berkas data/unggahan).

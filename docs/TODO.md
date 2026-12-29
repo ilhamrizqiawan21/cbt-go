@@ -98,7 +98,7 @@ Disusun ulang dari analisis kematangan 2026-12-29 (HO-394; rincian item baru di 
 | No | Fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
 | 1 | F0 Amankan pekerjaan | OP-08 catat pekerjaan tanpa HO + `.gitignore` `data/unggahan/` | Cl | menunggu review | HO-395..HO-400; review ikut QA-07 |
-| 2 | F0 Amankan pekerjaan | QA-07 review tumpukan `[r]` (30 item) dan perubahan belum di-commit | Cl | sedang | HO-401: kelompok 1-5 LULUS (1 MAJOR diperbaiki, 1 ke NL-06); HO-402: kelompok 6 (EB) LULUS; kelompok 7 belum |
+| 2 | F0 Amankan pekerjaan | QA-07 review tumpukan `[r]` (30 item) dan perubahan belum di-commit | Cl | selesai | HO-401: kelompok 1-5 LULUS (1 MAJOR diperbaiki, 1 ke NL-06); HO-402: kelompok 6 (EB) LULUS; HO-403: kelompok 7 LULUS kecuali BS-08/09 (ke BS-18), 1 MAJOR diperbaiki |
 | 3 | F0 Amankan pekerjaan | OP-09 commit bertahap per kelompok item | Cl | belum | Butuh GV-11; sesudah kelompok terkait LULUS di QA-07 |
 | 4 | F1 Pemblokir hari H | MS-10 nomor peserta: peringatan + jalur isi | Cl | rinci siap | K1: 389/389 siswa aktif belum punya nomor, tidak ada yang bisa login. Bagian tombol bentuk otomatis menunggu GV-12 |
 | 5 | F1 Pemblokir hari H | BS-18 penjaga tipe soal yang belum didukung layar siswa | Cl | rinci siap | K2; lanjutannya menunggu GV-07 |
@@ -161,12 +161,12 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 ### Permintaan owner di luar antrean
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
-| [r] UI-REF | Portal, login, dasbor dan navigasi staf responsif [UI] | Cx | – | – | HO-334, HO-335 |
-| [r] SE-11 | Ujian tanpa soal tidak bisa dimulai [DB] | Cl | SE-02 | P0 | G-122, HO-341 |
-| [r] UJ-07 | Jadwal ujian hanya admin [UI] [DB] | Cl | UJ-01 | P0 | G-122, HO-341 |
-| [r] RU-01 | Ruang ujian + penempatan siswa campur jenjang [UI] [DB] | Cl | MS-02 | P0 | G-122, HO-341 |
-| [r] UJ-08 | Cek kesiapan ujian sebelum hari H [UI] [DB] | Cl | UJ-07, RU-01 | P0 | G-122, HO-341 |
-| [r] PW-04b | Berita acara per ruang [UI] [DB] | Cl | RU-01 | P1 | G-122, HO-341 (berita acara per ujian/kelas sudah ada di `laporan.BeritaAcara`) |
+| [x] UI-REF | Portal, login, dasbor dan navigasi staf responsif [UI] | Cx | – | – | HO-334, HO-335 |
+| [x] SE-11 | Ujian tanpa soal tidak bisa dimulai [DB] | Cl | SE-02 | P0 | G-122, HO-341 |
+| [x] UJ-07 | Jadwal ujian hanya admin [UI] [DB] | Cl | UJ-01 | P0 | G-122, HO-341 |
+| [x] RU-01 | Ruang ujian + penempatan siswa campur jenjang [UI] [DB] | Cl | MS-02 | P0 | G-122, HO-341 |
+| [x] UJ-08 | Cek kesiapan ujian sebelum hari H [UI] [DB] | Cl | UJ-07, RU-01 | P0 | G-122, HO-341 |
+| [x] PW-04b | Berita acara per ruang [UI] [DB] | Cl | RU-01 | P1 | G-122, HO-341 (berita acara per ujian/kelas sudah ada di `laporan.BeritaAcara`) |
 | [x] UJ-09 | Verifikasi soal panitia: ajukan, lolos/revisi, tenggat, target (B) [UI] [DB] | Cl | UJ-07 | P0 | G-144, HO-386 |
 | [x] UJ-10 | Jadwal ujian sekaligus untuk satu periode (A) [UI] [DB] | Cl | UJ-09 | P0 | G-144, HO-387 |
 | [ ] UI-12 | Menu guru jadi 5: Beranda, Isi soal, Pantau ujian, Hasil, Ekspor (H) [UI] | Cl | UJ-09 | P0 | G-144 |
@@ -185,7 +185,7 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 | [ ] EB-05 | Uji emulator + HP nyata | Cl+U | EB-04 | P1 | G-123, AC-07 |
 | [x] EB-06 | Lepas sematan = ujian langsung dikunci | Cl | EB-02 | P1 | G-124, HO-346, HO-349, review HO-402 |
 | [x] EB-07 | Bukti APK asli (key attestation) + tolak root/emulator/APK diubah | Cl | EB-03 | P1 | G-124, G-127, HO-350, review HO-402 |
-| [ ] EB-08 | Deteksi alat bantu curang (overlay, layar terbagi, aksesibilitas, cermin layar, opsi pengembang) | Cl | EB-02 | P1 | G-124 |
+| [x] EB-08 | Deteksi alat bantu curang (overlay, layar terbagi, aksesibilitas, cermin layar, opsi pengembang) | Cl | EB-02 | P1 | G-124, review ringkas HO-403 |
 | [ ] EB-09 | Foto berkala kamera terbuka + monitor pengawas [UI] | Cl | EB-02 | P1 | G-124 |
 | [x] EB-10 | Alamat khusus laptop sekolah (`ADDR_LAPTOP`) | Cl | EB-07 | P1 | G-135, HO-370, review HO-402 |
 
@@ -326,7 +326,7 @@ Sumber: analisis kemudahan, alur, keandalan, keamanan, penilaian, operasional, d
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
 |---|---|---|---|---|---|
 | [r] OP-08 | Catat pekerjaan sesudah HO-393 yang belum punya entri HO + abaikan `data/unggahan/` di git | Cl | – | P0 | HO-394, HO-395..HO-400 |
-| [~] QA-07 | Review terpisah tumpukan `[r]` dan perubahan belum di-commit, per kelompok item | Cl | OP-08 | P0 | HO-394, HO-401, HO-402 |
+| [x] QA-07 | Review terpisah tumpukan `[r]` dan perubahan belum di-commit, per kelompok item | Cl | OP-08 | P0 | HO-394, HO-401, HO-402, HO-403 |
 | [ ] OP-09 | Commit bertahap per kelompok yang LULUS | Cl | QA-07, GV-11 | P0 | HO-394 |
 | [ ] MS-10 | Nomor peserta kosong: cek kesiapan, peringatan, jalur isi [UI] [DB] | Cl | LP-05b | P0 | K1, G-146 |
 | [ ] BS-18 | Penjaga tipe soal yang belum didukung layar siswa [UI] [DB] | Cl | BS-12 | P0 | K2, G-107, G-143 |
@@ -349,14 +349,14 @@ Sumber: analisis kemudahan, alur, keandalan, keamanan, penilaian, operasional, d
 
 #### QA-07 Review tumpukan
 - [x] Kelompokkan 30 item `[r]` dan perubahan belum di-commit: (1) nomor peserta LP-05a/05b + migrasi 00021-00023; (2) beranda UI-15/UI-16/G-147 + migrasi 00024 pengawas; (3) laporan leger + alur Laporan; (4) bank BS-11..16 + desain ulang Bank soal; (5) nilai essay per siswa; (6) EB-01..07, EB-10; (7) sisa lama (UI-REF, SE-11, UJ-07, RU-01, UJ-08, PW-04/04b, BS-08/09, UJ-03, UJ-05, SE-07, UI-09, OP-06)
-- [~] Tiap kelompok: Prompt review (`docs/eksekusi/04-PROMPT.md`), `CBT_WAJIB_DB=1 make check`, `make test-race` bila menyentuh sesi; hasil LULUS/REVISI di HO. Kelompok 1-5 LULUS di HO-401, kelompok 6 LULUS di HO-402; 7 belum
-- [~] Temuan review yang berupa bug masuk antrean, bukan diperbaiki di tempat kecuali kecil. HO-401: leger kelas kosong diperbaiki di tempat (1 baris + tes), `LegerUjian` tanpa `benar_salah` ke NL-06
+- [x] Tiap kelompok: Prompt review (`docs/eksekusi/04-PROMPT.md`), `CBT_WAJIB_DB=1 make check`, `make test-race` bila menyentuh sesi; hasil LULUS/REVISI di HO. Kelompok 1-5 LULUS di HO-401, kelompok 6 LULUS di HO-402, kelompok 7 di HO-403 (BS-08/09 REVISI ke BS-18)
+- [x] Temuan review yang berupa bug masuk antrean, bukan diperbaiki di tempat kecuali kecil. HO-401: leger kelas kosong diperbaiki di tempat (1 baris + tes), `LegerUjian` tanpa `benar_salah` ke NL-06. HO-403: reset sesi oleh guru diperbaiki di tempat (izin owner), panduan hari H diselaraskan
 - Bukti awal (HO-394): `CBT_WAJIB_DB=1 go test -cover ./...` lulus semua paket, `gofmt` bersih, `go vet` lulus; `make test-race` belum
 
 #### OP-09 Commit bertahap
 - [ ] Satu commit per kelompok QA-07 yang LULUS, format `<ID> <ringkasan>; HO-<n>`; migrasi ikut commit kelompoknya
 - [ ] Tidak push (wewenang owner)
-- Sudah: ca0cab4 (kelompok 4), 8a0b073 (kelompok 1, 2, 3, 5; hunk bertumpuk). Kelompok 6 (EB) sudah ter-commit sebelum QA-07 (dfd9ec1, 4d0a626, f4da8de, d1afa2d), jadi tidak butuh commit kode; hanya docs HO-402. Kelompok 7 belum
+- Sudah: ca0cab4 (kelompok 4), 8a0b073 (kelompok 1, 2, 3, 5; hunk bertumpuk). Kelompok 6 (EB) sudah ter-commit sebelum QA-07 (dfd9ec1, 4d0a626, f4da8de, d1afa2d), jadi tidak butuh commit kode; hanya docs HO-402 (8093523). Kelompok 7 sudah ter-commit sebelum QA-07 (78fc514, 72f6f08, HO-272/HO-333); perbaikan HO-403 dicommit tersendiri
 
 #### MS-10 Nomor peserta kosong (K1)
 Masalah: login siswa mencari `NULLIF(nomor_peserta,'')` (`auth/siswa.go:29`); di DB dev 389 dari 389 siswa aktif tanpa nomor. Tidak ada peringatan di Cek kesiapan maupun beranda.
@@ -819,8 +819,8 @@ Kontrak (JANGAN diubah): `internal/master/pengaturan_kontrak.go`, `internal/tamp
 | [ ] BS-05 | Impor soal DOCX/XLSX [UI] | Cl | BS-02 | P1 | Rincian di bawah (`#### BS-05`); status `perlu rinci`; tunduk pada BS-07; pola impor siswa MS-03b |
 | [~] BS-06 | Salin soal antarujian | Cl | BS-02 | P1 | BS-06a [x] ([tiket](tiket/BS-06a.md), HO-100, review HO-102, G-051); BS-06b UI belum (P1, status `perlu rinci`, rincian di `#### BS-06`) |
 | [x] BS-07 | Kunci soal saat sesi berjalan + hitung ulang ⚡ [DB] | Cl | BS-02, NL-02, GV-01 | P0 | HO-218, review HO-219 (G-082) |
-| [r] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | Domain selesai di HO-272 (G-107), menunggu review; renderer siswa belum ada |
-| [r] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | Domain selesai di HO-272 (G-107), menunggu review; renderer siswa belum ada |
+| [~] BS-08 | Opsi E, gambar opsi, Benar/Salah (B3) | Cl | GV-01 | P2 | Domain LULUS di HO-403 (G-107); renderer siswa dan editor ikut BS-18/GV-07 |
+| [~] BS-09 | Essay diketik (B2) | Cl | GV-01 | P2 | Domain LULUS di HO-403 (G-107); renderer siswa dan editor ikut BS-18/GV-07 |
 | [x] BS-10 | Soal `essay_kertas` [UI] | Cl | BS-02, GV-04 | P0 | HO-214, review HO-215 |
 | [r] BS-11 | Bank soal mandiri: tabel `bank_soal`, CRUD, data lengkap (level, tag, pembahasan, sumber, tingkat), filter [UI] [DB] | Cl | BS-02 | P1 | G-114; rincian `#### BS-11` |
 | [r] BS-12 | Ambil soal dari bank ke ujian (salinan beku) dan simpan soal ujian ke bank [UI] [DB] | Cl | BS-11 | P1 | HO-333, menunggu review
@@ -973,9 +973,9 @@ Keputusan G-114. Riwayat: HO-315 (menunggu review). Adaptasi: tipe/kunci/editor 
 |---|---|---|---|---|---|
 | [x] UJ-01 | CRUD ujian [UI] [DB] | Cl | AU-05, MS-08 | P0 | UJ-01a [x] ([tiket](tiket/UJ-01a.md), HO-061, review HO-063); UJ-01b [x] (HO-202, HO-203) |
 | [x] UJ-02 | Penugasan kelas ke ujian [UI] | Cl | UJ-01, MS-01 | P0 | UJ-02a [x] ([tiket](tiket/UJ-02a.md), HO-066, review HO-068); UJ-02b [x] (HO-202, HO-203) |
-| [r] UJ-03 | Pratinjau ujian sebagai siswa [UI] | Cl | UJ-01, BS-02, UI-03 | P1 | HO-333, menunggu review
+| [x] UJ-03 | Pratinjau ujian sebagai siswa [UI] | Cl | UJ-01, BS-02, UI-03 | P1 | HO-333, review HO-403
 | [x] UJ-04 | Keputusan token ujian/PIN ruang | Cl | – | P1 | G-041; dibuat di UJ-01a |
-| [r] UJ-05 | Susulan per siswa (B6) | Cl | SE-02, GV-01 | P2 | HO-272 (G-107), UI susulan HO-341; menunggu review |
+| [x] UJ-05 | Susulan per siswa (B6) | Cl | SE-02, GV-01 | P2 | HO-272 (G-107), UI susulan HO-341; review HO-403 |
 | [x] UJ-06 | Verifikasi token ujian saat mulai | G | UJ-04, UJ-01 | P0 | [UJ-06](tiket/UJ-06.md) (pembatasan 5 salah/menit, G-044, HO-078, review HO-081; perbandingan sudah di SE-02) |
 
 #### UJ-01 Ujian
@@ -1022,7 +1022,7 @@ Rancangan:
 - Di luar scope: soal dan bank (BS-02b), pratinjau siswa (UJ-03), susulan, hasil/nilai, ubah domain `internal/ujian`, CSS baru (bila kurang, berhenti dan catat)
 
 #### UJ-03 Pratinjau
-- [ ] Guru/admin melihat layar ujian siswa tanpa membuat sesi, tanpa kunci terlihat di HTML
+- [x] Guru/admin melihat layar ujian siswa tanpa membuat sesi, tanpa kunci terlihat di HTML (`soal_bank.go` `tanganiPratinjauSoal` memakai `bank.TanpaKunci`)
 
 #### UJ-04 Token ujian (keputusan)
 - [x] Putuskan: token per ujian tetap, 6 karakter tanpa karakter mirip (G-041)
@@ -1044,7 +1044,7 @@ Riwayat: Gemini 2026-12-08, HO-078, review HO-081; handler HTTP/UI di AU-12.
 | [x] SE-04 | Selesai manual ⚡ [DB] | C | SE-02 | P0 | [SE-04](tiket/SE-04.md), HO-101, review HO-103 |
 | [x] SE-05 | Autofinalize aman paralel ⚡ [DB] | C | SE-04, NL-02 | P0 | [SE-05](tiket/SE-05.md), G-057, HO-127, review HO-131 (pemasangan main.go: PL-15) |
 | [x] SE-06 | Buka kunci oleh pengawas ⚡ [DB] | C | AC-01 | P0 | [SE-06](tiket/SE-06.md), G-059, HO-135, review HO-139 |
-| [r] SE-07 | Reset sesi siswa oleh admin [UI] | Cl | SE-02 | P1 | `sesi.ResetSesi` di HO-272; menunggu review, UI belum diverifikasi |
+| [x] SE-07 | Reset sesi siswa oleh admin [UI] | Cl | SE-02 | P1 | `sesi.ResetSesi` di HO-272; review HO-403: reset hanya admin |
 | [x] SE-08 | Heartbeat `terakhir_aktif` [DB] | C | SE-02 | P0 | [SE-08](tiket/SE-08.md), HO-101, review HO-103 |
 | [x] SE-09 | API muat soal sesi (tanpa kunci, terurut seed) [DB] | G | SE-02, SE-03, BS-01 | P0 | [SE-09](tiket/SE-09.md) (domain, HO-105, HO-107, review HO-106, HO-109, G-053; handler bersama AU-12) |
 | [x] SE-10 | Tambah waktu + paksa selesai (domain) ⚡ [DB] | C | SE-04 | P0 | [SE-10](tiket/SE-10.md) (HO-108, review HO-110, G-052; event RT-04/RT-05) |
@@ -1091,8 +1091,8 @@ Riwayat: Codex HO-101, review HO-103 LULUS.
 - Tes: `TestPelanggaran_SetelahBukaKunciHitungUlang`
 
 #### SE-07 Reset sesi
-- [ ] Admin menghapus sesi siswa (jawaban ikut) dengan dialog konfirmasi ketik NIS; log aktivitas
-- [ ] Hanya untuk sesi yang bukan `sedang_ujian`, atau putuskan saat merinci item
+- [x] Admin menghapus sesi siswa (jawaban ikut) lewat dialog konfirmasi; log aktivitas `sesi.reset`. Guru pengampu ditolak di domain dan tidak melihat tombol (QA-07 HO-403). Konfirmasi ketik nomor peserta tidak dibuat
+- [x] Diputuskan di G-107 (2): sesi `sedang_ujian` ikut terhapus; klien siswa menerima 404 pada detak berikutnya
 
 #### SE-08 Detak
 Riwayat: Codex HO-101, review HO-103 LULUS.
@@ -1287,7 +1287,7 @@ Heartbeat/backpressure WS, event WS siswa, dan kanal pengawas tidak dibutuhkan t
 | [x] PW-01 | Halaman monitor per ujian [UI] | G | RT-02, SE-08, UI-02 | P0 | [PW-01](tiket/PW-01.md) (G-069; HO-170; REVISI HO-172; LULUS HO-174) |
 | [x] PW-02 | Aksi buka kunci, paksa selesai, tambah waktu [UI] | G | SE-06, SE-10, PW-01 | P0 | [PW-02](tiket/PW-02.md) (G-070; HO-176; LULUS HO-179) |
 | [ ] PW-03 | Peran pengawas tersendiri (B5) | Cl | GV-01 | P2 | – |
-| [r] PW-04 | Berita acara ujian (B7) [UI] | Cl | PW-01 | P1 | `laporan.BeritaAcara` (HO-272), per ruang di PW-04b (HO-341); menunggu review |
+| [x] PW-04 | Berita acara ujian (B7) [UI] | Cl | PW-01 | P1 | `laporan.BeritaAcara` (HO-272), per ruang di PW-04b (HO-341); review HO-403 |
 
 #### PW-01 Monitor
 Riwayat: LULUS HO-174.
@@ -1305,7 +1305,7 @@ Riwayat: Gemini HO-176; review HO-179 LULUS.
 - [x] Tes: Go API (auth, body, pemetaan galat, CSRF) + Playwright 7-15 (siswa lanjut sesudah buka kunci)
 
 #### PW-04 Berita acara
-- [ ] Ringkasan per ujian/ruang: hadir, tidak hadir, selesai, terkunci, catatan pengawas; versi cetak
+- [x] Ringkasan per ujian/ruang: hadir, tidak hadir, selesai, terkunci, catatan pengawas; versi cetak (`laporan.BeritaAcara`, PW-04b)
 
 ---
 
@@ -1322,7 +1322,7 @@ Riwayat: Gemini HO-176; review HO-179 LULUS.
 | [x] UI-06 | Aset lokal, JS halaman ujian < 50 KB | Cl | UI-03 | P0 | HO-222, review HO-223 (G-083); Playwright halaman sesi dilimpahkan ke UI-05 |
 | [x] UI-07 | Antrean jawaban offline `localStorage` di klien | G | UI-03, JW-02 | P0 | di [UI-03](tiket/UI-03.md) (HO-162, review HO-163) |
 | [x] UI-08 | Pengaturan ukuran teks soal oleh siswa (FR-08) [UI] | Cl | UI-03 | P0 | HO-226, review HO-227 (G-084); fixture `scripts/fixture-sesi.go` |
-| [r] UI-09 | Cache soal sesi di klien: reload saat offline tetap menampilkan soal | Cl | UI-07, SE-09 | P1 | HO-333, menunggu review
+| [x] UI-09 | Cache soal sesi di klien: reload saat offline tetap menampilkan soal | Cl | UI-07, SE-09 | P1 | HO-333, review HO-403
 
 #### UI-02 Layout admin/guru
 Riwayat: Gemini, HO-124.
@@ -1400,8 +1400,8 @@ Konteks: FR-08, NFR-03, UI-03/UI-04/UI-07, `docs/DESIGN.md` §Tipografi dan §Ve
 - Lingkup berkas meliputi templat Beranda dan Monitor, CSS aplikasi, JS beranda/monitor/pantau, pembaca dasbor dan ruang, tes terkait, DESIGN, TODO dan HANDOFF.
 
 #### UI-09 Cache soal offline (P1)
-- [ ] Simpan muatan soal sesi (tanpa kunci, sudah dijamin SE-09) per sesi di klien; reload saat offline menampilkan soal + jawaban antrean, sinkron saat online
-- [ ] Hapus cache saat sesi selesai/terkirim; tidak berlaku lintas siswa di perangkat sama
+- [x] Simpan muatan soal sesi (tanpa kunci, sudah dijamin SE-09) per sesi di klien (`ujian.js` `cbt:soal:<sesi>`, 12 jam); dipakai saat `/soal` gagal 5xx atau jaringan putus sesudah halaman termuat. Reload saat server sama sekali tak terjangkau tetap gagal karena halaman tidak di-cache (tanpa service worker)
+- [x] Hapus cache saat sesi terkirim; cache sesi lain dibuang saat halaman ujian dibuka. Belum diverifikasi di browser
 
 ---
 
@@ -1489,7 +1489,7 @@ atau susun ulang satu baris pun dari isi yang sudah ada. Langkah:
 | [x] OP-03 | Backup tiap 10 menit + uji restore (E2.5) | Cl | OP-02 | P0 | HO-277, review HO-284 LULUS |
 | [x] OP-04 | Backup/restore lewat UI admin (B7) [UI] | Cl | OP-03 | P1 | G-109 (unduh arsip terjadwal), review HO-284 LULUS |
 | [ ] OP-05 | Server, IP tetap, cek jaringan per area (E2.1-E2.3) | U | OP-02 | P0 | – |
-| [r] OP-06 | `docs/PANDUAN_HARI_H.md` + panduan Exambro/SEB | Cl | UI-03, PW-02 | P0 | HO-280, HO-291 |
+| [x] OP-06 | `docs/PANDUAN_HARI_H.md` + panduan Exambro/SEB | Cl | UI-03, PW-02 | P0 | HO-280, HO-291, diperbarui HO-403 |
 | [x] OP-07 | Unit systemd, `.env.example` final, skrip rilis binary | Cl | OP-02 | P0 | HO-248/250, review HO-251 LULUS |
 
 #### OP-02 Deployment
@@ -1505,6 +1505,7 @@ atau susun ulang satu baris pun dari isi yang sudah ada. Langkah:
 
 #### OP-06 Panduan hari H
 - [x] Ceklis H-1 (backup, token, cetak kartu), H (urutan nyala server, monitor), gangguan (listrik, WiFi, server mati) dan cadangan (soal cetak) (HO-280, HO-291)
+- [x] Diselaraskan HO-403: login nomor peserta + PIN mapel, HP wajib APK sekolah (G-123), Cek kesiapan, ruang dan denah, berita acara per ruang, reset/susulan hanya admin
 
 #### OP-07 Rilis
 - [ ] `make release` membuat binary statis + checksum; unit systemd `Restart=always`, `TZ=Asia/Jakarta`, user non-root

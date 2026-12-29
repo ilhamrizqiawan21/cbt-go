@@ -1,22 +1,25 @@
-# Masuk dari Exambro dan Safe Exam Browser
+# Perangkat ujian: APK sekolah dan laptop
 
 Gunakan alamat LAN yang dibagikan pengawas, dengan jalur `/siswa/login`. Uji alamat dari jaringan ruang ujian sebelum membagikan QR atau konfigurasi.
 
-## Exambro pada HP
+## HP: wajib APK ujian sekolah
 
-1. Pasang aplikasi yang ditetapkan sekolah. Sambungkan HP ke jaringan ujian.
-2. Buka Exambro dan pindai QR atau masukkan URL siswa sesuai prosedur sekolah.
-3. Masukkan NIS dan PIN, pilih ujian, lalu masukkan token bila diminta.
+Sejak G-123, HP hanya bisa ujian lewat APK ujian sekolah. Exambro dan browser HP biasa ditolak di halaman mulai ujian.
+
+1. Sambungkan HP ke jaringan ujian, buka `/unduh/aplikasi` di browser, lalu pasang APK `cbt-ujian`.
+2. Buka APK, masuk dengan nomor peserta ujian dan PIN mapel, pilih ujian, lalu masukkan token bila diminta.
+3. Selama ujian, aplikasi terkunci. Keluar hanya dengan PIN keluar dari pengawas (tampil di monitor) dan tercatat sebagai pelanggaran. Keluar tanpa PIN mengunci ujian sampai pengawas membukanya.
 4. Setelah status pengumpulan tampil, tunggu pengawas sebelum menutup aplikasi.
 
-## Safe Exam Browser pada laptop
+Dengan `BUKTI_APLIKASI=wajib` (bawaan), APK juga harus lolos pemeriksaan keamanan Android: APK asli, bootloader terkunci, sistem bawaan. HP yang di-root atau memakai ROM ubahan ditolak; siapkan HP pengganti.
 
-1. Operator menyiapkan berkas konfigurasi SEB dengan URL siswa sebagai alamat awal.
-2. Izinkan JavaScript, cookie dan penyimpanan lokal agar login serta antrean jawaban bekerja. Simpan kata sandi keluar pada pengawas.
-3. Buka konfigurasi di laptop uji. Pastikan login, tampilan soal, pengiriman jawaban dan keluar dari SEB berjalan sebelum berkas dibagikan.
+## Laptop
+
+- `BUKTI_APLIKASI=wajib`: laptop juga ditolak bila memakai browser biasa. Untuk lab komputer, pilih salah satu: atur `BUKTI_APLIKASI=ua` (hanya HP yang wajib APK), atau buka alamat khusus laptop `ADDR_LAPTOP` dan tutup port itu dari Wi-Fi siswa di router (lihat `.env.example` dan [DEPLOYMENT](DEPLOYMENT.md)).
+- Safe Exam Browser boleh dipakai di laptop sebagai pengunci tambahan. Operator menyiapkan berkas konfigurasi SEB dengan URL siswa sebagai alamat awal, mengizinkan JavaScript, cookie dan penyimpanan lokal, dan menyimpan kata sandi keluar pada pengawas.
 
 ## Cek bersama pengawas
 
-- Uji satu akun latihan dari login hingga pengumpulan. Pastikan perangkat terdeteksi sesuai jenisnya di monitor.
+- Uji satu akun latihan dari login hingga pengumpulan di HP dan laptop yang dipakai. Pastikan perangkat terdeteksi sesuai jenisnya di monitor.
 - Putuskan lalu sambungkan kembali jaringan pada sesi latihan. Tunggu status jawaban tersimpan sebelum pengumpulan.
-- Periksa perilaku berpindah aplikasi dengan perangkat dan versi pengunci yang dipakai sekolah. Catatan pelanggaran mengikuti event yang diterima browser. Pengawas tetap mengamati ruang ujian.
+- Coba keluar dari APK saat ujian latihan: ujian harus terkunci, lalu dibuka dari monitor. Pengawas tetap mengamati ruang ujian.

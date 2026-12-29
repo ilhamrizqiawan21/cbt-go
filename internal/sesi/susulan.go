@@ -195,11 +195,12 @@ func (l *LayananDB) BatalkanSusulan(ctx context.Context, oleh auth.Pelaku, ujian
 // ResetSesi menghapus sesi beserta jawaban, nilai essay, pelanggaran, dan riwayat buka kunci
 // (CASCADE) agar siswa bisa mengerjakan dari awal. siswaID 0 = semua peserta ujian. Jadwal susulan ikut
 // terhapus. Sesi yang sedang berjalan ikut dihapus: klien siswa akan menerima 404 pada detak berikutnya.
+// Hanya admin (SE-07, G-122): guru pengampu tidak boleh menghapus jawaban peserta.
 func (l *LayananDB) ResetSesi(ctx context.Context, oleh auth.Pelaku, ujianID, siswaID uint64) (ResetHasil, error) {
 	if ujianID == 0 {
 		return ResetHasil{}, ErrInputTidakSah
 	}
-	if err := l.akses.BolehKelolaUjian(ctx, oleh, ujianID); err != nil {
+	if err := akses.WajibAdmin(oleh); err != nil {
 		return ResetHasil{}, err
 	}
 	var n int64
