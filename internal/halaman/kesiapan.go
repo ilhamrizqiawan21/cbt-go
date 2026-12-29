@@ -45,6 +45,8 @@ func aksiMasalah(m ujian.Masalah, id uint64) (string, string) {
 		return "Periksa soal", "/admin/verifikasi-soal"
 	case "tanpa_rombel":
 		return "Atur rombel", fmt.Sprintf("/admin/ujian?kelas=%d", id)
+	case "tanpa_nomor":
+		return "Isi nomor peserta", urlSiswaTanpaNomor
 	case "pin":
 		return "Buka PIN ujian", "/admin/pin-ujian"
 	case "bentrok":

@@ -70,6 +70,8 @@ type FilterSiswa struct {
 	Status  string // "" = semua, StatusSiswaAktif, StatusSiswaNonaktif (belum lulus), StatusSiswaLulus
 	Urut    string // "" = kelas; selain itu kunci urutanSiswa
 	Turun   bool
+	// TanpaNomor hanya menampilkan siswa yang nomor pesertanya kosong (MS-10).
+	TanpaNomor bool
 }
 
 // Nilai FilterSiswa.Status.
@@ -110,6 +112,9 @@ func urutSiswaSQL(kunci string, turun bool) (string, bool) {
 type HalamanSiswa struct {
 	Siswa []Siswa
 	Total int // jumlah seluruh baris sesuai filter
+	// TanpaNomor adalah jumlah siswa aktif tanpa nomor peserta di seluruh sekolah, tidak
+	// ikut filter; siswa ini tidak bisa login ujian (MS-10).
+	TanpaNomor int
 }
 
 // NomorPesertaSah menerima isian kosong atau pengenal teks dengan pola yang sama seperti NIS.
@@ -427,6 +432,9 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 		}
 		klausa = append(klausa, syarat)
 	}
+	if f.TanpaNomor {
+		klausa = append(klausa, sqlTanpaNomor("s"))
+	}
 	urutSQL, ada := urutSiswaSQL(f.Urut, f.Turun)
 	if !ada {
 		return HalamanSiswa{}, fmt.Errorf("%w: kolom urut tidak dikenal", ErrInputSiswa)
@@ -437,11 +445,11 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 		whereSQL = " WHERE " + strings.Join(klausa, " AND ")
 	}
 
-	var total int
+	var total, tanpaNomor int
 	if err := l.conn.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM siswa s`+whereSQL,
+		`SELECT COUNT(*), (SELECT COUNT(*) FROM siswa t WHERE t.aktif AND `+sqlTanpaNomor("t")+`) FROM siswa s`+whereSQL,
 		args...,
-	).Scan(&total); err != nil {
+	).Scan(&total, &tanpaNomor); err != nil {
 		return HalamanSiswa{}, fmt.Errorf("master: hitung siswa: %w", err)
 	}
 
@@ -471,5 +479,11 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 	if err := rows.Err(); err != nil {
 		return HalamanSiswa{}, fmt.Errorf("master: daftar siswa: %w", err)
 	}
-	return HalamanSiswa{Siswa: daftar, Total: total}, nil
+	return HalamanSiswa{Siswa: daftar, Total: total, TanpaNomor: tanpaNomor}, nil
+}
+
+// sqlTanpaNomor adalah syarat "nomor peserta kosong" untuk alias tabel siswa; sama dengan
+// login siswa yang mencari NULLIF(nomor_peserta, ”) (MS-10).
+func sqlTanpaNomor(alias string) string {
+	return alias + `.nomor_peserta = ''`
 }

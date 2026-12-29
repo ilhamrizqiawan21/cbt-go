@@ -100,7 +100,7 @@ Disusun ulang dari analisis kematangan 2026-12-29 (HO-394; rincian item baru di 
 | 1 | F0 Amankan pekerjaan | OP-08 catat pekerjaan tanpa HO + `.gitignore` `data/unggahan/` | Cl | menunggu review | HO-395..HO-400; review ikut QA-07 |
 | 2 | F0 Amankan pekerjaan | QA-07 review tumpukan `[r]` (30 item) dan perubahan belum di-commit | Cl | selesai | HO-401: kelompok 1-5 LULUS (1 MAJOR diperbaiki, 1 ke NL-06); HO-402: kelompok 6 (EB) LULUS; HO-403: kelompok 7 LULUS kecuali BS-08/09 (ke BS-18), 1 MAJOR diperbaiki |
 | 3 | F0 Amankan pekerjaan | OP-09 commit bertahap per kelompok item | Cl | belum | Butuh GV-11; sesudah kelompok terkait LULUS di QA-07 |
-| 4 | F1 Pemblokir hari H | MS-10 nomor peserta: peringatan + jalur isi | Cl | rinci siap | K1: 389/389 siswa aktif belum punya nomor, tidak ada yang bisa login. Bagian tombol bentuk otomatis menunggu GV-12 |
+| 4 | F1 Pemblokir hari H | MS-10 nomor peserta: peringatan + jalur isi | Cl | [r] HO-404 | K1: 389/389 siswa aktif belum punya nomor, tidak ada yang bisa login. Bagian tombol bentuk otomatis menunggu GV-12 |
 | 5 | F1 Pemblokir hari H | BS-18 penjaga tipe soal yang belum didukung layar siswa | Cl | rinci siap | K2; lanjutannya menunggu GV-07 |
 | 6 | F1 Pemblokir hari H | NL-06 satu rumus nilai akhir | Cl | perlu rinci | T1; butuh GV-06 |
 | 7 | F1 Pemblokir hari H | UI-17 pengingat panitia kembali di beranda admin + lencana sidebar | Cl | rinci siap | Regresi desain ulang G-147 |
@@ -328,7 +328,7 @@ Sumber: analisis kemudahan, alur, keandalan, keamanan, penilaian, operasional, d
 | [r] OP-08 | Catat pekerjaan sesudah HO-393 yang belum punya entri HO + abaikan `data/unggahan/` di git | Cl | – | P0 | HO-394, HO-395..HO-400 |
 | [x] QA-07 | Review terpisah tumpukan `[r]` dan perubahan belum di-commit, per kelompok item | Cl | OP-08 | P0 | HO-394, HO-401, HO-402, HO-403 |
 | [ ] OP-09 | Commit bertahap per kelompok yang LULUS | Cl | QA-07, GV-11 | P0 | HO-394 |
-| [ ] MS-10 | Nomor peserta kosong: cek kesiapan, peringatan, jalur isi [UI] [DB] | Cl | LP-05b | P0 | K1, G-146 |
+| [r] MS-10 | Nomor peserta kosong: cek kesiapan, peringatan, jalur isi [UI] [DB] | Cl | LP-05b | P0 | K1, G-146, G-148, HO-404 |
 | [ ] BS-18 | Penjaga tipe soal yang belum didukung layar siswa [UI] [DB] | Cl | BS-12 | P0 | K2, G-107, G-143 |
 | [ ] NL-06 | Satu rumus nilai akhir di rekap, leger, ekspor, KKM [DB] | Cl | GV-06 | P0 | T1 |
 | [ ] UI-17 | Pengingat panitia di beranda admin + lencana angka di sidebar [UI] | Cl | – | P0 | Regresi G-147 |
@@ -360,10 +360,11 @@ Sumber: analisis kemudahan, alur, keandalan, keamanan, penilaian, operasional, d
 
 #### MS-10 Nomor peserta kosong (K1)
 Masalah: login siswa mencari `NULLIF(nomor_peserta,'')` (`auth/siswa.go:29`); di DB dev 389 dari 389 siswa aktif tanpa nomor. Tidak ada peringatan di Cek kesiapan maupun beranda.
-- [ ] Cek kesiapan: masalah `tanpa_nomor` tingkat Bahaya per ujian, berisi jumlah peserta rombel tanpa nomor + tautan ke Data siswa tersaring
-- [ ] Data siswa: saringan "Tanpa nomor peserta" dan bilah peringatan berisi jumlah
-- [ ] Jalur isi: impor ulang kolom nomor peserta (sudah ada) dijelaskan di peringatan; tombol bentuk nomor dari format panitia hanya bila GV-12 = ya
-- [ ] Tes: kesiapan dengan 0, sebagian, dan semua siswa tanpa nomor; halaman saringan
+- [x] Cek kesiapan: masalah `tanpa_nomor` tingkat Bahaya per ujian, berisi jumlah peserta rombel tanpa nomor + tautan ke Data siswa tersaring
+- [x] Data siswa: saringan "Tanpa nomor peserta" dan bilah peringatan berisi jumlah
+- [x] Jalur isi (G-148): impor siswa ternyata hanya menambah siswa baru, jadi impor ulang tidak mengisi nomor siswa lama. Diganti unduh daftar tanpa nomor (Excel/CSV, kolom nis dikunci) lalu unggah kembali dengan pratinjau di `/admin/siswa/nomor`; hanya mengisi nomor kosong, audit `siswa.isi_nomor` per siswa
+- [ ] Tombol bentuk nomor dari format panitia: hanya bila GV-12 = ya (item terpisah)
+- [x] Tes: kesiapan dengan 0, sebagian, dan semua siswa tanpa nomor; halaman saringan; unduh, pratinjau, simpan isi nomor
 
 #### BS-18 Penjaga tipe soal (K2)
 Masalah: `ujian.js` hanya menggambar `pg`, `menjodohkan`, `essay_kertas`; `bank.AmbilKeUjian` (`bank/bank_pakai.go:46`) tanpa cek tipe; DB dev: 9 ujian memuat 18 `benar_salah` + 9 `essay_ketik`. Siswa melihat soal tanpa isian, nilai benar/salah selalu 0, penghitung "belum dijawab" tak pernah habis (`ujian.js:1294`).

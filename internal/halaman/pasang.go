@@ -165,6 +165,13 @@ func Pasang(mux *http.ServeMux, d Deps) {
 	mux.Handle("GET /admin/siswa/impor/template.xlsx", hanyaAdmin(tanganiImporTemplate(d, master.FormatXLSX)))
 	mux.Handle("POST /admin/siswa/impor", hanyaAdmin(tanganiImporPratinjau(d)))
 	mux.Handle("POST /admin/siswa/impor/simpan", hanyaAdmin(tanganiImporSimpan(d)))
+	if pn, ok := d.Siswa.(pengisiNomor); ok { // MS-10
+		mux.Handle("GET /admin/siswa/nomor", hanyaAdmin(tanganiSiswaNomorUnggah(d)))
+		mux.Handle("GET /admin/siswa/nomor/daftar.xlsx", hanyaAdmin(tanganiSiswaNomorDaftar(d, pn, master.FormatXLSX)))
+		mux.Handle("GET /admin/siswa/nomor/daftar.csv", hanyaAdmin(tanganiSiswaNomorDaftar(d, pn, master.FormatCSV)))
+		mux.Handle("POST /admin/siswa/nomor", hanyaAdmin(tanganiSiswaNomorPratinjau(d, pn)))
+		mux.Handle("POST /admin/siswa/nomor/simpan", hanyaAdmin(tanganiSiswaNomorSimpan(d, pn)))
+	}
 	if pj, ok := d.KelolaUjian.(penyusunJadwal); ok {
 		mux.Handle("GET /admin/ujian/jadwal", hanyaAdmin(tanganiJadwalForm(d)))
 		mux.Handle("POST /admin/ujian/jadwal", hanyaAdmin(tanganiJadwalKirim(d, pj)))

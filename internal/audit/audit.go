@@ -81,6 +81,7 @@ const (
 	AksiSiswaMassal        Aksi = "siswa.massal"       // MS-04: detail {aksi, jumlah, ids}; tanpa PIN
 	AksiSiswaKartuUlang    Aksi = "siswa.kartu_ulang"  // MS-05: objek kelas, detail {jumlah}; tanpa PIN/NIS
 	AksiSiswaImpor         Aksi = "siswa.impor"        // MS-03a: satu baris per impor, detail {jumlah, format}; tanpa NIS/PIN per siswa
+	AksiSiswaIsiNomor      Aksi = "siswa.isi_nomor"    // MS-10: satu baris per siswa yang nomornya diisi massal, detail {nomor_peserta}
 	AksiTahunAjaranBuat    Aksi = "tahun_ajaran.buat"  // TA-01: objek tahun_ajaran, detail {nama, semester}
 	AksiTahunAjaranUbah    Aksi = "tahun_ajaran.ubah"  // G-137: detail {nama_lama, semester_lama, nama, semester}
 	AksiTahunAjaranAktif   Aksi = "tahun_ajaran.aktif" // TA-01: detail {nama, semester, sebelumnya_id (0 = tidak ada)}

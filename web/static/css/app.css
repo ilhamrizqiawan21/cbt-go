@@ -1290,6 +1290,10 @@ td .ta-semester:not([data-aktif]) { padding: 0; background: none; }
 .catatan p { margin: 0; min-width: 0; font-size: var(--text-sm); line-height: var(--lh-sm); }
 .catatan-peringatan { --cat: var(--warning); --cat-teks: var(--warning-text); }
 .catatan-info { --cat: var(--info); --cat-teks: var(--info-text); }
+/* MS-10: bilah siswa tanpa nomor peserta; tombol turun ke bawah teks di layar sempit. */
+.catatan-tanpa-nomor { flex-wrap: wrap; align-items: center; }
+.catatan-tanpa-nomor p { flex: 1 1 20rem; }
+.aksi-catatan { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .ringkas-analisis .angka-live { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ringkas-analisis .angka-live dd { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-2); font-variant-numeric: tabular-nums; }
 .ringkas-analisis .satuan { font-size: var(--text-sm); font-weight: 500; color: var(--muted-foreground); }

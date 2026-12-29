@@ -17,6 +17,18 @@
   </div>
 </div>
 
+{{if .TanpaNomor}}
+<div class="catatan catatan-peringatan catatan-tanpa-nomor" role="note">
+  <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-triangle-alert"></use></svg>
+  <p><strong><span class="angka">{{.TanpaNomor}}</span> siswa aktif belum punya nomor peserta</strong> dan belum bisa masuk ujian.
+  {{if .BisaIsiNomor}}Unduh daftarnya, isi kolom nomor peserta di Excel, lalu unggah kembali. Siswa satuan bisa diisi lewat tombol ubah.{{else}}Isi lewat tombol ubah pada tiap siswa.{{end}}</p>
+  <div class="aksi-catatan">
+    {{if not .Filter.TanpaNomor}}<a class="tombol" href="{{.URLTanpaNomor}}">Lihat siswanya</a>{{end}}
+    {{if .BisaIsiNomor}}<a class="tombol tombol-utama" href="/admin/siswa/nomor">Isi nomor peserta</a>{{end}}
+  </div>
+</div>
+{{end}}
+
 <div class="blok-daftar">
 <div class="bilah-alat">
   <form method="get" action="/admin/siswa" class="bilah-filter">
@@ -44,6 +56,13 @@
         <option value="aktif"{{if eq .Filter.Status "aktif"}} selected{{end}}>Aktif</option>
         <option value="nonaktif"{{if eq .Filter.Status "nonaktif"}} selected{{end}}>Nonaktif</option>
         <option value="lulus"{{if eq .Filter.Status "lulus"}} selected{{end}}>Lulus</option>
+      </select>
+    </div>
+    <div>
+      <label class="sr-only" for="f-saring-nomor">Saring nomor peserta</label>
+      <select class="select select-auto" id="f-saring-nomor" name="nomor">
+        <option value="">Semua nomor</option>
+        <option value="kosong"{{if .Filter.TanpaNomor}} selected{{end}}>Tanpa nomor peserta</option>
       </select>
     </div>
     {{if .Filter.Urut}}<input type="hidden" name="urut" value="{{.Filter.Urut}}">{{end}}{{if .Filter.Turun}}<input type="hidden" name="arah" value="turun">{{end}}

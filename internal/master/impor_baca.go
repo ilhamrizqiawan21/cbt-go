@@ -243,6 +243,10 @@ type templateImpor struct {
 	teks     []string // huruf kolom XLSX yang diformat teks agar angka tidak berubah
 	lebar    map[string]float64
 	petunjuk [][]string
+	isi      [][]string // baris data sesudah header (MS-10); kosong = template tanpa contoh
+	// buka adalah huruf kolom yang boleh diubah; bila terisi, lembar data dikunci
+	// (tanpa sandi) agar kolom kunci seperti nis tidak tertimpa (MS-10).
+	buka []string
 }
 
 var templateImporSiswa = templateImpor{
@@ -262,6 +266,9 @@ func tulisTemplate(w io.Writer, f FormatImpor, t templateImpor) error {
 		cw := csv.NewWriter(w)
 		if err := cw.Write(t.kolom); err != nil {
 			return fmt.Errorf("master: tulis template CSV: %w", err)
+		}
+		if err := cw.WriteAll(t.isi); err != nil {
+			return fmt.Errorf("master: tulis isi template CSV: %w", err)
 		}
 		cw.Flush()
 		if err := cw.Error(); err != nil {
@@ -296,6 +303,9 @@ func tulisTemplate(w io.Writer, f FormatImpor, t templateImpor) error {
 				return fmt.Errorf("master: isi header template XLSX: %w", err)
 			}
 		}
+		if err := isiTemplateXLSX(xf, t); err != nil {
+			return err
+		}
 		if err := hiasTemplateXLSX(xf, t); err != nil {
 			return err
 		}
@@ -319,6 +329,40 @@ var petunjukTemplate = [][]string{
 	{"jenis_kelamin", "Tidak", "Isi L (Laki-laki) atau P (Perempuan).", "L"},
 	{},
 	{"Isi data siswa di lembar \"Siswa\", satu siswa per baris, mulai baris 2. Jangan ubah baris judul."},
+}
+
+// isiTemplateXLSX menulis baris data sebagai teks lalu, bila t.buka terisi, mengunci
+// lembar kecuali kolom t.buka.
+func isiTemplateXLSX(xf *excelize.File, t templateImpor) error {
+	for i, baris := range t.isi {
+		for j, v := range baris {
+			cell, err := excelize.CoordinatesToCellName(j+1, i+2)
+			if err != nil {
+				return fmt.Errorf("master: koordinat isi template XLSX: %w", err)
+			}
+			if err := xf.SetCellStr(t.lembar, cell, v); err != nil {
+				return fmt.Errorf("master: isi template XLSX: %w", err)
+			}
+		}
+	}
+	if len(t.buka) == 0 {
+		return nil
+	}
+	terbuka, err := xf.NewStyle(&excelize.Style{NumFmt: 49, Protection: &excelize.Protection{Locked: false}})
+	if err != nil {
+		return fmt.Errorf("master: gaya kolom terbuka XLSX: %w", err)
+	}
+	for _, kol := range t.buka {
+		if err := xf.SetColStyle(t.lembar, kol, terbuka); err != nil {
+			return fmt.Errorf("master: buka kolom XLSX: %w", err)
+		}
+	}
+	if err := xf.ProtectSheet(t.lembar, &excelize.SheetProtectionOptions{
+		SelectLockedCells: true, SelectUnlockedCells: true, FormatColumns: true, Sort: true, AutoFilter: true,
+	}); err != nil {
+		return fmt.Errorf("master: kunci lembar XLSX: %w", err)
+	}
+	return nil
 }
 
 // hiasTemplateXLSX menebalkan header, melebarkan kolom, dan menambah lembar Petunjuk.

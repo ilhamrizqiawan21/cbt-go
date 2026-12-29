@@ -20,7 +20,14 @@ var pesanSiswaMap = map[string]string{
 	"siswa-lulus":       "Siswa kelas 9 diluluskan",
 	"siswa-batal-lulus": "Kelulusan dibatalkan. Siswa kembali aktif di kelas terakhirnya",
 	"siswa-massal":      "Aksi massal diterapkan",
+	"nomor-terisi":      "Nomor peserta tersimpan",
 }
+
+// urlSiswaTanpaNomor membuka Data siswa tersaring pada siswa aktif tanpa nomor peserta (MS-10).
+const urlSiswaTanpaNomor = "/admin/siswa?nomor=kosong&status=aktif"
+
+// nilaiTanpaNomor adalah nilai parameter "nomor" untuk saringan tanpa nomor peserta.
+const nilaiTanpaNomor = "kosong"
 
 type barisSiswa struct {
 	Nomor    int
@@ -85,6 +92,9 @@ type dataSiswa struct {
 	MassalAksi        string
 	MassalJumlah      int
 	MassalTerpilih    map[uint64]bool
+	TanpaNomor        int  // siswa aktif tanpa nomor peserta (MS-10)
+	BisaIsiNomor      bool // jalur unduh lalu unggah nomor tersedia
+	URLTanpaNomor     string
 }
 
 // kunciUrutSiswa adalah kunci urut yang sah pada URL; "kelas" = bawaan.
@@ -103,6 +113,13 @@ func bacaFilterSiswa(ambil func(string) string) (master.FilterSiswa, string) {
 	if utf8.RuneCountInString(f.Cari) > master.MaksRuneCari {
 		f.Cari = ""
 		galat = fmt.Sprintf("Pencarian maksimal %d karakter.", master.MaksRuneCari)
+	}
+	switch nilai("nomor") {
+	case "":
+	case nilaiTanpaNomor:
+		f.TanpaNomor = true
+	default:
+		galat = "Filter tidak dikenal."
 	}
 	switch s := nilai("status"); s {
 	case "", master.StatusSiswaAktif, master.StatusSiswaNonaktif, master.StatusSiswaLulus:
@@ -161,6 +178,9 @@ func queryFilterSiswa(f master.FilterSiswa) url.Values {
 	}
 	if f.Status != "" {
 		v.Set("status", f.Status)
+	}
+	if f.TanpaNomor {
+		v.Set("nomor", nilaiTanpaNomor)
 	}
 	if f.Urut != "" {
 		v.Set("urut", f.Urut)
@@ -339,7 +359,10 @@ func renderHalamanSiswa(w http.ResponseWriter, r *http.Request, d Deps, status i
 	data.URLSebelumnya = urlSeb
 	data.URLBerikutnya = urlBer
 	data.DaftarHalaman = buatTautanHalaman(data.Filter, data.Filter.Halaman, jumlahHal)
-	data.AdaFilter = data.Filter.KelasID > 0 || data.Filter.Cari != "" || data.Filter.Status != ""
+	data.AdaFilter = data.Filter.KelasID > 0 || data.Filter.Cari != "" || data.Filter.Status != "" || data.Filter.TanpaNomor
+	data.TanpaNomor = hasil.TanpaNomor
+	_, data.BisaIsiNomor = d.Siswa.(pengisiNomor)
+	data.URLTanpaNomor = urlSiswaTanpaNomor
 	data.KepalaNIS = kepalaSiswa(data.Filter, "nis", "Nomor peserta")
 	data.KepalaNama = kepalaSiswa(data.Filter, "nama", "Nama siswa")
 	data.KepalaKelas = kepalaSiswa(data.Filter, "kelas", "Kelas")
@@ -776,7 +799,7 @@ func tanganiSiswaMassal(d Deps) http.HandlerFunc {
 func (d dataSiswa) Tersembunyi() []map[string]any {
 	v := queryFilterSiswa(d.Filter)
 	out := make([]map[string]any, 0, len(v))
-	for _, nama := range []string{"cari", "kelas", "status", "urut", "arah", "hal"} {
+	for _, nama := range []string{"cari", "kelas", "nomor", "status", "urut", "arah", "hal"} {
 		if nilai := v.Get(nama); nilai != "" {
 			out = append(out, map[string]any{"Nama": "f_" + nama, "Nilai": nilai})
 		}

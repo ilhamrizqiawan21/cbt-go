@@ -6,7 +6,7 @@
 - Pastikan backup terjadwal berjalan, media kedua terpasang, dan latihan pemulihan berhasil di database latihan. Catat waktu pemulihan. Ikuti [panduan deployment](DEPLOYMENT.md#backup-terjadwal).
 - Admin menyiapkan jadwal, durasi, rombel peserta dan token bila ujian memakainya. Jadwal, rombel, token, susulan, dan reset sesi hanya bisa diatur admin.
 - Buka **Cek kesiapan** (`/admin/kesiapan`). Selesaikan semua tanda Bahaya: ujian tanpa soal, tanpa rombel, atau PIN mapel yang belum dibuat untuk suatu jenjang. Periksa juga peringatan soal belum lolos verifikasi, jadwal bertumpuk, dan mapel tanpa pengampu.
-- Pastikan setiap siswa punya nomor peserta ujian (menu **Siswa**). Siswa tanpa nomor peserta tidak bisa masuk.
+- Pastikan setiap siswa punya nomor peserta ujian (menu **Siswa**). Siswa tanpa nomor peserta tidak bisa masuk; Cek kesiapan menandainya. Untuk banyak siswa sekaligus: **Siswa > Isi nomor peserta**, unduh daftar, isi kolom `nomor_peserta` di Excel, lalu unggah kembali.
 - Atur **Ruang ujian**: buat ruang dan jumlah bangku, jalankan penempatan otomatis, lalu cetak daftar peserta dan denah bangku tiap ruang.
 - Buka **PIN ujian** dan cetak PIN mapel per jenjang. Serahkan PIN hanya kepada pengawas ruang.
 - Siapkan perangkat pengganti, daya cadangan dan paket soal cetak sesuai prosedur sekolah. Pasang APK ujian sekolah di HP peserta dan uji dengan akun latihan ([panduan perangkat](PANDUAN_EXAMBRO.md)).

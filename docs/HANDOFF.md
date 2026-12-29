@@ -14308,3 +14308,26 @@ Status TODO: UI-REF, SE-11, UJ-07, RU-01, UJ-08, PW-04, PW-04b, UJ-03, UJ-05, SE
 Berkas diubah sesi ini: internal/sesi/susulan.go, internal/sesi/susulan_test.go, internal/halaman/susulan.go (komentar), internal/halaman/crud_g137_test.go, web/templates/halaman/susulan.html, docs/PANDUAN_HARI_H.md, docs/PANDUAN_EXAMBRO.md, docs/TODO.md, docs/HANDOFF.md.
 Belum diverifikasi: UI-09 di browser, halaman susulan guru di browser (hanya tes HTML), panduan diuji panitia.
 Lanjutan: F1 MS-10 (nomor peserta kosong), lalu OP-09 sisa (GV-11, lepas 5 berkas data/unggahan).
+
+### HO-404 | 2026-12-29 | Claude | MS-10 nomor peserta kosong: cek kesiapan, saringan, isi massal unduh-unggah
+Status MS-10 `[r]`. Temuan awal: impor siswa hanya menambah siswa baru, jadi "impor ulang kolom nomor peserta" di rincian tidak bisa mengisi nomor 389 siswa lama (akan membuat siswa duplikat). Owner memilih jalur unduh lalu unggah (G-148); tombol bentuk otomatis tetap menunggu GV-12.
+
+Perubahan:
+- `ujian/kesiapan.go`: `Kesiapan.TanpaNomor` dari subkueri di kueri utama (tanpa kueri tambahan); masalah `tanpa_nomor` Bahaya "N dari M peserta belum punya nomor peserta". Aksi "Isi nomor peserta" ke `/admin/siswa?nomor=kosong&status=aktif` (`halaman/kesiapan.go`).
+- `master/siswa.go`: `FilterSiswa.TanpaNomor`, `HalamanSiswa.TanpaNomor` (siswa aktif tanpa nomor se-sekolah, dihitung di kueri COUNT yang sama; tetap 2 kueri).
+- `halaman/siswa.go`, `siswa.html`, `app.css`: saringan `nomor=kosong` (ikut ekspor dan formulir), bilah `catatan-peringatan` berisi jumlah, "Lihat siswanya", "Isi nomor peserta".
+- `master/siswa_nomor.go` (baru): `TulisDaftarTanpaNomor` (lembar dikunci tanpa sandi, kolom D terbuka; CSV menetralkan rumus di nama/kelas), `BacaIsiNomor` (kolom wajib nis + nomor_peserta), `PratinjauIsiNomor` (kosong dilewati, duplikat file tak peka huruf, NIS tak ada, sudah bernomor lain, nonaktif, nomor dipakai siswa lain), `SimpanIsiNomor` (satu transaksi, `FOR UPDATE`, semua atau tidak, `ErrIsiNomorBerubah` 409, audit `siswa.isi_nomor` per siswa). `impor_baca.go`: `templateImpor.isi` dan `.buka`.
+- `halaman/siswa_nomor.go` + `siswa-nomor.html` (baru): `GET /admin/siswa/nomor`, `daftar.xlsx|csv`, `POST /admin/siswa/nomor` (pratinjau), `POST /admin/siswa/nomor/simpan` (field `nomor_<id>`); rute dipasang bila `Deps.Siswa` memenuhi `pengisiNomor`.
+- `docs/PANDUAN_HARI_H.md`: langkah isi nomor massal.
+
+Tes ditulis dulu (merah karena belum terkompilasi): `TestKesiapan_TanpaNomor` (0, sebagian, semua; siswa nonaktif tidak dihitung), `TestDaftarSiswa_SaringStatusDanUrut` (saringan + jumlah), `TestIsiNomor_UnduhPratinjauSimpan`, `TestIsiNomor_GalatPratinjau`, `TestKesiapan_Halaman`, `TestSiswa_SaringTanpaNomorDanPeringatan`, `TestSiswaNomor_UnggahPratinjauSimpan`.
+
+Gerbang:
+```
+CBT_WAJIB_DB=1 make check -> exit 0 (gofmt, go vet, go test -count=1 ./...)
+ok halaman 45.334s | master 572.910s | ujian 176.414s | sesi 498.238s | auth 544.944s | semua paket ok
+```
+`make test-race` tidak dijalankan (tanpa perubahan konkurensi di luar transaksi DB).
+Belum diverifikasi: tampilan di browser (bilah peringatan 360/1280 px, halaman isi nomor) dan file Excel terkunci dibuka di Excel/LibreOffice; data dev `cbt_go` belum diisi nomornya.
+Berkas: internal/ujian/kesiapan.go, internal/ujian/kesiapan_test.go, internal/halaman/kesiapan.go, internal/halaman/kesiapan_test.go, internal/master/siswa.go, internal/master/crud_g137_test.go, internal/master/impor_baca.go, internal/master/siswa_nomor.go, internal/master/siswa_nomor_test.go, internal/audit/audit.go, internal/halaman/siswa.go, internal/halaman/siswa_nomor.go, internal/halaman/siswa_nomor_test.go, internal/halaman/pasang.go, web/templates/halaman/siswa.html, web/templates/halaman/siswa-nomor.html, web/static/css/app.css, docs/TODO.md, docs/DECISION.md, docs/PANDUAN_HARI_H.md, docs/HANDOFF.md.
+Lanjutan: review MS-10 (sesi bersih), cek browser, lalu isi nomor data dev lewat jalur baru; OP-09 sisa.
