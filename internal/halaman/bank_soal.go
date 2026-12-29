@@ -53,6 +53,8 @@ type rincianTipe struct {
 	Tipe   bank.Tipe
 	Label  string
 	Jumlah int
+	Taut   string
+	Aktif  bool
 }
 
 type dataBankSoal struct {
@@ -74,6 +76,7 @@ type dataBankSoal struct {
 	PilihanTipe    []opsiPilih
 
 	FMapel, FTingkat, FTipe, FLevel, FTag string
+	JumlahFilterLanjut                    int
 
 	FormMapel, FormTingkat, FormLevel, FormTag, FormSumber, FormPembahasan       string
 	GalatMapel, GalatTingkat, GalatLevel, GalatTag, GalatSumber, GalatPembahasan string
@@ -180,6 +183,8 @@ func muatDataBank(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pe
 		{Nilai: string(bank.TipePG), Label: "Pilihan ganda"},
 		{Nilai: string(bank.TipeMenjodohkan), Label: "Menjodohkan"},
 		{Nilai: string(bank.TipeEssayKertas), Label: "Essay kertas"},
+		{Nilai: string(bank.TipeBenarSalah), Label: "Benar/salah"},
+		{Nilai: string(bank.TipeEssayKetik), Label: "Essay"},
 	}
 	var err error
 	if data.PilihanMapel, err = d.BankSoal.Mapel(ctx, pelaku); err != nil {
@@ -207,6 +212,11 @@ func muatDataBank(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pe
 	}
 	data.Kueri, data.KueriBawa = k, k.Bawa()
 	data.FMapel, data.FTingkat, data.FTipe, data.FLevel, data.FTag = k.Saring.Get("mapel"), k.Saring.Get("tingkat"), k.Saring.Get("tipe"), k.Saring.Get("level"), k.Saring.Get("tag")
+	for _, v := range []string{data.FTingkat, data.FLevel, data.FTag} {
+		if v != "" {
+			data.JumlahFilterLanjut++
+		}
+	}
 
 	hasil, err := d.BankSoal.Daftar(ctx, pelaku, f)
 	if err != nil {
@@ -228,7 +238,22 @@ func muatDataBank(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pe
 		return false
 	}
 	for _, t := range []bank.Tipe{bank.TipePG, bank.TipeMenjodohkan, bank.TipeEssayKertas, bank.TipeBenarSalah, bank.TipeEssayKetik} {
-		data.PerTipe = append(data.PerTipe, rincianTipe{Tipe: t, Label: labelTipeBank(t), Jumlah: hitung[t]})
+		aktif := data.FTipe == string(t)
+		nilaiBaru := string(t)
+		if aktif {
+			nilaiBaru = ""
+		}
+		ub := map[string]string{"tipe": nilaiBaru, "hal": ""}
+		if u := strings.TrimSpace(r.FormValue("untuk")); u != "" {
+			ub["untuk"] = u
+		}
+		data.PerTipe = append(data.PerTipe, rincianTipe{
+			Tipe:   t,
+			Label:  labelTipeBank(t),
+			Jumlah: hitung[t],
+			Taut:   k.URL(data.Dasar, ub),
+			Aktif:  aktif,
+		})
 	}
 	soal := make([]bank.Soal, len(hasil.Butir))
 	for i, b := range hasil.Butir {

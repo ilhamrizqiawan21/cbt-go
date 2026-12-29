@@ -33,15 +33,17 @@ var pesanSoalMap = map[string]string{
 
 type barisSoal struct {
 	bank.Soal
-	Opsi      []bank.OpsiPG
-	Pasangan  []pasanganRingkas
-	Pengecoh  []string
-	KunciPG   string
-	BobotTeks string
-	TipeLabel string
-	BisaEdit  bool
-	BisaNaik  bool
-	BisaTurun bool
+	Opsi            []bank.OpsiPG
+	Pasangan        []pasanganRingkas
+	Pengecoh        []string
+	KunciPG         string
+	KunciBenarSalah string
+	AdaGambarOpsi   bool
+	BobotTeks       string
+	TipeLabel       string
+	BisaEdit        bool
+	BisaNaik        bool
+	BisaTurun       bool
 }
 
 type pasanganRingkas struct {
@@ -173,8 +175,24 @@ func susunBarisSoal(soal []bank.Soal) ([]barisSoal, error) {
 			if err := json.Unmarshal(s.Opsi, &b.Opsi); err != nil {
 				return nil, fmt.Errorf("decode opsi soal %d: %w", s.ID, err)
 			}
+			for _, o := range b.Opsi {
+				if o.Gambar != "" {
+					b.AdaGambarOpsi = true
+					break
+				}
+			}
 			if err := json.Unmarshal(s.Kunci, &b.KunciPG); err != nil {
 				return nil, fmt.Errorf("decode kunci soal %d: %w", s.ID, err)
+			}
+		} else if s.Tipe == bank.TipeBenarSalah {
+			var k string
+			if err := json.Unmarshal(s.Kunci, &k); err != nil {
+				return nil, fmt.Errorf("decode kunci benar/salah %d: %w", s.ID, err)
+			}
+			if k == bank.KunciBenar {
+				b.KunciBenarSalah = "Benar"
+			} else if k == bank.KunciSalah {
+				b.KunciBenarSalah = "Salah"
 			}
 		} else if s.Tipe == bank.TipeMenjodohkan {
 			b.BisaEdit = true
