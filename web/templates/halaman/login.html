@@ -1,15 +1,14 @@
 {{define "layout"}}dasar{{end}}
 {{define "konten"}}
-{{$latar := latarSekolah}}
-<div class="publik{{if $latar}} landing landing-foto{{end}}">
-  {{template "latar-sekolah" $latar}}
+<div class="publik gerbang gerbang-masuk halaman-masuk">
   <a class="lompat-konten" href="#isi">Lompat ke form masuk</a>
-  {{template "bar-publik" true}}
-  <main id="isi" tabindex="-1" class="publik-isi">
-    <section class="masuk" aria-labelledby="judul-masuk">
+  {{template "sisi-sekolah"}}
+  <main id="isi" tabindex="-1" class="gerbang-isi">
+    {{template "aksi-gerbang" true}}
+    <section class="gerbang-kotak" aria-labelledby="judul-masuk">
       <header class="masuk-kepala">
-        <span class="jalur-ikon" aria-hidden="true"><svg class="ikon"><use href="{{aset "icons/ikon.svg"}}#i-id-card"></use></svg></span>
         <div>
+          <p class="masuk-sapa">Akun sekolah</p>
           <h1 id="judul-masuk" class="masuk-judul">Masuk sebagai guru atau admin</h1>
           <p class="meta">Pakai username dan kata sandi akun sekolah.</p>
         </div>
@@ -33,8 +32,9 @@
         </div>
         <button type="submit" class="tombol tombol-utama tombol-sentuh tombol-penuh">Masuk</button>
       </form>
-      <p class="masuk-silang">Siswa? <a href="/siswa/login">Masuk dengan NIS dan PIN</a></p>
+      <p class="masuk-silang">Siswa? <a href="/siswa/login">Masuk dengan nomor peserta ujian dan PIN</a></p>
     </section>
+    {{template "kaki-gerbang"}}
   </main>
 </div>
 {{end}}

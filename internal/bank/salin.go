@@ -45,7 +45,7 @@ func (l *LayananSoal) Salin(ctx context.Context, p auth.Pelaku, asalID, tujuanID
 	defer l.muGambar.Unlock()
 	var salinan []Soal
 	if err := db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
-		if err := kunciUjianDanCekBerjalan(ctx, tx, tujuanID); err != nil {
+		if err := kunciUjianDanCekBerjalan(ctx, tx, p, tujuanID); err != nil {
 			return err
 		}
 
@@ -85,6 +85,9 @@ func (l *LayananSoal) Salin(ctx context.Context, p auth.Pelaku, asalID, tujuanID
 			},
 		}); err != nil {
 			return fmt.Errorf("bank: catat audit %s: %w", audit.AksiSoalSalin, err)
+		}
+		if err := l.selaraskanBobotUjian(ctx, tx, tujuanID); err != nil {
+			return err
 		}
 		return l.hitungUlangJikaPerlu(ctx, tx, tujuanID)
 	}); err != nil {

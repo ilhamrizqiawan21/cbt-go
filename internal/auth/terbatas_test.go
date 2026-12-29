@@ -44,13 +44,13 @@ func TestRateLimit_450SiswaSatuIP(t *testing.T) {
 	const jumlah = 450
 	var sb strings.Builder
 	args := make([]any, 0, jumlah*3)
-	sb.WriteString("INSERT INTO siswa(nis,nama,kelas_id) VALUES ")
+	sb.WriteString("INSERT INTO siswa(nis,nomor_peserta,nama,kelas_id) VALUES ")
 	for i := 0; i < jumlah; i++ {
 		if i > 0 {
 			sb.WriteByte(',')
 		}
-		sb.WriteString("(?,?,?)")
-		args = append(args, fmt.Sprintf("massal-%03d", i), fmt.Sprintf("Siswa %03d", i), kelasID)
+		sb.WriteString("(?,?,?,?)")
+		args = append(args, fmt.Sprintf("massal-%03d", i), fmt.Sprintf("massal-%03d", i), fmt.Sprintf("Siswa %03d", i), kelasID)
 	}
 	if _, err := conn.Exec(sb.String(), args...); err != nil {
 		t.Fatal(err)

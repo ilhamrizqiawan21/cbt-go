@@ -327,3 +327,19 @@ func TestLoginSiswa_AmbilAlihSesiSelesaiBelumMulaiTidakDiblokir(t *testing.T) {
 		t.Fatalf("sesi selesai/belum_mulai tidak boleh memblokir login: %v", err)
 	}
 }
+
+func TestMasukSiswa_MemakaiNomorPeserta(t *testing.T) {
+	c, p, _, id := sesiFixture(t)
+	execSiswaTes(t, c, "UPDATE siswa SET nomor_peserta=? WHERE id=?", "0007/A", id)
+	if _, err := c.Exec("INSERT INTO siswa(nis, nomor_peserta, nama, kelas_id) SELECT ?, ?, ?, kelas_id FROM siswa WHERE id=?", "nomor-ganda", "0007/a", "Siswa Lain", id); err == nil {
+		t.Fatal("nomor peserta ganda diterima")
+	}
+
+	ctx := context.Background()
+	if _, err := MasukSiswa(ctx, c, p, MasukSiswaInput{NIS: "uji-001", PIN: "731902"}); !errors.Is(err, ErrKredensialSalah) {
+		t.Fatalf("NIS lama harus ditolak: %v", err)
+	}
+	if _, err := MasukSiswa(ctx, c, p, MasukSiswaInput{NIS: "0007/A", PIN: "731902"}); err != nil {
+		t.Fatalf("nomor peserta harus diterima: %v", err)
+	}
+}

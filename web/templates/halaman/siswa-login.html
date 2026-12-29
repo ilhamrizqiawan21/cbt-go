@@ -1,23 +1,16 @@
 {{define "layout"}}dasar{{end}}
 {{define "konten"}}
-{{$latar := latarSekolah}}
-<div class="publik masuk-siswa{{if $latar}} landing landing-foto{{end}}">
-  {{template "latar-sekolah" $latar}}
+<div class="publik gerbang gerbang-masuk halaman-masuk">
   <a class="lompat-konten" href="#isi">Lompat ke form masuk</a>
-  {{if .Aplikasi}}{{template "bar-publik-apk"}}{{else}}{{template "bar-publik" true}}{{end}}
-  <main id="isi" tabindex="-1" class="publik-isi">
-    <section class="masuk" aria-labelledby="judul-masuk-siswa">
-      <div class="motif-masuk-siswa" aria-hidden="true">
-        <span>1</span><span class="bulatan">A</span><span class="bulatan">B</span><span class="bulatan terpilih">C</span><span class="bulatan">D</span><span class="bulatan">E</span>
-        <span>2</span><span class="bulatan terpilih">A</span><span class="bulatan">B</span><span class="bulatan">C</span><span class="bulatan">D</span><span class="bulatan">E</span>
-        <span>3</span><span class="bulatan">A</span><span class="bulatan">B</span><span class="bulatan">C</span><span class="bulatan terpilih">D</span><span class="bulatan">E</span>
-        <span>4</span><span class="bulatan">A</span><span class="bulatan terpilih">B</span><span class="bulatan">C</span><span class="bulatan">D</span><span class="bulatan">E</span>
-        <span>5</span><span class="bulatan">A</span><span class="bulatan">B</span><span class="bulatan terpilih">C</span><span class="bulatan">D</span><span class="bulatan">E</span>
-      </div>
+  {{template "sisi-sekolah"}}
+  <main id="isi" tabindex="-1" class="gerbang-isi">
+    {{template "aksi-gerbang" (not .Aplikasi)}}
+    <section class="gerbang-kotak" aria-labelledby="judul-masuk-siswa">
       <header class="masuk-kepala">
         <div>
+          <p class="masuk-sapa">Ujian siswa</p>
           <h1 id="judul-masuk-siswa" class="masuk-judul">Masuk sebagai siswa</h1>
-          <p class="meta">Isi NIS dan PIN mapel dari pengawas ruangan.</p>
+          <p class="meta">Isi nomor peserta ujian dan PIN mapel dari pengawas ruangan.</p>
         </div>
       </header>
       {{if .Galat}}
@@ -25,7 +18,7 @@
       {{end}}
       <form method="post" action="/siswa/login" class="form-login">
         <div class="field">
-          <label class="label" for="nis">NIS</label>
+          <label class="label" for="nis">Nomor peserta ujian</label>
           <input id="nis" name="nis" type="text" class="input input-sentuh" value="{{.NIS}}" autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus>
         </div>
         <div class="field">
@@ -42,6 +35,7 @@
       </form>
       {{if not .Aplikasi}}<p class="masuk-silang">Guru atau admin? <a href="/login">Masuk dengan akun sekolah</a></p>{{end}}
     </section>
+    {{template "kaki-gerbang"}}
   </main>
 </div>
 {{end}}

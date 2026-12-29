@@ -26,11 +26,19 @@
           </select>
           {{if .GalatArah}}<p class="galat" id="g-soal-arah">{{.GalatArah}}</p>{{end}}
         </div>
+        {{if .BobotDariMapel}}
+        <div class="field">
+          <span class="label">Bobot</span>
+          <input type="hidden" name="bobot" value="{{with .FormBobot}}{{desimal .}}{{end}}">
+          <p class="meta" data-bobot-mapel>Diatur admin per mapel</p>
+        </div>
+        {{else}}
         <div class="field"{{if .GalatBobot}} data-galat{{end}}>
           <label class="label wajib" for="soal-bobot">Bobot</label>
           <input class="input" id="soal-bobot" name="bobot" type="text" inputmode="decimal" autocomplete="off" value="{{with .FormBobot}}{{desimal .}}{{end}}" required{{if .GalatBobot}} aria-invalid="true" aria-describedby="g-soal-bobot"{{end}}>
           {{if .GalatBobot}}<p class="galat" id="g-soal-bobot">{{.GalatBobot}}</p>{{end}}
         </div>
+        {{end}}
       </div>
       {{if eq .FormTipe "menjodohkan"}}
       <div class="editor-jodoh" data-editor-jodoh>

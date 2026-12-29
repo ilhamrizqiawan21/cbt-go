@@ -117,3 +117,27 @@ func TestTulisPDFTabel_SelPanjangDiteruskan(t *testing.T) {
 		t.Fatalf("isi terpotong: %d kata kalimat, AKHIR ada=%v", n, strings.Contains(teks, "AKHIR"))
 	}
 }
+
+func TestTulisPDFTabel_TandaTanganKananSaja(t *testing.T) {
+	t.Parallel()
+	var buf bytes.Buffer
+	opsi := laporan.OpsiPDF{
+		Tanggal:              "Bandung Barat, 29 Desember 2026",
+		TandaTangan:          true,
+		TandaTanganKananSaja: true,
+		LabelPenandaTangan:   "Guru Mapel",
+		NamaPenandaTangan:    "Ibu Siti Rahayu, S.Pd.",
+	}
+	if err := laporan.TulisPDFTabel(&buf, tabelPDFUji(4, 3), opsi); err != nil {
+		t.Fatalf("gagal menulis pdf leger: %v", err)
+	}
+	teks := teksPDF(t, buf.Bytes())
+	if strings.Contains(teks, "Kepala Sekolah") || strings.Contains(teks, "Mengetahui") {
+		t.Fatalf("blok kepala sekolah tidak boleh tampil:\n%s", teks)
+	}
+	for _, wajib := range []string{"Bandung Barat, 29 Desember 2026", "Guru Mapel", "Ibu Siti Rahayu, S.Pd."} {
+		if !strings.Contains(teks, wajib) {
+			t.Fatalf("teks tanda tangan kurang %q:\n%s", wajib, teks)
+		}
+	}
+}

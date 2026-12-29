@@ -170,7 +170,7 @@ func tanganiBankSoalMassal(d Deps, awal string, pm pengelolaBankMassal) http.Han
 func jawabMassal(w http.ResponseWriter, d Deps, err error, tolak func(int, string, func(*dataBankSoal))) {
 	switch {
 	case errors.Is(err, bank.ErrSoalTerkunci):
-		tolak(http.StatusConflict, "Ujian sedang berjalan sehingga soalnya terkunci.", nil)
+		tolak(http.StatusConflict, bank.PesanTerkunci(err), nil)
 	case errors.Is(err, bank.ErrInputSoal):
 		tolak(http.StatusBadRequest, pesanDomain(err), nil)
 	default:
@@ -295,7 +295,7 @@ func tanganiBankSoalEksporPDF(d Deps, pm pengelolaBankMassal) http.HandlerFunc {
 			tabel.Baris = append(tabel.Baris, []string{
 				strconv.Itoa(i + 1),
 				b.NamaMapel,
-				labelTipeBank(b.Tipe),
+				labelTipeSoal(b.Tipe),
 				tanya,
 				kunci,
 				formatBobotForm(b.BobotSeratus),

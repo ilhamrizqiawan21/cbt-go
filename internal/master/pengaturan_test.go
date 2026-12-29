@@ -166,3 +166,52 @@ func TestWarnaDasarSahTujuhPilihan(t *testing.T) {
 		t.Errorf("harap 7 warna, dapat %d", len(master.DaftarWarnaDasar))
 	}
 }
+
+func TestPengaturan_ProfilSekolahLengkap(t *testing.T) {
+	conn := testdb.Baru(t)
+	adminID := seedPengguna(t, conn, "admin_p4", "admin", true)
+	l := master.BaruLayanan(conn)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	masuk := master.Pengaturan{
+		NamaSekolah:   "MTs Nusantara",
+		WarnaDasar:    "biru",
+		KopLaporan:    "Yayasan Pendidikan",
+		NPSN:          " 20212345 ",
+		Alamat:        "Jl. Merdeka No. 10\r\nBandung",
+		KepalaSekolah: "H. Ahmad Fauzi, M.Pd.",
+		Akreditasi:    "A",
+	}
+	hasil, err := l.UbahPengaturan(ctx, adminID, masuk)
+	if err != nil {
+		t.Fatalf("UbahPengaturan profil: %v", err)
+	}
+	if hasil.NPSN != "20212345" || hasil.Alamat != "Jl. Merdeka No. 10\nBandung" || hasil.KepalaSekolah != "H. Ahmad Fauzi, M.Pd." || hasil.Akreditasi != "A" {
+		t.Fatalf("hasil profil salah: %+v", hasil)
+	}
+	baca, err := l.AmbilPengaturan(ctx)
+	if err != nil || baca != hasil {
+		t.Fatalf("AmbilPengaturan = %+v, %v; harap %+v", baca, err, hasil)
+	}
+	// Kosongkan profil opsional -> baris terhapus bersih.
+	if _, err := l.UbahPengaturan(ctx, adminID, master.Pengaturan{NamaSekolah: "MTs Nusantara", WarnaDasar: "biru"}); err != nil {
+		t.Fatalf("kosongkan profil: %v", err)
+	}
+	baca2, err := l.AmbilPengaturan(ctx)
+	if err != nil || baca2.NPSN != "" || baca2.Alamat != "" || baca2.KepalaSekolah != "" || baca2.Akreditasi != "" {
+		t.Fatalf("profil belum kosong: %+v, err=%v", baca2, err)
+	}
+
+	// Tolak bila melampaui batas rune.
+	for _, p := range []master.Pengaturan{
+		{NamaSekolah: "Ok", NPSN: strings.Repeat("1", 31)},
+		{NamaSekolah: "Ok", Akreditasi: strings.Repeat("A", 31)},
+		{NamaSekolah: "Ok", KepalaSekolah: strings.Repeat("a", 151)},
+		{NamaSekolah: "Ok", Alamat: strings.Repeat("a", 301)},
+	} {
+		if _, err := l.UbahPengaturan(ctx, adminID, p); !errors.Is(err, master.ErrInputPengawas) && !errors.Is(err, master.ErrInputPengaturan) {
+			t.Fatalf("input panjang harus ditolak: %+v err=%v", p, err)
+		}
+	}
+}

@@ -21,7 +21,9 @@ import (
 // memecah kode khusus APK ke berkas lain tidak mengurangi angka ini.
 // Naik ke 64 KB (G-133): perbaikan audit HO-359 (#1 pengumpulan otomatis dicek server,
 // #3 timer muat soal terpisah, #4 berhenti kirim ulang setelah waktu_habis), +1,1 KB.
-const batasJSHalamanSiswa = 65536
+// Naik ke 68 KB (G-149, owner memilih GV-07 a): layar siswa menggambar benar/salah dan kotak
+// ketik essay_ketik (BS-18).
+const batasJSHalamanSiswa = 69632
 
 var (
 	polaTagScript    = regexp.MustCompile(`(?is)<script\b[^>]*>`)

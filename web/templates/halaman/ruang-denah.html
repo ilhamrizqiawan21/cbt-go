@@ -57,13 +57,13 @@
   <h2 class="judul-kartu">Daftar peserta</h2>
   <div class="tabel-bungkus tabel-responsif">
     <table class="tabel">
-      <thead><tr><th scope="col">Kursi</th><th scope="col">Posisi</th><th scope="col">NIS</th><th scope="col" class="kiri">Nama</th><th scope="col">Kelas</th></tr></thead>
+      <thead><tr><th scope="col">Kursi</th><th scope="col">Posisi</th><th scope="col">Nomor peserta</th><th scope="col" class="kiri">Nama</th><th scope="col">Kelas</th></tr></thead>
       <tbody>
         {{range .Isi}}
         <tr>
           <td data-label="Kursi"><span class="angka">{{.Kursi}}</span></td>
           <td data-label="Posisi">{{.Posisi}}</td>
-          <td data-label="NIS"><span class="angka">{{.NIS}}</span></td>
+          <td data-label="Nomor peserta"><span class="angka">{{.NIS}}</span></td>
           <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
           <td data-label="Kelas">{{.Kelas}}</td>
         </tr>

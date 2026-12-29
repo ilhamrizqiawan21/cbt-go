@@ -1,8 +1,9 @@
 // Dimuat sinkron di <head> agar tema dan lebar sidebar terpasang sebelum render pertama (tanpa kedip).
 (function () {
-  var t = null, s = null;
-  try { t = localStorage.getItem("tema"); s = localStorage.getItem("sidebar"); } catch (e) { /* mode privat */ }
+  var s = null;
+  try { s = localStorage.getItem("sidebar"); } catch (e) { /* mode privat */ }
   var akar = document.documentElement;
-  akar.dataset.tema = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "gelap" : "terang");
+  // Dikunci terang (G-140). Untuk menyalakan lagi pilihan tema, kembalikan baris ini dan hapus aturan button[data-ganti-tema] di app.css.
+  akar.dataset.tema = "terang";
   if (s === "ringkas") akar.dataset.sidebar = "ringkas";
 })();

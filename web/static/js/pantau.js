@@ -9,12 +9,8 @@
   var galat = status.querySelector('[data-galat-pantau]');
   var sedangMemuat = false;
 
-  function fokusDiIsi() {
-    return isi.contains(document.activeElement);
-  }
-
   function segarkan() {
-    if (sedangMemuat || document.hidden || fokusDiIsi()) return;
+    if (sedangMemuat || document.hidden) return;
     sedangMemuat = true;
     var pengendali = new AbortController();
     var batasWaktu = setTimeout(function () { pengendali.abort(); }, JEDA);
@@ -30,8 +26,13 @@
         var isiBaru = dokumen.querySelector('[data-isi-pantau]');
         var waktuBaru = dokumen.querySelector('[data-status-pantau] time');
         if (!isiBaru || !waktuBaru) throw new Error('Respons pemantauan tidak lengkap');
-        if (fokusDiIsi()) return;
-        isi.innerHTML = isiBaru.innerHTML;
+        var aktif = document.activeElement;
+        var pulihkan = isi.contains(aktif);
+        isi.replaceChildren(...isiBaru.childNodes);
+        if (pulihkan) {
+          var tujuan = Array.from(isi.querySelectorAll('a')).find(function (a) { return a.href === aktif.href; });
+          (tujuan || wadah.querySelector('.aksi-kepala a')).focus({ preventScroll: true });
+        }
         status.querySelector('time').replaceWith(waktuBaru);
         status.removeAttribute('data-gagal');
         galat.textContent = '';

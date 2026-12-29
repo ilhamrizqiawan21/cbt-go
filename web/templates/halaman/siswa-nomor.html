@@ -1,0 +1,81 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <div>
+    <h1 class="judul-halaman">Isi nomor peserta</h1>
+    <p class="meta">Untuk siswa aktif yang belum punya nomor. Nomor yang sudah terisi tidak diubah di sini.</p>
+  </div>
+</div>
+
+{{if eq .Keadaan "unggah"}}
+{{if .GalatUnggah}}<div class="peringatan-galat" role="alert"><strong>{{.GalatUnggah}}</strong>{{if .GalatRincian}}<br>{{.GalatRincian}}{{end}}</div>{{end}}
+<section class="kartu">
+  <h2 class="judul-bagian">1. Unduh daftar siswa tanpa nomor</h2>
+  <p class="meta">Berisi NIS, nama, kelas, dan kolom <code>nomor_peserta</code> yang masih kosong. Kolom NIS dikunci agar tidak tertimpa.</p>
+  <div class="bilah-alat">
+    <a class="tombol" href="/admin/siswa/nomor/daftar.xlsx">Unduh Excel</a>
+    <a class="tombol" href="/admin/siswa/nomor/daftar.csv">Unduh CSV</a>
+  </div>
+</section>
+<section class="kartu">
+  <h2 class="judul-bagian">2. Isi nomor, lalu unggah</h2>
+  <ul class="daftar-aturan">
+    <li>Isi kolom <code>nomor_peserta</code> dengan nomor dari panitia: 1 sampai 32 karakter huruf, angka, titik, garis miring, atau tanda hubung.</li>
+    <li>Baris yang nomornya dibiarkan kosong dilewati, jadi boleh diisi bertahap.</li>
+    <li>Nomor harus unik. Siswa yang sudah punya nomor tidak diganti; ubah lewat tombol ubah di Data siswa.</li>
+    <li>Maksimal 5 MB dan 2.000 baris.</li>
+  </ul>
+  <form method="post" action="/admin/siswa/nomor" enctype="multipart/form-data" class="form-impor">
+    <div class="field">
+      <label class="label wajib" for="berkas-nomor">File .xlsx atau .csv</label>
+      <input class="input" id="berkas-nomor" type="file" name="berkas" accept=".xlsx,.csv" required>
+    </div>
+    <button class="tombol tombol-utama" type="submit" data-kirim>Periksa file</button>
+  </form>
+</section>
+{{else}}
+<p class="meta">File <strong>{{.NamaFile}}</strong></p>
+{{if .Hasil.Galat}}
+<div class="peringatan-galat" role="alert"><strong>{{len .Hasil.Galat}} galat</strong> ditemukan. Tidak ada nomor yang disimpan. Perbaiki file lalu unggah lagi.</div>
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel">
+    <thead><tr><th scope="col">Baris</th><th scope="col">Kolom</th><th scope="col">Masalah</th></tr></thead>
+    <tbody>
+      {{range .Hasil.Galat}}<tr><td class="angka" data-label="Baris">{{.Baris}}</td><td data-label="Kolom">{{.Kolom}}</td><td class="kiri" data-label="Masalah">{{.Pesan}}</td></tr>{{end}}
+    </tbody>
+  </table>
+</div>
+<div class="bilah-alat"><a class="tombol tombol-utama" href="/admin/siswa/nomor">Unggah ulang</a></div>
+{{else if not .Hasil.Perubahan}}
+<div class="keadaan-kosong">
+  <p><strong>Tidak ada nomor baru</strong></p>
+  <p class="meta">Semua baris kosong atau nomornya sudah tersimpan{{if .Hasil.Kosong}} ({{.Hasil.Kosong}} baris kosong){{end}}{{if .Hasil.Sama}} ({{.Hasil.Sama}} baris sama){{end}}.</p>
+</div>
+<div class="bilah-alat"><a class="tombol" href="/admin/siswa/nomor">Unggah file lain</a></div>
+{{else}}
+<p><strong><span class="angka">{{len .Hasil.Perubahan}}</span> siswa</strong> akan mendapat nomor peserta{{if .Hasil.Kosong}} · {{.Hasil.Kosong}} baris kosong dilewati{{end}}{{if .Hasil.Sama}} · {{.Hasil.Sama}} baris sudah sama{{end}}.</p>
+<div class="tabel-bungkus tabel-responsif">
+  <table class="tabel">
+    <thead><tr><th scope="col">Siswa</th><th scope="col">Kelas</th><th scope="col">Nomor peserta baru</th></tr></thead>
+    <tbody>
+      {{range .Tampil}}
+      <tr>
+        <th scope="row" class="kiri" data-utama data-label="Siswa">{{.Nama}} <span class="meta">{{.NIS}}</span></th>
+        <td data-label="Kelas">{{.Kelas}}</td>
+        <td data-label="Nomor peserta baru"><strong>{{.Nomor}}</strong></td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+</div>
+{{if .SisaPerubahan}}<p class="meta">Dan {{.SisaPerubahan}} siswa lain tidak ditampilkan, tetap ikut tersimpan.</p>{{end}}
+<form method="post" action="/admin/siswa/nomor/simpan">
+  {{range .Hasil.Perubahan}}<input type="hidden" name="{{$.FieldNomor}}{{.SiswaID}}" value="{{.Nomor}}">{{end}}
+  <div class="bilah-alat">
+    <a class="tombol" href="/admin/siswa/nomor">Batal</a>
+    <div class="dorong"><button class="tombol tombol-utama" type="submit" data-kirim>Simpan {{len .Hasil.Perubahan}} nomor</button></div>
+  </div>
+</form>
+{{end}}
+{{end}}
+{{end}}

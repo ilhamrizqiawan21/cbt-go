@@ -28,8 +28,10 @@ type KelasOpsi struct {
 // SkorPGSeratus, SkorEssaySeratus, NilaiAkhir, StatusKoreksi, dan CaraSelesai
 // hanya diisi bila Status selesai; selain itu nil/kosong.
 type BarisRekap struct {
+	SiswaID          uint64
 	SesiID           *uint64 // nil bila belum ikut
 	NIS              string
+	NomorPeserta     string
 	Nama             string
 	Kelas            string
 	Status           string

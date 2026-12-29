@@ -46,7 +46,7 @@ func nilaiBaru(t *testing.T) *nilaiFixture {
 func (f *nilaiFixture) sesi(t *testing.T, status string) uint64 {
 	t.Helper()
 	f.next++
-	s := nilaiExec(t, f.c, "INSERT INTO siswa(nis,nama,kelas_id) VALUES (?,?,?)", fmt.Sprintf("nilai-%d", f.next), "Siswa Uji", f.kelas)
+	s := nilaiExec(t, f.c, "INSERT INTO siswa(nis,nomor_peserta,nama,kelas_id) VALUES (?,?,?,?)", fmt.Sprintf("nilai-%d", f.next), fmt.Sprintf("nilai-%d", f.next), "Siswa Uji", f.kelas)
 	return nilaiExec(t, f.c, "INSERT INTO sesi_ujian(ujian_id,siswa_id,status,seed_acak) VALUES (?,?,?,?)", f.ujian, s, status, 42)
 }
 func (f *nilaiFixture) soal(t *testing.T, tipe, bobot string, kunci any) uint64 {

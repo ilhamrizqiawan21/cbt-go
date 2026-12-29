@@ -95,6 +95,7 @@ type PembacaLog interface {
 // sudah tersaring peran. AktivitasTerbaru hanya dipanggil untuk admin.
 type PembacaDasbor interface {
 	StatusUjian(ctx context.Context, ids []uint64) (map[uint64]laporan.StatusUjian, error)
+	StatusKelas(ctx context.Context, ids []uint64) (map[uint64][]laporan.StatusKelas, error)
 	AktivitasTerbaru(ctx context.Context, batas int) ([]laporan.Aktivitas, error)
 }
 
@@ -163,6 +164,12 @@ type Deps struct {
 	// EB-07 (G-127): BUKTI_APLIKASI=wajib. true = setiap siswa wajib APK sekolah yang lolos
 	// key attestation (Pelaku.AplikasiTerverifikasi), laptop dan HP sama; false = EB-03.
 	WajibBuktiAplikasi bool
+	// G-142: BUKTI_APLIKASI=bebas. true = siswa boleh ujian dari browser apa pun tanpa APK;
+	// hanya APK sekolah versi lama yang tetap diminta memperbarui.
+	BebasAplikasi bool
+	// G-143: BOBOT_SOAL=admin. true = admin menetapkan poin per tipe soal di halaman mapel;
+	// editor soal guru tidak menampilkan isian bobot.
+	BobotDariMapel bool
 	// EB-04: direktori berkas cbt-ujian-<versi>.apk (APK_DIR). Kosong/tidak ada = halaman
 	// unduh menyatakan aplikasi belum tersedia.
 	DirektoriAPK string

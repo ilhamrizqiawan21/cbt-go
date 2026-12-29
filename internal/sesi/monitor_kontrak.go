@@ -37,10 +37,11 @@ const (
 // (ujian_kelas), DITAMBAH siswa yang sudah punya sesi pada ujian itu walau kelasnya
 // berubah atau ia dinonaktifkan sesudah mulai (jawabannya tetap harus terlihat).
 type BarisMonitor struct {
-	SiswaID uint64 `json:"siswa_id"`
-	NIS     string `json:"nis"`
-	Nama    string `json:"nama"`
-	Kelas   string `json:"kelas"` // kelas.nama saat ini
+	SiswaID      uint64 `json:"siswa_id"`
+	NIS          string `json:"nis"`
+	NomorPeserta string `json:"nomor_peserta"`
+	Nama         string `json:"nama"`
+	Kelas        string `json:"kelas"` // kelas.nama saat ini
 	// SesiID 0 dan Status "belum_mulai" bila belum ada baris sesi_ujian.
 	SesiID      uint64      `json:"sesi_id"`
 	Status      Status      `json:"status"`

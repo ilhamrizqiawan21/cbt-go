@@ -14,6 +14,10 @@
       <button type="submit" class="tombol tombol-ikon pdf" form="f-ujian" formaction="{{.Awal}}/ujian/ekspor.pdf" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></button>
       <button type="submit" class="tombol tombol-ikon excel" form="f-ujian" formaction="{{.Awal}}/ujian/ekspor.xlsx" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></button>
     </div>{{end}}
+    {{if eq .Awal "/admin"}}<a class="tombol" href="/admin/ujian/jadwal">
+      <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-calendar"></use></svg>
+      <span>Jadwal sekaligus</span>
+    </a>{{end}}
     {{if and .PilihanMapel .TotalSemua (eq .Awal "/admin")}}
     {{template "tombol-tambah-ujian" .}}
     {{end}}
@@ -244,6 +248,10 @@
           </div>
           <div class="field">
             <label class="cek"><input type="checkbox" name="acak_opsi" value="1"{{if .FormAcakOpsi}} checked{{end}}><span>Acak urutan pilihan jawaban</span></label>
+          </div>
+          <div class="field">
+            <label class="cek"><input type="checkbox" name="huruf_opsi" value="1" aria-describedby="b-huruf-opsi"{{if .FormHurufOpsi}} checked{{end}}><span>Tampilkan huruf A, B, C, D pada pilihan</span></label>
+            <p class="meta" id="b-huruf-opsi">Kosongkan agar pilihan tampil tanpa huruf seperti di Google Form. Soal yang pilihannya menyebut huruf, misalnya "A dan B benar", tetap berhuruf.</p>
           </div>
         </div>
       </fieldset>

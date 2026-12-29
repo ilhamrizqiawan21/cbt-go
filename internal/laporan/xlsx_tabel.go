@@ -32,7 +32,7 @@ type Tabel struct {
 var polaAngka = regexp.MustCompile(`^(0|[1-9][0-9]*)(\.[0-9]+)?$`)
 
 // kolomTeksPaksa selalu ditulis sebagai teks walau isinya angka (identitas, bukan hitungan).
-var kolomTeksPaksa = map[string]bool{"NIS": true, "NISN": true, "Kelas": true, "Nama": true}
+var kolomTeksPaksa = map[string]bool{"NIS": true, "Nomor peserta": true, "NISN": true, "Kelas": true, "Nama": true}
 
 // kolomLebar memberi lebar minimum untuk kolom yang diisi tangan setelah dicetak.
 var kolomLebar = map[string]float64{"Tanda tangan": 28}

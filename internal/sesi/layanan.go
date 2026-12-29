@@ -85,6 +85,8 @@ type SoalSesi struct {
 	bank.SoalSiswa
 	Jawaban json.RawMessage `json:"jawaban"`
 	Versi   uint32          `json:"versi"`
+	// TanpaHuruf: pilihan ganda ditampilkan tanpa huruf A-D (UI-13, lihat TanpaHurufPG).
+	TanpaHuruf bool `json:"tanpa_huruf,omitempty"`
 }
 
 // Muatan adalah respons GET /api/sesi/{id}/soal: soal terurut seed, opsi teracak

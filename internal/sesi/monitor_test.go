@@ -23,7 +23,7 @@ func TestMonitor_Peserta(t *testing.T) {
 	mulaiExec(t, f.c, `INSERT INTO ujian_kelas(ujian_id, kelas_id) VALUES (?, ?)`, f.u, k2)
 
 	// Siswa aktif di kelas 9B (tanpa sesi)
-	sB := mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`, "9001", "Budi", k2)
+	sB := mulaiExec(t, f.c, `INSERT INTO siswa(nis, nomor_peserta, nama, kelas_id, aktif) VALUES (?, ?, ?, ?, TRUE)`, "9001", "0007", "Budi", k2)
 	// Siswa nonaktif di kelas 9B tanpa sesi -> tidak muncul
 	mulaiExec(t, f.c, `INSERT INTO siswa(nis, nama, kelas_id, aktif) VALUES (?, ?, ?, FALSE)`, "9002", "Nonaktif Tanpa Sesi", k2)
 	// Siswa di kelas 9C (tidak ditugaskan) tanpa sesi -> tidak muncul
@@ -46,7 +46,7 @@ func TestMonitor_Peserta(t *testing.T) {
 
 	// Urutan: kelas.nama, siswa.nama, siswa.id -> Kelas 9B (Budi) dulu, lalu Kelas 9C (f.p.SiswaID)
 	b0, b1 := mon.Baris[0], mon.Baris[1]
-	if b0.SiswaID != uint64(sB) || b0.SesiID != 0 || b0.Status != sesi.StatusBelumMulai || b0.DetikTakAktif != -1 {
+	if b0.SiswaID != uint64(sB) || b0.NomorPeserta != "0007" || b0.SesiID != 0 || b0.Status != sesi.StatusBelumMulai || b0.DetikTakAktif != -1 {
 		t.Fatalf("baris 0 tidak sesuai: %+v", b0)
 	}
 	if b1.SiswaID != f.p.SiswaID || b1.SesiID != info.SesiID {

@@ -17,14 +17,26 @@
   </div>
 </div>
 
+{{if .TanpaNomor}}
+<div class="catatan catatan-peringatan catatan-tanpa-nomor" role="note">
+  <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-triangle-alert"></use></svg>
+  <p><strong><span class="angka">{{.TanpaNomor}}</span> siswa aktif belum punya nomor peserta</strong> dan belum bisa masuk ujian.
+  {{if .BisaIsiNomor}}Unduh daftarnya, isi kolom nomor peserta di Excel, lalu unggah kembali. Siswa satuan bisa diisi lewat tombol ubah.{{else}}Isi lewat tombol ubah pada tiap siswa.{{end}}</p>
+  <div class="aksi-catatan">
+    {{if not .Filter.TanpaNomor}}<a class="tombol" href="{{.URLTanpaNomor}}">Lihat siswanya</a>{{end}}
+    {{if .BisaIsiNomor}}<a class="tombol tombol-utama" href="/admin/siswa/nomor">Isi nomor peserta</a>{{end}}
+  </div>
+</div>
+{{end}}
+
 <div class="blok-daftar">
 <div class="bilah-alat">
   <form method="get" action="/admin/siswa" class="bilah-filter">
     <div class="field">
       <div class="input-grup input-grup-cari">
         <svg class="ikon ikon-cari" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
-        <label class="sr-only" for="f-cari">Cari nama atau NIS</label>
-        <input class="input input-cari" id="f-cari" name="cari" placeholder="Cari nama atau NIS" value="{{.Filter.Cari}}"{{if .GalatCari}} aria-invalid="true" aria-describedby="g-cari"{{end}}>
+        <label class="sr-only" for="f-cari">Cari nama atau nomor peserta</label>
+        <input class="input input-cari" id="f-cari" name="cari" placeholder="Cari nama atau nomor peserta" value="{{.Filter.Cari}}"{{if .GalatCari}} aria-invalid="true" aria-describedby="g-cari"{{end}}>
       </div>
       {{if .GalatCari}}<p class="galat" id="g-cari">{{.GalatCari}}</p>{{end}}
     </div>
@@ -44,6 +56,13 @@
         <option value="aktif"{{if eq .Filter.Status "aktif"}} selected{{end}}>Aktif</option>
         <option value="nonaktif"{{if eq .Filter.Status "nonaktif"}} selected{{end}}>Nonaktif</option>
         <option value="lulus"{{if eq .Filter.Status "lulus"}} selected{{end}}>Lulus</option>
+      </select>
+    </div>
+    <div>
+      <label class="sr-only" for="f-saring-nomor">Saring nomor peserta</label>
+      <select class="select select-auto" id="f-saring-nomor" name="nomor">
+        <option value="">Semua nomor</option>
+        <option value="kosong"{{if .Filter.TanpaNomor}} selected{{end}}>Tanpa nomor peserta</option>
       </select>
     </div>
     {{if .Filter.Urut}}<input type="hidden" name="urut" value="{{.Filter.Urut}}">{{end}}{{if .Filter.Turun}}<input type="hidden" name="arah" value="turun">{{end}}
@@ -69,7 +88,7 @@
   <div class="isi-impor">
     <ol class="langkah-impor">
       <li>Unduh template, lalu isi satu siswa per baris.</li>
-      <li>Kolom <strong>nis</strong>, <strong>nama</strong>, dan <strong>kelas</strong> wajib diisi (nama kelas persis seperti di menu Kelas, mis. <em>7A</em>).</li>
+      <li>Kolom <strong>nomor_peserta</strong>, <strong>nama</strong>, dan <strong>kelas</strong> wajib diisi (nama kelas persis seperti di menu Kelas, mis. <em>7A</em>). Kolom <strong>jenis_kelamin</strong> opsional (<code>L</code> atau <code>P</code>).</li>
       <li>Unggah file, periksa pratinjau, lalu simpan. Maksimal 2000 siswa, 5 MB.</li>
     </ol>
     <div class="bilah-alat">
@@ -129,6 +148,7 @@
         <th scope="col">No</th>
         {{template "kepala-urut" (dict "K" .KepalaNIS)}}
         {{template "kepala-urut" (dict "K" .KepalaNama)}}
+        <th scope="col">Jenis kelamin</th>
         {{template "kepala-urut" (dict "K" .KepalaKelas)}}
         {{template "kepala-urut" (dict "K" .KepalaStatus)}}
         <th scope="col">Aksi</th>
@@ -144,8 +164,9 @@
           </label>
         </td>
         <td class="no" data-label="No">{{.Nomor}}</td>
-        <td class="tanpa-patah" data-label="NIS">{{.NIS}}</td>
+        <td data-label="Nomor peserta">{{or .NomorPeserta "—"}}</td>
         <td class="kiri" data-utama data-label="Nama siswa">{{.Nama}}</td>
+        <td data-label="Jenis kelamin">{{if eq .JenisKelamin "L"}}Laki-laki{{else if eq .JenisKelamin "P"}}Perempuan{{else}}—{{end}}</td>
         <td class="tanpa-patah" data-label="Kelas">{{.NamaKelas}}</td>
         <td data-label="Status">
           {{if .Lulus}}
@@ -158,7 +179,7 @@
         </td>
         <td class="kolom-aksi" data-label="Aksi">
           <span class="aksi">
-            <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-siswa-form" data-mode="ubah" data-aksi="/admin/siswa/{{.ID}}" data-judul="Ubah siswa" data-tombol="Simpan siswa" data-isi-nis="{{.NIS}}" data-isi-nama="{{.Nama}}" data-isi-kelas_id="{{.KelasID}}" data-isi-aktif="{{if .Aktif}}1{{end}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
+            <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-siswa-form" data-mode="ubah" data-aksi="/admin/siswa/{{.ID}}" data-judul="Ubah siswa" data-tombol="Simpan siswa" data-isi-nomor_peserta="{{.NomorPeserta}}" data-isi-nama="{{.Nama}}" data-isi-jenis_kelamin="{{.JenisKelamin}}" data-isi-kelas_id="{{.KelasID}}" data-isi-aktif="{{if .Aktif}}1{{end}}" aria-label="Ubah {{.Nama}}" title="Ubah {{.Nama}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
             </button>
             <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-siswa-hapus" data-aksi="/admin/siswa/{{.ID}}/hapus" data-judul="Hapus siswa {{.Nama}}?" aria-label="Hapus {{.Nama}}" title="Hapus {{.Nama}}">
@@ -248,14 +269,23 @@
       <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
       {{end}}
       <div class="field"{{if .GalatNIS}} data-galat{{end}}>
-        <label class="label wajib" for="fs-nis">NIS</label>
-        <input class="input" id="fs-nis" name="nis" maxlength="32" autocomplete="off" required value="{{.FormNIS}}"{{if .GalatNIS}} aria-invalid="true" aria-describedby="g-nis" autofocus{{else if and (not .GalatNama) (not .GalatKelas)}} autofocus{{end}}>
+        <label class="label wajib" for="fs-nis">Nomor peserta ujian</label>
+        <input class="input" id="fs-nis" name="nomor_peserta" maxlength="32" autocomplete="off" required value="{{.FormNIS}}"{{if .GalatNIS}} aria-invalid="true" aria-describedby="g-nis" autofocus{{else if and (not .GalatNama) (not .GalatKelas)}} autofocus{{end}}>
         {{if .GalatNIS}}<p class="galat" id="g-nis">{{.GalatNIS}}</p>{{end}}
       </div>
       <div class="field"{{if .GalatNama}} data-galat{{end}}>
         <label class="label wajib" for="fs-nama">Nama lengkap</label>
         <input class="input" id="fs-nama" name="nama" maxlength="150" autocomplete="off" required value="{{.FormNama}}"{{if .GalatNama}} aria-invalid="true" aria-describedby="g-nama-siswa" autofocus{{end}}>
         {{if .GalatNama}}<p class="galat" id="g-nama-siswa">{{.GalatNama}}</p>{{end}}
+      </div>
+      <div class="field"{{if .GalatJenisKelamin}} data-galat{{end}}>
+        <label class="label" for="fs-jenis-kelamin">Jenis kelamin</label>
+        <select class="select" id="fs-jenis-kelamin" name="jenis_kelamin"{{if .GalatJenisKelamin}} aria-invalid="true" aria-describedby="g-jk-siswa" autofocus{{end}}>
+          <option value="">Pilih jenis kelamin</option>
+          <option value="L"{{if eq .FormJenisKelamin "L"}} selected{{end}}>Laki-laki</option>
+          <option value="P"{{if eq .FormJenisKelamin "P"}} selected{{end}}>Perempuan</option>
+        </select>
+        {{if .GalatJenisKelamin}}<p class="galat" id="g-jk-siswa">{{.GalatJenisKelamin}}</p>{{end}}
       </div>
       <div class="field"{{if .GalatKelas}} data-galat{{end}}>
         <label class="label wajib" for="fs-kelas">Kelas</label>

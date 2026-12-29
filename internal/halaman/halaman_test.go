@@ -88,33 +88,33 @@ func TestMenuUntuk(t *testing.T) {
 		jumlah    int
 		hrefAktif string
 	}{
-		{"admin beranda pas", auth.PeranAdmin, "/admin", 19, "/admin"},
-		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 19, "/admin/kelas"},
-		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 19, "/admin/kelas"},
-		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 19, "/admin"},
-		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 19, "/admin/siswa"},
-		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 19, "/admin/siswa"},
-		{"admin impor siswa lebih spesifik", auth.PeranAdmin, "/admin/siswa/impor", 19, "/admin/siswa"},
-		{"admin guru pas", auth.PeranAdmin, "/admin/guru", 19, "/admin/guru"},
-		{"admin guru subrute", auth.PeranAdmin, "/admin/guru/5", 19, "/admin/guru"},
-		{"admin mapel pas", auth.PeranAdmin, "/admin/mapel", 19, "/admin/mapel"},
-		{"admin mapel subrute", auth.PeranAdmin, "/admin/mapel/5", 19, "/admin/mapel"},
-		{"admin pengaturan pas", auth.PeranAdmin, "/admin/pengaturan", 19, "/admin/pengaturan"},
-		{"admin ujian pas", auth.PeranAdmin, "/admin/ujian", 19, "/admin/ujian"},
-		{"admin ujian monitor subrute", auth.PeranAdmin, "/admin/ujian/4/monitor", 19, "/admin/ujian"},
+		{"admin beranda pas", auth.PeranAdmin, "/admin", 20, "/admin"},
+		{"admin kelas pas", auth.PeranAdmin, "/admin/kelas", 20, "/admin/kelas"},
+		{"admin kelas subrute", auth.PeranAdmin, "/admin/kelas/5", 20, "/admin/kelas"},
+		{"admin kelasx tidak aktif", auth.PeranAdmin, "/admin/kelasx", 20, "/admin"},
+		{"admin siswa pas", auth.PeranAdmin, "/admin/siswa", 20, "/admin/siswa"},
+		{"admin siswa subrute", auth.PeranAdmin, "/admin/siswa/x", 20, "/admin/siswa"},
+		{"admin impor siswa lebih spesifik", auth.PeranAdmin, "/admin/siswa/impor", 20, "/admin/siswa"},
+		{"admin guru pas", auth.PeranAdmin, "/admin/guru", 20, "/admin/guru"},
+		{"admin guru subrute", auth.PeranAdmin, "/admin/guru/5", 20, "/admin/guru"},
+		{"admin mapel pas", auth.PeranAdmin, "/admin/mapel", 20, "/admin/mapel"},
+		{"admin mapel subrute", auth.PeranAdmin, "/admin/mapel/5", 20, "/admin/mapel"},
+		{"admin pengaturan pas", auth.PeranAdmin, "/admin/pengaturan", 20, "/admin/pengaturan"},
+		{"admin ujian pas", auth.PeranAdmin, "/admin/ujian", 20, "/admin/ujian"},
+		{"admin ujian monitor subrute", auth.PeranAdmin, "/admin/ujian/4/monitor", 20, "/admin/ujian"},
 		{"guru ujian subrute", auth.PeranGuru, "/guru/ujian/4/monitor", 7, "/guru/ujian"},
-		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 19, ""},
+		{"admin prefiks bukan segmen", auth.PeranAdmin, "/adminx", 20, ""},
 		{"guru beranda pas", auth.PeranGuru, "/guru", 7, "/guru"},
 		{"guru prefiks bukan segmen", auth.PeranGuru, "/gurux", 7, ""},
-		{"admin laporan", auth.PeranAdmin, "/admin/laporan", 19, "/admin/laporan"},
+		{"admin laporan", auth.PeranAdmin, "/admin/laporan", 20, "/admin/laporan"},
 		{"guru pelanggaran", auth.PeranGuru, "/guru/pelanggaran", 7, "/guru/pemantauan"},
 		{"guru analisis", auth.PeranGuru, "/guru/analisis", 7, "/guru/laporan"},
 		{"guru laporan", auth.PeranGuru, "/guru/laporan", 7, "/guru/laporan"},
 		{"guru pratinjau soal", auth.PeranGuru, "/guru/pratinjau-soal", 7, "/guru/pratinjau-soal"},
-		{"admin pratinjau soal", auth.PeranAdmin, "/admin/pratinjau-soal", 19, "/admin/pratinjau-soal"},
+		{"admin pratinjau soal", auth.PeranAdmin, "/admin/pratinjau-soal", 20, "/admin/pratinjau-soal"},
 		{"guru profil", auth.PeranGuru, "/guru/profil", 7, ""},
-		{"admin bank soal", auth.PeranAdmin, "/admin/bank-soal", 19, "/admin/bank-soal"},
-		{"admin denah ruang", auth.PeranAdmin, "/admin/ruang/3", 19, "/admin/ruang"},
+		{"admin bank soal", auth.PeranAdmin, "/admin/bank-soal", 20, "/admin/bank-soal"},
+		{"admin denah ruang", auth.PeranAdmin, "/admin/ruang/3", 20, "/admin/ruang"},
 		{"guru bank soal", auth.PeranGuru, "/guru/bank-soal", 7, "/guru/bank-soal"},
 		{"siswa kosong", auth.PeranSiswa, "/ujian", 0, ""},
 		{"kosong", auth.Peran(""), "/", 0, ""},
@@ -443,9 +443,16 @@ func TestBeranda_Peran(t *testing.T) {
 		if !strings.Contains(body, `/admin/ujian/1/monitor`) || !strings.Contains(body, "Monitor") {
 			t.Fatalf("tautan Monitor admin tidak ditemukan")
 		}
-		bagian := potongBagian(t, body, `id="judul-berlangsung"`)
-		if strings.Contains(bagian, "Ujian Belum Mulai") || strings.Contains(bagian, "Ujian Sudah Selesai") {
-			t.Fatalf("ujian tidak berlangsung ikut tampil di tabel berlangsung")
+		// Ujian yang belum mulai hari ini tampil di "Akan datang hari ini", bukan di "Sedang berlangsung".
+		bagian := potongBagian(t, body, `daftar-berlangsung-baru"`)
+		if j := strings.Index(bagian, "</ol>"); j >= 0 {
+			bagian = bagian[:j]
+		}
+		if strings.Contains(bagian, "Ujian Sudah Selesai") {
+			t.Fatalf("ujian selesai ikut tampil di daftar berlangsung")
+		}
+		if strings.Contains(bagian, "Ujian Belum Mulai") {
+			t.Fatalf("ujian belum mulai tampil sebagai ujian berlangsung")
 		}
 	})
 
@@ -546,72 +553,54 @@ func TestBeranda_Lengkap(t *testing.T) {
 		return rec.Body.String()
 	}
 
-	t.Run("admin: jadwal mendatang urut dan baru selesai", func(t *testing.T) {
+	t.Run("admin: jadwal hari ini berlangsung dan akan datang", func(t *testing.T) {
 		body := ambil(t, "/admin", "tok-admin")
-		mendatang := potongBagian(t, body, `id="judul-mendatang"`)
-		iSiang, iBesok := strings.Index(mendatang, "Ujian Nanti Siang"), strings.Index(mendatang, "Ujian Besok")
-		if iSiang < 0 || iBesok < 0 || iSiang > iBesok {
-			t.Fatalf("jadwal mendatang tidak urut naik: %s", mendatang)
+		hariIni := potongBagian(t, body, `id="judul-berlangsung"`)
+		for _, harap := range []string{"Jadwal ujian hari ini", "Sedang berlangsung", "Ujian Sedang Jalan", "Akan datang hari ini", "Ujian Nanti Siang", "12.00–13.00", `/admin/ujian/5/soal`} {
+			if !strings.Contains(hariIni, harap) {
+				t.Fatalf("jadwal hari ini tidak memuat %q: %s", harap, hariIni)
+			}
 		}
-		if !strings.Contains(mendatang, "Ujian Bulan Depan") {
-			t.Fatalf("ujian mendatang di luar 7 hari tetap tampil di daftar jadwal")
-		}
-		if strings.Contains(mendatang, "Ujian Kemarin") || strings.Contains(mendatang, "Ujian Sedang Jalan") {
-			t.Fatalf("jadwal mendatang memuat ujian yang bukan mendatang")
-		}
-		if !strings.Contains(mendatang, `/admin/ujian/2/soal`) {
-			t.Fatalf("tautan soal ujian mendatang tidak ada")
-		}
-		selesai := potongBagian(t, body, `id="judul-selesai"`)
-		if !strings.Contains(selesai, "Ujian Kemarin") || !strings.Contains(selesai, `/admin/ujian/3/rekap`) {
-			t.Fatalf("ujian baru selesai atau tautan rekap tidak tampil: %s", selesai)
-		}
-		if strings.Contains(selesai, "Ujian Besok") {
-			t.Fatalf("ujian mendatang masuk daftar selesai")
+		if strings.Contains(hariIni, "Ujian Kemarin") || strings.Contains(hariIni, "Ujian Besok") || strings.Contains(hariIni, "Ujian Bulan Depan") {
+			t.Fatalf("jadwal hari ini tidak boleh memuat ujian di luar hari ini")
 		}
 		if !strings.Contains(body, "Matematika Wajib") {
 			t.Fatalf("nama mapel tidak tampil")
 		}
 	})
 
-	t.Run("admin: ringkasan angka dan data master", func(t *testing.T) {
+	t.Run("admin: ringkasan angka dan data sekolah", func(t *testing.T) {
 		body := ambil(t, "/admin", "tok-admin")
-		grafik := potongBagian(t, body, `id="judul-grafik-kelas"`)
+
 		for _, harap := range []string{`data-angka="siswa">345<`, `data-angka="kelas">3<`, `data-angka="guru">2<`, `data-angka="mapel">1<`} {
-			if !strings.Contains(grafik, harap) {
-				t.Fatalf("total data master tidak memuat %s: %s", harap, grafik)
+			if !strings.Contains(body, harap) {
+				t.Fatalf("total data sekolah tidak memuat %s", harap)
 			}
 		}
-		for _, harap := range []string{`href="/admin/siswa/impor"`, `href="/admin/ujian?tambah=1"`} {
+		for _, harap := range []string{`href="/admin/pemantauan"`, `href="/admin/ujian?tambah=1"`, `href="/admin/pengaturan"`} {
 			if !strings.Contains(body, harap) {
 				t.Fatalf("aksi beranda tidak memuat %s", harap)
 			}
 		}
 	})
 
-	t.Run("admin: grafik siswa per kelas dan jadwal 7 hari", func(t *testing.T) {
+	t.Run("admin: ringkasan data sekolah dan rincian jenjang", func(t *testing.T) {
 		d := deps
-		d.Kelas = &kelasPalsu{daftar: []master.Kelas{{ID: 1, Nama: "X-1", JumlahSiswa: 40}, {ID: 2, Nama: "X-2", JumlahSiswa: 10}, {ID: 3, Nama: "X-3"}}}
+		d.Kelas = &kelasPalsu{daftar: []master.Kelas{
+			{ID: 1, Nama: "X-1", Tingkat: 10, JumlahSiswa: 40}, {ID: 2, Nama: "X-2", Tingkat: 10, JumlahSiswa: 10},
+			{ID: 3, Nama: "XI-1", Tingkat: 11, JumlahSiswa: 25}, {ID: 4, Nama: "XI-2", Tingkat: 11},
+		}}
 		hK := siapkanRouter(t, d)
 		req := httptest.NewRequest(http.MethodGet, "/admin", nil)
 		req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-admin"})
 		rec := httptest.NewRecorder()
 		hK.ServeHTTP(rec, req)
-		grafik := potongBagian(t, rec.Body.String(), `id="judul-grafik-kelas"`)
-		for _, harap := range []string{`title="X-1: 40 siswa"`, `width="100%"`, `width="25%"`, `title="X-3: 0 siswa"`, `width="0%"`} {
-			if !strings.Contains(grafik, harap) {
-				t.Fatalf("grafik kelas tidak memuat %s: %s", harap, grafik)
-			}
+		body := rec.Body.String()
+		if !strings.Contains(body, `aria-label="Data sekolah"`) {
+			t.Fatalf("panel data sekolah tidak ditemukan")
 		}
-		jadwal := potongBagian(t, rec.Body.String(), `id="judul-grafik-jadwal"`)
-		// Hari ini 2 ujian (maks -> 96 px), besok 1 (48 px), sisanya garis 3 px.
-		for _, harap := range []string{`title="Sel, 8: 2 ujian"`, `height="96"`, `title="Rab, 9: 1 ujian"`, `height="48"`, `height="3"`} {
-			if !strings.Contains(jadwal, harap) {
-				t.Fatalf("grafik jadwal tidak memuat %s: %s", harap, jadwal)
-			}
-		}
-		if strings.Count(jadwal, "<li") != 7 {
-			t.Fatalf("grafik jadwal harus 7 kolom")
+		if !strings.Contains(body, "Kelas X: 2 · Kelas XI: 2") {
+			t.Fatalf("rincian jenjang tidak tampil pada statistik kelas")
 		}
 	})
 

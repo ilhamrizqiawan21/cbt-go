@@ -54,6 +54,25 @@
   var layarDiambilAlih = document.getElementById("layar-diambil-alih");
   var layarWaktuHabis = document.getElementById("layar-waktu-habis");
 
+  // Huruf menurut posisi di layar; ID asli pilihan tetap yang disimpan dan dinilai.
+  var HURUF_PILIHAN = "ABCDEFGHIJ";
+  // Nama berkas gambar soal/opsi dari server: 32 hex + ekstensi (internal/gambar).
+  var POLA_GAMBAR = /^[0-9a-f]{32}\.(jpg|png)$/;
+
+  // Gambar opsi PG; berkasnya boleh dibuka siswa selama sesi (siswaBerhakGambar memeriksa soal.opsi).
+  function buatGambarOpsi(o) {
+    var img = document.createElement("img");
+    img.className = "gambar-opsi";
+    img.alt = "Gambar " + (o.teks || "pilihan");
+    img.src = "/media/soal/" + o.gambar;
+    img.addEventListener("error", function () {
+      var pesan = document.createElement("span");
+      pesan.className = "meta";
+      pesan.textContent = "Gambar pilihan belum termuat.";
+      img.replaceWith(pesan);
+    });
+    return img;
+  }
   var soalList = [];
   var jawabanLokal = {};
   var indexAktif = 0;
@@ -457,6 +476,19 @@
     window.location.replace("/siswa/ujian/" + ujianId);
   }
 
+  // Menjodohkan: centang pada baris terisi; pilihan kanan yang dipakai baris lain ditandai.
+  function tandaiJodoh(w) {
+    var ss = w.querySelectorAll("select"), pakai = {}, i, o;
+    for (i = 0; i < ss.length; i++) pakai[ss[i].value] = (pakai[ss[i].value] || 0) + 1;
+    for (i = 0; i < ss.length; i++) {
+      ss[i].parentNode.toggleAttribute("data-terisi", !!ss[i].value);
+      for (o = 1; o < ss[i].options.length; o++) {
+        var op = ss[i].options[o], t = op.getAttribute("data-teks");
+        op.textContent = pakai[op.value] - (ss[i].value === op.value) > 0 ? "\u2713 " + t + " (sudah dipakai)" : t;
+      }
+    }
+  }
+
   function apakahTerjawab(soal) {
     if (soal.tipe === "essay_kertas") {
       return true;
@@ -530,8 +562,7 @@
     }
     POLA_ARAB.lastIndex = 0;
     var adaArab = POLA_ARAB.test(teks);
-    // Hanya teks yang benar-benar mengandung huruf Arab yang diperbesar dengan font Amiri.
-    // Pilihan berbahasa Indonesia/Latin tetap ukuran normal dan rata kiri.
+    // Hanya teks berhuruf Arab yang diperbesar (Amiri); teks Latin tetap normal.
     if (rtl && adaArab && !/[A-Za-z]/.test(teks)) {
       el.setAttribute("dir", "rtl");
       el.setAttribute("lang", "ar");
@@ -612,7 +643,7 @@
       while (elGambar.firstChild) {
         elGambar.removeChild(elGambar.firstChild);
       }
-      if (/^[0-9a-f]{32}\.(jpg|png)$/.test(soal.gambar || "")) {
+      if (POLA_GAMBAR.test(soal.gambar || "")) {
         var img = document.createElement("img");
         img.className = "gambar-soal";
         img.alt = "";
@@ -636,7 +667,9 @@
 
     var nilai = jawabanLokal[soal.id];
 
-    if (soal.tipe === "pg") {
+    // Benar/salah memakai tampilan PG dengan dua opsi tetap tanpa huruf (GV-07 a).
+    var bs = soal.tipe === "benar_salah";
+    if (soal.tipe === "pg" || bs) {
       var fs = document.createElement("fieldset");
       var leg = document.createElement("legend");
       leg.className = "sr-only";
@@ -645,7 +678,7 @@
 
       var ul = document.createElement("ul");
       ul.className = "opsi";
-      var opsi = Array.isArray(soal.opsi) ? soal.opsi : [];
+      var opsi = bs ? [{ id: "benar", teks: "Benar" }, { id: "salah", teks: "Salah" }] : Array.isArray(soal.opsi) ? soal.opsi : [];
       for (var i = 0; i < opsi.length; i++) {
         var o = opsi[i];
         var li = document.createElement("li");
@@ -667,11 +700,14 @@
         lbl.setAttribute("for", inputId);
 
         var spanKode = document.createElement("span");
-        spanKode.className = "penanda";
-        spanKode.textContent = o.id;
+        spanKode.className = soal.tanpa_huruf || bs ? "penanda tanpa-huruf" : "penanda";
+        spanKode.textContent = soal.tanpa_huruf || bs ? "" : HURUF_PILIHAN.charAt(i);
 
         var spanTeks = document.createElement("span");
         isiTeksArab(spanTeks, o.teks, adalahRTL, true);
+        if (!bs && POLA_GAMBAR.test(o.gambar || "")) {
+          spanTeks.appendChild(buatGambarOpsi(o));
+        }
 
         lbl.appendChild(spanKode);
         lbl.appendChild(spanTeks);
@@ -719,6 +755,7 @@
           var opt = document.createElement("option");
           opt.value = itemKanan.id;
           opt.textContent = teksKanan;
+          opt.setAttribute("data-teks", teksKanan);
           sel.appendChild(opt);
         }
         if (kananArab) {
@@ -740,6 +777,7 @@
                 ada = true;
               }
             }
+            tandaiJodoh(wDiv);
             pilihJawaban(sObj.id, ada ? obj : null);
           };
         })(soal, wadahJodoh));
@@ -748,20 +786,50 @@
         baris.appendChild(sel);
         wadahJodoh.appendChild(baris);
       }
+      tandaiJodoh(wadahJodoh);
       elJawaban.appendChild(wadahJodoh);
     } else if (soal.tipe === "essay_kertas") {
       var pEssay = document.createElement("p");
       pEssay.className = "meta teks-essay-kertas";
       pEssay.textContent = "Jawab soal ini di lembar jawaban kertas.";
       elJawaban.appendChild(pEssay);
+    } else if (soal.tipe === "essay_ketik") {
+      // Essay diketik (GV-07 a): disimpan paling lambat 2 dtk sesudah ketikan pertama walau siswa
+      // terus mengetik, dan segera saat kotak ditinggalkan, lewat antrean yang sama dengan tipe
+      // lain. Batas = MaksJawabanEssay. Koreksi ejaan peramban dimatikan seperti lembar ujian.
+      var ta = document.createElement("textarea"), sIdE = soal.id, tunda = null;
+      ta.className = "textarea teks-essay-ketik";
+      ta.maxLength = 5000;
+      ta.rows = 8;
+      ta.spellcheck = false;
+      ta.setAttribute("autocomplete", "off");
+      ta.setAttribute("autocorrect", "off");
+      ta.value = typeof nilai === "string" ? nilai : "";
+      ta.setAttribute("aria-label", "Jawaban soal " + soal.urutan);
+      if (adalahRTL) {
+        ta.dir = "rtl";
+        ta.classList.add("arab");
+      }
+      var simpanEssay = function () {
+        clearTimeout(tunda);
+        tunda = null;
+        if (selesai || diambilAlih) return;
+        pilihJawaban(sIdE, ta.value.trim() ? ta.value : null);
+      };
+      ta.addEventListener("input", function () {
+        if (!tunda) tunda = setTimeout(simpanEssay, 2000);
+      });
+      ta.addEventListener("change", simpanEssay);
+      elJawaban.appendChild(ta);
     }
 
     var awal = indexAktif === 0;
     var akhir = indexAktif === total - 1;
     if (elTombolSebelum) elTombolSebelum.disabled = awal;
-    if (elTombolBerikut) elTombolBerikut.disabled = akhir;
     if (elTombolSebelumLap) elTombolSebelumLap.disabled = awal;
-    if (elTombolBerikutLap) elTombolBerikutLap.disabled = akhir;
+    var teksLanjut = !akhir ? "Berikutnya" : pratinjau ? "Keluar" : "Kumpulkan";
+    if (elTombolBerikut) elTombolBerikut.textContent = teksLanjut;
+    if (elTombolBerikutLap) elTombolBerikutLap.textContent = teksLanjut;
 
     perbaruiNavigasi();
   }
@@ -1252,6 +1320,8 @@
     if (indexAktif < soalList.length - 1) {
       indexAktif++;
       renderSoal();
+    } else if (soalList.length > 0) {
+      elTombolSelesai.click(); // dialog konfirmasi yang sama, berisi jumlah soal belum dijawab
     }
   }
 

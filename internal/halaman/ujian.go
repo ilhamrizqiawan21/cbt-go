@@ -90,6 +90,7 @@ type dataUjian struct {
 	FormBatas      string
 	FormAcakSoal   bool
 	FormAcakOpsi   bool
+	FormHurufOpsi  bool
 	PilihanMapel   []master.Mapel
 	GalatUmum      string
 	GalatJudul     string
@@ -349,6 +350,7 @@ func isiFormDariUjian(data *dataUjian, u ujian.Ujian) {
 	data.FormBatas = strconv.Itoa(u.BatasPelanggaran)
 	data.FormAcakSoal = u.AcakSoal
 	data.FormAcakOpsi = u.AcakOpsi
+	data.FormHurufOpsi = u.HurufOpsi
 }
 
 func tanganiUjianDaftar(d Deps, awal string) http.HandlerFunc {

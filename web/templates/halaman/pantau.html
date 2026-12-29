@@ -5,7 +5,7 @@
 <div class="kepala-halaman">
   <div>
     <h1 class="judul-halaman">Monitor ujian</h1>
-    <p class="meta">Semua ujian yang jendela waktunya terbuka atau masih punya siswa mengerjakan. Buka "Monitor" untuk menangani siswa satu per satu.</p>
+    <p class="meta">Pilih Monitor untuk melihat progres kelas dan menangani peserta.</p>
   </div>
   <div class="aksi-kepala">
     <a class="tombol" href="{{.Awal}}/pelanggaran">
@@ -26,44 +26,16 @@
     <svg class="ikon ikon-24"><use href="{{$ikon}}#i-monitor-check"></use></svg>
   </div>
   <p><strong>Tidak ada ujian yang sedang berlangsung</strong></p>
-  <p class="meta">Ujian yang jendela waktunya terbuka atau masih punya peserta mengerjakan akan muncul di sini.</p>
+  <p class="meta">Ujian akan muncul otomatis saat jadwalnya dimulai.</p>
   <a class="tombol tombol-kecil" href="{{.Awal}}/ujian">Lihat jadwal ujian</a>
 </div>
 {{else}}
-<section class="baris-ringkas ringkas-pantau" aria-label="Ringkasan semua ujian berlangsung">
-  <div class="kartu kartu-ringkas kat-siswa">
-    <div class="kepala">
-      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-users"></use></svg></span>
-      <span>Mengerjakan</span>
-    </div>
-    <div class="nilai">{{.Mengerjakan}}</div>
-    <p class="meta">terhubung dan sedang mengerjakan</p>
-  </div>
-  <div class="kartu kartu-ringkas kat-bahaya">
-    <div class="kepala">
-      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-lock"></use></svg></span>
-      <span>Terkunci</span>
-    </div>
-    <div class="nilai{{if gt .Terkunci 0}} status-bahaya{{end}}">{{.Terkunci}}</div>
-    <p class="meta">{{if gt .Terkunci 0}}menunggu dibuka pengawas di halaman Monitor{{else}}tidak ada siswa terkunci{{end}}</p>
-  </div>
-  <div class="kartu kartu-ringkas kat-peringatan">
-    <div class="kepala">
-      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-wifi-off"></use></svg></span>
-      <span>Offline</span>
-    </div>
-    <div class="nilai{{if gt .Offline 0}} status-peringatan{{end}}">{{.Offline}}</div>
-    <p class="meta">{{if gt .Offline 0}}koneksi terputus, waktu tetap berjalan{{else}}semua siswa yang mengerjakan terhubung{{end}}</p>
-  </div>
-  <a class="kartu kartu-ringkas kartu-tautan kat-pelanggaran" href="{{.Awal}}/pelanggaran">
-    <div class="kepala">
-      <span class="lencana-ikon" aria-hidden="true"><svg class="ikon ikon-20"><use href="{{$ikon}}#i-shield-alert"></use></svg></span>
-      <span>Pelanggaran</span>
-    </div>
-    <div class="nilai">{{.Pelanggaran}}</div>
-    <p class="meta">tercatat di ujian yang berlangsung; lihat rincian</p>
-  </a>
-</section>
+<dl class="statistik-sekolah statistik-pantau" aria-label="Ringkasan semua ujian berlangsung">
+  <div><dt>Mengerjakan</dt><dd>{{.Mengerjakan}}</dd></div>
+  <div><dt>Terkunci</dt><dd{{if .Terkunci}} class="status-bahaya"{{end}}>{{.Terkunci}}</dd></div>
+  <div><dt>Offline</dt><dd{{if .Offline}} class="status-peringatan"{{end}}>{{.Offline}}</dd></div>
+  <div><dt>Pelanggaran</dt><dd>{{.Pelanggaran}}</dd></div>
+</dl>
 
 <p class="meta ringkas-peserta">Dari <strong class="angka">{{.Peserta}}</strong> peserta: <strong class="angka">{{.Selesai}}</strong> selesai, <strong class="angka">{{.BelumMulai}}</strong> belum masuk.</p>
 

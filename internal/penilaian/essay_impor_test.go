@@ -15,7 +15,7 @@ import (
 
 func TestBacaImporEssay_CSVKomaTitikKomaDanKosong(t *testing.T) {
 	t.Parallel()
-	csv := "NIS; Nama ;soal 1;Soal2\n1001;Ani;2,5;\n;;;\n1002;Budi;3.00;4\n"
+	csv := "nomor_peserta; Nama ;soal 1;Soal2\n1001;Ani;2,5;\n;;;\n1002;Budi;3.00;4\n"
 	baris, err := penilaian.BacaImporEssay(strings.NewReader(csv), penilaian.FormatImporCSV)
 	if err != nil {
 		t.Fatal(err)
@@ -34,12 +34,12 @@ func TestBacaImporEssay_CSVKomaTitikKomaDanKosong(t *testing.T) {
 func TestBacaImporEssay_HeaderTidakSah(t *testing.T) {
 	t.Parallel()
 	kasus := map[string]string{
-		"tanpa nis":      "nama;soal 1\nAni;1\n",
-		"tanpa soal":     "nis;nama\n1001;Ani\n",
-		"kolom asing":    "nis;soal 1;catatan\n1001;1;x\n",
-		"kolom ganda":    "nis;soal 1;soal 1\n1001;1;1\n",
-		"nomor soal nol": "nis;soal 0\n1001;1\n",
-		"kosong":         "",
+		"tanpa nomor_peserta": "nama;soal 1\nAni;1\n",
+		"tanpa soal":          "nomor_peserta;nama\n1001;Ani\n",
+		"kolom asing":         "nomor_peserta;soal 1;catatan\n1001;1;x\n",
+		"kolom ganda":         "nomor_peserta;soal 1;soal 1\n1001;1;1\n",
+		"nomor soal nol":      "nomor_peserta;soal 0\n1001;1\n",
+		"kosong":              "",
 	}
 	for nama, isi := range kasus {
 		if _, err := penilaian.BacaImporEssay(strings.NewReader(isi), penilaian.FormatImporCSV); !errors.Is(err, penilaian.ErrFileImporEssay) {
@@ -50,11 +50,11 @@ func TestBacaImporEssay_HeaderTidakSah(t *testing.T) {
 
 func TestBacaImporEssay_BatasUkuranDanBaris(t *testing.T) {
 	t.Parallel()
-	besar := "nis;soal 1\n" + strings.Repeat("1;1\n", penilaian.MaksBarisImporEssay+1)
+	besar := "nomor_peserta;soal 1\n" + strings.Repeat("1;1\n", penilaian.MaksBarisImporEssay+1)
 	if _, err := penilaian.BacaImporEssay(strings.NewReader(besar), penilaian.FormatImporCSV); !errors.Is(err, penilaian.ErrFileImporEssay) {
 		t.Fatalf("melebihi batas baris harus ditolak, dapat %v", err)
 	}
-	raksasa := "nis;soal 1\n" + strings.Repeat("x", penilaian.MaksUkuranImporEssay+1)
+	raksasa := "nomor_peserta;soal 1\n" + strings.Repeat("x", penilaian.MaksUkuranImporEssay+1)
 	if _, err := penilaian.BacaImporEssay(strings.NewReader(raksasa), penilaian.FormatImporCSV); !errors.Is(err, penilaian.ErrFileImporEssay) {
 		t.Fatalf("melebihi ukuran harus ditolak, dapat %v", err)
 	}
@@ -69,8 +69,8 @@ func TestTemplateEssay_DapatDibacaBalikXLSXDanCSV(t *testing.T) {
 	papan := penilaian.PapanEssay{
 		Soal: []penilaian.SoalEssay{{ID: 11, Urutan: 3, BobotSeratus: 400}, {ID: 12, Urutan: 5, BobotSeratus: 300}},
 		Baris: []penilaian.BarisEssay{
-			{SesiID: 1, NIS: "0012", Nama: "Ani", Kelas: "8A", Skor: map[uint64]*int{11: &dua}},
-			{SesiID: 2, NIS: "0013", Nama: "Budi", Kelas: "8A", Skor: map[uint64]*int{}},
+			{SesiID: 1, NomorPeserta: "0012", Nama: "Ani", Kelas: "8A", Skor: map[uint64]*int{11: &dua}},
+			{SesiID: 2, NomorPeserta: "0013", Nama: "Budi", Kelas: "8A", Skor: map[uint64]*int{}},
 		},
 	}
 	for _, f := range []penilaian.FormatImporEssay{penilaian.FormatImporCSV, penilaian.FormatImporXLSX} {
@@ -92,7 +92,7 @@ func TestBacaImporEssay_XLSXRumusTidakDievaluasi(t *testing.T) {
 	t.Parallel()
 	xf := excelize.NewFile()
 	s := xf.GetSheetName(0)
-	_ = xf.SetCellStr(s, "A1", "nis")
+	_ = xf.SetCellStr(s, "A1", "nomor_peserta")
 	_ = xf.SetCellStr(s, "B1", "soal 1")
 	_ = xf.SetCellStr(s, "A2", "1001")
 	_ = xf.SetCellStr(s, "B2", "=1+1")

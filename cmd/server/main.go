@@ -104,6 +104,10 @@ func run(log *slog.Logger) error {
 		return err
 	})
 	masterLayanan := master.BaruLayanan(conn)
+	if cfg.BobotSoal == config.BobotAdmin {
+		layananSoal.PakaiBobotMapel()
+		ujianLayanan.PakaiBobotMapel()
+	}
 	layananSesi := sesi.BaruLayananDB(conn, akses.Baru(conn))
 	pemulai := sesi.BaruMulaiTerbatas(layananSesi, batas.Baru(sesi.MaksSalahToken, sesi.JedaSalahToken, time.Now))
 	pengaturanAwal, err := masterLayanan.AmbilPengaturan(ctx)
@@ -185,6 +189,8 @@ func run(log *slog.Logger) error {
 		},
 	}
 	halamanDeps.WajibBuktiAplikasi = bukti.Wajib
+	halamanDeps.BebasAplikasi = cfg.BuktiAplikasi == config.BuktiBebas
+	halamanDeps.BobotDariMapel = cfg.BobotSoal == config.BobotAdmin
 	halamanDeps.DirektoriAPK = cfg.DirektoriAPK
 	log.Info("bukti aplikasi", "mode", cfg.BuktiAplikasi, "jumlah_sidik", len(sidikAPK))
 	if os.Getenv("CBT_BACKUP_MANUAL") == "1" {

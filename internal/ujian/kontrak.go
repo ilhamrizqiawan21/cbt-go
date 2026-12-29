@@ -45,8 +45,26 @@ type Ujian struct {
 	BatasPelanggaran int
 	AcakSoal         bool
 	AcakOpsi         bool
+	HurufOpsi        bool   // UI-13: tampilkan huruf A-D pada pilihan ganda di layar siswa
 	Token            string // "" bila tanpa token
+
+	// Verifikasi soal (G-144). StatusSoal salah satu StatusSoal*; TenggatSoal nil = tanpa tenggat.
+	StatusSoal  string
+	CatatanSoal string
+	TenggatSoal *time.Time
+	Target      TargetSoal
 }
+
+// TargetSoal adalah jumlah soal yang diminta panitia per tipe; 0 = tanpa target.
+// Essay mencakup essay_kertas dan essay_ketik.
+type TargetSoal struct {
+	PG    int
+	Jodoh int
+	Essay int
+}
+
+// Ada bernilai true bila panitia menetapkan minimal satu target.
+func (t TargetSoal) Ada() bool { return t.PG > 0 || t.Jodoh > 0 || t.Essay > 0 }
 
 // Masukan adalah isian Buat/Ubah. Token tidak di sini: diatur lewat AturToken.
 type Masukan struct {
@@ -60,6 +78,7 @@ type Masukan struct {
 	BatasPelanggaran int       // 0 -> BawaanBatasPelanggaran; selain itu Min..Maks
 	AcakSoal         bool
 	AcakOpsi         bool
+	HurufOpsi        bool // false = pilihan ganda tanpa huruf A-D (UI-13)
 }
 
 // Filter menyaring Daftar (UJ-06). Nilai nol = tanpa saring.

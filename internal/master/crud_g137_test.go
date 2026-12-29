@@ -209,7 +209,7 @@ func TestDaftarSiswa_SaringStatusDanUrut(t *testing.T) {
 		nis, nama string
 		kelas     uint64
 	}{{"3", "Ani", k9.ID}, {"1", "Budi", k9.ID}, {"2", "Citra", k7.ID}} {
-		baru, err := l.BuatSiswa(ctx, admin, master.MasukanSiswa{NIS: s.nis, Nama: s.nama, KelasID: s.kelas})
+		baru, err := l.BuatSiswa(ctx, admin, master.MasukanSiswa{NIS: "arsip-" + s.nis, NomorPeserta: &s.nis, Nama: s.nama, KelasID: s.kelas})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -244,6 +244,39 @@ func TestDaftarSiswa_SaringStatusDanUrut(t *testing.T) {
 		}
 		if got := strings.Join(nama, " "); got != tc.harap || hasil.Total != len(nama) {
 			t.Errorf("%+v: %q total=%d, harap %q", tc.f, got, hasil.Total, tc.harap)
+		}
+	}
+	// MS-10: saringan tanpa nomor dan jumlah siswa aktif tanpa nomor (tidak ikut saringan lain).
+	kosong := ""
+	dina, err := l.BuatSiswa(ctx, admin, master.MasukanSiswa{NIS: "arsip-4", NomorPeserta: &kosong, Nama: "Dina", KelasID: k7.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.BuatSiswa(ctx, admin, master.MasukanSiswa{NIS: "arsip-5", NomorPeserta: &kosong, Nama: "Eko", KelasID: k9.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if err := l.AksiMassalSiswa(ctx, admin, []uint64{dina.ID}, master.AksiSiswaNonaktifkan, 0); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		f     master.FilterSiswa
+		harap string
+	}{
+		{master.FilterSiswa{TanpaNomor: true}, "Dina Eko"},
+		{master.FilterSiswa{TanpaNomor: true, Status: "aktif"}, "Eko"},
+		{master.FilterSiswa{TanpaNomor: true, KelasID: k7.ID}, "Dina"},
+		{master.FilterSiswa{Cari: "Budi"}, "Budi"},
+	} {
+		hasil, err := l.DaftarSiswa(ctx, tc.f)
+		if err != nil {
+			t.Fatalf("%+v: %v", tc.f, err)
+		}
+		var nama []string
+		for _, s := range hasil.Siswa {
+			nama = append(nama, s.Nama)
+		}
+		if got := strings.Join(nama, " "); got != tc.harap || hasil.Total != len(nama) || hasil.TanpaNomor != 1 {
+			t.Errorf("%+v: %q total=%d tanpa nomor=%d, harap %q dan 1", tc.f, got, hasil.Total, hasil.TanpaNomor, tc.harap)
 		}
 	}
 	for _, f := range []master.FilterSiswa{{Status: "x"}, {Urut: "nama; DROP"}} {

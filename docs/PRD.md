@@ -59,7 +59,7 @@ Sama dengan CBT-Sekolah, disetujui owner (G-018).
 | ID | Kebutuhan | Pri | TODO |
 |---|---|---|---|
 | FR-01 | Login admin/guru dengan username + password | Must | AU-04 |
-| FR-02 | Login siswa dengan NIS + PIN, hanya untuk ujian kelasnya | Must | AU-06 |
+| FR-02 | Login siswa dengan nomor peserta + PIN mapel, hanya untuk ujian kelasnya | Must | AU-06 |
 | FR-03 | Login ulang melanjutkan sesi; perangkat lama diputus dan tokennya tidak berlaku | Must | AU-06, RT-02 |
 | FR-04 | Sisa waktu = `batas_waktu` DB (mulai + durasi + tambahan) − `NOW()` DB | Must | SE-02 |
 | FR-05 | Jawaban disimpan lokal, disinkron batch, idempoten dan berversi | Must | JW-01..05 |

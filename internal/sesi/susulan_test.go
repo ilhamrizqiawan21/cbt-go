@@ -133,6 +133,17 @@ func TestSusulan_GuruLainDitolak(t *testing.T) {
 	if _, err := l.DaftarSusulan(context.Background(), pengampu, f.u); err != nil {
 		t.Fatalf("guru pengampu membaca daftar susulan: %v", err)
 	}
+	// SE-07 (QA-07 HO-403): reset menghapus jawaban, jadi hanya admin; guru pengampu ditolak.
+	f.mulai(t)
+	for _, siswaID := range []uint64{f.p.SiswaID, 0} {
+		if _, err := l.ResetSesi(context.Background(), pengampu, f.u, siswaID); !errors.Is(err, akses.ErrTidakBerwenang) {
+			t.Fatalf("guru pengampu reset siswa=%d: %v", siswaID, err)
+		}
+	}
+	var n int
+	if err := f.c.QueryRow("SELECT COUNT(*) FROM sesi_ujian WHERE ujian_id=?", f.u).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("sesi harus utuh: %d %v", n, err)
+	}
 }
 
 func TestSusulan_Batalkan(t *testing.T) {

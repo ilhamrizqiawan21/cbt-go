@@ -88,11 +88,11 @@
   <p class="meta">{{len .Ringkas.Belum}} siswa aktif{{if .BelumLebih}}, {{len .BelumTampil}} pertama ditampilkan{{end}}. Beri kursi kosong, atau jalankan penempatan otomatis ulang.</p>
   <div class="tabel-bungkus tabel-responsif">
     <table class="tabel">
-      <thead><tr><th scope="col">NIS</th><th scope="col" class="kiri">Nama</th><th scope="col">Kelas</th><th scope="col">Aksi</th></tr></thead>
+      <thead><tr><th scope="col">Nomor peserta</th><th scope="col" class="kiri">Nama</th><th scope="col">Kelas</th><th scope="col">Aksi</th></tr></thead>
       <tbody>
         {{range .BelumTampil}}
         <tr>
-          <td data-label="NIS"><span class="angka">{{.NIS}}</span></td>
+          <td data-label="Nomor peserta"><span class="angka">{{.NIS}}</span></td>
           <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
           <td data-label="Kelas">{{.Kelas}}</td>
           <td class="kolom-aksi" data-label="Aksi"><button class="tombol tombol-kecil" type="button" data-buka-dialog="dlg-pindah" data-judul="Beri kursi untuk {{.Nama}}" data-isi-siswa_id="{{.SiswaID}}" aria-label="Beri kursi untuk {{.Nama}}">Beri kursi</button></td>

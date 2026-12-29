@@ -20,14 +20,14 @@ func rekapEkspor() laporan.Rekap {
 		UjianID: 7, Judul: "PTS Matematika", Mapel: "Matematika",
 		Kelas: []laporan.KelasOpsi{{ID: 3, Nama: "X-A"}, {ID: 4, Nama: "X IPA 2"}},
 		Baris: []laporan.BarisRekap{
-			{SesiID: &sesi, NIS: "0012", Nama: "عبد الله", Kelas: "X-A", Status: laporan.StatusSelesai, SkorPGSeratus: &pg, SkorEssaySeratus: &essay, NilaiAkhir: &akhir, StatusKoreksi: "final", CaraSelesai: "waktu_habis", Pelanggaran: 2},
-			{NIS: "1002", Nama: "=1+1", Kelas: "+62", Status: laporan.StatusBelumIkut},
-			{SesiID: &sesi, NIS: "-5", Nama: "@x", Kelas: "X-A", Status: laporan.StatusKeluarPaksa, Pelanggaran: 3},
+			{SesiID: &sesi, NIS: "5001", NomorPeserta: "0012", Nama: "عبد الله", Kelas: "X-A", Status: laporan.StatusSelesai, SkorPGSeratus: &pg, SkorEssaySeratus: &essay, NilaiAkhir: &akhir, StatusKoreksi: "final", CaraSelesai: "waktu_habis", Pelanggaran: 2},
+			{NIS: "5002", Nama: "=1+1", Kelas: "+62", Status: laporan.StatusBelumIkut},
+			{SesiID: &sesi, NIS: "5003", NomorPeserta: "-5", Nama: "@x", Kelas: "X-A", Status: laporan.StatusKeluarPaksa, Pelanggaran: 3},
 		},
 	}
 }
 
-var headerEkspor = []string{"No", "NIS", "Nama", "Kelas", "Skor PG", "Skor essay", "Nilai akhir", "Status", "Cara selesai", "Pelanggaran"}
+var headerEkspor = []string{"No", "Nomor peserta", "Nama", "Kelas", "Skor PG", "Skor essay", "Nilai akhir", "Status", "Cara selesai", "Pelanggaran"}
 
 func TestTulisEkspor_CSV(t *testing.T) {
 	var buf bytes.Buffer
@@ -50,7 +50,7 @@ func TestTulisEkspor_CSV(t *testing.T) {
 	}
 	mau := [][]string{
 		{"1", "0012", "عبد الله", "X-A", "12.50", "4.00", "83", "Final", "Waktu habis", "2"},
-		{"2", "1002", "'=1+1", "'+62", "", "", "", "Belum ikut", "", "0"},
+		{"2", "", "'=1+1", "'+62", "", "", "", "Belum ikut", "", "0"},
 		{"3", "'-5", "'@x", "X-A", "", "", "", "Terkunci", "", "3"},
 	}
 	for i, m := range mau {

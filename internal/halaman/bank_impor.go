@@ -276,7 +276,7 @@ func tanganiBankImporPratinjau(d Deps, awal string, simpan *penyimpanPratinjauBa
 				data.Sisa++
 				continue
 			}
-			data.Baris = append(data.Baris, barisImporBank{Nomor: b.Nomor, Tipe: labelTipeBank(b.Masukan.Tipe), Pertanyaan: potongTeks(b.Masukan.Pertanyaan, 140),
+			data.Baris = append(data.Baris, barisImporBank{Nomor: b.Nomor, Tipe: labelTipeSoal(b.Masukan.Tipe), Pertanyaan: potongTeks(b.Masukan.Pertanyaan, 140),
 				Sah: b.Galat == "", Kolom: b.Kolom, Galat: b.Galat})
 		}
 		if data.JumlahGalat > 0 {

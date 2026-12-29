@@ -22,6 +22,7 @@ func bacaFormUjian(r *http.Request, data *dataUjian) (ujian.Masukan, bool) {
 	data.FormBatas = strings.TrimSpace(r.FormValue("batas"))
 	data.FormAcakSoal = r.FormValue("acak_soal") != ""
 	data.FormAcakOpsi = r.FormValue("acak_opsi") != ""
+	data.FormHurufOpsi = r.FormValue("huruf_opsi") != ""
 	mapelRaw := r.FormValue("mapel_id")
 	if id, err := strconv.ParseUint(mapelRaw, 10, 64); err == nil {
 		data.FormMapelID = id
@@ -59,7 +60,7 @@ func bacaFormUjian(r *http.Request, data *dataUjian) (ujian.Masukan, bool) {
 		}
 		m.BatasPelanggaran = batas
 	}
-	m.AcakSoal, m.AcakOpsi = data.FormAcakSoal, data.FormAcakOpsi
+	m.AcakSoal, m.AcakOpsi, m.HurufOpsi = data.FormAcakSoal, data.FormAcakOpsi, data.FormHurufOpsi
 	return m, data.GalatJudul == "" && data.GalatMapel == "" && data.GalatJadwal == "" && data.GalatDurasi == "" && data.GalatBatas == ""
 }
 

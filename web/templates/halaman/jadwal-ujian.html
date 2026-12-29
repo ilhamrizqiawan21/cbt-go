@@ -1,0 +1,76 @@
+{{define "layout"}}admin{{end}}
+{{define "konten"}}
+<div class="kepala-halaman">
+  <div>
+    <h1 class="judul-halaman">Jadwal sekaligus</h1>
+    <p class="meta">Salin tabel jadwal dari Excel atau Google Sheets, tempel di bawah, lalu periksa. Satu baris menjadi satu ujian per jenjang dengan semua rombel jenjang itu. Guru pengampu langsung bisa mengisi soalnya.</p>
+  </div>
+</div>
+
+<div class="blok-daftar">
+<form method="post" action="/admin/ujian/jadwal" class="kartu form-jadwal" aria-labelledby="judul-tempel">
+  {{if .GalatForm}}<p class="peringatan-galat" role="alert">{{.GalatForm}}</p>{{end}}
+  <h2 class="judul-kartu" id="judul-tempel">1. Tempel jadwal</h2>
+  <div class="field">
+    <label class="label wajib" for="jd-teks">Tabel jadwal</label>
+    <textarea class="input teks-jadwal" id="jd-teks" name="teks" rows="10" required spellcheck="false" aria-describedby="jd-bantu" placeholder="30/12/2026	07:30	09:00	MTK	7,8,9">{{.FormTeks}}</textarea>
+    <div class="meta" id="jd-bantu">
+      <p>Urutan kolom: <strong>Tanggal</strong>, <strong>Jam mulai</strong>, <strong>Jam selesai</strong>, <strong>Mapel</strong> (kode atau nama), <strong>Jenjang</strong> (7 atau 7,8,9), <strong>Durasi menit</strong> (boleh kosong, bawaannya jam selesai dikurangi jam mulai). Baris judul kolom boleh ikut ditempel.</p>
+    </div>
+  </div>
+
+  <h2 class="judul-kartu">2. Aturan untuk semua ujian</h2>
+  <div class="baris-jadwal">
+    <div class="field">
+      <label class="label" for="jd-jenis">Jenis ujian</label>
+      <select class="select" id="jd-jenis" name="jenis">{{range .PilihanJenis}}<option value="{{.}}"{{if eq . $.FormJenis}} selected{{end}}>{{.}}</option>{{end}}</select>
+    </div>
+    <div class="field"><label class="label" for="jd-pg">Target PG</label><input class="input input-angka" id="jd-pg" name="target_pg" type="number" inputmode="numeric" min="0" max="200" value="{{.FormPG}}"></div>
+    <div class="field"><label class="label" for="jd-jodoh">Target menjodohkan</label><input class="input input-angka" id="jd-jodoh" name="target_jodoh" type="number" inputmode="numeric" min="0" max="200" value="{{.FormJodoh}}"></div>
+    <div class="field"><label class="label" for="jd-essay">Target essay</label><input class="input input-angka" id="jd-essay" name="target_essay" type="number" inputmode="numeric" min="0" max="200" value="{{.FormEssay}}"></div>
+    <div class="field">
+      <label class="label" for="jd-tenggat">Tenggat isi soal (WIB)</label>
+      <input class="input" id="jd-tenggat" name="tenggat" type="datetime-local" value="{{.FormTenggat}}" aria-describedby="jd-tenggat-bantu">
+      <p class="meta" id="jd-tenggat-bantu">Boleh kosong; bisa diatur nanti di Verifikasi soal.</p>
+    </div>
+  </div>
+
+  <div class="aksi-form">
+    <button class="tombol{{if not (and .Diperiksa (not .Galat) .Rencana)}} tombol-utama{{end}}" type="submit" name="aksi" value="periksa" data-kirim>Periksa jadwal</button>
+    {{if and .Diperiksa (not .Galat) .Rencana}}<button class="tombol tombol-utama" type="submit" formaction="/admin/ujian/jadwal?aksi=simpan" data-kirim>Simpan {{len .Rencana}} ujian</button>{{end}}
+  </div>
+</form>
+
+{{if .Diperiksa}}
+<section class="kartu" aria-labelledby="judul-hasil-jadwal">
+  <h2 class="judul-kartu" id="judul-hasil-jadwal">3. Hasil pemeriksaan</h2>
+  {{if .Galat}}
+  <p class="peringatan-galat" role="alert"><span class="angka">{{len .Galat}}</span> masalah. Perbaiki teks di atas lalu periksa lagi. Belum ada yang disimpan.</p>
+  <ul class="daftar-cek-kesiapan">
+    {{range .Galat}}<li data-tingkat-masalah="bahaya"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-circle-alert"></use></svg><span>{{if .Baris}}Baris {{.Baris}}: {{end}}{{.Pesan}}</span></li>{{end}}
+  </ul>
+  {{else}}
+  <p class="meta"><span class="angka">{{.JumlahBaris}}</span> baris jadwal menjadi <span class="angka">{{len .Rencana}}</span> ujian. Periksa sekali lagi, lalu tekan Simpan.</p>
+  {{end}}
+  {{if .Rencana}}
+  <div class="tabel-bungkus tabel-responsif">
+    <table class="tabel">
+      <thead><tr><th scope="col">Baris</th><th scope="col">Jadwal</th><th scope="col">Ujian</th><th scope="col">Rombel</th><th scope="col">Durasi</th></tr></thead>
+      <tbody>
+        {{range .Rencana}}
+        <tr>
+          <td class="no" data-label="Baris">{{.Baris}}</td>
+          <td data-label="Jadwal">{{hari .Mulai}}, {{tanggalRingkas .Mulai}}<br><span class="meta">{{jam .Mulai}}–{{jam .Selesai}} WIB</span></td>
+          <td class="kiri" data-utama data-label="Ujian">{{.Judul}}</td>
+          <td data-label="Rombel">{{.NamaKelas}}</td>
+          <td class="angka" data-label="Durasi">{{.DurasiMenit}} menit</td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  {{end}}
+</section>
+{{end}}
+</div>
+{{end}}

@@ -6,43 +6,47 @@
 </div>
 
 {{$ikon := aset "icons/ikon.svg"}}
-<section class="konfirmasi-aturan" aria-label="Aturan ujian">
-  <dl class="kartu fakta-ujian" aria-label="Rincian ujian">
-    <div><dt>soal</dt><dd>{{.Ujian.JumlahSoal}}</dd></div>
-    <div><dt>menit</dt><dd>{{.Ujian.DurasiMenit}}</dd></div>
-    <div><dt>mulai</dt><dd>{{.JamMulai}}</dd></div>
+<article class="kartu panel-konfirmasi">
+  <dl class="fakta-ujian" aria-label="Rincian ujian">
+    <div><dt>Jumlah soal</dt><dd>{{.Ujian.JumlahSoal}}</dd></div>
+    <div><dt>Durasi</dt><dd>{{.Ujian.DurasiMenit}} <span class="satuan">menit</span></dd></div>
+    <div><dt>Mulai</dt><dd>{{.JamMulai}} <span class="satuan">WIB</span></dd></div>
   </dl>
-  <ul class="aturan-ujian">
-    <li><svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-check"></use></svg><span>Kerjakan di satu perangkat sampai selesai.</span></li>
-    <li><svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-check"></use></svg><span>Jika koneksi terputus, jawaban tetap tersimpan di perangkat ini dan terkirim otomatis saat tersambung lagi.</span></li>
-    <li><svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-check"></use></svg><span>Setelah dikumpulkan, jawaban tidak bisa diubah.</span></li>
-  </ul>
-  <details class="rincian-perangkat">
-    <summary>Aturan perangkat dan jadwal ujian</summary>
-    <p class="meta">{{.TeksPerangkat}}</p>
-    <p class="meta">Jadwal ujian {{.RentangJam}} WIB.</p>
-  </details>
-</section>
 
-<section class="kartu-konfirmasi" aria-label="Mulai ujian">
-  {{if .GalatUmum}}
-  <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
-  {{end}}
-  <form method="post" action="/siswa/ujian/{{.Ujian.UjianID}}/mulai" class="form-login">
-    {{if .Ujian.PerluToken}}
-    <div class="field"{{if .GalatToken}} data-galat{{end}}>
-      <label class="label" for="token">Token dari pengawas</label>
-      <input class="input input-sentuh" id="token" name="token" autocomplete="off" autocapitalize="characters" required{{if .GalatToken}} aria-invalid="true" aria-describedby="g-token" autofocus{{end}}>
-      {{if .GalatToken}}<p class="galat" id="g-token">{{.GalatToken}}</p>{{end}}
-    </div>
+  <section class="konfirmasi-aturan" aria-label="Aturan ujian">
+    <h2 class="judul-bagian">Sebelum mulai</h2>
+    <ul class="aturan-ujian">
+      <li><svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-check"></use></svg><span>Kerjakan di satu perangkat sampai selesai.</span></li>
+      <li><svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-check"></use></svg><span>Jika koneksi terputus, jawaban tetap tersimpan di perangkat ini dan terkirim otomatis saat tersambung lagi.</span></li>
+      <li><svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-check"></use></svg><span>Setelah dikumpulkan, jawaban tidak bisa diubah.</span></li>
+    </ul>
+    <details class="rincian-perangkat">
+      <summary>Aturan perangkat dan jadwal ujian</summary>
+      <p class="meta">{{.TeksPerangkat}}</p>
+      <p class="meta">Jadwal ujian {{.RentangJam}} WIB.</p>
+    </details>
+  </section>
+
+  <section class="kartu-konfirmasi" aria-label="Mulai ujian">
+    {{if .GalatUmum}}
+    <div class="peringatan-galat" role="alert">{{.GalatUmum}}</div>
     {{end}}
-    {{if .BolehMulai}}
-    <button class="tombol tombol-utama tombol-sentuh tombol-penuh" type="submit" data-kirim>Mulai ujian</button>
-    {{else}}
-    <button class="tombol tombol-utama tombol-sentuh tombol-penuh" type="button" disabled>Mulai ujian</button>
-    <p class="meta">{{.TeksJendela}}</p>
-    {{end}}
-  </form>
-  <a class="tombol tombol-sentuh tombol-penuh" href="/siswa">Kembali ke daftar ujian</a>
-</section>
+    <form method="post" action="/siswa/ujian/{{.Ujian.UjianID}}/mulai" class="form-login">
+      {{if .Ujian.PerluToken}}
+      <div class="field"{{if .GalatToken}} data-galat{{end}}>
+        <label class="label" for="token">Token dari pengawas</label>
+        <input class="input input-sentuh" id="token" name="token" autocomplete="off" autocapitalize="characters" required{{if .GalatToken}} aria-invalid="true" aria-describedby="g-token" autofocus{{end}}>
+        {{if .GalatToken}}<p class="galat" id="g-token">{{.GalatToken}}</p>{{end}}
+      </div>
+      {{end}}
+      {{if .BolehMulai}}
+      <button class="tombol tombol-utama tombol-sentuh tombol-penuh" type="submit" data-kirim>Mulai ujian</button>
+      {{else}}
+      <button class="tombol tombol-utama tombol-sentuh tombol-penuh" type="button" disabled>Mulai ujian</button>
+      <p class="meta">{{.TeksJendela}}</p>
+      {{end}}
+    </form>
+    <a class="tombol tombol-hantu tombol-sentuh tombol-penuh" href="/siswa">Kembali ke daftar ujian</a>
+  </section>
+</article>
 {{end}}

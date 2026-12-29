@@ -47,7 +47,7 @@ func TestImpor_NISDuplikatDiFile(t *testing.T) {
 		t.Fatalf("jumlah galat = %d, harap 1: %+v", len(hasil.Galat), hasil.Galat)
 	}
 	g := hasil.Galat[0]
-	if g.Baris != 3 || g.Kolom != "nis" || !strings.Contains(g.Pesan, "2") {
+	if g.Baris != 3 || g.Kolom != "nomor_peserta" || !strings.Contains(g.Pesan, "2") {
 		t.Fatalf("galat tidak sesuai: %+v", g)
 	}
 }
@@ -63,7 +63,7 @@ func TestImpor_NISSudahAdaDiDB(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := layanan.BuatSiswa(ctx, adminID, MasukanSiswa{
-		NIS: "2026001", Nama: "Sudah Ada", KelasID: k.ID,
+		NIS: "2026001", NomorPeserta: new("2026001"), Nama: "Sudah Ada", KelasID: k.ID,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestImpor_NISSudahAdaDiDB(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PratinjauImpor: %v", err)
 	}
-	if len(hasil.Galat) != 1 || hasil.Galat[0].Kolom != "nis" || hasil.Galat[0].Pesan != "NIS sudah terdaftar" {
+	if len(hasil.Galat) != 1 || hasil.Galat[0].Kolom != "nomor_peserta" || hasil.Galat[0].Pesan != "Nomor peserta sudah terdaftar" {
 		t.Fatalf("galat = %+v", hasil.Galat)
 	}
 
@@ -85,7 +85,7 @@ func TestImpor_NISSudahAdaDiDB(t *testing.T) {
 		t.Fatalf("PratinjauImpor ganda: %v", err)
 	}
 	if len(hasilGanda.Galat) != 2 ||
-		hasilGanda.Galat[0].Baris != 2 || hasilGanda.Galat[0].Kolom != "nis" || hasilGanda.Galat[0].Pesan != "NIS sudah terdaftar" ||
+		hasilGanda.Galat[0].Baris != 2 || hasilGanda.Galat[0].Kolom != "nomor_peserta" || hasilGanda.Galat[0].Pesan != "Nomor peserta sudah terdaftar" ||
 		hasilGanda.Galat[1].Baris != 2 || hasilGanda.Galat[1].Kolom != "kelas" {
 		t.Fatalf("galat ganda = %+v, harap 2 galat (nis, kelas)", hasilGanda.Galat)
 	}
@@ -235,7 +235,7 @@ func TestImpor_BalapanNIS(t *testing.T) {
 
 	sebelumTxImpor = func() {
 		_, err := conn.Exec(
-			`INSERT INTO siswa (nis, nama, kelas_id) VALUES ('2026002', 'Pendahulu', ?)`,
+			`INSERT INTO siswa (nis, nomor_peserta, nama, kelas_id) VALUES ('2026002', '2026002', 'Pendahulu', ?)`,
 			k.ID,
 		)
 		if err != nil {

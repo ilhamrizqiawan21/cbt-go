@@ -44,6 +44,7 @@ type SoalEssay struct {
 type BarisEssay struct {
 	SesiID        uint64
 	NIS           string
+	NomorPeserta  string
 	Nama          string
 	Kelas         string
 	StatusKoreksi string
@@ -101,7 +102,7 @@ func (l *LayananEssay) Papan(ctx context.Context, p auth.Pelaku, ujianID uint64)
 	}
 
 	// Kelas dari peta peserta ujian (riwayat), sama dengan rekap (HO-359 #6).
-	rb, err := l.conn.QueryContext(ctx, `SELECT s.id,sw.nis,sw.nama,k.nama,s.status_koreksi,s.nilai_akhir
+	rb, err := l.conn.QueryContext(ctx, `SELECT s.id,sw.nis,sw.nomor_peserta,sw.nama,k.nama,s.status_koreksi,s.nilai_akhir
 		FROM sesi_ujian s JOIN siswa sw ON sw.id=s.siswa_id
 		LEFT JOIN (`+peserta.PetaSQL+`) r ON r.ujian_id=s.ujian_id AND r.siswa_id=s.siswa_id
 		JOIN kelas k ON k.id=COALESCE(r.kelas_id,sw.kelas_id)
@@ -114,7 +115,7 @@ func (l *LayananEssay) Papan(ctx context.Context, p auth.Pelaku, ujianID uint64)
 	for rb.Next() {
 		var b BarisEssay
 		var akhir sql.NullInt64
-		if err := rb.Scan(&b.SesiID, &b.NIS, &b.Nama, &b.Kelas, &b.StatusKoreksi, &akhir); err != nil {
+		if err := rb.Scan(&b.SesiID, &b.NIS, &b.NomorPeserta, &b.Nama, &b.Kelas, &b.StatusKoreksi, &akhir); err != nil {
 			return PapanEssay{}, fmt.Errorf("penilaian: baca sesi selesai: %w", err)
 		}
 		if akhir.Valid {

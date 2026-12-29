@@ -61,7 +61,7 @@ func (l *LayananBank) AmbilKeUjian(ctx context.Context, p auth.Pelaku, ujianID u
 	defer l.s.muGambar.Unlock()
 	var salinan []Soal
 	err := db.DalamTx(ctx, l.s.conn, func(tx *sql.Tx) error {
-		if err := kunciUjianDanCekBerjalan(ctx, tx, ujianID); err != nil {
+		if err := kunciUjianDanCekBerjalan(ctx, tx, p, ujianID); err != nil {
 			return err
 		}
 		var mapelUjian uint64
@@ -136,6 +136,9 @@ func (l *LayananBank) AmbilKeUjian(ctx context.Context, p auth.Pelaku, ujianID u
 			Detail: map[string]any{"jumlah": len(salinan)},
 		}); err != nil {
 			return fmt.Errorf("bank: catat audit %s: %w", audit.AksiBankSoalAmbil, err)
+		}
+		if err := l.s.selaraskanBobotUjian(ctx, tx, ujianID); err != nil {
+			return err
 		}
 		return l.s.hitungUlangJikaPerlu(ctx, tx, ujianID)
 	})

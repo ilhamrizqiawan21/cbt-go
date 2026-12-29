@@ -52,6 +52,14 @@ type JumlahTingkat struct {
 	Jumlah  int
 }
 
+// JumlahKelas menghitung siswa satu kelas di satu ruang.
+type JumlahKelas struct {
+	KelasID uint64
+	Nama    string
+	Tingkat int
+	Jumlah  int
+}
+
 // SiswaKursi adalah siswa beserta kursinya (Kursi 0 = belum ditempatkan).
 type SiswaKursi struct {
 	SiswaID uint64
@@ -272,7 +280,35 @@ GROUP BY p.ruang_id, k.tingkat ORDER BY p.ruang_id, k.tingkat`)
 	return out, nil
 }
 
-const kolomSiswaKursi = `s.id, s.nis, s.nama, k.nama, k.tingkat, COALESCE(p.ruang_id, 0), COALESCE(r.nama, ''), COALESCE(p.kursi, 0)`
+// KomposisiKelasRuang mengembalikan daftar kelas beserta jumlah siswa di tiap ruang,
+// urut tingkat lalu nama kelas.
+func (l *Layanan) KomposisiKelasRuang(ctx context.Context) (map[uint64][]JumlahKelas, error) {
+	rows, err := l.conn.QueryContext(ctx, `SELECT p.ruang_id, k.id, k.nama, k.tingkat, COUNT(*)
+FROM penempatan_ruang p
+JOIN siswa s ON s.id = p.siswa_id
+JOIN kelas k ON k.id = s.kelas_id
+GROUP BY p.ruang_id, k.id, k.nama, k.tingkat
+ORDER BY p.ruang_id, k.tingkat, k.nama`)
+	if err != nil {
+		return nil, fmt.Errorf("master: komposisi kelas ruang: %w", err)
+	}
+	defer rows.Close()
+	hasil := map[uint64][]JumlahKelas{}
+	for rows.Next() {
+		var ruangID uint64
+		var jk JumlahKelas
+		if err := rows.Scan(&ruangID, &jk.KelasID, &jk.Nama, &jk.Tingkat, &jk.Jumlah); err != nil {
+			return nil, fmt.Errorf("master: baca komposisi kelas ruang: %w", err)
+		}
+		hasil[ruangID] = append(hasil[ruangID], jk)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("master: komposisi kelas ruang: %w", err)
+	}
+	return hasil, nil
+}
+
+const kolomSiswaKursi = `s.id, s.nomor_peserta, s.nama, k.nama, k.tingkat, COALESCE(p.ruang_id, 0), COALESCE(r.nama, ''), COALESCE(p.kursi, 0)`
 
 func pindaiSiswaKursi(rows *sql.Rows) ([]SiswaKursi, error) {
 	defer rows.Close()
@@ -505,4 +541,13 @@ func (l *Layanan) PindahKursi(ctx context.Context, pelakuID, siswaID, ruangID ui
 		}
 		return catatRuang(ctx, tx, pelakuID, audit.AksiRuangPindah, "siswa", siswaID, map[string]any{"ruang_id": ruangID, "kursi": kursi, "tukar_dengan": tukar})
 	})
+}
+
+// JumlahRuang menghitung seluruh ruang tanpa memuat penempatan siswa.
+func (l *Layanan) JumlahRuang(ctx context.Context) (int, error) {
+	var n int
+	if err := l.conn.QueryRowContext(ctx, "SELECT COUNT(*) FROM ruang").Scan(&n); err != nil {
+		return 0, fmt.Errorf("master: hitung ruang: %w", err)
+	}
+	return n, nil
 }

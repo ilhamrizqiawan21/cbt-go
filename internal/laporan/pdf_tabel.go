@@ -16,9 +16,12 @@ import (
 // OpsiPDF melengkapi Tabel untuk PDF: logo sekolah (PNG/JPEG, boleh kosong) dan tanggal cetak
 // panjang untuk blok tanda tangan. TandaTangan false menghilangkan blok tanda tangan.
 type OpsiPDF struct {
-	Logo        []byte
-	Tanggal     string
-	TandaTangan bool
+	Logo                 []byte
+	Tanggal              string
+	TandaTangan          bool
+	TandaTanganKananSaja bool
+	LabelPenandaTangan   string
+	NamaPenandaTangan    string
 }
 
 // Warna dan ukuran dokumen, dalam milimeter dan poin.
@@ -98,7 +101,7 @@ func TulisPDFTabel(w io.Writer, t Tabel, o OpsiPDF) error {
 		tulisTabel(pdf, tr, t, lebar, batasBawah)
 	}
 	if o.TandaTangan {
-		tulisTandaTangan(pdf, tr, o.Tanggal, lebar, batasBawah)
+		tulisTandaTangan(pdf, tr, o, lebar, batasBawah)
 	}
 	if err := pdf.Error(); err != nil {
 		return fmt.Errorf("laporan: susun pdf: %w", err)
@@ -426,7 +429,7 @@ func bungkusSel(pdf *fpdf.Fpdf, tr func(string) string, s string, lebarMaks floa
 	return out
 }
 
-func tulisTandaTangan(pdf *fpdf.Fpdf, tr func(string) string, tanggal string, lebar, batasBawah float64) {
+func tulisTandaTangan(pdf *fpdf.Fpdf, tr func(string) string, o OpsiPDF, lebar, batasBawah float64) {
 	const tinggi = 38.0
 	y := pdf.GetY()
 	if y+tinggi > batasBawah {
@@ -435,16 +438,25 @@ func tulisTandaTangan(pdf *fpdf.Fpdf, tr func(string) string, tanggal string, le
 	}
 	pdf.SetFont("Helvetica", "", 9.5)
 	pdf.SetTextColor(pdfWarnaTeks[0], pdfWarnaTeks[1], pdfWarnaTeks[2])
-	blok := func(x float64, atas, bawah string) {
+	blok := func(x float64, atas, bawah, nama string) {
 		pdf.SetXY(x, y)
 		pdf.CellFormat(65, 5, tr(atas), "", 1, "C", false, 0, "")
 		pdf.SetX(x)
 		pdf.CellFormat(65, 5, tr(bawah), "", 1, "C", false, 0, "")
 		pdf.SetXY(x, y+24)
-		pdf.CellFormat(65, 5, "(.................................)", "", 1, "C", false, 0, "")
+		if strings.TrimSpace(nama) == "" {
+			nama = "(.................................)"
+		}
+		pdf.CellFormat(65, 5, tr(nama), "", 1, "C", false, 0, "")
 	}
-	blok(marginSisi+4, "Mengetahui,", "Kepala Sekolah")
-	blok(marginSisi+lebar-69, tanggal, "Panitia / Pengawas")
+	label := strings.TrimSpace(o.LabelPenandaTangan)
+	if label == "" {
+		label = "Panitia / Pengawas"
+	}
+	if !o.TandaTanganKananSaja {
+		blok(marginSisi+4, "Mengetahui,", "Kepala Sekolah", "")
+	}
+	blok(marginSisi+lebar-69, o.Tanggal, label, o.NamaPenandaTangan)
 	pdf.SetY(y + tinggi)
 }
 

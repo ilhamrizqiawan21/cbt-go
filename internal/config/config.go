@@ -23,18 +23,26 @@ type Config struct {
 	AppEnv     string
 	// BuktiAplikasi (EB-07, G-127): "wajib" = setiap siswa wajib APK sekolah yang lolos
 	// key attestation untuk mengerjakan ujian; "ua" = perilaku EB-03 (hanya HP, dikenali dari
-	// User-Agent; laptop boleh browser). Default wajib.
+	// User-Agent; laptop boleh browser); "bebas" (G-142) = tanpa gerbang aplikasi, browser apa
+	// pun boleh ujian. Default wajib.
 	BuktiAplikasi string
 	// SidikAPK: SHA-256 sertifikat penanda tangan APK yang diterima (hex huruf kecil).
 	// Kosong = hanya kunci rilis (perangkat.SidikAPKRilis), diisi main.go.
 	SidikAPK []string
 	// DirektoriAPK (EB-04): folder berkas cbt-ujian-<versi>.apk yang dibagikan di /unduh/aplikasi.
 	DirektoriAPK string
+	// BobotSoal (G-143): "guru" = guru mengisi bobot tiap soal (bawaan); "admin" = admin
+	// menetapkan poin per tipe soal untuk tiap mapel dan guru tidak mengisi bobot.
+	BobotSoal string
 }
 
 const (
 	BuktiWajib = "wajib"
 	BuktiUA    = "ua"
+	BuktiBebas = "bebas"
+
+	BobotGuru  = "guru"
+	BobotAdmin = "admin"
 )
 
 func Load() (Config, error) {
@@ -61,9 +69,14 @@ func Load() (Config, error) {
 		return c, err
 	}
 	switch c.BuktiAplikasi = env("BUKTI_APLIKASI", BuktiWajib); c.BuktiAplikasi {
-	case BuktiWajib, BuktiUA:
+	case BuktiWajib, BuktiUA, BuktiBebas:
 	default:
-		return c, fmt.Errorf("BUKTI_APLIKASI: nilai tidak sah %q (harus wajib atau ua)", c.BuktiAplikasi)
+		return c, fmt.Errorf("BUKTI_APLIKASI: nilai tidak sah %q (harus wajib, ua, atau bebas)", c.BuktiAplikasi)
+	}
+	switch c.BobotSoal = env("BOBOT_SOAL", BobotGuru); c.BobotSoal {
+	case BobotGuru, BobotAdmin:
+	default:
+		return c, fmt.Errorf("BOBOT_SOAL: nilai tidak sah %q (harus guru atau admin)", c.BobotSoal)
 	}
 	if c.SidikAPK, err = envSidik("APK_SIDIK"); err != nil {
 		return c, err

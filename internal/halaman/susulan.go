@@ -26,7 +26,7 @@ type dataSusulan struct {
 	Peserta []sesi.BarisMonitor
 	AdaSesi bool
 	Pesan   string
-	// BolehJadwal: hanya admin yang menjadwalkan atau membatalkan susulan (UJ-07, G-122).
+	// BolehJadwal: hanya admin yang menjadwalkan, membatalkan susulan, atau me-reset sesi (UJ-07, SE-07, G-122).
 	BolehJadwal bool
 	// Isian formulir jadwal yang ditolak dan pesan galatnya.
 	FormSiswaID uint64

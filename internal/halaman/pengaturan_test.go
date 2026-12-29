@@ -247,3 +247,38 @@ func TestPengaturan_NamaTampilDiSemuaLayout(t *testing.T) {
 		}
 	}
 }
+
+func TestPengaturan_ProfilSekolahBaru(t *testing.T) {
+	pp := &pengaturanPalsu{}
+	sek := halaman.BaruSumberSekolah(master.Pengaturan{NamaSekolah: "MTs Awal"})
+	h := siapkanRouterPengaturan(t, pp, sek)
+
+	form := url.Values{
+		"nama_sekolah":   {"MTs Harapan"},
+		"npsn":           {"20299881"},
+		"akreditasi":     {"A"},
+		"kepala_sekolah": {"Dra. Siti Aminah"},
+		"alamat_sekolah": {"Jl. Pesantren No. 7"},
+		"kop_laporan":    {"Yayasan Harapan"},
+	}.Encode()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqAdmin(http.MethodPost, "/admin/pengaturan", form))
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("status=%d, harap 303: %s", rec.Code, rec.Body.String())
+	}
+	tersimpan := sek.Ambil()
+	if tersimpan.NPSN != "20299881" || tersimpan.Akreditasi != "A" || tersimpan.KepalaSekolah != "Dra. Siti Aminah" || tersimpan.Alamat != "Jl. Pesantren No. 7" {
+		t.Fatalf("profil tidak tersimpan di SumberSekolah: %+v", tersimpan)
+	}
+
+	// Tolak NPSN terlalu panjang
+	formSalah := url.Values{
+		"nama_sekolah": {"MTs Harapan"},
+		"npsn":         {strings.Repeat("9", 31)},
+	}.Encode()
+	rec2 := httptest.NewRecorder()
+	h.ServeHTTP(rec2, reqAdmin(http.MethodPost, "/admin/pengaturan", formSalah))
+	if rec2.Code != http.StatusBadRequest || !strings.Contains(rec2.Body.String(), "NPSN maksimal 30 karakter.") {
+		t.Fatalf("validasi NPSN tidak jalan: %d", rec2.Code)
+	}
+}

@@ -181,6 +181,22 @@ func TestSusulan_GalatDiFormulir(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), `data-buka-dialog="dlg-batal-susulan"`) {
 		t.Error("batalkan susulan harus lewat dialog konfirmasi")
 	}
+	if !strings.Contains(rec.Body.String(), `id="dlg-reset-sesi"`) {
+		t.Error("admin harus melihat dialog reset sesi")
+	}
+
+	// SE-07 (QA-07 HO-403): halaman susulan guru baca saja, tanpa tombol atau dialog reset.
+	m.out.Baris = []sesi.BarisMonitor{{SesiID: 9, SiswaID: 6, Nama: "Nadia", NIS: "1", Kelas: "7A"}}
+	req := httptest.NewRequest(http.MethodGet, "/guru/ujian/3/susulan", nil)
+	req.AddCookie(&http.Cookie{Name: auth.NamaCookie, Value: "tok-guru"})
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("guru GET susulan=%d", rec.Code)
+	}
+	if body := rec.Body.String(); strings.Contains(body, "dlg-reset-sesi") || strings.Contains(body, "Reset sesi") {
+		t.Error("guru tidak boleh melihat kontrol reset sesi")
+	}
 }
 
 func TestPengumuman_GalatDiFormulir(t *testing.T) {

@@ -202,7 +202,7 @@ func Validasi(tipe Tipe, opsi, kunci json.RawMessage) error {
 
 // ValidasiJawaban menerima null untuk mengosongkan jawaban dan pemetaan sebagian.
 func ValidasiJawaban(tipe Tipe, opsi, isi json.RawMessage) error {
-	if tipe != TipePG && tipe != TipeMenjodohkan && tipe != TipeEssayKertas && tipe != TipeBenarSalah && tipe != TipeEssayKetik {
+	if !TipeSah(tipe) {
 		return fmt.Errorf("%w: tipe soal tidak didukung", ErrJawabanTidakSah)
 	}
 	if nullJSON(isi) {

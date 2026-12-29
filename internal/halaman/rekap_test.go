@@ -35,9 +35,9 @@ func rekapContoh() laporan.Rekap {
 		UjianID: 7, Judul: "PTS <b>", Mapel: "Matematika",
 		Kelas: []laporan.KelasOpsi{{ID: 3, Nama: "X-A"}, {ID: 4, Nama: "X-B"}},
 		Baris: []laporan.BarisRekap{
-			{SesiID: &sesi, NIS: "1001", Nama: "Ani <i>", Kelas: "X-A", Status: laporan.StatusSelesai, SkorPGSeratus: &pg, SkorEssaySeratus: &essay, NilaiAkhir: &akhir, StatusKoreksi: "final", CaraSelesai: "waktu_habis", Pelanggaran: 2},
-			{NIS: "1002", Nama: "Budi", Kelas: "X-B", Status: laporan.StatusBelumIkut},
-			{SesiID: &sesi, NIS: "1003", Nama: "Citra", Kelas: "X-B", Status: laporan.StatusKeluarPaksa, Pelanggaran: 3},
+			{SesiID: &sesi, SiswaID: 1, NIS: "1001", NomorPeserta: "0007", Nama: "Ani <i>", Kelas: "X-A", Status: laporan.StatusSelesai, SkorPGSeratus: &pg, SkorEssaySeratus: &essay, NilaiAkhir: &akhir, StatusKoreksi: "final", CaraSelesai: "waktu_habis", Pelanggaran: 2},
+			{SiswaID: 2, NIS: "1002", Nama: "Budi", Kelas: "X-B", Status: laporan.StatusBelumIkut},
+			{SesiID: &sesi, SiswaID: 3, NIS: "1003", Nama: "Citra", Kelas: "X-B", Status: laporan.StatusKeluarPaksa, Pelanggaran: 3},
 		},
 	}
 }
@@ -124,7 +124,7 @@ func TestRekap_RenderKolomDanLabel(t *testing.T) {
 	b := rec.Body.String()
 	for _, mau := range []string{
 		"Rekap nilai", "PTS &lt;b&gt;", "Matematika",
-		"NIS", "Skor PG", "Skor essay", "Nilai akhir", ">Status<", "Cara selesai", "Pelanggaran",
+		"Nomor peserta", ">0007<", "Skor PG", "Skor essay", "Nilai akhir", ">Status<", "Cara selesai", "Pelanggaran",
 		"12,50", "4,00", "83,00", "Final", "Waktu habis",
 		"Belum ikut", "Terkunci", "Ani &lt;i&gt;",
 		"<dt>Peserta</dt><dd>3</dd>", "<dt>Selesai</dt><dd>1</dd>", "<dt>Belum ikut</dt><dd>1</dd>",
@@ -151,7 +151,7 @@ func TestRekapEkspor_FormatDanHeader(t *testing.T) {
 		url, tipe, ext string
 		awal           []byte
 	}{
-		{"/guru/ujian/7/rekap/ekspor.csv?kelas=4", "text/csv; charset=utf-8", "csv", []byte("\xEF\xBB\xBFNo,NIS")},
+		{"/guru/ujian/7/rekap/ekspor.csv?kelas=4", "text/csv; charset=utf-8", "csv", []byte("\xEF\xBB\xBFNo,Nomor peserta")},
 		{"/guru/ujian/7/rekap/ekspor.xlsx?kelas=4", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx", []byte("PK")},
 	}
 	for _, k := range kasus {
@@ -209,10 +209,13 @@ func TestRekap_TautanUnduh(t *testing.T) {
 	rp := &rekapPalsu{rekap: rekapContoh()}
 	rp.rekap.KelasID = 4
 	b := jalankanEssay(routerRekap(t, rp), reqToken("GET", "/guru/ujian/7/rekap?kelas=4", "", "tok-guru")).Body.String()
-	for _, mau := range []string{`href="/guru/ujian/7/rekap/ekspor.xlsx?kelas=4"`, `href="/guru/ujian/7/rekap/ekspor.csv?kelas=4"`, `aria-label="Ekspor Excel"`, "Unduh CSV"} {
+	for _, mau := range []string{`href="/guru/ujian/7/rekap/ekspor.xlsx?kelas=4"`, `aria-label="Ekspor Excel"`} {
 		if !strings.Contains(b, mau) {
 			t.Errorf("tidak memuat %q", mau)
 		}
+	}
+	if strings.Contains(b, "Unduh CSV") {
+		t.Error("tombol Unduh CSV seharusnya tidak tampil karena sudah ada Ekspor Excel")
 	}
 	rp2 := &rekapPalsu{rekap: rekapContoh()}
 	b = jalankanEssay(routerRekap(t, rp2), reqToken("GET", "/guru/ujian/7/rekap", "", "tok-guru")).Body.String()

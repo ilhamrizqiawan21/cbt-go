@@ -7,22 +7,11 @@
 {{if .Ujian}}
 <div class="daftar-ujian-siswa">
   {{range .Ujian}}
-  <article class="kartu kartu-ujian-siswa{{if .HrefAksi}} kartu-ujian-aktif{{end}}">
-    <div class="ujian-siswa-info">
-      <p class="meta">{{.Mapel}}</p>
-      <h2 class="judul-kartu">{{.Judul}}</h2>
-      <p class="meta angka">{{.JumlahSoal}} soal · {{.DurasiMenit}} menit · {{.RentangJam}}</p>
-    </div>
-    <div class="ujian-siswa-aksi">
-      {{if .HrefAksi}}
-      <a class="tombol tombol-utama tombol-sentuh" href="{{.HrefAksi}}">{{.LabelAksi}}</a>
-      {{else}}
-      <p class="meta status-jadwal-siswa">{{.TeksStatus}}</p>
-      {{end}}
-    </div>
-  </article>
+  {{template "kartu-jadwal-siswa" .}}
   {{end}}
 </div>
+{{else if .Berikutnya}}
+<p class="meta">Tidak ada ujian hari ini.</p>
 {{else}}
 <div class="kartu kosong kat-ujian">
   <div class="lencana-ikon" aria-hidden="true">
@@ -31,4 +20,29 @@
   <p>Belum ada ujian untuk mapel ini di kelasmu hari ini.</p>
 </div>
 {{end}}
+{{if .Berikutnya}}
+<h2 class="judul-kartu judul-berikutnya">Ujian berikutnya</h2>
+<div class="daftar-ujian-siswa">
+  {{range .Berikutnya}}
+  {{template "kartu-jadwal-siswa" .}}
+  {{end}}
+</div>
+{{end}}
+{{end}}
+
+{{define "kartu-jadwal-siswa"}}
+<article class="kartu kartu-ujian-siswa{{if .HrefAksi}} kartu-ujian-aktif{{end}}">
+  <div class="ujian-siswa-info">
+    <p class="meta">{{.Mapel}}</p>
+    <h2 class="judul-kartu">{{.Judul}}</h2>
+    <p class="meta angka">{{.JumlahSoal}} soal · {{.DurasiMenit}} menit · {{.RentangJam}}</p>
+  </div>
+  <div class="ujian-siswa-aksi">
+    {{if .HrefAksi}}
+    <a class="tombol tombol-utama tombol-sentuh" href="{{.HrefAksi}}">{{.LabelAksi}}</a>
+    {{else}}
+    <p class="meta status-jadwal-siswa">{{.TeksStatus}}</p>
+    {{end}}
+  </div>
+</article>
 {{end}}

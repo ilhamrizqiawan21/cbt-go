@@ -227,9 +227,10 @@ func buatDataFixture(ctx context.Context, conn *sql.DB, namaDatabase string, dem
 		return fixtureData{}, fmt.Errorf("atur guru mapel fixture: %w", err)
 	}
 	siswa, err := masterLayanan.BuatSiswa(ctx, 0, master.MasukanSiswa{
-		NIS:     "FIX-S-001",
-		Nama:    "Siswa Fixture Sesi",
-		KelasID: kelas.ID,
+		NIS:          "FIX-S-001",
+		NomorPeserta: new("FIX-S-001"),
+		Nama:         "Siswa Fixture Sesi",
+		KelasID:      kelas.ID,
 	})
 	if err != nil {
 		return fixtureData{}, fmt.Errorf("buat siswa fixture: %w", err)
@@ -560,7 +561,7 @@ func tambahPesertaDemo(ctx context.Context, conn *sql.DB, m *master.Layanan, adm
 		{nis: "DEMO-8-003", nama: "Fajar Demo", kelasID: kelas8ID},
 	}
 	for _, p := range peserta {
-		if _, err := m.BuatSiswa(ctx, adminID, master.MasukanSiswa{NIS: p.nis, Nama: p.nama, KelasID: p.kelasID}); err != nil {
+		if _, err := m.BuatSiswa(ctx, adminID, master.MasukanSiswa{NIS: p.nis, NomorPeserta: &p.nis, Nama: p.nama, KelasID: p.kelasID}); err != nil {
 			return fmt.Errorf("buat siswa %s demo: %w", p.nis, err)
 		}
 	}

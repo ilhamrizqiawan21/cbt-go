@@ -60,12 +60,18 @@ const (
 	AksiMapelHapus         Aksi = "mapel.hapus"
 	AksiMapelAturGuru      Aksi = "mapel.atur_guru"
 	AksiMapelAturKKM       Aksi = "mapel.atur_kkm"
+	AksiMapelAturBobot     Aksi = "mapel.atur_bobot" // G-143: detail {lama, baru (seratusan), soal_diselaraskan}
 	AksiUjianBuat          Aksi = "ujian.buat"
 	AksiUjianUbah          Aksi = "ujian.ubah"
 	AksiUjianHapus         Aksi = "ujian.hapus"
 	AksiUjianDuplikat      Aksi = "ujian.duplikat" // G-137: objek ujian baru, detail {asal_id, judul, soal, kelas}
 	AksiUjianAturToken     Aksi = "ujian.atur_token"
 	AksiUjianAturKelas     Aksi = "ujian.atur_kelas"
+	AksiUjianAjukanSoal    Aksi = "ujian.ajukan_soal"   // G-144: guru mengajukan soal ke panitia
+	AksiUjianTarikSoal     Aksi = "ujian.tarik_soal"    // G-144: guru menarik pengajuan
+	AksiUjianLoloskanSoal  Aksi = "ujian.loloskan_soal" // G-144: panitia meloloskan dan mengunci soal
+	AksiUjianRevisiSoal    Aksi = "ujian.revisi_soal"   // G-144: panitia meminta revisi, detail {catatan}
+	AksiUjianAturSoal      Aksi = "ujian.atur_soal"     // G-144: tenggat dan target soal, detail {tenggat, target}
 	AksiKelasBuat          Aksi = "kelas.buat"
 	AksiKelasUbah          Aksi = "kelas.ubah"
 	AksiKelasHapus         Aksi = "kelas.hapus"
@@ -75,6 +81,7 @@ const (
 	AksiSiswaMassal        Aksi = "siswa.massal"       // MS-04: detail {aksi, jumlah, ids}; tanpa PIN
 	AksiSiswaKartuUlang    Aksi = "siswa.kartu_ulang"  // MS-05: objek kelas, detail {jumlah}; tanpa PIN/NIS
 	AksiSiswaImpor         Aksi = "siswa.impor"        // MS-03a: satu baris per impor, detail {jumlah, format}; tanpa NIS/PIN per siswa
+	AksiSiswaIsiNomor      Aksi = "siswa.isi_nomor"    // MS-10: satu baris per siswa yang nomornya diisi massal, detail {nomor_peserta}
 	AksiTahunAjaranBuat    Aksi = "tahun_ajaran.buat"  // TA-01: objek tahun_ajaran, detail {nama, semester}
 	AksiTahunAjaranUbah    Aksi = "tahun_ajaran.ubah"  // G-137: detail {nama_lama, semester_lama, nama, semester}
 	AksiTahunAjaranAktif   Aksi = "tahun_ajaran.aktif" // TA-01: detail {nama, semester, sebelumnya_id (0 = tidak ada)}
@@ -88,6 +95,7 @@ const (
 	AksiRuangLepas         Aksi = "ruang.lepas"        // G-137: objek siswa, detail {ruang_id, kursi}
 	AksiRuangKosongkan     Aksi = "ruang.kosongkan"    // G-137: seluruh penempatan, detail {siswa}
 	AksiRuangPindah        Aksi = "ruang.pindah"       // RU-01: objek siswa, detail {ruang_id, kursi, tukar_dengan}
+	AksiPengawasAtur       Aksi = "pengawas.atur"      // Beranda admin: penugasan pengawas per ruang dan slot jam
 )
 
 // Kejadian masuk dan keluar (AU-14). Login gagal tidak menyimpan username/NIS/PIN yang diketik.

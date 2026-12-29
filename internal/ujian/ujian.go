@@ -18,13 +18,18 @@ import (
 
 const objekUjian = "ujian"
 
-const kolomUjian = `id, judul, jenis, tahun_ajaran_id, mapel_id, guru_id, durasi_menit, mulai, selesai, batas_pelanggaran, acak_soal, acak_opsi, COALESCE(token_ujian, '')`
+const kolomUjian = `id, judul, jenis, tahun_ajaran_id, mapel_id, guru_id, durasi_menit, mulai, selesai, batas_pelanggaran, acak_soal, acak_opsi, COALESCE(token_ujian, ''),
+  status_soal, COALESCE(catatan_soal, ''), tenggat_soal, target_pg, target_jodoh, target_essay, huruf_opsi`
 
 // Layanan menjalankan aturan domain ujian di atas database dan pemeriksa akses.
 type Layanan struct {
-	conn  *sql.DB
-	akses *akses.Pemeriksa
+	conn       *sql.DB
+	akses      *akses.Pemeriksa
+	bobotMapel bool // G-143: BOBOT_SOAL=admin; duplikat menyalin bobot dari mapel
 }
+
+// PakaiBobotMapel menyalakan mode bobot dari mapel (BOBOT_SOAL=admin).
+func (l *Layanan) PakaiBobotMapel() { l.bobotMapel = true }
 
 // BaruLayanan membuat Layanan ujian dengan koneksi pool conn dan pemeriksa akses a.
 func BaruLayanan(conn *sql.DB, a *akses.Pemeriksa) *Layanan {
@@ -87,10 +92,16 @@ func validasiMasukan(m Masukan) (string, int, error) {
 func pindaiUjian(row interface{ Scan(...any) error }) (Ujian, error) {
 	var u Ujian
 	var ta sql.NullInt64
+	var tenggat sql.NullTime
 	err := row.Scan(
 		&u.ID, &u.Judul, &u.Jenis, &ta, &u.MapelID, &u.GuruID, &u.DurasiMenit,
 		&u.Mulai, &u.Selesai, &u.BatasPelanggaran, &u.AcakSoal, &u.AcakOpsi, &u.Token,
+		&u.StatusSoal, &u.CatatanSoal, &tenggat, &u.Target.PG, &u.Target.Jodoh, &u.Target.Essay, &u.HurufOpsi,
 	)
+	if tenggat.Valid {
+		t := tenggat.Time
+		u.TenggatSoal = &t
+	}
 	if ta.Valid {
 		v := uint64(ta.Int64)
 		u.TahunAjaranID = &v
@@ -142,6 +153,10 @@ func fieldBerubah(lama Ujian, judul string, m Masukan, batas int) (selainJudul b
 	if lama.AcakOpsi != m.AcakOpsi {
 		selainJudul = true
 		berubah = append(berubah, "acak_opsi")
+	}
+	if lama.HurufOpsi != m.HurufOpsi {
+		selainJudul = true
+		berubah = append(berubah, "huruf_opsi")
 	}
 	return selainJudul, berubah
 }
@@ -211,9 +226,9 @@ func sisipUjian(ctx context.Context, tx *sql.Tx, pembuatID uint64, judul, jenis 
 		}
 	}
 	res, err := tx.ExecContext(ctx,
-		`INSERT INTO ujian (judul, jenis, tahun_ajaran_id, mapel_id, guru_id, durasi_menit, mulai, selesai, batas_pelanggaran, acak_soal, acak_opsi)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		judul, jenis, ta, m.MapelID, pembuatID, m.DurasiMenit, m.Mulai, m.Selesai, batas, m.AcakSoal, m.AcakOpsi,
+		`INSERT INTO ujian (judul, jenis, tahun_ajaran_id, mapel_id, guru_id, durasi_menit, mulai, selesai, batas_pelanggaran, acak_soal, acak_opsi, huruf_opsi)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		judul, jenis, ta, m.MapelID, pembuatID, m.DurasiMenit, m.Mulai, m.Selesai, batas, m.AcakSoal, m.AcakOpsi, m.HurufOpsi,
 	)
 	if err != nil {
 		return Ujian{}, fmt.Errorf("ujian: insert: %w", err)
@@ -235,6 +250,8 @@ func sisipUjian(ctx context.Context, tx *sql.Tx, pembuatID uint64, judul, jenis 
 		BatasPelanggaran: batas,
 		AcakSoal:         m.AcakSoal,
 		AcakOpsi:         m.AcakOpsi,
+		HurufOpsi:        m.HurufOpsi,
+		StatusSoal:       StatusSoalDraf,
 	}, nil
 }
 
@@ -298,9 +315,9 @@ func (l *Layanan) Ubah(ctx context.Context, p auth.Pelaku, id uint64, m Masukan)
 		}
 
 		if _, err := tx.ExecContext(ctx,
-			`UPDATE ujian SET judul = ?, jenis = ?, tahun_ajaran_id = ?, mapel_id = ?, durasi_menit = ?, mulai = ?, selesai = ?, batas_pelanggaran = ?, acak_soal = ?, acak_opsi = ?
+			`UPDATE ujian SET judul = ?, jenis = ?, tahun_ajaran_id = ?, mapel_id = ?, durasi_menit = ?, mulai = ?, selesai = ?, batas_pelanggaran = ?, acak_soal = ?, acak_opsi = ?, huruf_opsi = ?
 			 WHERE id = ?`,
-			judul, jenis, ta, m.MapelID, m.DurasiMenit, m.Mulai, m.Selesai, batas, m.AcakSoal, m.AcakOpsi, id,
+			judul, jenis, ta, m.MapelID, m.DurasiMenit, m.Mulai, m.Selesai, batas, m.AcakSoal, m.AcakOpsi, m.HurufOpsi, id,
 		); err != nil {
 			return fmt.Errorf("ujian: update: %w", err)
 		}
@@ -324,7 +341,12 @@ func (l *Layanan) Ubah(ctx context.Context, p auth.Pelaku, id uint64, m Masukan)
 			BatasPelanggaran: batas,
 			AcakSoal:         m.AcakSoal,
 			AcakOpsi:         m.AcakOpsi,
+			HurufOpsi:        m.HurufOpsi,
 			Token:            lama.Token,
+			StatusSoal:       lama.StatusSoal,
+			CatatanSoal:      lama.CatatanSoal,
+			TenggatSoal:      lama.TenggatSoal,
+			Target:           lama.Target,
 		}
 		return nil
 	})
@@ -412,7 +434,8 @@ func (l *Layanan) DaftarSaring(ctx context.Context, p auth.Pelaku, f Filter) ([]
 		)
 	case auth.PeranGuru:
 		rows, err = l.conn.QueryContext(ctx,
-			`SELECT u.id, u.judul, u.jenis, u.tahun_ajaran_id, u.mapel_id, u.guru_id, u.durasi_menit, u.mulai, u.selesai, u.batas_pelanggaran, u.acak_soal, u.acak_opsi, COALESCE(u.token_ujian, '')
+			`SELECT u.id, u.judul, u.jenis, u.tahun_ajaran_id, u.mapel_id, u.guru_id, u.durasi_menit, u.mulai, u.selesai, u.batas_pelanggaran, u.acak_soal, u.acak_opsi, COALESCE(u.token_ujian, ''),
+			   u.status_soal, COALESCE(u.catatan_soal, ''), u.tenggat_soal, u.target_pg, u.target_jodoh, u.target_essay, u.huruf_opsi
 			 FROM ujian u
 			 JOIN guru_mapel gm ON gm.mapel_id = u.mapel_id
 			 WHERE gm.pengguna_id = ? AND `+akses.SyaratRombelUjian("u")+` AND (? = 0 OR u.tahun_ajaran_id = ?) AND (? = '' OR u.jenis = ?)

@@ -2,6 +2,7 @@ package master
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -41,20 +42,24 @@ func NISSah(nis string) bool {
 
 // Siswa adalah baris tabel siswa beserta nama kelasnya.
 type Siswa struct {
-	ID        uint64
-	NIS       string
-	Nama      string
-	KelasID   uint64
-	NamaKelas string // diisi DaftarSiswa/AmbilSiswa lewat JOIN
-	Aktif     bool
-	Lulus     bool
+	ID           uint64
+	NIS          string
+	NomorPeserta string
+	Nama         string
+	JenisKelamin string // "", "L", atau "P"
+	KelasID      uint64
+	NamaKelas    string // diisi DaftarSiswa/AmbilSiswa lewat JOIN
+	Aktif        bool
+	Lulus        bool
 }
 
 // MasukanSiswa adalah isian BuatSiswa dan UbahSiswa.
 type MasukanSiswa struct {
-	NIS     string
-	Nama    string // TrimSpace, 1..150 rune
-	KelasID uint64 // kelas wajib ada -> selain itu ErrInputSiswa
+	NIS          string
+	NomorPeserta *string // nil pada ubah mempertahankan isian lama; string kosong menghapus
+	Nama         string  // TrimSpace, 1..150 rune
+	JenisKelamin string  // "", "L", "P" (atau "Laki-laki"/"Perempuan" dinormalisasi)
+	KelasID      uint64  // kelas wajib ada -> selain itu ErrInputSiswa
 }
 
 // FilterSiswa mengatur filter dan paginasi DaftarSiswa.
@@ -65,6 +70,8 @@ type FilterSiswa struct {
 	Status  string // "" = semua, StatusSiswaAktif, StatusSiswaNonaktif (belum lulus), StatusSiswaLulus
 	Urut    string // "" = kelas; selain itu kunci urutanSiswa
 	Turun   bool
+	// TanpaNomor hanya menampilkan siswa yang nomor pesertanya kosong (MS-10).
+	TanpaNomor bool
 }
 
 // Nilai FilterSiswa.Status.
@@ -83,7 +90,7 @@ var syaratStatusSiswa = map[string]string{
 // urutanSiswa adalah peta tertutup kunci urut ke kolom; arah hanya berlaku untuk kolom ini.
 var urutanSiswa = map[string][]string{
 	"":       {"k.tingkat", "k.nama"},
-	"nis":    {"s.nis"},
+	"nis":    {"s.nomor_peserta"},
 	"nama":   {"s.nama"},
 	"status": {"(s.lulus_pada IS NOT NULL)", "(NOT s.aktif)"},
 }
@@ -105,28 +112,58 @@ func urutSiswaSQL(kunci string, turun bool) (string, bool) {
 type HalamanSiswa struct {
 	Siswa []Siswa
 	Total int // jumlah seluruh baris sesuai filter
+	// TanpaNomor adalah jumlah siswa aktif tanpa nomor peserta di seluruh sekolah, tidak
+	// ikut filter; siswa ini tidak bisa login ujian (MS-10).
+	TanpaNomor int
 }
 
-func normalisasiSiswa(m MasukanSiswa) (nis, nama string, err error) {
+// NomorPesertaSah menerima isian kosong atau pengenal teks dengan pola yang sama seperti NIS.
+func NomorPesertaSah(nomor string) bool {
+	return strings.TrimSpace(nomor) == "" || NISSah(nomor)
+}
+
+// NormalisasiJenisKelamin mengubah masukan jenis kelamin menjadi "", "L", atau "P".
+func NormalisasiJenisKelamin(jk string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(jk)) {
+	case "":
+		return "", true
+	case "l", "laki-laki", "laki":
+		return "L", true
+	case "p", "perempuan":
+		return "P", true
+	default:
+		return "", false
+	}
+}
+
+func normalisasiSiswa(m MasukanSiswa) (nis, nama, jk string, err error) {
+	if m.NomorPeserta != nil && !NomorPesertaSah(*m.NomorPeserta) {
+		return "", "", "", fmt.Errorf("%w: nomor peserta tidak sah", ErrInputSiswa)
+	}
 	nis = strings.TrimSpace(m.NIS)
-	if !polaNIS.MatchString(nis) {
-		return "", "", fmt.Errorf("%w: NIS harus 1..32 karakter A-Z, 0-9, ., /, atau -", ErrInputSiswa)
+	if !polaNIS.MatchString(nis) && !(nis == "" && m.NomorPeserta != nil && NISSah(*m.NomorPeserta)) {
+		return "", "", "", fmt.Errorf("%w: NIS harus 1..32 karakter A-Z, 0-9, ., /, atau -", ErrInputSiswa)
 	}
 	nama = strings.TrimSpace(m.Nama)
 	if n := utf8.RuneCountInString(nama); n < 1 || n > MaksRuneNamaSiswa {
-		return "", "", fmt.Errorf("%w: nama siswa harus 1..%d karakter", ErrInputSiswa, MaksRuneNamaSiswa)
+		return "", "", "", fmt.Errorf("%w: nama siswa harus 1..%d karakter", ErrInputSiswa, MaksRuneNamaSiswa)
+	}
+	var jkSah bool
+	jk, jkSah = NormalisasiJenisKelamin(m.JenisKelamin)
+	if !jkSah {
+		return "", "", "", fmt.Errorf("%w: jenis kelamin harus L atau P", ErrInputSiswa)
 	}
 	if m.KelasID == 0 {
-		return "", "", fmt.Errorf("%w: kelas wajib dipilih", ErrInputSiswa)
+		return "", "", "", fmt.Errorf("%w: kelas wajib dipilih", ErrInputSiswa)
 	}
-	return nis, nama, nil
+	return nis, nama, jk, nil
 }
 
 func kunciSiswa(ctx context.Context, tx *sql.Tx, id uint64) (Siswa, error) {
 	var s Siswa
 	err := tx.QueryRowContext(ctx,
-		`SELECT id, nis, nama, kelas_id, aktif, lulus_pada IS NOT NULL FROM siswa WHERE id = ? FOR UPDATE`, id,
-	).Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.Aktif, &s.Lulus)
+		`SELECT id, nis, nomor_peserta, nama, jenis_kelamin, kelas_id, aktif, lulus_pada IS NOT NULL FROM siswa WHERE id = ? FOR UPDATE`, id,
+	).Scan(&s.ID, &s.NIS, &s.NomorPeserta, &s.Nama, &s.JenisKelamin, &s.KelasID, &s.Aktif, &s.Lulus)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Siswa{}, ErrSiswaTidakAda
 	}
@@ -151,11 +188,18 @@ func catatSiswa(ctx context.Context, tx *sql.Tx, pelakuID uint64, aksi audit.Aks
 
 // BuatSiswa membuat siswa baru. Siswa masuk ujian dengan NIS + PIN mapel (pin_mapel), bukan PIN sendiri.
 func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa) (Siswa, error) {
-	nis, nama, err := normalisasiSiswa(m)
+	nis, nama, jk, err := normalisasiSiswa(m)
 	if err != nil {
 		return Siswa{}, err
 	}
 
+	nomor := ""
+	if m.NomorPeserta != nil {
+		nomor = strings.TrimSpace(*m.NomorPeserta)
+	}
+	if nis == "" {
+		nis = rand.Text()
+	}
 	var s Siswa
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		var namaKelas string
@@ -171,8 +215,8 @@ func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa
 			return err
 		}
 		res, err := tx.ExecContext(ctx,
-			`INSERT INTO siswa (nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`,
-			nis, nama, m.KelasID,
+			`INSERT INTO siswa (nis, nomor_peserta, nama, jenis_kelamin, kelas_id, aktif) VALUES (?, ?, ?, ?, ?, TRUE)`,
+			nis, nomor, nama, jk, m.KelasID,
 		)
 		switch nomorMySQL(err) {
 		case kodeDuplikat:
@@ -189,17 +233,21 @@ func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa
 		}
 
 		s = Siswa{
-			ID:        uint64(id),
-			NIS:       nis,
-			Nama:      nama,
-			KelasID:   m.KelasID,
-			NamaKelas: namaKelas,
-			Aktif:     true,
+			ID:           uint64(id),
+			NIS:          nis,
+			NomorPeserta: nomor,
+			Nama:         nama,
+			JenisKelamin: jk,
+			KelasID:      m.KelasID,
+			NamaKelas:    namaKelas,
+			Aktif:        true,
 		}
 		return catatSiswa(ctx, tx, pelakuID, audit.AksiSiswaBuat, s.ID, map[string]any{
-			"nis":      nis,
-			"nama":     nama,
-			"kelas_id": m.KelasID,
+			"nis":           nis,
+			"nomor_peserta": nomor,
+			"nama":          nama,
+			"jenis_kelamin": jk,
+			"kelas_id":      m.KelasID,
 		})
 	})
 	if err != nil {
@@ -211,7 +259,7 @@ func (l *Layanan) BuatSiswa(ctx context.Context, pelakuID uint64, m MasukanSiswa
 // UbahSiswa mengubah NIS, nama, kelas, dan status aktif siswa. Menonaktifkan ditolak selama siswa
 // masih ujian dan mencabut sesi login, sama dengan aksi massal (G-137).
 func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanSiswa, aktif bool) (Siswa, error) {
-	nis, nama, err := normalisasiSiswa(m)
+	nis, nama, jk, err := normalisasiSiswa(m)
 	if err != nil {
 		return Siswa{}, err
 	}
@@ -221,6 +269,13 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 		lama, err := kunciSiswa(ctx, tx, id)
 		if err != nil {
 			return err
+		}
+		if m.NIS == "" {
+			nis = lama.NIS
+		}
+		nomor := lama.NomorPeserta
+		if m.NomorPeserta != nil {
+			nomor = strings.TrimSpace(*m.NomorPeserta)
 		}
 		if lama.Lulus && (aktif || m.KelasID != lama.KelasID) {
 			return ErrSiswaSudahLulus
@@ -247,8 +302,8 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 			}
 		}
 		_, err = tx.ExecContext(ctx,
-			`UPDATE siswa SET nis = ?, nama = ?, kelas_id = ?, aktif = ? WHERE id = ?`,
-			nis, nama, m.KelasID, aktif, id,
+			`UPDATE siswa SET nis = ?, nomor_peserta = ?, nama = ?, jenis_kelamin = ?, kelas_id = ?, aktif = ? WHERE id = ?`,
+			nis, nomor, nama, jk, m.KelasID, aktif, id,
 		)
 		switch nomorMySQL(err) {
 		case kodeDuplikat:
@@ -266,19 +321,23 @@ func (l *Layanan) UbahSiswa(ctx context.Context, pelakuID, id uint64, m MasukanS
 		}
 
 		hasil = Siswa{
-			ID:        id,
-			NIS:       nis,
-			Nama:      nama,
-			KelasID:   m.KelasID,
-			NamaKelas: namaKelas,
-			Aktif:     aktif,
-			Lulus:     lama.Lulus,
+			ID:           id,
+			NIS:          nis,
+			NomorPeserta: nomor,
+			Nama:         nama,
+			JenisKelamin: jk,
+			KelasID:      m.KelasID,
+			NamaKelas:    namaKelas,
+			Aktif:        aktif,
+			Lulus:        lama.Lulus,
 		}
 		return catatSiswa(ctx, tx, pelakuID, audit.AksiSiswaUbah, id, map[string]any{
-			"nis":      nis,
-			"nama":     nama,
-			"kelas_id": m.KelasID,
-			"aktif":    aktif,
+			"nis":           nis,
+			"nomor_peserta": nomor,
+			"nama":          nama,
+			"jenis_kelamin": jk,
+			"kelas_id":      m.KelasID,
+			"aktif":         aktif,
 		})
 	})
 	if err != nil {
@@ -326,12 +385,12 @@ func (l *Layanan) HapusSiswa(ctx context.Context, pelakuID, id uint64) error {
 func (l *Layanan) AmbilSiswa(ctx context.Context, id uint64) (Siswa, error) {
 	var s Siswa
 	err := l.conn.QueryRowContext(ctx,
-		`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif, s.lulus_pada IS NOT NULL
+		`SELECT s.id, s.nis, s.nomor_peserta, s.nama, s.jenis_kelamin, s.kelas_id, k.nama, s.aktif, s.lulus_pada IS NOT NULL
 		 FROM siswa s
 		 JOIN kelas k ON k.id = s.kelas_id
 		 WHERE s.id = ?`,
 		id,
-	).Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif, &s.Lulus)
+	).Scan(&s.ID, &s.NIS, &s.NomorPeserta, &s.Nama, &s.JenisKelamin, &s.KelasID, &s.NamaKelas, &s.Aktif, &s.Lulus)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Siswa{}, ErrSiswaTidakAda
 	}
@@ -362,7 +421,7 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 	}
 	if cari != "" {
 		pola := "%" + escaperLike.Replace(cari) + "%"
-		klausa = append(klausa, `(s.nama LIKE ? ESCAPE '\\' OR s.nis LIKE ? ESCAPE '\\')`)
+		klausa = append(klausa, `(s.nama LIKE ? ESCAPE '\\' OR s.nomor_peserta LIKE ? ESCAPE '\\')`)
 		args = append(args, pola, pola)
 	}
 
@@ -372,6 +431,9 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 			return HalamanSiswa{}, fmt.Errorf("%w: status tidak dikenal", ErrInputSiswa)
 		}
 		klausa = append(klausa, syarat)
+	}
+	if f.TanpaNomor {
+		klausa = append(klausa, sqlTanpaNomor("s"))
 	}
 	urutSQL, ada := urutSiswaSQL(f.Urut, f.Turun)
 	if !ada {
@@ -383,18 +445,18 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 		whereSQL = " WHERE " + strings.Join(klausa, " AND ")
 	}
 
-	var total int
+	var total, tanpaNomor int
 	if err := l.conn.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM siswa s`+whereSQL,
+		`SELECT COUNT(*), (SELECT COUNT(*) FROM siswa t WHERE t.aktif AND `+sqlTanpaNomor("t")+`) FROM siswa s`+whereSQL,
 		args...,
-	).Scan(&total); err != nil {
+	).Scan(&total, &tanpaNomor); err != nil {
 		return HalamanSiswa{}, fmt.Errorf("master: hitung siswa: %w", err)
 	}
 
 	offset := (halaman - 1) * UkuranHalaman
 	argsSelect := append(append([]any(nil), args...), UkuranHalaman, offset)
 	rows, err := l.conn.QueryContext(ctx,
-		`SELECT s.id, s.nis, s.nama, s.kelas_id, k.nama, s.aktif, s.lulus_pada IS NOT NULL
+		`SELECT s.id, s.nis, s.nomor_peserta, s.nama, s.jenis_kelamin, s.kelas_id, k.nama, s.aktif, s.lulus_pada IS NOT NULL
 		 FROM siswa s
 		 JOIN kelas k ON k.id = s.kelas_id`+whereSQL+`
 		 ORDER BY `+urutSQL+`
@@ -409,7 +471,7 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 	var daftar []Siswa
 	for rows.Next() {
 		var s Siswa
-		if err := rows.Scan(&s.ID, &s.NIS, &s.Nama, &s.KelasID, &s.NamaKelas, &s.Aktif, &s.Lulus); err != nil {
+		if err := rows.Scan(&s.ID, &s.NIS, &s.NomorPeserta, &s.Nama, &s.JenisKelamin, &s.KelasID, &s.NamaKelas, &s.Aktif, &s.Lulus); err != nil {
 			return HalamanSiswa{}, fmt.Errorf("master: baca siswa: %w", err)
 		}
 		daftar = append(daftar, s)
@@ -417,5 +479,11 @@ func (l *Layanan) DaftarSiswa(ctx context.Context, f FilterSiswa) (HalamanSiswa,
 	if err := rows.Err(); err != nil {
 		return HalamanSiswa{}, fmt.Errorf("master: daftar siswa: %w", err)
 	}
-	return HalamanSiswa{Siswa: daftar, Total: total}, nil
+	return HalamanSiswa{Siswa: daftar, Total: total, TanpaNomor: tanpaNomor}, nil
+}
+
+// sqlTanpaNomor adalah syarat "nomor peserta kosong" untuk alias tabel siswa; sama dengan
+// login siswa yang mencari NULLIF(nomor_peserta, ”) (MS-10).
+func sqlTanpaNomor(alias string) string {
+	return alias + `.nomor_peserta = ''`
 }
