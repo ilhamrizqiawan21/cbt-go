@@ -28,6 +28,13 @@ type ruangPalsu struct {
 	kursi                                    int
 	nama                                     string
 	bangku                                   int
+	kiri, kanan                              int
+	peta                                     map[uint64][]master.KursiTerisi
+	hasilIsi                                 master.HasilIsiKelas
+	errIsi                                   error
+	isi                                      [3]uint64
+	sisiIsi                                  string
+	panggilAturSisi                          int
 }
 
 func (r *ruangPalsu) JumlahRuang(context.Context) (int, error)            { return len(r.daftar), nil }
@@ -40,12 +47,13 @@ func (r *ruangPalsu) AmbilRuang(_ context.Context, id uint64) (master.Ruang, err
 	}
 	return master.Ruang{}, master.ErrRuangTidakAda
 }
-func (r *ruangPalsu) BuatRuang(_ context.Context, _ uint64, nama string, bangku int) (master.Ruang, error) {
+func (r *ruangPalsu) BuatRuang(_ context.Context, _ uint64, nama string, bangku, kiri, kanan int) (master.Ruang, error) {
 	r.panggilBuat++
-	r.nama, r.bangku = nama, bangku
+	r.nama, r.bangku, r.kiri, r.kanan = nama, bangku, kiri, kanan
 	return master.Ruang{ID: 5, Nama: nama, JumlahBangku: bangku}, r.errBuat
 }
-func (r *ruangPalsu) UbahRuang(_ context.Context, _, id uint64, nama string, bangku int) (master.Ruang, error) {
+func (r *ruangPalsu) UbahRuang(_ context.Context, _, id uint64, nama string, bangku, kiri, kanan int) (master.Ruang, error) {
+	r.kiri, r.kanan = kiri, kanan
 	return master.Ruang{ID: id, Nama: nama, JumlahBangku: bangku}, r.errUbah
 }
 func (r *ruangPalsu) HapusRuang(context.Context, uint64, uint64) error { r.panggilHapus++; return nil }
@@ -216,4 +224,16 @@ func TestRuang_Denah(t *testing.T) {
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("ruang tak ada: %d", rec.Code)
 	}
+}
+
+func (r *ruangPalsu) PetaKursi(context.Context) (map[uint64][]master.KursiTerisi, error) {
+	return r.peta, nil
+}
+func (r *ruangPalsu) AturSisiOtomatis(context.Context, uint64) (int, error) {
+	r.panggilAturSisi++
+	return len(r.daftar), nil
+}
+func (r *ruangPalsu) IsiKelasKeRuang(_ context.Context, pelaku, kelas, ruang uint64, sisi string) (master.HasilIsiKelas, error) {
+	r.isi, r.sisiIsi = [3]uint64{pelaku, kelas, ruang}, sisi
+	return r.hasilIsi, r.errIsi
 }

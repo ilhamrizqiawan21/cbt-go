@@ -23,13 +23,14 @@ type kelasPalsu struct {
 	errUbah   error
 	errHapus  error
 
-	panggilBuat  bool
-	panggilUbah  bool
-	panggilHapus bool
-	lastPelakuID uint64
-	lastID       uint64
-	lastNama     string
-	lastTingkat  int
+	panggilBuat    bool
+	panggilUbah    bool
+	panggilHapus   bool
+	lastPelakuID   uint64
+	lastID         uint64
+	lastNama       string
+	lastTingkat    int
+	lastKonfirmasi string
 }
 
 func (k *kelasPalsu) DaftarKelas(_ context.Context) ([]master.Kelas, error) {
@@ -73,6 +74,14 @@ func (k *kelasPalsu) HapusKelas(_ context.Context, pelakuID, id uint64) error {
 	k.panggilHapus = true
 	k.lastPelakuID = pelakuID
 	k.lastID = id
+	return k.errHapus
+}
+
+func (k *kelasPalsu) HapusKelasBesertaSiswa(_ context.Context, pelakuID, id uint64, konfirmasiNama string) error {
+	k.panggilHapus = true
+	k.lastPelakuID = pelakuID
+	k.lastID = id
+	k.lastKonfirmasi = konfirmasiNama
 	return k.errHapus
 }
 

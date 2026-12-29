@@ -1,10 +1,12 @@
 {{/* Dialog pindah/beri kursi (RU-01). Data: Kembali (path halaman ruang), PilihanRuang. Pemicu mengisi siswa_id, ruang_id, kursi. */}}
 {{define "dialog-pindah-kursi"}}
+<div id="peta-kursi" hidden data-peta="{{.Peta}}"></div>
 <dialog class="dialog" id="dlg-pindah" aria-labelledby="dpk-judul">
   <form method="post" action="/admin/ruang/pindah">
     <input type="hidden" name="siswa_id">
     <input type="hidden" name="kembali" data-bawaan="{{.Kembali}}" value="{{.Kembali}}">
-    <div class="isi">
+    {{with .SaringKelas}}<input type="hidden" name="saring_kelas" value="{{.}}" data-tetap>
+    {{end}}    <div class="isi">
       <h2 class="judul-kartu" id="dpk-judul" data-judul-dialog>Pindahkan kursi</h2>
       <div class="field">
         <label class="label wajib" for="fp-ruang">Ruang tujuan</label>
@@ -12,15 +14,22 @@
           {{range .PilihanRuang}}<option value="{{.ID}}">{{.Nama}} ({{.Kursi}} kursi)</option>{{end}}
         </select>
       </div>
-      <div class="field">
+      <div class="field" data-kursi-manual>
         <label class="label wajib" for="fp-kursi">Nomor kursi</label>
         <input class="input" id="fp-kursi" name="kursi" type="number" inputmode="numeric" min="1" max="200" required aria-describedby="bp-kursi">
         <p class="meta" id="bp-kursi">Kursi ganjil di kiri, genap di kanan (kursi 5 dan 6 = bangku 3). Bila kursi tujuan terisi, kedua siswa bertukar tempat.</p>
       </div>
+      {{/* G-151: ruang.js mengganti isian nomor dengan denah kecil; kursi terisi dan sisi jenjang lain tidak bisa dipilih. */}}
+      <fieldset class="field pemilih-kursi" data-pemilih-kursi hidden>
+        <legend class="label wajib">Pilih kursi</legend>
+        <p class="meta" data-pemilih-info aria-live="polite"></p>
+        <div class="pemilih-lajur" data-pemilih-lajur></div>
+        <div class="pemilih-grid" data-pemilih-grid></div>
+      </fieldset>
     </div>
     <div class="kaki">
       <button class="tombol" type="button" data-tutup-dialog>Batal</button>
-      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan kursi</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim data-pemilih-simpan>Simpan kursi</button>
     </div>
   </form>
 </dialog>

@@ -2,17 +2,23 @@
 <template data-toast="sukses" role="status" data-tutup-toast aria-label="Tutup notifikasi">{{.}}</template>
 {{end}}
 
-{{/* Dialog konfirmasi hapus. Parameter (lewat dict): ID, Kueri (opsional, kueri daftar yang dibawa ke POST), Buka, Judul, Teks, Galat, Aksi, Tombol, Tersembunyi ([]map Nama/Nilai). */}}
+{{/* Dialog konfirmasi hapus. Parameter (lewat dict): ID, Kueri (opsional, kueri daftar yang dibawa ke POST), Buka, Judul, Teks, Galat, Aksi, Tombol, Tersembunyi ([]map Nama/Nilai).
+     Opsional (G-150): Konfirmasi (label isian ketik ulang), KonfirmasiNama (name isian), KonfirmasiBantu (teks bantuan). */}}
 {{define "dialog-hapus"}}
 <dialog class="dialog dialog-konfirmasi" id="{{.ID}}"{{if .Buka}} open data-buka-otomatis{{end}} aria-labelledby="{{.ID}}-judul">
   <div class="isi">
     <h2 class="judul-kartu" id="{{.ID}}-judul" data-judul-dialog>{{.Judul}}</h2>
     {{if .Teks}}<p>{{.Teks}}</p>{{end}}
     {{if .Galat}}<div class="peringatan-galat" role="alert">{{.Galat}}</div>{{end}}
+    {{if .Konfirmasi}}<div class="field">
+      <label class="label wajib" for="{{.ID}}-konfirmasi">{{.Konfirmasi}}</label>
+      <input class="input" id="{{.ID}}-konfirmasi" name="{{.KonfirmasiNama}}" form="{{.ID}}-form" maxlength="60" autocomplete="off" spellcheck="false" required{{if .KonfirmasiBantu}} aria-describedby="{{.ID}}-konfirmasi-bantu"{{end}}>
+      {{if .KonfirmasiBantu}}<p class="meta" id="{{.ID}}-konfirmasi-bantu">{{.KonfirmasiBantu}}</p>{{end}}
+    </div>{{end}}
   </div>
   <div class="kaki">
     <button class="tombol" type="button" data-tutup-dialog autofocus>Batal</button>
-    <form method="post" action="{{.Aksi}}">
+    <form method="post" action="{{.Aksi}}" id="{{.ID}}-form">
       {{if .Kueri}}<input type="hidden" name="kueri" value="{{.Kueri}}">
       {{end}}{{range .Tersembunyi}}<input type="hidden" name="{{.Nama}}" value="{{.Nilai}}" data-tetap>
       {{end}}<button class="tombol tombol-bahaya" type="submit" data-kirim data-tombol-kirim>{{.Tombol}}</button>

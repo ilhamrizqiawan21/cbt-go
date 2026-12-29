@@ -50,7 +50,7 @@ func (f *ruangFixture) tambahSiswa(t *testing.T, tingkat int) uint64 {
 
 func (f *ruangFixture) ruang(t *testing.T, nama string, bangku int) master.Ruang {
 	t.Helper()
-	r, err := f.l.BuatRuang(f.ctx, f.admin, nama, bangku)
+	r, err := f.l.BuatRuang(f.ctx, f.admin, nama, bangku, 0, 0)
 	if err != nil {
 		t.Fatalf("buat ruang %s: %v", nama, err)
 	}
@@ -72,14 +72,14 @@ func TestRuang_CRUD(t *testing.T) {
 	if r.Nama != "Ruang 1" || r.Kursi() != 40 {
 		t.Fatalf("ruang %+v", r)
 	}
-	if _, err := f.l.BuatRuang(f.ctx, f.admin, "ruang 1", 10); !errors.Is(err, master.ErrNamaRuangDipakai) {
+	if _, err := f.l.BuatRuang(f.ctx, f.admin, "ruang 1", 10, 0, 0); !errors.Is(err, master.ErrNamaRuangDipakai) {
 		t.Fatalf("nama dobel: %v", err)
 	}
 	for _, c := range []struct {
 		nama   string
 		bangku int
 	}{{"", 10}, {"Ruang X", 0}, {"Ruang X", 101}} {
-		if _, err := f.l.BuatRuang(f.ctx, f.admin, c.nama, c.bangku); !errors.Is(err, master.ErrInputRuang) {
+		if _, err := f.l.BuatRuang(f.ctx, f.admin, c.nama, c.bangku, 0, 0); !errors.Is(err, master.ErrInputRuang) {
 			t.Fatalf("%+v: %v", c, err)
 		}
 	}
@@ -92,10 +92,10 @@ func TestRuang_CRUD(t *testing.T) {
 	if err != nil || len(daftar) != 3 || daftar[0].Nama != "Ruang 1" || daftar[1].Nama != "Ruang 2" || daftar[2].Nama != "Ruang 10" {
 		t.Fatalf("urutan nama alami: %+v %v", daftar, err)
 	}
-	if _, err := f.l.UbahRuang(f.ctx, f.admin, r.ID, "Lab Komputer", 18); err != nil {
+	if _, err := f.l.UbahRuang(f.ctx, f.admin, r.ID, "Lab Komputer", 18, 0, 0); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.l.UbahRuang(f.ctx, f.admin, 9999, "X", 5); !errors.Is(err, master.ErrRuangTidakAda) {
+	if _, err := f.l.UbahRuang(f.ctx, f.admin, 9999, "X", 5, 0, 0); !errors.Is(err, master.ErrRuangTidakAda) {
 		t.Fatalf("ubah tak ada: %v", err)
 	}
 	if err := f.l.HapusRuang(f.ctx, f.admin, r.ID); err != nil {
@@ -192,10 +192,10 @@ func TestRuang_TempatkanDitolak(t *testing.T) {
 	if err := f.l.PindahKursi(f.ctx, f.admin, f.siswa[9][0], r.ID, 10); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.l.UbahRuang(f.ctx, f.admin, r.ID, "Ruang 2", 4); !errors.Is(err, master.ErrRuangTerisi) {
+	if _, err := f.l.UbahRuang(f.ctx, f.admin, r.ID, "Ruang 2", 4, 0, 0); !errors.Is(err, master.ErrRuangTerisi) {
 		t.Fatalf("perkecil ruang terisi: %v", err)
 	}
-	if _, err := f.l.UbahRuang(f.ctx, f.admin, r.ID, "Ruang 2", 5); err != nil {
+	if _, err := f.l.UbahRuang(f.ctx, f.admin, r.ID, "Ruang 2", 5, 0, 0); err != nil {
 		t.Fatalf("ubah tanpa memotong kursi terisi: %v", err)
 	}
 }

@@ -33,6 +33,11 @@ var (
 	ErrKelasDipakaiUjian = fmt.Errorf("master: kelas masih menjadi peserta ujian: %w", ErrKelasDipakai)
 	ErrKelasPunyaRiwayat = fmt.Errorf("master: kelas tercatat di riwayat peserta ujian: %w", ErrKelasDipakai)
 	ErrKelasDipakaiGuru  = fmt.Errorf("master: kelas masih menjadi cakupan guru mapel: %w", ErrKelasDipakai)
+	// ErrSiswaKelasPernahUjian: ada siswa kelas yang sudah punya sesi ujian (nilai), jadi
+	// HapusKelasBesertaSiswa menolak agar riwayat nilai tidak hilang (G-150).
+	ErrSiswaKelasPernahUjian = fmt.Errorf("master: siswa kelas sudah pernah ujian: %w", ErrKelasDipakai)
+	// ErrKonfirmasiNamaKelas: nama yang diketik admin tidak sama dengan nama kelas (G-150).
+	ErrKonfirmasiNamaKelas = fmt.Errorf("master: konfirmasi nama kelas tidak cocok: %w", galat.ErrTidakValid)
 )
 
 // Kelas adalah baris tabel kelas.
@@ -182,6 +187,57 @@ func (l *Layanan) HapusKelas(ctx context.Context, pelakuID, id uint64) error {
 		return catatKelas(ctx, tx, pelakuID, audit.AksiKelasHapus, id, map[string]any{
 			"nama":    k.Nama,
 			"tingkat": k.Tingkat,
+		})
+	})
+}
+
+// HapusKelasBesertaSiswa menghapus kelas sekaligus siswanya (G-150). Admin wajib mengetik nama
+// kelas persis. Ditolak bila ada siswa kelas itu yang sudah punya sesi ujian atau kelas tercatat
+// di riwayat peserta, agar nilai tidak hilang. Penugasan kelas ke ujian dan ke guru mapel ikut
+// dilepas; sesi login, penempatan ruang, dan riwayat siswa terhapus lewat ON DELETE CASCADE.
+func (l *Layanan) HapusKelasBesertaSiswa(ctx context.Context, pelakuID, id uint64, konfirmasiNama string) error {
+	return db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
+		k, err := kunciKelas(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if strings.TrimSpace(konfirmasiNama) != k.Nama {
+			return ErrKonfirmasiNamaKelas
+		}
+		// Kunci baris siswa lebih dulu: sesi ujian baru (FK ke siswa) harus menunggu transaksi ini.
+		var jumlahSiswa int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM (SELECT id FROM siswa WHERE kelas_id = ? FOR UPDATE) s`, id).Scan(&jumlahSiswa); err != nil {
+			return fmt.Errorf("master: hitung siswa kelas: %w", err)
+		}
+		var pernahUjian, riwayat bool
+		if err := tx.QueryRowContext(ctx,
+			`SELECT EXISTS(SELECT 1 FROM sesi_ujian su JOIN siswa s ON s.id = su.siswa_id WHERE s.kelas_id = ?),
+			        EXISTS(SELECT 1 FROM riwayat_peserta_ujian WHERE kelas_id = ?)`,
+			id, id,
+		).Scan(&pernahUjian, &riwayat); err != nil {
+			return fmt.Errorf("master: cek riwayat ujian kelas: %w", err)
+		}
+		if pernahUjian || riwayat {
+			return ErrSiswaKelasPernahUjian
+		}
+		for _, q := range []string{
+			`DELETE FROM ujian_kelas WHERE kelas_id = ?`,
+			`DELETE FROM guru_mapel_kelas WHERE kelas_id = ?`,
+			`DELETE FROM siswa WHERE kelas_id = ?`,
+			`DELETE FROM kelas WHERE id = ?`,
+		} {
+			_, err := tx.ExecContext(ctx, q, id)
+			if nomorMySQL(err) == kodeFKDirujuk {
+				return ErrKelasDipakai
+			}
+			if err != nil {
+				return fmt.Errorf("master: hapus kelas beserta siswa: %w", err)
+			}
+		}
+		return catatKelas(ctx, tx, pelakuID, audit.AksiKelasHapus, id, map[string]any{
+			"nama":         k.Nama,
+			"tingkat":      k.Tingkat,
+			"jumlah_siswa": jumlahSiswa,
 		})
 	})
 }
