@@ -22,6 +22,7 @@ type StatusUjian struct {
 	Mengerjakan   int // sedang_ujian
 	Terkunci      int // keluar_paksa (menunggu buka kunci pengawas)
 	Selesai       int
+	Putus         int // sedang mengerjakan tanpa detak, tidak termasuk siswa terkunci
 	Online        int // sedang_ujian/keluar_paksa dengan detak < DetikOnline
 	MenungguEssay int // selesai dengan status_koreksi menunggu_essay
 	Pelanggaran   int // semua baris pelanggaran sesi ujian ini
@@ -83,12 +84,13 @@ func (l *Layanan) StatusUjian(ctx context.Context, ids []uint64) (map[uint64]Sta
 		return nil, err
 	}
 
-	sesiArg := append([]any{DetikOnline}, arg...)
+	sesiArg := append([]any{DetikOnline, DetikOnline}, arg...)
 	rs, err := l.conn.QueryContext(ctx, `SELECT ujian_id,
 		COALESCE(SUM(status = 'sedang_ujian'), 0),
 		COALESCE(SUM(status = 'keluar_paksa'), 0),
 		COALESCE(SUM(status = 'selesai'), 0),
 		COALESCE(SUM(status IN ('sedang_ujian','keluar_paksa') AND terakhir_aktif > NOW() - INTERVAL ? SECOND), 0),
+		COALESCE(SUM(status = 'sedang_ujian' AND (terakhir_aktif IS NULL OR terakhir_aktif <= NOW() - INTERVAL ? SECOND)), 0),
 		COALESCE(SUM(status = 'selesai' AND status_koreksi = 'menunggu_essay'), 0),
 		AVG(CASE WHEN status = 'selesai' THEN nilai_akhir END)
 	FROM sesi_ujian WHERE ujian_id IN (`+tanda+`) GROUP BY ujian_id`, sesiArg...)
@@ -100,13 +102,14 @@ func (l *Layanan) StatusUjian(ctx context.Context, ids []uint64) (map[uint64]Sta
 		var id uint64
 		var s StatusUjian
 		var rata sql.NullFloat64
-		if err := rs.Scan(&id, &s.Mengerjakan, &s.Terkunci, &s.Selesai, &s.Online, &s.MenungguEssay, &rata); err != nil {
+		if err := rs.Scan(&id, &s.Mengerjakan, &s.Terkunci, &s.Selesai, &s.Online, &s.Putus, &s.MenungguEssay, &rata); err != nil {
 			return nil, fmt.Errorf("laporan: baca status sesi: %w", err)
 		}
 		cur, ada := hasil[id]
 		if !ada {
 			continue
 		}
+		cur.Putus = s.Putus
 		cur.Mengerjakan, cur.Terkunci, cur.Selesai, cur.Online, cur.MenungguEssay = s.Mengerjakan, s.Terkunci, s.Selesai, s.Online, s.MenungguEssay
 		if rata.Valid {
 			cur.RataNilai, cur.AdaNilai = int(math.Round(rata.Float64)), true
@@ -240,6 +243,7 @@ var labelAksi = map[string]string{
 	"guru.impor":           "mengimpor guru",
 	"ruang.lepas":          "mengosongkan kursi siswa",
 	"ruang.kosongkan":      "mengosongkan semua kursi ujian",
+	"pengawas.atur":        "mengatur pengawas ruang",
 	"pengumuman.tarik":     "menarik pengumuman",
 	"pengumuman.kirim":     "mengirim pengumuman",
 	"ujian.buat":           "membuat ujian",

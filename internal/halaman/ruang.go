@@ -16,6 +16,7 @@ import (
 // PengelolaRuang adalah bagian master.Layanan untuk ruang ujian dan penempatan siswa
 // (RU-01, G-122). *master.Layanan memenuhinya; tes memakai tiruan.
 type PengelolaRuang interface {
+	JumlahRuang(ctx context.Context) (int, error)
 	DaftarRuang(ctx context.Context) ([]master.Ruang, error)
 	AmbilRuang(ctx context.Context, id uint64) (master.Ruang, error)
 	BuatRuang(ctx context.Context, pelakuID uint64, nama string, bangku int) (master.Ruang, error)

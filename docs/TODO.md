@@ -55,6 +55,13 @@ Tambahan untuk item UI (lapisan **[UI]**):
 | GV-03 | Jawab pertanyaan terbuka PRD §9 (O-1, O-2, O-3, O-5) | AU-06 (O-3 PIN), UJ-01 (O-2), UI-04 (O-1), LP-03 (O-5) | [x] G-030 |
 | GV-04 | Konflik G-006 vs PRD: G-006 menyatakan essay belum didukung, PRD v1 + G-018 + skema memuat `essay_kertas`. Usulan Claude: entri baru "menggantikan G-006: `essay_kertas` didukung di v1, essay diketik (B2) tetap tidak" | BS-01, BS-10, NL-01, NL-04 | [x] G-027 |
 | GV-05 | Lokasi `device_token` sebelum `sesi_ujian` ada. `sesi_login` tidak punya kolom token perangkat, sedangkan `sesi_ujian` baru dibuat saat mulai. Claude memutuskan di kontrak AU-01/SE-01 (opsi: buat `sesi_ujian` saat login, atau migrasi 00002 menambah kolom ke `sesi_login`) lalu minta persetujuan | AU-06, SE-02, RT-02 | [x] G-026 |
+| GV-06 | Rumus nilai akhir resmi. Rekap/ekspor/KKM memakai total poin / poin maksimal × 100 (PRD §5, `penilaian/skor.go:81`), leger memakai rata-rata PG, menjodohkan, essay / 3 (`laporan/leger_ujian.go:247`). Contoh: poin maks 60/20/20, siswa 54/10/10 → rekap 74, leger 63,3 | NL-06, LP-05 | [ ] |
+| GV-07 | Nasib `benar_salah` dan `essay_ketik` di v1: (a) lengkapi layar siswa (benar/salah + BS-17), atau (b) sembunyikan dari bank dan tolak masuk ujian. Penjaga sementara BS-18 tetap dikerjakan dulu | BS-18 lanjutan, BS-17 | [ ] |
+| GV-08 | Model pengawas ruang: (a) guru yang ditugaskan di matriks pengawas mendapat akses monitor ruangnya pada slot itu, (b) peran pengawas tersendiri (PW-03, B5), atau (c) tetap akun admin bersama | PW-09 | [ ] |
+| GV-09 | Apakah soal yang belum lolos verifikasi boleh dimulai siswa? Sekarang hanya peringatan (`ujian/kesiapan.go:83`) | UJ-13 | [ ] |
+| GV-10 | Mode `BUKTI_APLIKASI` untuk produksi (`wajib`/`ua`/`bebas`); dev kini `bebas` (G-142) | AC-07, QA-06 | [ ] |
+| GV-11 | Izin commit bertahap untuk perubahan yang belum di-commit (124 berkas per 2026-12-29) dan izin menjalankan `govulncheck` (mengirim daftar dependensi ke vuln.go.dev) | OP-09, QA-05 | [ ] |
+| GV-12 | Boleh ada tombol "bentuk nomor peserta" dari format yang diisi panitia (tetap aksi panitia, bukan migrasi; lihat G-146), atau isi hanya lewat impor/ubah? | MS-10 bagian isi massal | [ ] |
 
 ---
 
@@ -86,16 +93,36 @@ Aturan antrean:
 | 14 | `pengaturan` | DB-04 [x] | belum | MS-09 nama + kop (dimajukan G-075 karena kartu login butuh nama sekolah) |
 
 ### C.2 Antrean
-| No | Tabel/fase | ID | Eks | Status | Catatan |
+Disusun ulang dari analisis kematangan 2026-12-29 (HO-394; rincian item baru di bagian E "Temuan analisis kematangan"). Fase dikerjakan berurutan; di dalam fase, urut nomor. Item yang menunggu keputusan owner (bagian B) dilewati dulu, lalu dikerjakan begitu keputusannya ada.
+
+| No | Fase | ID | Eks | Status | Catatan |
 |---|---|---|---|---|---|
-| 19 | Pemasangan | OP-06 panduan hari H | Cl | rinci siap | Menunggu review Claude (HO-280, HO-291) |
-| 20 | Pemasangan | OP-01 memtest, OP-05 jaringan per area | U | belum | Owner; boleh paralel kapan saja |
-| 21 | Uji | QA-01 alat uji beban | Cl | perlu rinci | |
-| 22 | Uji | QA-05 review keamanan menyeluruh | Cl | belum | |
-| 23 | Uji | QA-04 suite E2E Playwright | Cl | perlu rinci | |
-| 24 | Uji | QA-02 beban LAN, QA-03 gangguan | U+Cl | belum | Butuh OP-05 |
-| 25 | Uji | AC-07 uji perangkat nyata, QA-06 gladi | U | belum | Keputusan jalan/tidak |
-| 26 | Uji | DB-07 bekukan migrasi 00001 | Cl | belum | Sesudah dipasang di server pertama |
+| 1 | F0 Amankan pekerjaan | OP-08 catat pekerjaan tanpa HO + `.gitignore` `data/unggahan/` | Cl | menunggu review | HO-395..HO-400; review ikut QA-07 |
+| 2 | F0 Amankan pekerjaan | QA-07 review tumpukan `[r]` (30 item) dan perubahan belum di-commit | Cl | sedang | HO-401: kelompok 1-5 LULUS (1 MAJOR diperbaiki, 1 ke NL-06); kelompok 6-7 belum |
+| 3 | F0 Amankan pekerjaan | OP-09 commit bertahap per kelompok item | Cl | belum | Butuh GV-11; sesudah kelompok terkait LULUS di QA-07 |
+| 4 | F1 Pemblokir hari H | MS-10 nomor peserta: peringatan + jalur isi | Cl | rinci siap | K1: 389/389 siswa aktif belum punya nomor, tidak ada yang bisa login. Bagian tombol bentuk otomatis menunggu GV-12 |
+| 5 | F1 Pemblokir hari H | BS-18 penjaga tipe soal yang belum didukung layar siswa | Cl | rinci siap | K2; lanjutannya menunggu GV-07 |
+| 6 | F1 Pemblokir hari H | NL-06 satu rumus nilai akhir | Cl | perlu rinci | T1; butuh GV-06 |
+| 7 | F1 Pemblokir hari H | UI-17 pengingat panitia kembali di beranda admin + lencana sidebar | Cl | rinci siap | Regresi desain ulang G-147 |
+| 8 | F2 Alur peran | UJ-11 pemberitahuan revisi dan tenggat untuk guru | Cl | rinci siap | T3 |
+| 9 | F2 Alur peran | UI-12 menu guru jadi 5 | Cl | perlu rinci | T4, G-144 H |
+| 10 | F2 Alur peran | LP-05 hasil per kelas, PG/jodoh/essay terpisah | Cl | perlu rinci | Sesudah NL-06 dan UI-12 |
+| 11 | F2 Alur peran | PW-09 monitor per ruang dan slot untuk pengawas | Cl | perlu rinci | T2; butuh GV-08 |
+| 12 | F2 Alur peran | PW-10 berkas hari H per ruang, lalu PW-05 potongan PIN | Cl | rinci siap | S2 |
+| 13 | F2 Alur peran | UJ-12 tambah ujian satu alur (kelas peserta di form) | Cl | rinci siap | S1 |
+| 14 | F2 Alur peran | UI-18 istilah seragam + menu admin dirapikan | Cl | rinci siap | S3, T4 sisi admin |
+| 15 | F2 Alur peran | AU-16 siswa keluar otomatis sesudah jawaban terkirim | Cl | rinci siap | S5 |
+| 16 | F2 Alur peran | UJ-13 verifikasi menahan mulai | Cl | belum | S4; hanya bila GV-09 = ya |
+| 17 | F3 Dokumen dan kualitas | OP-06 panduan hari H diperbarui ke alur sekarang | Cl | perlu rinci | Isi lama basi: NIS, kartu login, Exambro (HO-280, HO-291) |
+| 18 | F3 Dokumen dan kualitas | OP-10 panduan singkat panitia dan guru | Cl | rinci siap | Sesudah F2 agar tangkapan layar tidak basi |
+| 19 | F3 Dokumen dan kualitas | UI-05 audit aksesibilitas (+ target sentuh layar staf di HP) | Cl | perlu rinci | Tombol staf 36/32 px vs NFR-10 44 px |
+| 20 | F4 Gerbang produksi | OP-01 memtest, OP-05 jaringan per area | U | belum | Owner; boleh paralel kapan saja |
+| 21 | F4 Gerbang produksi | QA-01 alat uji beban | Cl | perlu rinci | |
+| 22 | F4 Gerbang produksi | QA-05 review keamanan menyeluruh (+ `govulncheck`, risiko PIN mapel bersama) | Cl | belum | `govulncheck` butuh GV-11 |
+| 23 | F4 Gerbang produksi | QA-04 suite E2E Playwright (+ tes antrean offline dan sinkron `ujian.js`) | Cl | perlu rinci | |
+| 24 | F4 Gerbang produksi | QA-02 beban LAN, QA-03 gangguan | U+Cl | belum | Butuh OP-05 |
+| 25 | F4 Gerbang produksi | AC-07 uji perangkat nyata (+ EB-05), QA-06 gladi | U | belum | Butuh GV-10; keputusan jalan/tidak |
+| 26 | F4 Gerbang produksi | DB-07 bekukan migrasi 00001 | Cl | belum | Sesudah dipasang di server pertama |
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
@@ -143,8 +170,12 @@ Kolom Rujukan di bagian E: tiket arsip (item lama), keputusan, dan nomor HANDOFF
 | [x] UJ-09 | Verifikasi soal panitia: ajukan, lolos/revisi, tenggat, target (B) [UI] [DB] | Cl | UJ-07 | P0 | G-144, HO-386 |
 | [x] UJ-10 | Jadwal ujian sekaligus untuk satu periode (A) [UI] [DB] | Cl | UJ-09 | P0 | G-144, HO-387 |
 | [ ] UI-12 | Menu guru jadi 5: Beranda, Isi soal, Pantau ujian, Hasil, Ekspor (H) [UI] | Cl | UJ-09 | P0 | G-144 |
+| [r] LP-05a | Nomor peserta manual di Data Siswa, Monitor, rekap dan ekspor hasil [UI] [DB] | Cx | – | P0 | G-145, HO-391 |
+| [r] LP-05b | Nomor peserta menggantikan NIS di login, data siswa, impor, pemantauan dan laporan [UI] [DB] ⚡ | Cx | LP-05a | P0 | G-146, HO-392 |
 | [ ] LP-05 | Hasil per kelas dan nomor peserta, PG/jodoh/essay terpisah, essay diisi di tabel (F) [UI] [DB] | Cl | UI-12 | P0 | G-144 |
 | [x] UI-13 | Pilihan "tanpa huruf ABCD" di layar siswa, nomor navigasi tetap (D) [UI] [DB] | Cl | – | P1 | G-144, HO-388 |
+| [r] UI-16 | Semua menu web, progres kelas dan data sekolah langsung [UI] [DB] | Cx | UI-15 | P0 | HO-390 |
+| [r] UI-15 | Beranda admin: data langsung (segar 10/60 dtk, status gagal), ujian hari ini, perlu tindakan ringkas, pekan ini, tanpa kartu [UI] | Cl | – | P0 | HO-389 |
 | [ ] PW-05 | Potongan PIN per ruang per jam ujian untuk map ruang (E) [UI] | Cl | RU-01 | P1 | G-144 |
 | [x] EB-00 | Toolchain Android + keystore | Cl | – | P1 | G-123, HO-344 |
 | [r] EB-01 | Kerangka APK pembungkus WebView | Cl | EB-00 | P1 | G-123, HO-344 |
@@ -287,6 +318,114 @@ Keputusan owner 2026-12-17 (G-123):
 
 File boleh diubah: `android/**`, `Makefile`, `.gitignore`, `internal/perangkat/*`, `web/static/js/{pelanggaran,ujian}.js`, template halaman ujian/mulai/unduh, `internal/halaman` (rute unduh, monitor), `internal/pengaturan` (kunci PIN keluar, hash), `internal/sesi` (verifikasi PIN keluar), `AGENTS.md` (perintah), `docs/{TODO,DECISION,HANDOFF}.md`.
 Di luar scope: iOS, Play Store, MDM/device-owner, deteksi HP kedua, perubahan skema pelanggaran.
+
+### Temuan analisis kematangan (2026-12-29, HO-394)
+Sumber: analisis kemudahan, alur, keandalan, keamanan, penilaian, operasional, dan kualitas (HO-394). Kode temuan K = kritis, T = tinggi, S = sedang. Urutan kerja ada di C.2; keputusan owner di B (GV-06..GV-12).
+
+| ID | Tugas | Eks | Dep | Pri | Rujukan |
+|---|---|---|---|---|---|
+| [r] OP-08 | Catat pekerjaan sesudah HO-393 yang belum punya entri HO + abaikan `data/unggahan/` di git | Cl | – | P0 | HO-394, HO-395..HO-400 |
+| [~] QA-07 | Review terpisah tumpukan `[r]` dan perubahan belum di-commit, per kelompok item | Cl | OP-08 | P0 | HO-394, HO-401 |
+| [ ] OP-09 | Commit bertahap per kelompok yang LULUS | Cl | QA-07, GV-11 | P0 | HO-394 |
+| [ ] MS-10 | Nomor peserta kosong: cek kesiapan, peringatan, jalur isi [UI] [DB] | Cl | LP-05b | P0 | K1, G-146 |
+| [ ] BS-18 | Penjaga tipe soal yang belum didukung layar siswa [UI] [DB] | Cl | BS-12 | P0 | K2, G-107, G-143 |
+| [ ] NL-06 | Satu rumus nilai akhir di rekap, leger, ekspor, KKM [DB] | Cl | GV-06 | P0 | T1 |
+| [ ] UI-17 | Pengingat panitia di beranda admin + lencana angka di sidebar [UI] | Cl | – | P0 | Regresi G-147 |
+| [ ] UJ-11 | Pemberitahuan revisi dan tenggat soal untuk guru [UI] | Cl | UJ-09 | P0 | T3 |
+| [ ] PW-09 | Monitor per ruang dan slot untuk pengawas [UI] [DB] | Cl | GV-08, RU-01 | P0 | T2 |
+| [ ] PW-10 | Berkas hari H per ruang dari halaman Ruang/beranda [UI] | Cl | PW-04b | P1 | S2 |
+| [ ] UJ-12 | Tambah ujian satu alur: kelas peserta di form, lanjut ke ringkasan [UI] | Cl | UJ-07 | P1 | S1 |
+| [ ] UI-18 | Istilah seragam + menu admin dirapikan [UI] | Cl | UI-12 | P1 | S3, T4 |
+| [ ] AU-16 | Siswa keluar otomatis sesudah jawaban terkirim [UI] | Cl | – | P1 | S5 |
+| [ ] UJ-13 | Soal belum lolos verifikasi tidak bisa dimulai [DB] | Cl | GV-09 | P2 | S4 |
+| [ ] OP-10 | Panduan singkat panitia dan guru | Cl | F2 selesai | P1 | – |
+
+#### OP-08 Catat pekerjaan tanpa HO
+- [x] Satu entri HO per kelompok pekerjaan Antigravity sesudah HO-393 (HO-395 beranda lanjutan + data evaluasi, HO-396 verifikasi, HO-397 nilai essay, HO-398 leger dan laporan, HO-399 bank soal) yang belum tercatat: komposisi kelas per ruang di matriks pengawas, lebar penuh beranda admin, perapian halaman Verifikasi soal, nilai essay mode per siswa, titimangsa leger (`OpsiPDF.TandaTanganKananSaja`), leger per ujian (`laporan/leger_ujian.go`), alur halaman Laporan tanpa saringan jenis, isi bank soal demo `guru.demo`, hapus tombol CSV, desain ulang Bank soal. Tiap entri: berkas, bukti yang memang ada, dan "belum diverifikasi" yang jujur
+- [x] `.gitignore`: tambah `data/unggahan/` (7 gambar uji kini tak terlacak dan bisa ikut ter-commit); 5 berkas lama ter-commit di `15cf5fb`, dilepas di OP-09 bila owner setuju
+- [x] Data demo di DB dev (ujian 28-32, akun `guru.demo`, 24 butir bank) dicatat sebagai data uji, bukan fitur
+- Di luar lingkup: mengubah kode
+
+#### QA-07 Review tumpukan
+- [x] Kelompokkan 30 item `[r]` dan perubahan belum di-commit: (1) nomor peserta LP-05a/05b + migrasi 00021-00023; (2) beranda UI-15/UI-16/G-147 + migrasi 00024 pengawas; (3) laporan leger + alur Laporan; (4) bank BS-11..16 + desain ulang Bank soal; (5) nilai essay per siswa; (6) EB-01..07, EB-10; (7) sisa lama (UI-REF, SE-11, UJ-07, RU-01, UJ-08, PW-04/04b, BS-08/09, UJ-03, UJ-05, SE-07, UI-09, OP-06)
+- [~] Tiap kelompok: Prompt review (`docs/eksekusi/04-PROMPT.md`), `CBT_WAJIB_DB=1 make check`, `make test-race` bila menyentuh sesi; hasil LULUS/REVISI di HO. Kelompok 1-5 LULUS di HO-401; 6-7 belum
+- [~] Temuan review yang berupa bug masuk antrean, bukan diperbaiki di tempat kecuali kecil. HO-401: leger kelas kosong diperbaiki di tempat (1 baris + tes), `LegerUjian` tanpa `benar_salah` ke NL-06
+- Bukti awal (HO-394): `CBT_WAJIB_DB=1 go test -cover ./...` lulus semua paket, `gofmt` bersih, `go vet` lulus; `make test-race` belum
+
+#### OP-09 Commit bertahap
+- [ ] Satu commit per kelompok QA-07 yang LULUS, format `<ID> <ringkasan>; HO-<n>`; migrasi ikut commit kelompoknya
+- [ ] Tidak push (wewenang owner)
+
+#### MS-10 Nomor peserta kosong (K1)
+Masalah: login siswa mencari `NULLIF(nomor_peserta,'')` (`auth/siswa.go:29`); di DB dev 389 dari 389 siswa aktif tanpa nomor. Tidak ada peringatan di Cek kesiapan maupun beranda.
+- [ ] Cek kesiapan: masalah `tanpa_nomor` tingkat Bahaya per ujian, berisi jumlah peserta rombel tanpa nomor + tautan ke Data siswa tersaring
+- [ ] Data siswa: saringan "Tanpa nomor peserta" dan bilah peringatan berisi jumlah
+- [ ] Jalur isi: impor ulang kolom nomor peserta (sudah ada) dijelaskan di peringatan; tombol bentuk nomor dari format panitia hanya bila GV-12 = ya
+- [ ] Tes: kesiapan dengan 0, sebagian, dan semua siswa tanpa nomor; halaman saringan
+
+#### BS-18 Penjaga tipe soal (K2)
+Masalah: `ujian.js` hanya menggambar `pg`, `menjodohkan`, `essay_kertas`; `bank.AmbilKeUjian` (`bank/bank_pakai.go:46`) tanpa cek tipe; DB dev: 9 ujian memuat 18 `benar_salah` + 9 `essay_ketik`. Siswa melihat soal tanpa isian, nilai benar/salah selalu 0, penghitung "belum dijawab" tak pernah habis (`ujian.js:1294`).
+- [ ] Satu daftar tipe yang didukung layar siswa (sumber tunggal di Go, dipakai bank, salin, duplikat, impor)
+- [ ] `AmbilKeUjian`, salin soal, dan duplikat menolak tipe di luar daftar dengan pesan jelas
+- [ ] Cek kesiapan: masalah `tipe_tak_didukung` tingkat Bahaya
+- [ ] Bank soal: saringan dan strip tipe hanya menampilkan tipe yang bisa dibuat dan dipakai; label "Essay" diganti "Essay ketik"
+- [ ] Lanjutan sesudah GV-07: (a) layar siswa benar/salah + BS-17, lalu tipe masuk daftar; atau (b) tipe disembunyikan permanen
+- [ ] Tes regresi gagal dulu: bank ke ujian dengan `benar_salah` harus ditolak
+
+#### NL-06 Satu rumus nilai akhir (T1)
+- [ ] Sesudah GV-06: satu fungsi di `internal/penilaian` dipakai rekap, ekspor, leger, KKM, analisis
+- [ ] Kolom dan teks ringkasan laporan menyebut rumus yang sama; ikon Excel di Rekap dan Laporan menghasilkan angka yang sama
+- [ ] Tes tabel dengan contoh GV-06 (60/20/20, siswa 54/10/10) di semua jalur ekspor
+- [ ] Temuan QA-07 (HO-401): `laporan.LegerUjian` (`laporan/leger_ujian.go:126-133,197-206`) menilai ulang jawaban sendiri dan melewatkan `benar_salah` (tidak masuk maksimum maupun skor). Pakai `penilaian.Hitung`; nasib `benar_salah` ikut GV-07
+
+#### UI-17 Pengingat panitia (regresi G-147)
+Masalah: `tindakanVerifikasi` tetap dihitung (`halaman/beranda.go:558`) tetapi `partial/beranda-admin.html` tidak menampilkannya; sidebar tanpa lencana.
+- [ ] Beranda admin: satu baris ringkas "N ujian menunggu verifikasi", "N ujian lewat tenggat", "N essay menunggu nilai", masing-masing bertaut; ikut pembaruan live
+- [ ] Lencana angka di menu Verifikasi soal (dan Perlu dinilai untuk guru); `ItemMenu` mendapat kolom hitungan
+- [ ] Hapus perhitungan yang tidak lagi ditampilkan bila memang tidak dipakai
+- [ ] Uji 360/1280 px
+
+#### UJ-11 Pemberitahuan untuk guru (T3)
+Masalah: pengingat verifikasi hanya untuk admin; daftar "Ujian saya" tanpa status soal.
+- [ ] Beranda guru: "Soal diminta revisi" berisi catatan panitia, "Tenggat soal kurang dari 2 hari", "Belum diajukan"
+- [ ] Daftar ujian guru: kolom status soal (Draf, Diajukan, Revisi, Lolos) + tenggat
+- [ ] Tes beranda guru untuk tiap status
+
+#### PW-09 Monitor per ruang (T2)
+Masalah: peran hanya admin/guru/siswa; guru hanya memantau mapel yang diampu (`akses/akses.go:87`); monitor tanpa saringan ruang; satu ruang berisi 2-3 ujian jenjang berbeda.
+- [ ] Halaman monitor ruang per slot: semua peserta ruang dari semua ujian yang berlangsung, urut kursi; aksi buka kunci, tambah waktu sesuai aturan yang ada
+- [ ] Akses sesuai GV-08 (mis. guru di `pengawas_ruang` untuk tanggal + slot itu)
+- [ ] Saringan ruang di monitor per ujian
+- [ ] Tes otorisasi: pengawas ruang lain ditolak, di luar slot ditolak
+
+#### PW-10 Berkas hari H per ruang (S2)
+Masalah: daftar hadir dan berita acara per ruang hanya lewat Laporan, Lihat nilai, Daftar hadir, pilih ruang (`rekap.html:44`).
+- [ ] Dari halaman Ruang ujian (dan baris ruang di matriks pengawas): cetak daftar hadir, berita acara, dan daftar peserta per ruang per slot, menggabungkan ujian jenjang berbeda
+- [ ] PW-05 potongan PIN menyusul di tempat yang sama
+
+#### UJ-12 Tambah ujian satu alur (S1)
+Masalah: form tanpa kelas peserta, sesudah simpan kembali ke daftar (`ujian_aksi.go:102`), tab Kelas/Token membuka halaman daftar (`hub_ujian.go:61`).
+- [ ] Form tambah ujian memuat kelas peserta (centang per jenjang/kelas)
+- [ ] Sesudah simpan menuju ringkasan ujian; Kelas dan Token dibuka sebagai dialog di ringkasan
+- [ ] Tes: buat ujian dengan kelas dalam satu kiriman
+
+#### UI-18 Istilah dan menu admin (S3, T4)
+- [ ] Satu nama per hal: "PIN mapel" (menu dan halaman), "Essay ketik", "Monitor ujian", "Hasil" vs "Leger" dijelaskan
+- [ ] Pemetaan rombel pindah ke halaman Tahun ajaran; Pratinjau soal dan Analisis tetap lewat halaman ujian, keluar dari sidebar bila owner setuju di review
+- [ ] Tes menu dan remah
+
+#### AU-16 Keluar otomatis sesudah kirim (S5)
+- [ ] Halaman "Jawaban terkirim": keluar otomatis sesudah hitung mundur singkat, tombol "Keluar sekarang" jelas; sesi login siswa diakhiri
+- [ ] Tes: sesudah kirim, `/siswa` meminta login lagi
+
+#### UJ-13 Verifikasi menahan mulai (S4)
+- [ ] Hanya bila GV-09 = ya: `Mulai` menolak ujian dengan `status_soal` bukan `lolos`; kesiapan menaikkan `belum_lolos` ke Bahaya
+
+#### OP-10 Panduan singkat panitia dan guru
+- [ ] Panitia: data master, jadwal sekaligus, verifikasi, nomor peserta, ruang, kesiapan, hari H, laporan
+- [ ] Guru: isi soal, ajukan, pantau, nilai essay, hasil; tiap langkah satu tangkapan layar
+
+Catatan, bukan item: `halaman/soal.go` (1.023 baris), `halaman/beranda.go` (861), `halaman/beranda_admin_live.go` (818) di atas batas 800; dipecah hanya saat item menyentuh berkas itu.
 
 ### 0. Platform dan fondasi (`cmd/server`, `internal/httpx`, `internal/db`)
 | ID | Tugas | Eks | Dep | Pri | Rujukan |
@@ -1251,6 +1390,13 @@ Konteks: FR-08, NFR-03, UI-03/UI-04/UI-07, `docs/DESIGN.md` §Tipografi dan §Ve
 - File boleh diubah: `AGENTS.md`, `scripts/fixture-sesi.go` (baru) dan `scripts/fixture_sesi_test.go` (baru), `internal/tampilan/ukuran_teks_test.go` (baru), `web/templates/halaman/siswa-sesi.html`, `web/static/js/ujian.js`, `web/static/css/app.css`, `docs/TODO.md`, `docs/HANDOFF.md`. Berkas Playwright sementara dan screenshot hanya di `/tmp` atau `scratch/.playwright-cli/`; tidak masuk source tree. `go.mod`, migrasi, API/domain, dan binary server tidak boleh berubah.
 - Di luar scope: perubahan skema/migrasi, login atau kontrak API siswa, penilaian/jawaban/antrean/timer, UI-09 cache offline, AC-03..AC-06, redesign responsif, font/CDN/ikon/dependensi baru, kompresi server, data siswa nyata, serta perubahan ambang aset UI-06.
 
+#### UI-16 Menu web dan pemantauan langsung
+- [x] Rapikan tampilan bersama admin, guru, dan siswa mengikuti mockup Figma, tanpa kartu statistik warna-warni.
+- [x] Beranda admin menampilkan kelas, siswa, ruang, dan mapel aktif. Pertahankan fokus saat angka berganti.
+- [x] Beranda dan Monitor menampilkan progres per kelas. Pisahkan siswa terkunci dari peringatan koneksi.
+- [x] Uji tampilan menu pada 360 dan 1280 px dengan data sintetis serta simulasi tema gelap.
+- Lingkup berkas meliputi templat Beranda dan Monitor, CSS aplikasi, JS beranda/monitor/pantau, pembaca dasbor dan ruang, tes terkait, DESIGN, TODO dan HANDOFF.
+
 #### UI-09 Cache soal offline (P1)
 - [ ] Simpan muatan soal sesi (tanpa kunci, sudah dijamin SE-09) per sesi di klien; reload saat offline menampilkan soal + jawaban antrean, sinkron saat online
 - [ ] Hapus cache saat sesi selesai/terkirim; tidak berlaku lintas siswa di perangkat sama
@@ -1305,6 +1451,20 @@ atau susun ulang satu baris pun dari isi yang sudah ada. Langkah:
   mulai dari langkah berikutnya tanpa menelusuri ulang repo.
 - Aturan di bagian ini tidak menggugurkan bagian 1-3, terutama kejujuran
   verifikasi dan batas dua percobaan perbaikan.rata/statistik/grafik, rincian jawaban per siswa, paginasi (maks ~450 baris per ujian), menu sidebar "Laporan", perubahan migrasi/aturan skor.
+
+#### LP-05a Nomor peserta manual (G-145)
+- [x] Tambahkan kolom opsional lewat migrasi baru. NIS dan login siswa tetap seperti semula.
+- [x] Panitia dapat mengisi, mengubah, dan mengosongkan nomor di Data Siswa.
+- [x] Monitor menampilkan nomor peserta dan dapat mencarinya. Rekap dan ekspor hasil memakai kolom Nomor peserta.
+- [x] Uji formulir, penyimpanan, rekap, ekspor dan login dengan fixture sintetis.
+- Lingkup berkas meliputi migrasi, layanan master/monitor/laporan/essay, handler, templat, JavaScript Monitor, CSS, tes, dan dokumentasi terkait. Bagian lain dari LP-05 tetap terpisah.
+
+#### LP-05b Nomor peserta sebagai identitas siswa (G-146)
+- [x] Tambah indeks unik nomor peserta terisi. Nomor lama dan referensi siswa dipertahankan.
+- [x] Login nomor peserta + PIN mapel. Uji bahwa NIS lama tidak diterima setelah nomor peserta diganti.
+- [x] Data Siswa, impor siswa, Monitor, rekap, dan laporan hasil memakai nomor peserta.
+- [x] Unduh templat baru untuk impor siswa dan nilai essay. Penempatan kursi untuk daftar hadir dicocokkan lewat ID siswa.
+- Lingkup berkas: migrasi, layanan autentikasi, master, monitor/susulan, laporan/penilaian, handler, templat, dokumentasi dan tes terkait.
 
 #### LP-02 Ekspor
 - [ ] Kolom sama dengan LP-01 (FR-18); nama file `nilai-<ujian>-<kelas>-<tanggal>.xlsx`

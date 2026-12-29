@@ -48,6 +48,11 @@ func TestLeger_MatriksDanRata(t *testing.T) {
 	if err != nil || len(pas.Kolom) != 1 || pas.Kolom[0].UjianID != u2 {
 		t.Fatalf("pas %+v err %v", pas, err)
 	}
+	// Tanpa ujian yang cocok: daftar siswa tetap tampil tanpa kolom nilai (QA-07).
+	kosong, err := l.Leger(context.Background(), admin, laporan.FilterLeger{KelasID: f.kelasA, Jenis: "PTS"})
+	if err != nil || len(kosong.Kolom) != 0 || len(kosong.Baris) != 2 {
+		t.Fatalf("leger tanpa ujian %+v err %v", kosong, err)
+	}
 	// Guru yang tidak mengampu mapel kedua hanya melihat ujian mapelnya.
 	g, err := l.Leger(context.Background(), auth.Pelaku{ID: f.guru, Peran: auth.PeranGuru}, laporan.FilterLeger{KelasID: f.kelasA})
 	if err != nil || len(g.Kolom) != 1 || g.Kolom[0].UjianID != f.ujian {

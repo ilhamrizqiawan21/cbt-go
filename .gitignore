@@ -19,3 +19,7 @@ output/*.apk
 
 # EB-04: APK yang dibagikan server (salinan dari output/)
 data/apk/
+
+# OP-08: unggahan gambar soal, logo, dan latar di mesin dev (UPLOAD_DIR bawaan .env.example).
+# Lima berkas lama sudah ter-commit di 15cf5fb dan tetap terlacak sampai dilepas di OP-09.
+data/unggahan/

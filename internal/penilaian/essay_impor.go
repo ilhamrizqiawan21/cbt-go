@@ -50,7 +50,7 @@ type BarisImporEssay struct {
 // GalatImporEssay adalah satu masalah pada satu sel atau baris. Pesan siap tampil.
 type GalatImporEssay struct {
 	Baris int
-	Kolom string // "nis" | "soal N"
+	Kolom string // "nomor_peserta" | "soal N"
 	Pesan string
 }
 
@@ -114,7 +114,7 @@ func ParseSkor(raw string) (*int, bool) {
 	return &v, true
 }
 
-// BacaImporEssay membaca CSV atau XLSX tanpa menyentuh DB. Header: "nis" wajib; "nama"
+// BacaImporEssay membaca CSV atau XLSX tanpa menyentuh DB. Header: "nomor_peserta" wajib; "nama"
 // dan "kelas" boleh ada dan diabaikan; satu atau lebih "soal N". Sel diperlakukan
 // teks polos (rumus tidak dievaluasi). Baris kosong dilewati.
 func BacaImporEssay(r io.Reader, f FormatImporEssay) ([]BarisImporEssay, error) {
@@ -259,7 +259,7 @@ func petakanHeaderEssay(header []string) (nisKol int, soalKol map[int]int, err e
 		switch {
 		case nama == "":
 			return 0, nil, fmt.Errorf("%w: kolom header ke-%d kosong", ErrFileImporEssay, i+1)
-		case nama == "nis":
+		case nama == "nomor_peserta":
 			if nisKol >= 0 {
 				return 0, nil, fmt.Errorf("%w: kolom duplikat %q", ErrFileImporEssay, nama)
 			}
@@ -279,7 +279,7 @@ func petakanHeaderEssay(header []string) (nisKol int, soalKol map[int]int, err e
 		}
 	}
 	if nisKol < 0 {
-		return 0, nil, fmt.Errorf("%w: kolom wajib \"nis\" tidak ada", ErrFileImporEssay)
+		return 0, nil, fmt.Errorf("%w: kolom wajib \"nomor_peserta\" tidak ada", ErrFileImporEssay)
 	}
 	if len(soalKol) == 0 {
 		return 0, nil, fmt.Errorf("%w: tidak ada kolom \"soal N\"", ErrFileImporEssay)
@@ -291,12 +291,12 @@ func petakanHeaderEssay(header []string) (nisKol int, soalKol map[int]int, err e
 // kolom "soal N" per essay, terisi skor yang tersimpan. Semua sel teks agar NIS berawalan
 // nol tidak rusak.
 func TulisTemplateEssay(w io.Writer, f FormatImporEssay, p PapanEssay) error {
-	header := []string{"nis", "nama"}
+	header := []string{"nomor_peserta", "nama"}
 	for _, s := range p.Soal {
 		header = append(header, fmt.Sprintf("soal %d", s.Urutan))
 	}
 	susun := func(b BarisEssay) []string {
-		row := []string{b.NIS, amanSel(b.Nama)}
+		row := []string{b.NomorPeserta, amanSel(b.Nama)}
 		for _, s := range p.Soal {
 			v := ""
 			if sk := b.Skor[s.ID]; sk != nil {
@@ -377,7 +377,7 @@ func (l *LayananEssay) PratinjauImpor(ctx context.Context, p auth.Pelaku, ujianI
 	}
 	sesiPerNIS := make(map[string]BarisEssay, len(papan.Baris))
 	for _, b := range papan.Baris {
-		sesiPerNIS[b.NIS] = b
+		sesiPerNIS[b.NomorPeserta] = b
 	}
 	var hasil HasilImporEssay
 	galatBaru := func(baris int, kolom, pesan string) {
@@ -387,16 +387,16 @@ func (l *LayananEssay) PratinjauImpor(ctx context.Context, p auth.Pelaku, ujianI
 	var perubahan []PerubahanEssay
 	for _, b := range baris {
 		if b.NIS == "" {
-			galatBaru(b.Baris, "nis", "NIS kosong.")
+			galatBaru(b.Baris, "nomor_peserta", "Nomor peserta kosong.")
 			continue
 		}
 		sesi, ada := sesiPerNIS[b.NIS]
 		if !ada {
-			galatBaru(b.Baris, "nis", fmt.Sprintf("NIS %s tidak punya sesi selesai pada ujian ini.", b.NIS))
+			galatBaru(b.Baris, "nomor_peserta", fmt.Sprintf("Nomor peserta %s tidak punya sesi selesai pada ujian ini.", b.NIS))
 			continue
 		}
 		if terlihat[b.NIS] {
-			galatBaru(b.Baris, "nis", fmt.Sprintf("NIS %s muncul lebih dari sekali di file.", b.NIS))
+			galatBaru(b.Baris, "nomor_peserta", fmt.Sprintf("Nomor peserta %s muncul lebih dari sekali di file.", b.NIS))
 			continue
 		}
 		terlihat[b.NIS] = true
@@ -426,7 +426,7 @@ func (l *LayananEssay) PratinjauImpor(ctx context.Context, p auth.Pelaku, ujianI
 				hasil.TanpaPerubahan++
 				continue
 			}
-			ubah := PerubahanEssay{SesiID: sesi.SesiID, SoalID: soal.ID, NIS: sesi.NIS, Nama: sesi.Nama, Kelas: sesi.Kelas, Urutan: soal.Urutan, Baru: desimalNilai(*skor), SkorSeratus: *skor}
+			ubah := PerubahanEssay{SesiID: sesi.SesiID, SoalID: soal.ID, NIS: sesi.NomorPeserta, Nama: sesi.Nama, Kelas: sesi.Kelas, Urutan: soal.Urutan, Baru: desimalNilai(*skor), SkorSeratus: *skor}
 			if awal != nil {
 				ubah.Awal = desimalNilai(*awal)
 			}

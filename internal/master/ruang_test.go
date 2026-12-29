@@ -85,6 +85,9 @@ func TestRuang_CRUD(t *testing.T) {
 	}
 	f.ruang(t, "Ruang 10", 5)
 	f.ruang(t, "Ruang 2", 5)
+	if n, err := f.l.JumlahRuang(f.ctx); err != nil || n != 3 {
+		t.Fatalf("jumlah ruang = %d, ingin 3, galat %v", n, err)
+	}
 	daftar, err := f.l.DaftarRuang(f.ctx)
 	if err != nil || len(daftar) != 3 || daftar[0].Nama != "Ruang 1" || daftar[1].Nama != "Ruang 2" || daftar[2].Nama != "Ruang 10" {
 		t.Fatalf("urutan nama alami: %+v %v", daftar, err)

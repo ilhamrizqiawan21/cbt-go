@@ -18,7 +18,8 @@ Akun admin dan guru.
 
 ## kelas, siswa
 - `kelas.tingkat`: 7, 8, 9 (dipakai untuk filter dan kenaikan kelas B4).
-- `siswa.nis`: identitas login. Kolom `pin_hash` dihapus di 00011; login siswa memakai NIS + PIN mapel (`pin_mapel`, 00010).
+- `siswa.nis`: pengenal lama yang dipertahankan untuk kompatibilitas internal. Kolom `pin_hash` dihapus di 00011; login siswa memakai nomor peserta + PIN mapel (`pin_mapel`, 00010).
+- `siswa.nomor_peserta` (00021): identitas login dan operasional, wajib pada formulir dan impor. Migrasi 00022 memastikan nomor terisi unik. Nilai lama yang kosong tetap kosong hingga diisi panitia dan belum bisa dipakai login.
 - Siswa tidak dihapus bila sudah punya sesi ujian. Gunakan `aktif=false`.
 
 ## mapel, guru_mapel
@@ -28,7 +29,7 @@ Guru hanya boleh mengelola soal dengan `mapel_id` yang ada di `guru_mapel` milik
 Ruang ujian fisik (00016, RU-01, G-122). `ruang.nama` unik, `jumlah_bangku` 1..100, dua kursi per bangku. `penempatan_ruang` menyimpan satu kursi per siswa (PK `siswa_id`, `UNIQUE (ruang_id, kursi)`) untuk satu periode ujian dan berlaku untuk semua ujian sampai diatur ulang. Kursi bernomor 1..`jumlah_bangku*2`; bangku = `(kursi+1) DIV 2`, ganjil di kiri. Penempatan otomatis (`master.TempatkanOtomatis`) memasangkan jenjang berbeda per bangku dan ditolak saat ada sesi `sedang_ujian`/`keluar_paksa`. Hapus siswa atau ruang ikut menghapus kursinya (CASCADE).
 
 ## pin_mapel
-PIN login siswa per mapel dan tingkat (00010). PK `(mapel_id, tingkat)`, `UNIQUE (tingkat, pin)` sehingga NIS + PIN menentukan mapel. PIN 6 digit acak disimpan apa adanya (seperti `ujian.token_ujian`) agar admin/TU bisa melihatnya; dibuat otomatis oleh `master.DaftarPINMapel`, diganti lewat `BangkitkanPINMapel`.
+PIN login siswa per mapel dan tingkat (00010). PK `(mapel_id, tingkat)`, `UNIQUE (tingkat, pin)` sehingga nomor peserta + PIN menentukan mapel. PIN 6 digit acak disimpan apa adanya (seperti `ujian.token_ujian`) agar admin/TU bisa melihatnya; dibuat otomatis oleh `master.DaftarPINMapel`, diganti lewat `BangkitkanPINMapel`.
 
 ## sesi_login
 Sesi cookie untuk semua peran. Tepat satu dari `pengguna_id` / `siswa_id` terisi (dicek di aplikasi; MySQL melarang CHECK pada kolom FK yang memakai ON DELETE CASCADE). Baris kedaluwarsa dibersihkan oleh job berkala. Restart server tidak me-logout siapa pun (NFR-02).
@@ -124,7 +125,17 @@ Jejak setiap buka kunci oleh pengawas/admin. Menjadi titik nol penghitungan pela
 Audit aksi admin/guru (`aksi` contoh: `soal.ubah`, `sesi.buka_kunci`, `siswa.reset_pin`). `detail` berisi ringkasan perubahan tanpa password atau PIN.
 
 ## pengaturan
-Kunci-nilai untuk satu sekolah: `nama_sekolah`, `logo`, `kop_laporan`, `tema` (`terang`/`gelap`).
+Kunci-nilai untuk satu sekolah: `nama_sekolah`, `logo`, `kop_laporan`, `warna_dasar`, serta profil opsional `npsn`, `alamat_sekolah`, `kepala_sekolah`, `akreditasi` (G-147).
+
+## pengawas_ruang
+Penugasan pengawas per ruang pada satu tanggal dan slot jam (`00024_pengawas_ruang.sql`, G-147).
+| Kolom | Arti |
+|---|---|
+| `tanggal` | Tanggal pelaksanaan (`DATE`, WIB) |
+| `jam_mulai`, `jam_selesai` | Slot waktu format `HH:MM` (`jam_mulai < jam_selesai`) |
+| `ruang_id`, `guru_id` | FK ke `ruang(id)` dan `pengguna(id)` (`ON DELETE CASCADE`) |
+
+Unik pada `(tanggal, jam_mulai, jam_selesai, ruang_id)` sehingga satu ruang memiliki satu pengawas utama per slot jam.
 
 ## Kebijakan migrasi
 - Migrasi 00001 boleh direvisi **hanya sampai dipakai di server mana pun** (G-015). Setelah itu, setiap perubahan dibuat sebagai file baru `0000N_nama.sql`.

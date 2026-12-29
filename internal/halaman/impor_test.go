@@ -231,8 +231,8 @@ func TestImpor_AksesDanTemplate(t *testing.T) {
 		if cd := recCSV.Header().Get("Content-Disposition"); cd != `attachment; filename="template-impor-siswa.csv"` {
 			t.Fatalf("CSV Content-Disposition=%q", cd)
 		}
-		if !strings.Contains(recCSV.Body.String(), "nis,nama,kelas") {
-			t.Fatalf("CSV tidak diawali header nis,nama,kelas")
+		if !strings.Contains(recCSV.Body.String(), "nomor_peserta,nama,kelas") {
+			t.Fatalf("CSV tidak diawali header nomor_peserta,nama,kelas")
 		}
 
 		recXLSX := httptest.NewRecorder()
@@ -292,7 +292,7 @@ func TestImpor_UnggahDanPratinjau(t *testing.T) {
 			Galat: []master.GalatBaris{{Baris: 2, Kolom: "nis", Pesan: "NIS sudah terdaftar"}},
 		}
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, reqAdminMultipart("galat.csv", []byte("nis,nama,kelas\n001,Ani,8A,123456\n"), "tok-admin", t))
+		h.ServeHTTP(rec, reqAdminMultipart("galat.csv", []byte("nomor_peserta,nama,kelas\n001,Ani,8A,123456\n"), "tok-admin", t))
 		ip.hasilPratinjau = master.HasilImpor{}
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status=%d, harap 200", rec.Code)
@@ -308,7 +308,7 @@ func TestImpor_UnggahDanPratinjau(t *testing.T) {
 
 	t.Run("CSV bersih 150 baris -> maks 100 baris + dan 50 baris lainnya + tanpa PIN di HTML", func(t *testing.T) {
 		var csvBuf strings.Builder
-		csvBuf.WriteString("nis,nama,kelas\n")
+		csvBuf.WriteString("nomor_peserta,nama,kelas\n")
 		pinUnik := "739182"
 		for i := 1; i <= 150; i++ {
 			pin := ""
@@ -347,7 +347,7 @@ func TestImpor_SimpanDanRuteTidakBentrok(t *testing.T) {
 
 	t.Run("POST /admin/siswa/impor tidak masuk handler ubah siswa", func(t *testing.T) {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, reqAdminMultipart("uji.csv", []byte("nis,nama,kelas\n001,Ani,8A,123456\n"), "tok-admin", t))
+		h.ServeHTTP(rec, reqAdminMultipart("uji.csv", []byte("nomor_peserta,nama,kelas\n001,Ani,8A,123456\n"), "tok-admin", t))
 		if rec.Code != http.StatusOK || sp.panggilUbah {
 			t.Fatalf("status=%d panggilUbah=%v", rec.Code, sp.panggilUbah)
 		}

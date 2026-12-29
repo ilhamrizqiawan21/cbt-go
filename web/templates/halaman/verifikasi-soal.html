@@ -16,26 +16,33 @@
 
 {{if .Daftar}}
 <form method="post" action="/admin/verifikasi-soal/atur" id="form-atur" class="kartu form-atur-soal" aria-labelledby="judul-atur">
-  <h2 class="judul-kartu" id="judul-atur">Tenggat dan target soal</h2>
-  <p class="meta">Centang ujian di tabel, atau pilih "semua ujian di daftar ini". Kolom yang tidak dicentang "ubah" tidak disentuh.</p>
+  <div class="kepala-atur">
+    <h2 class="judul-kartu" id="judul-atur">Tenggat dan target soal</h2>
+    <p class="meta">Centang ujian di tabel, atau pilih "Semua ujian di daftar ini". Kolom yang tidak dicentang tidak diubah.</p>
+  </div>
   <input type="hidden" name="status" value="{{.Status}}">
-  <div class="baris-atur">
-    <label class="pilihan"><input type="checkbox" name="ubah_tenggat" value="1"> Ubah tenggat</label>
-    <div class="field">
-      <label class="label" for="atur-tenggat">Tenggat pengisian (WIB)</label>
-      <input class="input" id="atur-tenggat" name="tenggat" type="datetime-local" value="{{.FormTenggat}}" aria-describedby="bantu-tenggat">
+  <div class="grid-atur">
+    <label class="pilihan cek-atur"><input type="checkbox" name="ubah_tenggat" value="1"> <span>Ubah tenggat</span></label>
+    <div class="nilai-atur">
+      <div class="field">
+        <label class="label" for="atur-tenggat">Tenggat pengisian (WIB)</label>
+        <input class="input" id="atur-tenggat" name="tenggat" type="datetime-local" value="{{.FormTenggat}}" aria-describedby="bantu-tenggat">
+      </div>
+      <p class="meta" id="bantu-tenggat">Kosongkan untuk menghapus tenggat.</p>
     </div>
-    <p class="meta" id="bantu-tenggat">Kosongkan untuk menghapus tenggat.</p>
+
+    <label class="pilihan cek-atur"><input type="checkbox" name="ubah_target" value="1"> <span>Ubah target</span></label>
+    <div class="nilai-atur">
+      <div class="grup-target">
+        <div class="field"><label class="label" for="atur-pg">PG</label><input class="input input-angka angka" id="atur-pg" name="target_pg" type="number" inputmode="numeric" min="0" max="200" value="{{.FormPG}}"></div>
+        <div class="field"><label class="label" for="atur-jodoh">Menjodohkan</label><input class="input input-angka angka" id="atur-jodoh" name="target_jodoh" type="number" inputmode="numeric" min="0" max="200" value="{{.FormJodoh}}"></div>
+        <div class="field"><label class="label" for="atur-essay">Essay</label><input class="input input-angka angka" id="atur-essay" name="target_essay" type="number" inputmode="numeric" min="0" max="200" value="{{.FormEssay}}"></div>
+      </div>
+      <p class="meta">Kolom kosong dianggap 0 (tanpa target).</p>
+    </div>
   </div>
-  <div class="baris-atur">
-    <label class="pilihan"><input type="checkbox" name="ubah_target" value="1"> Ubah target</label>
-    <div class="field"><label class="label" for="atur-pg">PG</label><input class="input input-angka" id="atur-pg" name="target_pg" type="number" inputmode="numeric" min="0" max="200" value="{{.FormPG}}"></div>
-    <div class="field"><label class="label" for="atur-jodoh">Menjodohkan</label><input class="input input-angka" id="atur-jodoh" name="target_jodoh" type="number" inputmode="numeric" min="0" max="200" value="{{.FormJodoh}}"></div>
-    <div class="field"><label class="label" for="atur-essay">Essay</label><input class="input input-angka" id="atur-essay" name="target_essay" type="number" inputmode="numeric" min="0" max="200" value="{{.FormEssay}}"></div>
-    <p class="meta">Kolom kosong = 0 (tanpa target).</p>
-  </div>
-  <div class="baris-atur">
-    <label class="pilihan"><input type="checkbox" name="semua" value="1"> Semua ujian di daftar ini ({{len .Daftar}})</label>
+  <div class="kaki-atur">
+    <label class="pilihan"><input type="checkbox" name="semua" value="1"> <span>Semua ujian di daftar ini ({{len .Daftar}})</span></label>
     <button class="tombol tombol-utama" type="submit" data-kirim>Terapkan</button>
   </div>
 </form>
@@ -73,8 +80,8 @@
           {{if and .CatatanSoal (eq .StatusSoal "revisi")}}<br><span class="meta">Catatan: {{.CatatanSoal}}</span>{{end}}
         </td>
         <td class="kolom-aksi" data-label="Aksi">
-          <span class="aksi">
-            <a class="tombol tombol-kecil" href="/admin/ujian/{{.ID}}/soal">Periksa</a>
+          <span class="aksi-verifikasi">
+            <a class="tombol tombol-kecil tombol-lembut" href="/admin/ujian/{{.ID}}/soal">Periksa</a>
             {{if .BisaLolos}}<form method="post" action="/admin/ujian/{{.ID}}/soal/loloskan">
               <input type="hidden" name="kembali" value="papan"><input type="hidden" name="status" value="{{$.Status}}">
               <button class="tombol tombol-kecil tombol-utama" type="submit" data-kirim>Loloskan</button>

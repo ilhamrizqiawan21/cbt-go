@@ -36,10 +36,11 @@ type KolomLeger struct {
 // BarisLeger adalah satu siswa. Nilai[ujianID] nil = belum ada nilai akhir (belum ikut atau belum selesai).
 // Rata nil bila tidak ada satu pun nilai; dibulatkan ke satu desimal dari nilai yang ada.
 type BarisLeger struct {
-	NIS   string
-	Nama  string
-	Nilai map[uint64]*int
-	Rata  *float64
+	NIS          string
+	NomorPeserta string
+	Nama         string
+	Nilai        map[uint64]*int
+	Rata         *float64
 }
 
 // Leger adalah matriks siswa x ujian satu kelas.
@@ -95,11 +96,11 @@ func (l *Layanan) Leger(ctx context.Context, p auth.Pelaku, f FilterLeger) (Lege
 		return Leger{}, fmt.Errorf("laporan: tutup kolom leger: %w", err)
 	}
 
-	nilaiSQL := `SELECT id, nis, nama, NULL, NULL FROM siswa WHERE kelas_id = ? AND aktif ORDER BY nama, nis`
+	nilaiSQL := `SELECT id, nis, nomor_peserta, nama, NULL, NULL FROM siswa WHERE kelas_id = ? AND aktif ORDER BY nama, nis`
 	nilaiArgs := []any{f.KelasID}
 	if len(out.Kolom) > 0 {
 		tanda := strings.TrimSuffix(strings.Repeat("?,", len(out.Kolom)), ",")
-		nilaiSQL = `SELECT sw.id, sw.nis, sw.nama, r.ujian_id, s.nilai_akhir
+		nilaiSQL = `SELECT sw.id, sw.nis, sw.nomor_peserta, sw.nama, r.ujian_id, s.nilai_akhir
 FROM (` + peserta.PetaSQL + `) r JOIN siswa sw ON sw.id = r.siswa_id
 LEFT JOIN sesi_ujian s ON s.ujian_id = r.ujian_id AND s.siswa_id = r.siswa_id AND s.status = 'selesai'
 WHERE r.kelas_id = ? AND r.ujian_id IN (` + tanda + `)
@@ -118,7 +119,7 @@ ORDER BY sw.nama, sw.nis, r.ujian_id`
 		var siswa uint64
 		var ujian, nilai sql.NullInt64
 		b := BarisLeger{Nilai: map[uint64]*int{}}
-		if err := nr.Scan(&siswa, &b.NIS, &b.Nama, &ujian, &nilai); err != nil {
+		if err := nr.Scan(&siswa, &b.NIS, &b.NomorPeserta, &b.Nama, &ujian, &nilai); err != nil {
 			return Leger{}, fmt.Errorf("laporan: baca nilai leger: %w", err)
 		}
 		i, ada := idx[siswa]
@@ -300,7 +301,7 @@ OR EXISTS(SELECT 1 FROM riwayat_peserta_ujian WHERE ujian_id = ? AND kelas_id = 
 		ujianID, kelasID, kelasID, ruangID, ruangID).Scan(&b.Peserta); err != nil {
 		return BeritaAcara{}, fmt.Errorf("laporan: hitung peserta: %w", err)
 	}
-	rs, err := l.conn.QueryContext(ctx, `SELECT sw.nis, sw.nama, k.nama, s.status, COUNT(pl.id)
+	rs, err := l.conn.QueryContext(ctx, `SELECT sw.nomor_peserta, sw.nama, k.nama, s.status, COUNT(pl.id)
  FROM sesi_ujian s JOIN siswa sw ON sw.id = s.siswa_id
  LEFT JOIN riwayat_peserta_ujian r ON r.ujian_id = s.ujian_id AND r.siswa_id = s.siswa_id
  JOIN kelas k ON k.id = COALESCE(r.kelas_id, sw.kelas_id) LEFT JOIN pelanggaran pl ON pl.sesi_id = s.id

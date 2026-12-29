@@ -173,7 +173,7 @@
   }
 
   function subSiswa(s) {
-    return [s.nis, s.kelas].filter(Boolean).join(" · ");
+    return [s.nomor_peserta, s.kelas].filter(Boolean).join(" · ");
   }
 
   function klasifikasiStatus(b) {
@@ -405,6 +405,50 @@
     }
   }
 
+  // Rekap seluruh peserta, terlepas dari pencarian dan filter kartu.
+  var rekapTerakhir = "";
+  function tampilkanKelas(baris) {
+    var kelas = new Map();
+    baris.forEach(function (b) {
+      var nama = b.kelas || "";
+      var k = kelas.get(nama) || { nama: nama, total: 0, selesai: 0 };
+      k.total++;
+      if (b.status === "selesai") k.selesai++;
+      kelas.set(nama, k);
+    });
+    var daftar = Array.from(kelas.values()).sort(function (a, b) {
+      return a.nama.localeCompare(b.nama, "id", { numeric: true });
+    });
+    var rekap = JSON.stringify(daftar);
+    if (rekap === rekapTerakhir) return;
+    rekapTerakhir = rekap;
+    var nama = daftar.map(function (k) { return k.nama; }).filter(Boolean);
+    setTeks(document.getElementById("nama-kelas-monitor"), nama.length ? "Kelas " + nama.join(", ") + " · " : "");
+    setTeks(document.getElementById("total-kelas-monitor"), nama.length + " kelas");
+    var opsiBerubah = elKelas && (elKelas.options.length !== nama.length + 1 ||
+      nama.some(function (n, i) { return elKelas.options[i + 1].value !== n; }));
+    if (opsiBerubah) {
+      if (nama.indexOf(kelasAktif) < 0 || nama.length < 2) kelasAktif = "";
+      elKelas.replaceChildren(new Option("Semua kelas", ""));
+      nama.forEach(function (n) { elKelas.add(new Option(n, n)); });
+      elKelas.value = kelasAktif;
+      elKelas.hidden = nama.length < 2;
+    }
+    var isi = document.getElementById("progres-kelas");
+    isi.textContent = daftar.length ? "" : "Belum ada peserta.";
+    daftar.forEach(function (k) {
+      var label = document.createElement("label");
+      var batang = document.createElement("progress");
+      batang.className = "progres-soal";
+      batang.max = k.total;
+      batang.value = k.selesai;
+      var angka = document.createElement("span");
+      angka.textContent = Math.floor(100 * k.selesai / k.total) + "% · " + k.selesai + "/" + k.total + " selesai · " + (k.total - k.selesai) + " belum";
+      label.append(k.nama || "Tanpa kelas", batang, angka);
+      isi.appendChild(label);
+    });
+  }
+
   function renderSnapshot(mon) {
     dataTerakhir = mon;
     acuanPerfMs = performance.now();
@@ -417,6 +461,7 @@
     setTeks(elPerbarui, formatJamMenitDetikWIB(kiniMs));
 
     var baris = Array.isArray(mon.baris) ? mon.baris : [];
+    tampilkanKelas(baris);
     var jumlahSoal = mon.jumlah_soal || 0;
 
     if (elKerangka) {
@@ -502,7 +547,7 @@
       entri.tindakan = cls.tindakan;
       entri.sisaDasar = s.sisa_detik || 0;
       entri.kelas = s.kelas || "";
-      entri.teksCari = ((s.nama || "") + " " + (s.nis || "")).toLowerCase();
+      entri.teksCari = ((s.nama || "") + " " + (s.nomor_peserta || "")).toLowerCase();
 
       setKelas(entri.li, cls.bingkai ? "kartu kartu-monitor " + cls.bingkai : "kartu kartu-monitor");
       setTeks(entri.nama, s.nama || "");

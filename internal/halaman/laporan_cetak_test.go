@@ -25,6 +25,15 @@ func (laporanPalsu) Leger(context.Context, auth.Pelaku, laporan.FilterLeger) (la
 	return laporan.Leger{}, nil
 }
 
+func (laporanPalsu) LegerUjian(context.Context, auth.Pelaku, uint64, uint64) (laporan.LegerUjian, error) {
+	pg, jodoh, essay, final := 90.0, 80.0, 70.0, 80.0
+	return laporan.LegerUjian{
+		UjianID: 7, Judul: "PTS Matematika", Mapel: "Matematika",
+		AdaPG: true, AdaJodoh: true, AdaEssay: true,
+		Baris: []laporan.BarisLegerUjian{{NomorPeserta: "NP-01", Nama: "Ani", Kelas: "X-A", Status: laporan.StatusSelesai, StatusKoreksi: "final", NilaiPG: &pg, NilaiJodoh: &jodoh, NilaiEssay: &essay, NilaiFinal: &final}},
+	}, nil
+}
+
 func (laporanPalsu) RekapUjian(context.Context, auth.Pelaku, laporan.FilterRekapUjian) ([]laporan.BarisRentang, error) {
 	rata := 81.5
 	return []laporan.BarisRentang{{UjianID: 7, Judul: "PTS Matematika", Mapel: "Matematika", Jenis: "PTS",
@@ -62,12 +71,12 @@ func TestLaporan_IndeksLangsungTampilkanData(t *testing.T) {
 		t.Fatalf("kode %d", rec.Code)
 	}
 	b := rec.Body.String()
-	for _, mau := range []string{"PTS Matematika", `href="/admin/ujian/7/rekap"`, "Semua ujian", "Leger nilai", "Ekspor Excel", "Ekspor PDF", `value="pdf"`, "Unduh PDF", `<option value="3">X-A</option>`, "Terapkan saringan"} {
+	for _, mau := range []string{"PTS Matematika", `href="/admin/ujian/7/rekap"`, `href="/admin/ujian/7/cetak/leger?format=xlsx"`, `href="/admin/ujian/7/cetak/leger?format=pdf"`, "Semua ujian", `<option value="3">X-A</option>`, "Tampilkan"} {
 		if !strings.Contains(b, mau) {
 			t.Errorf("indeks tidak memuat %q", mau)
 		}
 	}
-	for _, tidak := range []string{"Laporan per ujian", "Rekap ujian per tanggal", "Pilih ujian"} {
+	for _, tidak := range []string{"Laporan per ujian", "Rekap ujian per tanggal", `id="pl-leger"`, `id="rk-tipe"`} {
 		if strings.Contains(b, tidak) {
 			t.Errorf("indeks masih memuat %q", tidak)
 		}
@@ -84,15 +93,15 @@ func TestLaporan_SaringanRekapTidakSah(t *testing.T) {
 	}
 }
 
-func TestLaporan_LegerButuhKelasDanUnduhPDF(t *testing.T) {
+func TestLaporan_LegerButuhUjianDanUnduhPDF(t *testing.T) {
 	h := routerLaporan(t)
-	if rec := jalankanEssay(h, reqToken("GET", "/admin/laporan?jenis=leger", "", "tok-admin")); rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Pilih kelas untuk leger nilai.") {
-		t.Errorf("tanpa kelas: kode %d", rec.Code)
+	if rec := jalankanEssay(h, reqToken("GET", "/admin/laporan?jenis=leger", "", "tok-admin")); rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "Pilih ujian terlebih dahulu untuk leger nilai.") {
+		t.Errorf("tanpa ujian: kode %d", rec.Code)
 	}
-	if rec := jalankanEssay(h, reqToken("GET", "/admin/laporan?jenis=leger&kelas=3", "", "tok-admin")); rec.Code != http.StatusOK {
+	if rec := jalankanEssay(h, reqToken("GET", "/admin/laporan?jenis=leger&ujian=7", "", "tok-admin")); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Nilai PG") || !strings.Contains(rec.Body.String(), "Menjodohkan") || !strings.Contains(rec.Body.String(), "Essay") || !strings.Contains(rec.Body.String(), "Nilai final") {
 		t.Errorf("leger layar: kode %d", rec.Code)
 	}
-	for _, url := range []string{"/admin/laporan?format=pdf", "/admin/laporan?dari=2026-12-01&format=pdf", "/admin/ujian/7/cetak/hasil?format=pdf"} {
+	for _, url := range []string{"/admin/laporan?format=pdf", "/admin/laporan?dari=2026-12-01&format=pdf", "/admin/ujian/7/cetak/hasil?format=pdf", "/admin/ujian/7/cetak/leger?format=pdf"} {
 		rec := jalankanEssay(h, reqToken("GET", url, "", "tok-admin"))
 		if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "application/pdf" || !strings.HasPrefix(rec.Body.String(), "%PDF-") {
 			t.Errorf("%s: kode %d tipe %q", url, rec.Code, rec.Header().Get("Content-Type"))
@@ -185,6 +194,9 @@ func TestLaporan_KolomJumlahSelesaiTidakDisebutDinilai(t *testing.T) {
 
 func TestLaporan_CetakUjianMenyebutNamaUjian(t *testing.T) {
 	b := jalankanEssay(routerLaporan(t), reqToken("GET", "/admin/ujian/7/cetak/hasil", "", "tok-admin")).Body.String()
+	if !strings.Contains(b, "Nomor peserta") || !strings.Contains(b, ">0007<") {
+		t.Fatal("cetak hasil tidak menampilkan nomor peserta")
+	}
 	for _, mau := range []string{
 		`<p class="meta">PTS &lt;b&gt;</p>`,
 		`href="/admin/laporan"`,

@@ -94,6 +94,7 @@ const (
 	AksiRuangLepas         Aksi = "ruang.lepas"        // G-137: objek siswa, detail {ruang_id, kursi}
 	AksiRuangKosongkan     Aksi = "ruang.kosongkan"    // G-137: seluruh penempatan, detail {siswa}
 	AksiRuangPindah        Aksi = "ruang.pindah"       // RU-01: objek siswa, detail {ruang_id, kursi, tukar_dengan}
+	AksiPengawasAtur       Aksi = "pengawas.atur"      // Beranda admin: penugasan pengawas per ruang dan slot jam
 )
 
 // Kejadian masuk dan keluar (AU-14). Login gagal tidak menyimpan username/NIS/PIN yang diketik.

@@ -209,7 +209,7 @@ func TestDaftarSiswa_SaringStatusDanUrut(t *testing.T) {
 		nis, nama string
 		kelas     uint64
 	}{{"3", "Ani", k9.ID}, {"1", "Budi", k9.ID}, {"2", "Citra", k7.ID}} {
-		baru, err := l.BuatSiswa(ctx, admin, master.MasukanSiswa{NIS: s.nis, Nama: s.nama, KelasID: s.kelas})
+		baru, err := l.BuatSiswa(ctx, admin, master.MasukanSiswa{NIS: "arsip-" + s.nis, NomorPeserta: &s.nis, Nama: s.nama, KelasID: s.kelas})
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -27,7 +27,7 @@ func (l *LayananDB) DaftarSusulan(ctx context.Context, oleh auth.Pelaku, ujianID
 	if err := l.akses.BolehKelolaUjian(ctx, oleh, ujianID); err != nil {
 		return nil, err
 	}
-	rows, err := l.conn.QueryContext(ctx, `SELECT s.id,s.nis,s.nama,k.nama,su.id IS NOT NULL,su.susulan_mulai,su.susulan_selesai,su.susulan_catatan
+	rows, err := l.conn.QueryContext(ctx, `SELECT s.id,s.nomor_peserta,s.nama,k.nama,su.id IS NOT NULL,su.susulan_mulai,su.susulan_selesai,su.susulan_catatan
  FROM siswa s JOIN kelas k ON k.id=s.kelas_id
  JOIN ujian_kelas uk ON uk.kelas_id=s.kelas_id AND uk.ujian_id=?
  LEFT JOIN sesi_ujian su ON su.ujian_id=uk.ujian_id AND su.siswa_id=s.id

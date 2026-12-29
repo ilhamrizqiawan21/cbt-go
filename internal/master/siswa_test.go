@@ -58,6 +58,85 @@ func TestSiswa_Buat(t *testing.T) {
 	}
 }
 
+func TestSiswa_NomorPeserta(t *testing.T) {
+	conn := testdb.Baru(t)
+	admin := seedPengguna(t, conn, "admin_nomor", "admin", true)
+	svc := master.BaruLayanan(conn)
+	ctx := context.Background()
+	kelas, err := svc.BuatKelas(ctx, admin, "7A", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := master.MasukanSiswa{NIS: "2718", Nama: "Siswa Uji", KelasID: kelas.ID}
+	siswa, err := svc.BuatSiswa(ctx, admin, m)
+	if err != nil || siswa.NomorPeserta != "" {
+		t.Fatalf("nomor awal harus kosong: %+v, %v", siswa, err)
+	}
+	nomor := " 0007/A "
+	m.NomorPeserta = &nomor
+	if _, err := svc.UbahSiswa(ctx, admin, siswa.ID, m, true); err != nil {
+		t.Fatal(err)
+	}
+	m.NomorPeserta = nil
+	if _, err := svc.UbahSiswa(ctx, admin, siswa.ID, m, true); err != nil {
+		t.Fatal(err)
+	}
+	baca, err := svc.AmbilSiswa(ctx, siswa.ID)
+	if err != nil || baca.NIS != "2718" || baca.NomorPeserta != "0007/A" {
+		t.Fatalf("NIS atau nomor berubah: %+v, %v", baca, err)
+	}
+	nomor = ""
+	m.NomorPeserta = &nomor
+	baca, err = svc.UbahSiswa(ctx, admin, siswa.ID, m, true)
+	if err != nil || baca.NomorPeserta != "" {
+		t.Fatalf("nomor tidak dikosongkan: %+v, %v", baca, err)
+	}
+}
+
+func TestSiswa_JenisKelamin(t *testing.T) {
+	conn := testdb.Baru(t)
+	admin := seedPengguna(t, conn, "admin_jk", "admin", true)
+	svc := master.BaruLayanan(conn)
+	ctx := context.Background()
+	kelas, err := svc.BuatKelas(ctx, admin, "7A", 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := svc.BuatSiswa(ctx, admin, master.MasukanSiswa{
+		NIS:          "2026991",
+		Nama:         "Budi",
+		JenisKelamin: "laki-laki",
+		KelasID:      kelas.ID,
+	})
+	if err != nil {
+		t.Fatalf("BuatSiswa: %v", err)
+	}
+	if s.JenisKelamin != "L" {
+		t.Fatalf("JenisKelamin = %q, harap L", s.JenisKelamin)
+	}
+	baca, err := svc.AmbilSiswa(ctx, s.ID)
+	if err != nil || baca.JenisKelamin != "L" {
+		t.Fatalf("AmbilSiswa = %+v, %v", baca, err)
+	}
+	ubah, err := svc.UbahSiswa(ctx, admin, s.ID, master.MasukanSiswa{
+		NIS:          "2026991",
+		Nama:         "Siti",
+		JenisKelamin: "p",
+		KelasID:      kelas.ID,
+	}, true)
+	if err != nil || ubah.JenisKelamin != "P" {
+		t.Fatalf("UbahSiswa = %+v, %v", ubah, err)
+	}
+	if _, err := svc.BuatSiswa(ctx, admin, master.MasukanSiswa{
+		NIS:          "2026992",
+		Nama:         "Anonim",
+		JenisKelamin: "X",
+		KelasID:      kelas.ID,
+	}); !errors.Is(err, master.ErrInputSiswa) {
+		t.Fatalf("jenis kelamin tidak sah harus ErrInputSiswa, got %v", err)
+	}
+}
+
 func TestSiswa_InputTidakSah(t *testing.T) {
 	conn := testdb.Baru(t)
 	adminID := seedPengguna(t, conn, "admin_s3", "admin", true)
@@ -186,8 +265,8 @@ func TestSiswa_Daftar(t *testing.T) {
 	// Seed 120 siswa cepat lewat SQL (118 di k7, 2 khusus karakter % dan _ di k8).
 	for i := 1; i <= 118; i++ {
 		if _, err := conn.Exec(
-			`INSERT INTO siswa (nis, nama, kelas_id, aktif) VALUES (?, ?, ?, TRUE)`,
-			fmt.Sprintf("D-%03d", i), fmt.Sprintf("Murid %03d", i), k7.ID,
+			`INSERT INTO siswa (nis, nomor_peserta, nama, kelas_id, aktif) VALUES (?, ?, ?, ?, TRUE)`,
+			fmt.Sprintf("D-%03d", i), fmt.Sprintf("D-%03d", i), fmt.Sprintf("Murid %03d", i), k7.ID,
 		); err != nil {
 			t.Fatalf("seed siswa %d: %v", i, err)
 		}

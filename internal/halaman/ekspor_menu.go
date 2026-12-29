@@ -216,7 +216,7 @@ func tanganiEksporRuangDenah(d Deps, pdf bool) http.HandlerFunc {
 			return
 		}
 		tabel := tabelEkspor(d, denah.Ruang.Nama, "Daftar peserta ruang", denah.Ruang.Nama)
-		tabel.Kolom = []string{"No", "Bangku", "Posisi", "NIS", "Nama", "Kelas", "Tanda tangan"}
+		tabel.Kolom = []string{"No", "Bangku", "Posisi", "Nomor peserta", "Nama", "Kelas", "Tanda tangan"}
 		for _, b := range denah.Bangku {
 			if b.Kiri != nil {
 				tabel.Baris = append(tabel.Baris, []string{

@@ -4,7 +4,7 @@
   <div class="kepala-monitor">
     <div class="kepala-monitor-kiri">
       <h1 class="judul-halaman">{{.Monitor.Judul}}</h1>
-      <p class="meta">{{if .DaftarKelas}}Kelas {{.DaftarKelas}} · {{end}}{{.Monitor.JumlahSoal}} soal · terkunci otomatis setelah {{.Monitor.BatasPelanggaran}} pelanggaran</p>
+      <p class="meta"><span id="nama-kelas-monitor">{{if .DaftarKelas}}Kelas {{.DaftarKelas}} · {{end}}</span>{{.Monitor.JumlahSoal}} soal · terkunci otomatis setelah {{.Monitor.BatasPelanggaran}} pelanggaran</p>
     </div>
     <div class="kepala-monitor-kanan">
       <button type="button" id="tombol-tambah-semua" class="tombol" disabled>Tambah waktu</button>
@@ -45,22 +45,25 @@
   <div id="pita-galat-monitor" class="peringatan-galat" role="alert" hidden></div>
   <div id="umum-monitor" class="sr-only" aria-live="polite"></div>
 
+  <details class="progres-monitor" open>
+    <summary>Progres per kelas <span class="meta" id="total-kelas-monitor"></span></summary>
+    <div id="progres-kelas">Memuat progres kelas…</div>
+  </details>
+
   <section class="blok-daftar" aria-labelledby="judul-peserta">
     <h2 id="judul-peserta" class="sr-only">Peserta</h2>
     <div class="monitor-alat">
     <div class="bilah-filter">
       <div class="input-grup input-grup-cari">
         <svg class="ikon ikon-cari" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
-        <label class="sr-only" for="cari-monitor">Cari nama atau NIS</label>
-        <input class="input input-cari" id="cari-monitor" type="search" placeholder="Cari nama atau NIS" autocomplete="off">
+        <label class="sr-only" for="cari-monitor">Cari nama atau nomor peserta</label>
+        <input class="input input-cari" id="cari-monitor" type="search" placeholder="Cari nama atau nomor peserta" autocomplete="off">
       </div>
-      {{if gt (len .KelasList) 1}}
       <label class="sr-only" for="kelas-monitor">Kelas</label>
-      <select class="select select-auto" id="kelas-monitor">
+      <select class="select select-auto" id="kelas-monitor"{{if lt (len .KelasList) 2}} hidden{{end}}>
         <option value="">Semua kelas</option>
         {{range .KelasList}}<option value="{{.}}">{{.}}</option>{{end}}
       </select>
-      {{end}}
     </div>
       <button type="button" id="tambah-semua-hp" class="tautan-panel hanya-hp" disabled>Tambah waktu semua</button>
       {{if .BisaUmumkan}}<a class="tautan-panel" href="{{.AwalPeran}}/ujian/{{.Monitor.UjianID}}/susulan">{{if eq .Pelaku.Peran "admin"}}Susulan dan reset{{else}}Susulan &amp; reset siswa{{end}}</a>{{end}}

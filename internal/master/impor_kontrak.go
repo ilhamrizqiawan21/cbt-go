@@ -39,22 +39,23 @@ const (
 // besar/kecil, spasi di tepi diabaikan. Kolom lain yang tidak dikenal -> ErrFileImpor,
 // kecuali "pin" dari template lama: diterima tetapi nilainya diabaikan (login siswa
 // memakai PIN mapel, bukan PIN per siswa).
-var KolomImpor = []string{"nis", "nama", "kelas"}
+var KolomImpor = []string{"nomor_peserta", "nama", "kelas"}
 
 // BarisImpor adalah satu baris data file, belum divalidasi.
 // Baris = nomor baris di file (header = 1), untuk laporan galat.
 type BarisImpor struct {
-	Baris int
-	NIS   string
-	Nama  string
-	Kelas string // nama kelas (kelas.nama), dicocokkan tidak peka huruf
+	Baris        int
+	NIS          string
+	Nama         string
+	Kelas        string // nama kelas (kelas.nama), dicocokkan tidak peka huruf
+	JenisKelamin string // opsional: "", "L", "P"
 }
 
 // GalatBaris adalah satu masalah pada satu baris. Pesan berbahasa Indonesia,
 // siap tampil, TIDAK PERNAH memuat PIN.
 type GalatBaris struct {
 	Baris int
-	Kolom string // "nis" | "nama" | "kelas"
+	Kolom string // "nis" | "nama" | "kelas" | "jenis_kelamin"
 	Pesan string
 }
 
@@ -67,11 +68,12 @@ type HasilImpor struct {
 
 // SiswaImpor adalah baris yang lolos validasi.
 type SiswaImpor struct {
-	Baris     int
-	NIS       string
-	Nama      string
-	KelasID   uint64
-	NamaKelas string
+	Baris        int
+	NIS          string
+	Nama         string
+	JenisKelamin string
+	KelasID      uint64
+	NamaKelas    string
 }
 
 // SiswaTerimpor dikembalikan SimpanImpor untuk ditampilkan di hasil impor.

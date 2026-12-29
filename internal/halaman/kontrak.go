@@ -95,6 +95,7 @@ type PembacaLog interface {
 // sudah tersaring peran. AktivitasTerbaru hanya dipanggil untuk admin.
 type PembacaDasbor interface {
 	StatusUjian(ctx context.Context, ids []uint64) (map[uint64]laporan.StatusUjian, error)
+	StatusKelas(ctx context.Context, ids []uint64) (map[uint64][]laporan.StatusKelas, error)
 	AktivitasTerbaru(ctx context.Context, batas int) ([]laporan.Aktivitas, error)
 }
 

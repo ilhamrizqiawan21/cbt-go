@@ -154,7 +154,7 @@ func TestSiswaLogin_PostDanLogout(t *testing.T) {
 				t.Fatalf("status=%d, harap 401", rec.Code)
 			}
 			body := rec.Body.String()
-			if !strings.Contains(body, "NIS atau PIN salah.") || !strings.Contains(body, `value="3026"`) || strings.Contains(body, "998877") {
+			if !strings.Contains(body, "Nomor peserta atau PIN salah.") || !strings.Contains(body, `value="3026"`) || strings.Contains(body, "998877") {
 				t.Fatalf("respons gagal tidak sesuai: %s", body)
 			}
 		})

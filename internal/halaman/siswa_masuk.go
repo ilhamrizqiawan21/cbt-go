@@ -61,7 +61,7 @@ func tanganiSiswaLoginPost(d Deps) http.HandlerFunc {
 			_ = d.Renderer.Render(w, http.StatusUnauthorized, "siswa-login", dataSiswaLogin{
 				Judul:    "Masuk Siswa",
 				NIS:      nis,
-				Galat:    "NIS atau PIN salah.",
+				Galat:    "Nomor peserta atau PIN salah.",
 				Aplikasi: apk,
 			})
 			return

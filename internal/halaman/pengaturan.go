@@ -8,8 +8,12 @@ import (
 )
 
 const (
-	pesanNamaSekolah = "Nama sekolah wajib diisi, maksimal 150 karakter."
-	pesanKopLaporan  = "Kop laporan maksimal 500 karakter."
+	pesanNamaSekolah   = "Nama sekolah wajib diisi, maksimal 150 karakter."
+	pesanKopLaporan    = "Kop laporan maksimal 500 karakter."
+	pesanNPSN          = "NPSN maksimal 30 karakter."
+	pesanAlamatSekolah = "Alamat sekolah maksimal 300 karakter."
+	pesanKepalaSekolah = "Nama kepala sekolah maksimal 150 karakter."
+	pesanAkreditasi    = "Akreditasi maksimal 30 karakter."
 )
 
 type pilihanWarna struct {
@@ -30,23 +34,31 @@ var pilihanWarnaDasar = []pilihanWarna{
 
 type dataPengaturan struct {
 	Layout
-	PilihanWarna []pilihanWarna
-	Warna        string
-	GalatWarna   string
-	TahunAktif   *master.TahunAjaran
-	GalatTahun   bool
-	PesanSukses  string
-	Nama         string
-	Kop          string
-	GalatNama    string
-	GalatKop     string
-	GalatUmum    string
-	GalatLogo    string
-	GalatLatar   string
-	BisaLatar    bool
-	BisaTahun    bool
-	BisaAkun     bool
-	BisaBackup   bool
+	PilihanWarna    []pilihanWarna
+	Warna           string
+	GalatWarna      string
+	TahunAktif      *master.TahunAjaran
+	GalatTahun      bool
+	PesanSukses     string
+	Nama            string
+	Kop             string
+	NPSN            string
+	Alamat          string
+	KepalaSekolah   string
+	Akreditasi      string
+	GalatNama       string
+	GalatKop        string
+	GalatNPSN       string
+	GalatAlamat     string
+	GalatKepala     string
+	GalatAkreditasi string
+	GalatUmum       string
+	GalatLogo       string
+	GalatLatar      string
+	BisaLatar       bool
+	BisaTahun       bool
+	BisaAkun        bool
+	BisaBackup      bool
 }
 
 func renderPengaturan(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.Pelaku, status int, data *dataPengaturan) {
@@ -95,9 +107,13 @@ func tanganiPengaturanGet(d Deps) http.HandlerFunc {
 		}
 		p := d.Sekolah.Ambil()
 		renderPengaturan(w, r, d, pelaku, http.StatusOK, &dataPengaturan{
-			PesanSukses: pesanPengaturanMap[r.URL.Query().Get("pesan")],
-			Nama:        p.NamaSekolah,
-			Kop:         p.KopLaporan,
+			PesanSukses:   pesanPengaturanMap[r.URL.Query().Get("pesan")],
+			Nama:          p.NamaSekolah,
+			Kop:           p.KopLaporan,
+			NPSN:          p.NPSN,
+			Alamat:        p.Alamat,
+			KepalaSekolah: p.KepalaSekolah,
+			Akreditasi:    p.Akreditasi,
 		})
 	}
 }
@@ -125,12 +141,40 @@ func tanganiPengaturanSimpan(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusBadRequest)
 			return
 		}
-		mentah := master.Pengaturan{NamaSekolah: r.FormValue("nama_sekolah"), KopLaporan: r.FormValue("kop_laporan")}
-		mentah.WarnaDasar = d.Sekolah.Ambil().WarnaDasar
+		sekarang := d.Sekolah.Ambil()
+		mentah := master.Pengaturan{
+			NamaSekolah:   r.FormValue("nama_sekolah"),
+			KopLaporan:    r.FormValue("kop_laporan"),
+			WarnaDasar:    sekarang.WarnaDasar,
+			NPSN:          sekarang.NPSN,
+			Alamat:        sekarang.Alamat,
+			KepalaSekolah: sekarang.KepalaSekolah,
+			Akreditasi:    sekarang.Akreditasi,
+		}
 		if r.PostForm.Has("warna_dasar") {
 			mentah.WarnaDasar = r.PostForm.Get("warna_dasar")
 		}
-		data := dataPengaturan{Nama: mentah.NamaSekolah, Kop: mentah.KopLaporan, Warna: mentah.WarnaDasar}
+		if r.PostForm.Has("npsn") {
+			mentah.NPSN = r.PostForm.Get("npsn")
+		}
+		if r.PostForm.Has("alamat_sekolah") {
+			mentah.Alamat = r.PostForm.Get("alamat_sekolah")
+		}
+		if r.PostForm.Has("kepala_sekolah") {
+			mentah.KepalaSekolah = r.PostForm.Get("kepala_sekolah")
+		}
+		if r.PostForm.Has("akreditasi") {
+			mentah.Akreditasi = r.PostForm.Get("akreditasi")
+		}
+		data := dataPengaturan{
+			Nama:          mentah.NamaSekolah,
+			Kop:           mentah.KopLaporan,
+			Warna:         mentah.WarnaDasar,
+			NPSN:          mentah.NPSN,
+			Alamat:        mentah.Alamat,
+			KepalaSekolah: mentah.KepalaSekolah,
+			Akreditasi:    mentah.Akreditasi,
+		}
 		if r.PostForm.Has("warna_dasar") && !master.WarnaDasarSah(mentah.WarnaDasar) {
 			data.GalatWarna = "Pilih warna dasar yang tersedia."
 		}
@@ -143,7 +187,20 @@ func tanganiPengaturanSimpan(d Deps) http.HandlerFunc {
 		if _, err := master.NormalisasiPengaturan(master.Pengaturan{NamaSekolah: "x", KopLaporan: mentah.KopLaporan}); err != nil {
 			data.GalatKop = pesanKopLaporan
 		}
-		if data.GalatNama != "" || data.GalatKop != "" || data.GalatWarna != "" {
+		if _, err := master.NormalisasiPengaturan(master.Pengaturan{NamaSekolah: "x", NPSN: mentah.NPSN}); err != nil {
+			data.GalatNPSN = pesanNPSN
+		}
+		if _, err := master.NormalisasiPengaturan(master.Pengaturan{NamaSekolah: "x", Alamat: mentah.Alamat}); err != nil {
+			data.GalatAlamat = pesanAlamatSekolah
+		}
+		if _, err := master.NormalisasiPengaturan(master.Pengaturan{NamaSekolah: "x", KepalaSekolah: mentah.KepalaSekolah}); err != nil {
+			data.GalatKepala = pesanKepalaSekolah
+		}
+		if _, err := master.NormalisasiPengaturan(master.Pengaturan{NamaSekolah: "x", Akreditasi: mentah.Akreditasi}); err != nil {
+			data.GalatAkreditasi = pesanAkreditasi
+		}
+		if data.GalatNama != "" || data.GalatKop != "" || data.GalatWarna != "" ||
+			data.GalatNPSN != "" || data.GalatAlamat != "" || data.GalatKepala != "" || data.GalatAkreditasi != "" {
 			renderPengaturan(w, r, d, pelaku, http.StatusBadRequest, &data)
 			return
 		}

@@ -3,7 +3,7 @@
   <button type="button" class="tombol tombol-ikon tombol-menu" data-menu="sidebar-utama" aria-label="Buka menu" title="Buka menu" aria-controls="sidebar-utama" aria-expanded="false">
     <svg class="ikon ikon-24" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-menu"></use></svg>
   </button>
-  <span class="topbar-sekolah">{{namaSekolah}}</span>
+  <span class="topbar-sekolah">{{if logoSekolahAda}}<img class="logo-sekolah topbar-logo" src="/logo-sekolah" width="24" height="24" alt="">{{end}}<span>{{namaSekolah}}</span></span>
   {{template "tombol-tema" .}}
 </header>
 {{end}}

@@ -50,7 +50,7 @@ func TestImporEssay_TemplateMemuatSiswaDanKolomSoal(t *testing.T) {
 		t.Fatalf("kode %d header %q", rec.Code, rec.Header().Get("Content-Disposition"))
 	}
 	b := rec.Body.String()
-	if !strings.Contains(b, "nis,nama,soal 3,soal 4") || !strings.Contains(b, "1001,Ani <i>,2.50,") {
+	if !strings.Contains(b, "nomor_peserta,nama,soal 3,soal 4") || !strings.Contains(b, "1001,Ani <i>,2.50,") {
 		t.Fatalf("isi template salah: %q", b)
 	}
 	if ep.pelaku.ID != 8 {
@@ -66,7 +66,7 @@ func TestImporEssay_PratinjauTanpaGalatMenampilkanFormSimpan(t *testing.T) {
 		},
 		TanpaPerubahan: 1,
 	}}
-	rec := jalankanEssay(routerEssay(t, ep), reqImporEssay("/admin/ujian/7/nilai-essay/impor", "nilai.csv", "nis;soal 3\n1001;1\n", "tok-admin", t))
+	rec := jalankanEssay(routerEssay(t, ep), reqImporEssay("/admin/ujian/7/nilai-essay/impor", "nilai.csv", "nomor_peserta;soal 3\n1001;1\n", "tok-admin", t))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("kode %d", rec.Code)
 	}
@@ -86,9 +86,9 @@ func TestImporEssay_PratinjauTanpaGalatMenampilkanFormSimpan(t *testing.T) {
 
 func TestImporEssay_PratinjauBerGalatTanpaFormSimpan(t *testing.T) {
 	ep := &essayPalsu{papan: papanContoh(), hasilImpor: penilaian.HasilImporEssay{
-		Galat: []penilaian.GalatImporEssay{{Baris: 3, Kolom: "soal 3", Pesan: "Skor harus angka 0 sampai 4.00."}, {Baris: 5, Kolom: "nis", Pesan: "NIS 9 tidak punya sesi selesai pada ujian ini."}},
+		Galat: []penilaian.GalatImporEssay{{Baris: 3, Kolom: "soal 3", Pesan: "Skor harus angka 0 sampai 4.00."}, {Baris: 5, Kolom: "nomor_peserta", Pesan: "NIS 9 tidak punya sesi selesai pada ujian ini."}},
 	}}
-	rec := jalankanEssay(routerEssay(t, ep), reqImporEssay("/guru/ujian/7/nilai-essay/impor", "nilai.csv", "nis;soal 3\n1001;9\n", "tok-guru", t))
+	rec := jalankanEssay(routerEssay(t, ep), reqImporEssay("/guru/ujian/7/nilai-essay/impor", "nilai.csv", "nomor_peserta;soal 3\n1001;9\n", "tok-guru", t))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("kode %d", rec.Code)
 	}
@@ -100,7 +100,7 @@ func TestImporEssay_PratinjauBerGalatTanpaFormSimpan(t *testing.T) {
 
 func TestImporEssay_TanpaPerubahan(t *testing.T) {
 	ep := &essayPalsu{papan: papanContoh(), hasilImpor: penilaian.HasilImporEssay{TanpaPerubahan: 3}}
-	rec := jalankanEssay(routerEssay(t, ep), reqImporEssay("/admin/ujian/7/nilai-essay/impor", "nilai.csv", "nis;soal 3\n1001;2.5\n", "tok-admin", t))
+	rec := jalankanEssay(routerEssay(t, ep), reqImporEssay("/admin/ujian/7/nilai-essay/impor", "nilai.csv", "nomor_peserta;soal 3\n1001;2.5\n", "tok-admin", t))
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Tidak ada perubahan") || strings.Contains(rec.Body.String(), "Simpan ") {
 		t.Fatalf("kode %d", rec.Code)
 	}
@@ -123,7 +123,7 @@ func TestImporEssay_FileTidakSah(t *testing.T) {
 
 func TestImporEssay_GuruLain403(t *testing.T) {
 	ep := &essayPalsu{papan: papanContoh(), errImpor: akses.ErrTidakBerwenang}
-	rec := jalankanEssay(routerEssay(t, ep), reqImporEssay("/guru/ujian/7/nilai-essay/impor", "nilai.csv", "nis;soal 3\n1001;1\n", "tok-guru", t))
+	rec := jalankanEssay(routerEssay(t, ep), reqImporEssay("/guru/ujian/7/nilai-essay/impor", "nilai.csv", "nomor_peserta;soal 3\n1001;1\n", "tok-guru", t))
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("kode %d", rec.Code)
 	}

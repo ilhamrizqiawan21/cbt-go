@@ -19,15 +19,15 @@ func (l *Layanan) RekapPelanggaran(ctx context.Context, p auth.Pelaku, ujianID u
 	if err := l.akses.BolehKelolaUjian(ctx, p, ujianID); err != nil {
 		return nil, err
 	}
-	rs, err := l.conn.QueryContext(ctx, `SELECT sw.nis, sw.nama, k.nama, pl.jenis, COUNT(*)
+	rs, err := l.conn.QueryContext(ctx, `SELECT sw.nomor_peserta, sw.nama, k.nama, pl.jenis, COUNT(*)
 		FROM sesi_ujian su
 		JOIN pelanggaran pl ON pl.sesi_id = su.id
 		JOIN siswa sw ON sw.id = su.siswa_id
 		LEFT JOIN riwayat_peserta_ujian r ON r.ujian_id = su.ujian_id AND r.siswa_id = su.siswa_id
 		JOIN kelas k ON k.id = COALESCE(r.kelas_id, sw.kelas_id)
 		WHERE su.ujian_id = ?
-		GROUP BY sw.nis, sw.nama, k.nama, pl.jenis
-		ORDER BY k.nama, sw.nama, sw.nis, pl.jenis`, ujianID)
+		GROUP BY sw.nomor_peserta, sw.nama, k.nama, pl.jenis
+		ORDER BY k.nama, sw.nama, sw.nomor_peserta, pl.jenis`, ujianID)
 	if err != nil {
 		return nil, fmt.Errorf("laporan: muat rekap pelanggaran: %w", err)
 	}

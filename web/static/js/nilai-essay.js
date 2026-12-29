@@ -11,10 +11,24 @@
   var hanyaBelum = form.querySelector("[data-hanya-belum]");
   var kosong = form.querySelector("[data-kosong-essay]");
   var statusSimpan = form.querySelector("[data-status-simpan]");
+  var navFokus = form.querySelector("[data-nav-fokus]");
+  var posisiFokus = form.querySelector("[data-posisi-fokus]");
+  var petunjukDaftar = form.querySelector("[data-petunjuk-daftar]");
+  var tombolMode = Array.prototype.slice.call(form.querySelectorAll("[data-mode-essay]"));
   var barisList = Array.prototype.slice.call(form.querySelectorAll("[data-baris-essay]"));
   var inputList = Array.prototype.slice.call(form.querySelectorAll(".input-skor-essay input[data-maks]"));
   var sedangSubmit = false;
-  // HO-359 #11: nilai awal dibaca sekali; tiap ketukan hanya sel itu yang dihitung ulang.
+  var modeFokus = false;
+  var indeksFokus = 0;
+
+  // Hitung total bobot essay dari input di baris pertama.
+  var totalMaksEssay = 0;
+  if (barisList.length > 0) {
+    barisList[0].querySelectorAll("input[data-maks]").forEach(function (el) {
+      totalMaksEssay += parseFloat(el.dataset.maks || "0");
+    });
+  }
+
   var keadaan = new Map();
   var jumlahGalat = 0;
   var jumlahBerubah = 0;
@@ -28,6 +42,38 @@
 
   function formatMaks(raw) {
     return String(raw || "").replace(".", ",");
+  }
+
+  function formatTotal(angka) {
+    return angka.toFixed(2).replace(".", ",");
+  }
+
+  function perbaruiTotalBaris(tr) {
+    if (!tr) return;
+    var selTotal = tr.querySelector("[data-total-essay]");
+    if (!selTotal) return;
+    var total = 0;
+    var adaIsi = false;
+    var adaSalah = false;
+    tr.querySelectorAll("input[data-maks]").forEach(function (inp) {
+      var p = parseAngka(inp.value);
+      var maks = parseFloat(inp.dataset.maks || "0");
+      if (!p.sah || (!p.kosong && p.nilai > maks)) {
+        adaSalah = true;
+        return;
+      }
+      if (!p.kosong) {
+        adaIsi = true;
+        total += p.nilai;
+      }
+    });
+    if (adaSalah) {
+      selTotal.textContent = "—";
+    } else if (!adaIsi) {
+      selTotal.textContent = "0,00 / " + formatTotal(totalMaksEssay);
+    } else {
+      selTotal.textContent = formatTotal(total) + " / " + formatTotal(totalMaksEssay);
+    }
   }
 
   function validasiInput(inp) {
@@ -59,6 +105,7 @@
     jumlahBerubah += berubah - k.berubah;
     k.salah = salah;
     k.berubah = berubah;
+    perbaruiTotalBaris(inp.closest("tr"));
   }
 
   function hitungPerubahan(inp) {
@@ -84,25 +131,107 @@
     return { berubah: berubah, galat: galat };
   }
 
-  function saringBaris() {
+  function barisLolosFilter() {
     var kata = cari ? cari.value.trim().toLowerCase() : "";
     var kls = kelas ? kelas.value : "";
     var belum = hanyaBelum ? hanyaBelum.checked : false;
-    var tampil = 0;
-    barisList.forEach(function (tr) {
+    return barisList.filter(function (tr) {
       var cocokKata = !kata ||
         (tr.dataset.nama || "").toLowerCase().indexOf(kata) !== -1 ||
         (tr.dataset.nis || "").toLowerCase().indexOf(kata) !== -1;
       var cocokKelas = !kls || tr.dataset.kelas === kls;
       var cocokStatus = !belum || tr.hasAttribute("data-belum");
-      var lihat = cocokKata && cocokKelas && cocokStatus;
-      tr.hidden = !lihat;
-      if (lihat) tampil++;
+      return cocokKata && cocokKelas && cocokStatus;
     });
-    if (kosong) kosong.hidden = tampil > 0;
   }
 
-  function fokusBerikut(inp, arah) {
+  function terapkanTampilan() {
+    var cocok = barisLolosFilter();
+    var setCocok = new Set(cocok);
+    if (indeksFokus >= cocok.length) indeksFokus = Math.max(0, cocok.length - 1);
+    if (indeksFokus < 0) indeksFokus = 0;
+
+    barisList.forEach(function (tr) {
+      if (!setCocok.has(tr)) {
+        tr.hidden = true;
+        return;
+      }
+      if (modeFokus) {
+        tr.hidden = tr !== cocok[indeksFokus];
+      } else {
+        tr.hidden = false;
+      }
+    });
+
+    if (kosong) kosong.hidden = cocok.length > 0;
+    form.classList.toggle("mode-fokus-essay", modeFokus);
+    if (navFokus) navFokus.hidden = !modeFokus;
+    if (petunjukDaftar) petunjukDaftar.hidden = modeFokus;
+    if (posisiFokus) {
+      posisiFokus.textContent = cocok.length > 0
+        ? "Siswa " + (indeksFokus + 1) + " dari " + cocok.length
+        : "Tidak ada siswa";
+    }
+    var prevBtn = form.querySelector('[data-fokus-geser="-1"]');
+    var nextBtn = form.querySelector('[data-fokus-geser="1"]');
+    if (prevBtn) prevBtn.disabled = indeksFokus <= 0 || cocok.length === 0;
+    if (nextBtn) nextBtn.disabled = indeksFokus >= cocok.length - 1 || cocok.length === 0;
+    tombolMode.forEach(function (b) {
+      var aktif = (b.dataset.modeEssay === "fokus") === modeFokus;
+      b.setAttribute("aria-pressed", aktif ? "true" : "false");
+    });
+  }
+
+  function fokusInputPertamaBaris(tr) {
+    if (!tr) return;
+    var inp = tr.querySelector("input[data-maks]");
+    if (inp) {
+      inp.focus();
+      inp.select();
+    }
+  }
+
+  function geserSiswaFokus(arah) {
+    var cocok = barisLolosFilter();
+    if (cocok.length === 0) return;
+    indeksFokus = Math.max(0, Math.min(cocok.length - 1, indeksFokus + arah));
+    terapkanTampilan();
+    fokusInputPertamaBaris(cocok[indeksFokus]);
+  }
+
+  // Navigasi PER SISWA: kiri -> kanan antar soal pada siswa yang sama,
+  // lalu otomatis ke soal pertama siswa berikutnya.
+  function fokusPerSiswa(inp, arah) {
+    var cocok = barisLolosFilter();
+    var tr = inp.closest("tr");
+    var idxBaris = cocok.indexOf(tr);
+    if (idxBaris === -1) return;
+
+    var inputsBaris = Array.prototype.slice.call(tr.querySelectorAll("input[data-maks]"));
+    var idxKol = inputsBaris.indexOf(inp);
+    var nextKol = idxKol + arah;
+    if (nextKol >= 0 && nextKol < inputsBaris.length) {
+      inputsBaris[nextKol].focus();
+      inputsBaris[nextKol].select();
+      return;
+    }
+
+    var nextBaris = cocok[idxBaris + (arah > 0 ? 1 : -1)];
+    if (!nextBaris) return;
+    if (modeFokus) {
+      indeksFokus = idxBaris + (arah > 0 ? 1 : -1);
+      terapkanTampilan();
+    }
+    var inputsNext = Array.prototype.slice.call(nextBaris.querySelectorAll("input[data-maks]"));
+    var target = arah > 0 ? inputsNext[0] : inputsNext[inputsNext.length - 1];
+    if (target) {
+      target.focus();
+      target.select();
+    }
+  }
+
+  // Navigasi vertikal (ArrowUp/ArrowDown): tetap di kolom soal yang sama.
+  function fokusKolom(inp, arah) {
     var kol = inp.dataset.kolom;
     var kandidat = inputList.filter(function (el) {
       var tr = el.closest("tr");
@@ -120,15 +249,42 @@
     var awal = form.querySelector('input[name="' + inp.name.replace("skor_", "awal_") + '"]');
     keadaan.set(inp, { awal: awal ? awal.value.trim() : "", salah: false, berubah: false });
   });
+  barisList.forEach(perbaruiTotalBaris);
 
   form.addEventListener("input", function (ev) {
     if (keadaan.has(ev.target)) hitungPerubahan(ev.target);
-    if (ev.target === cari) saringBaris();
+    if (ev.target === cari) {
+      indeksFokus = 0;
+      terapkanTampilan();
+    }
   });
   form.addEventListener("change", function (ev) {
-    if (ev.target === kelas || ev.target === hanyaBelum) saringBaris();
+    if (ev.target === kelas || ev.target === hanyaBelum) {
+      indeksFokus = 0;
+      terapkanTampilan();
+    }
   });
   form.addEventListener("click", function (ev) {
+    var tombolModeKlik = ev.target.closest("[data-mode-essay]");
+    if (tombolModeKlik) {
+      var inginFokus = tombolModeKlik.dataset.modeEssay === "fokus";
+      if (inginFokus !== modeFokus) {
+        modeFokus = inginFokus;
+        terapkanTampilan();
+        if (modeFokus) {
+          var cocok = barisLolosFilter();
+          fokusInputPertamaBaris(cocok[indeksFokus]);
+        }
+      }
+      return;
+    }
+
+    var geser = ev.target.closest("[data-fokus-geser]");
+    if (geser) {
+      geserSiswaFokus(parseInt(geser.dataset.fokusGeser, 10) || 1);
+      return;
+    }
+
     var tombol = ev.target.closest("[data-isi-maks]");
     if (!tombol) return;
     var wadah = tombol.closest(".input-skor-essay");
@@ -136,26 +292,39 @@
     if (!inp) return;
     inp.value = formatMaks(tombol.dataset.isiMaks);
     hitungPerubahan(inp);
-    fokusBerikut(inp, 1);
+    fokusPerSiswa(inp, 1);
   });
   form.addEventListener("keydown", function (ev) {
     if (!ev.target.matches(".input-skor-essay input[data-maks]")) return;
     if (ev.key === "Enter") {
       ev.preventDefault();
-      if (validasiInput(ev.target)) fokusBerikut(ev.target, ev.shiftKey ? -1 : 1);
+      if (validasiInput(ev.target)) fokusPerSiswa(ev.target, ev.shiftKey ? -1 : 1);
     } else if (ev.key === "ArrowDown") {
       ev.preventDefault();
-      fokusBerikut(ev.target, 1);
+      if (modeFokus) geserSiswaFokus(1);
+      else fokusKolom(ev.target, 1);
     } else if (ev.key === "ArrowUp") {
       ev.preventDefault();
-      fokusBerikut(ev.target, -1);
+      if (modeFokus) geserSiswaFokus(-1);
+      else fokusKolom(ev.target, -1);
     }
   });
   form.addEventListener("submit", function (ev) {
     if (hitungPerubahan().galat > 0) {
       ev.preventDefault();
       var salah = form.querySelector('.input-skor-essay input[aria-invalid="true"]');
-      if (salah) salah.focus();
+      if (salah) {
+        var tr = salah.closest("tr");
+        if (modeFokus && tr) {
+          var cocok = barisLolosFilter();
+          var idx = cocok.indexOf(tr);
+          if (idx >= 0) {
+            indeksFokus = idx;
+            terapkanTampilan();
+          }
+        }
+        salah.focus();
+      }
       return;
     }
     sedangSubmit = true;
@@ -167,5 +336,5 @@
     }
   });
 
-  saringBaris();
+  terapkanTampilan();
 })();

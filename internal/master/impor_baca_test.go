@@ -62,7 +62,7 @@ func buatXLSX(t *testing.T, sheets map[string][][]string, teksKolom ...string) [
 
 func TestBacaImpor_CSV(t *testing.T) {
 	t.Run("koma standar", func(t *testing.T) {
-		csv := "nis,nama,kelas,pin\n2026001,Budi Santoso,7A,123456\n2026002,Siti Aminah,7B,\n"
+		csv := "nomor_peserta,nama,kelas,pin\n2026001,Budi Santoso,7A,123456\n2026002,Siti Aminah,7B,\n"
 		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
 		if err != nil {
 			t.Fatalf("BacaImpor: %v", err)
@@ -79,7 +79,7 @@ func TestBacaImpor_CSV(t *testing.T) {
 	})
 
 	t.Run("titik koma", func(t *testing.T) {
-		csv := "nis;nama;kelas;pin\n2026001;Budi;7A;654321\n"
+		csv := "nomor_peserta;nama;kelas;pin\n2026001;Budi;7A;654321\n"
 		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
 		if err != nil || len(baris) != 1 || baris[0].NIS != "2026001" {
 			t.Fatalf("got baris=%+v err=%v", baris, err)
@@ -87,7 +87,7 @@ func TestBacaImpor_CSV(t *testing.T) {
 	})
 
 	t.Run("BOM UTF-8", func(t *testing.T) {
-		csv := "\xef\xbb\xbfnis,nama,kelas,pin\n2026001,Budi,7A,123456\n"
+		csv := "\xef\xbb\xbfnomor_peserta,nama,kelas,pin\n2026001,Budi,7A,123456\n"
 		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
 		if err != nil || len(baris) != 1 || baris[0].NIS != "2026001" {
 			t.Fatalf("got baris=%+v err=%v", baris, err)
@@ -95,7 +95,7 @@ func TestBacaImpor_CSV(t *testing.T) {
 	})
 
 	t.Run("header beda huruf dan urutan, kolom pin lama diabaikan", func(t *testing.T) {
-		csv := " Kelas , Nama , NIS , PIN \n7A,Budi,2026001,111222\n"
+		csv := " Kelas , Nama , nomor_peserta , PIN \n7A,Budi,2026001,111222\n"
 		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
 		if err != nil || len(baris) != 1 {
 			t.Fatalf("got baris=%+v err=%v", baris, err)
@@ -106,7 +106,7 @@ func TestBacaImpor_CSV(t *testing.T) {
 	})
 
 	t.Run("tanpa kolom pin (template baru)", func(t *testing.T) {
-		csv := "nis,nama,kelas\n2026001,Budi,7A\n"
+		csv := "nomor_peserta,nama,kelas\n2026001,Budi,7A\n"
 		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
 		if err != nil || len(baris) != 1 {
 			t.Fatalf("got baris=%+v err=%v", baris, err)
@@ -114,7 +114,7 @@ func TestBacaImpor_CSV(t *testing.T) {
 	})
 
 	t.Run("baris kosong dilewati", func(t *testing.T) {
-		csv := "nis,nama,kelas,pin\n , , , \n2026001,Budi,7A,\n\t,\t,,\n2026002,Siti,7B,123456\n"
+		csv := "nomor_peserta,nama,kelas,pin\n , , , \n2026001,Budi,7A,\n\t,\t,,\n2026002,Siti,7B,123456\n"
 		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
 		if err != nil || len(baris) != 2 {
 			t.Fatalf("got len=%d err=%v", len(baris), err)
@@ -125,7 +125,7 @@ func TestBacaImpor_CSV(t *testing.T) {
 	})
 
 	t.Run("baris kosong asli", func(t *testing.T) {
-		csv := "nis,nama,kelas\n001,A,7A\n\n\n002,B,7B\n"
+		csv := "nomor_peserta,nama,kelas\n001,A,7A\n\n\n002,B,7B\n"
 		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
 		if err != nil || len(baris) != 2 {
 			t.Fatalf("got len=%d err=%v", len(baris), err)
@@ -136,7 +136,7 @@ func TestBacaImpor_CSV(t *testing.T) {
 	})
 
 	t.Run("sel berkutip multi-baris", func(t *testing.T) {
-		csv := "nis,nama,kelas\n001,\"Budi\nSantoso\",7A\n002,Siti,7B\n"
+		csv := "nomor_peserta,nama,kelas\n001,\"Budi\nSantoso\",7A\n002,Siti,7B\n"
 		baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
 		if err != nil || len(baris) != 2 {
 			t.Fatalf("got len=%d err=%v", len(baris), err)
@@ -149,14 +149,14 @@ func TestBacaImpor_CSV(t *testing.T) {
 
 func TestBacaImpor_GalatHeaderDanBatas(t *testing.T) {
 	t.Run("kolom asing", func(t *testing.T) {
-		csv := "nis,nama,kelas,alamat\n2026001,Budi,7A,Jl. Mawar\n"
+		csv := "nomor_peserta,nama,kelas,alamat\n2026001,Budi,7A,Jl. Mawar\n"
 		if _, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV); !errors.Is(err, master.ErrFileImpor) {
 			t.Fatalf("got %v, harap ErrFileImpor", err)
 		}
 	})
 
 	t.Run("kolom wajib hilang", func(t *testing.T) {
-		csv := "nis,nama,pin\n2026001,Budi,123456\n"
+		csv := "nomor_peserta,nama,pin\n2026001,Budi,123456\n"
 		if _, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV); !errors.Is(err, master.ErrFileImpor) {
 			t.Fatalf("got %v, harap ErrFileImpor", err)
 		}
@@ -164,7 +164,7 @@ func TestBacaImpor_GalatHeaderDanBatas(t *testing.T) {
 
 	t.Run("2000 baris lolos dan 2001 ditolak", func(t *testing.T) {
 		var sb strings.Builder
-		sb.WriteString("nis,nama,kelas\n")
+		sb.WriteString("nomor_peserta,nama,kelas\n")
 		for i := 1; i <= master.MaksBarisImpor; i++ {
 			fmt.Fprintf(&sb, "N%04d,Siswa %d,7A\n", i, i)
 		}
@@ -187,7 +187,7 @@ func TestBacaImpor_GalatHeaderDanBatas(t *testing.T) {
 	})
 
 	t.Run("format tidak dikenal", func(t *testing.T) {
-		if _, err := master.BacaImpor(strings.NewReader("nis,nama,kelas\n"), master.FormatImpor("json")); !errors.Is(err, master.ErrFileImpor) {
+		if _, err := master.BacaImpor(strings.NewReader("nomor_peserta,nama,kelas\n"), master.FormatImpor("json")); !errors.Is(err, master.ErrFileImpor) {
 			t.Fatalf("got %v, harap ErrFileImpor", err)
 		}
 	})
@@ -200,15 +200,15 @@ func TestBacaImpor_CSVRusak(t *testing.T) {
 	}{
 		{
 			nama: "kutip liar di sel pertama",
-			csv:  "nis,nama,kelas\na\"b,A,7A\n",
+			csv:  "nomor_peserta,nama,kelas\na\"b,A,7A\n",
 		},
 		{
 			nama: "kutip tak tertutup",
-			csv:  "nis,nama,kelas\n\"001,A,7A\n",
+			csv:  "nomor_peserta,nama,kelas\n\"001,A,7A\n",
 		},
 		{
 			nama: "teks sesudah kutip",
-			csv:  "nis,nama,kelas\n\"001\"x,A,7A\n",
+			csv:  "nomor_peserta,nama,kelas\n\"001\"x,A,7A\n",
 		},
 	}
 	for _, tc := range kasusBaris2 {
@@ -235,7 +235,7 @@ func TestBacaImpor_XLSX(t *testing.T) {
 	t.Run("NIS teks 00123 utuh", func(t *testing.T) {
 		data := buatXLSX(t, map[string][][]string{
 			"Siswa": {
-				{"nis", "nama", "kelas", "pin"},
+				{"nomor_peserta", "nama", "kelas", "pin"},
 				{"00123", "Ani", "7A", "000123"},
 			},
 		}, "A", "D")
@@ -260,7 +260,7 @@ func TestBacaImpor_XLSX(t *testing.T) {
 	t.Run("baris kosong di tengah lembar", func(t *testing.T) {
 		data := buatXLSX(t, map[string][][]string{
 			"Siswa": {
-				{"nis", "nama", "kelas"},
+				{"nomor_peserta", "nama", "kelas"},
 				{"001", "Ani", "7A"},
 				{"", "", ""},
 				{},
@@ -308,7 +308,18 @@ func TestTulisTemplateImpor_XLSXAdaPetunjukSetelahLembarData(t *testing.T) {
 	if got := xf.GetSheetList(); len(got) != 2 || got[0] != "Siswa" || got[1] != "Petunjuk" {
 		t.Fatalf("lembar = %v, harap [Siswa Petunjuk] (data harus pertama agar terbaca)", got)
 	}
-	if v, _ := xf.GetCellValue("Petunjuk", "A2"); v != "nis" {
+	if v, _ := xf.GetCellValue("Petunjuk", "A2"); v != "nomor_peserta" {
 		t.Fatalf("Petunjuk!A2 = %q", v)
+	}
+}
+
+func TestBacaImpor_JenisKelamin(t *testing.T) {
+	csv := "nomor_peserta,nama,kelas,jenis_kelamin\n2026001,Budi,7A,L\n2026002,Siti,7B,Perempuan\n"
+	baris, err := master.BacaImpor(strings.NewReader(csv), master.FormatCSV)
+	if err != nil {
+		t.Fatalf("BacaImpor: %v", err)
+	}
+	if len(baris) != 2 || baris[0].JenisKelamin != "L" || baris[1].JenisKelamin != "Perempuan" {
+		t.Fatalf("baris = %+v", baris)
 	}
 }

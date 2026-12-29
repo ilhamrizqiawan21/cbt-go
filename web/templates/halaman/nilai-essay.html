@@ -12,7 +12,7 @@
 <div class="bilah-alat">
   <p class="meta ringkas-essay">
     <strong class="angka">{{.JumlahFinal}}</strong> dari <strong class="angka">{{len .Baris}}</strong> siswa final
-    {{if .JumlahMenunggu}} · <span class="badge st-menunggu"><span class="angka">{{.JumlahMenunggu}}</span> belum dinilai</span>{{end}}
+    {{if .JumlahMenunggu}} · <span class="badge st-menunggu"><span class="angka">{{.JumlahMenunggu}}</span>&nbsp;belum dinilai</span>{{end}}
     · <span class="angka">{{len .Kolom}}</span> soal essay kertas
   </p>
   <div class="dorong">
@@ -42,8 +42,8 @@
   <div class="bilah-alat bilah-filter-essay perlu-js" hidden>
     <div class="input-grup input-grup-cari">
       <svg class="ikon ikon-cari" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
-      <label class="sr-only" for="cari-essay">Cari nama atau NIS</label>
-      <input class="input input-cari" id="cari-essay" type="search" placeholder="Cari nama atau NIS" autocomplete="off" data-cari-essay>
+      <label class="sr-only" for="cari-essay">Cari nama atau nomor peserta</label>
+      <input class="input input-cari" id="cari-essay" type="search" placeholder="Cari nama atau nomor peserta" autocomplete="off" data-cari-essay>
     </div>
     {{if gt (len .DaftarKelas) 1}}
     <div>
@@ -58,8 +58,22 @@
       <input type="checkbox" data-hanya-belum>
       <span>Hanya belum dinilai{{if .JumlahMenunggu}} ({{.JumlahMenunggu}}){{end}}</span>
     </label>
+    <div class="alih-mode-essay" role="group" aria-label="Tampilan penilaian">
+      <button type="button" class="tombol tombol-kecil" data-mode-essay="daftar" aria-pressed="true">Semua siswa</button>
+      <button type="button" class="tombol tombol-kecil" data-mode-essay="fokus" aria-pressed="false">Per siswa</button>
+    </div>
   </div>
-  <p class="meta petunjuk-essay">Ketik skor lalu tekan <strong>Enter</strong> untuk turun ke siswa berikutnya. Koma atau titik boleh dipakai untuk desimal.</p>
+  <div class="nav-fokus-essay perlu-js" data-nav-fokus hidden>
+    <div class="nav-fokus-info">
+      <strong class="angka" data-posisi-fokus>Siswa 1 dari {{len .Baris}}</strong>
+      <span class="meta">Tekan <strong>Enter</strong> untuk lanjut ke soal berikutnya lalu siswa berikutnya.</span>
+    </div>
+    <div class="nav-fokus-aksi">
+      <button type="button" class="tombol tombol-kecil" data-fokus-geser="-1">Sebelumnya</button>
+      <button type="button" class="tombol tombol-kecil tombol-lembut" data-fokus-geser="1">Berikutnya</button>
+    </div>
+  </div>
+  <p class="meta petunjuk-essay" data-petunjuk-daftar>Nilai diisi per siswa: tekan <strong>Enter</strong> untuk pindah ke soal berikutnya lalu otomatis turun ke siswa selanjutnya. Koma atau titik boleh dipakai untuk desimal.</p>
   <div class="tabel-bungkus tabel-nilai-essay tabel-responsif">
     <table class="tabel">
       <thead>
@@ -71,21 +85,23 @@
             <span class="meta">Maks {{desimal .BobotTeks}}</span>
           </th>
           {{end}}
+          <th scope="col" class="kolom-total-essay">Total essay</th>
           <th scope="col">Status</th>
         </tr>
       </thead>
       <tbody>
         {{range .Baris}}{{$nama := .Nama}}{{$belum := ne .StatusKoreksi "final"}}
-        <tr data-baris-essay data-nama="{{.Nama}}" data-nis="{{.NIS}}" data-kelas="{{.Kelas}}"{{if $belum}} data-belum="1"{{end}}>
+        <tr data-baris-essay data-nama="{{.Nama}}" data-nis="{{.NomorPeserta}}" data-kelas="{{.Kelas}}"{{if $belum}} data-belum="1"{{end}}>
           <th scope="row" class="kiri" data-utama data-label="Siswa">
-            <span>{{.Nama}}</span>
-            <span class="meta">{{.NIS}} · {{.Kelas}}</span>
+            <span class="nama-siswa-essay">{{.Nama}}</span>
+            <span class="meta">{{if .NomorPeserta}}{{.NomorPeserta}} · {{end}}{{.Kelas}}</span>
           </th>
           {{range $i, $sel := .Sel}}{{$kol := index $.Kolom $i}}
           <td class="kolom-skor-essay" data-label="Soal {{$kol.Urutan}} · maks {{desimal $kol.BobotTeks}}"{{if $sel.Galat}} data-galat{{end}}>
             <input type="hidden" name="{{$sel.Awal}}" value="{{$sel.Asal}}">
             <label class="sr-only" for="{{$sel.Nama}}">Skor {{$nama}} soal {{$kol.Urutan}}, 0 sampai {{desimal $kol.BobotTeks}}</label>
             <div class="input-skor-essay">
+              <span class="label-soal-fokus" aria-hidden="true">Soal {{$kol.Urutan}}</span>
               <input class="input angka" id="{{$sel.Nama}}" name="{{$sel.Nama}}" inputmode="decimal" autocomplete="off" data-kolom="{{$i}}" data-maks="{{$kol.BobotTeks}}" value="{{$sel.Nilai}}"{{if $sel.Galat}} aria-invalid="true" aria-describedby="g-{{$sel.Nama}}"{{end}}>
               <span class="meta skor-maks">/ {{desimal $kol.BobotTeks}}</span>
               <button class="tombol tombol-kecil tombol-hantu tombol-maks perlu-js" type="button" hidden data-isi-maks="{{$kol.BobotTeks}}" aria-label="Isi skor maksimal {{desimal $kol.BobotTeks}} untuk {{$nama}} soal {{$kol.Urutan}}">Maks</button>
@@ -93,6 +109,7 @@
             <p class="galat" id="g-{{$sel.Nama}}" data-galat-lokal{{if not $sel.Galat}} hidden{{end}}>{{$sel.Galat}}</p>
           </td>
           {{end}}
+          <td class="kolom-total-essay angka" data-label="Total essay" data-total-essay>—</td>
           <td data-label="Status">
             <span class="badge {{.StatusKelas}}">{{.StatusLabel}}</span>
             {{if .NilaiAkhir}} <span class="meta tanpa-patah">(nilai {{.NilaiAkhir}})</span>{{end}}

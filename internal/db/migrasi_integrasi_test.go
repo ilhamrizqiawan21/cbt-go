@@ -104,3 +104,30 @@ func TestMigrasi_TolakSkemaParsialYangMenyimpang(t *testing.T) {
 		t.Fatal("versi tercatat walau hanya sebagian kolom tersedia")
 	}
 }
+
+func TestMigrasi_NomorPesertaDataLama(t *testing.T) {
+	conn := testdb.Baru(t)
+	ctx := context.Background()
+
+	// Pulihkan bentuk tabel sebelum 00021 pada database uji yang baru dibuat.
+	for _, q := range []string{
+		"DROP INDEX uq_siswa_nomor_peserta ON siswa",
+		"ALTER TABLE siswa DROP COLUMN nomor_peserta",
+		"DELETE FROM schema_migrations WHERE versi IN ('00021_nomor_peserta.sql', '00022_nomor_peserta_unik.sql')",
+		"INSERT INTO kelas (id, nama, tingkat) VALUES (1, '7A', 7)",
+		"INSERT INTO siswa (nis, nama, kelas_id) VALUES ('0012', 'Siswa Uji', 1)",
+	} {
+		if _, err := conn.ExecContext(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Migrate(ctx, conn); err != nil {
+		t.Fatal(err)
+	}
+
+	var nis, nomor string
+	err := conn.QueryRowContext(ctx, "SELECT nis, nomor_peserta FROM siswa WHERE nis = ?", "0012").Scan(&nis, &nomor)
+	if err != nil || nis != "0012" || nomor != "" {
+		t.Fatalf("NIS atau nomor peserta tidak sesuai: %q, %q, %v", nis, nomor, err)
+	}
+}

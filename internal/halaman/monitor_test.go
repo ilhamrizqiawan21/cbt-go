@@ -158,6 +158,7 @@ func TestMonitorHalaman(t *testing.T) {
 			`data-ujian-id="5"`,
 			`data-jeda-monitor="2"`,
 			`id="data-monitor"`,
+			`id="progres-kelas"`,
 			`monitor.js`,
 		} {
 			if !strings.Contains(body, wajib) {

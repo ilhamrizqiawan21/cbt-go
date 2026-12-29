@@ -16,10 +16,12 @@ import (
 var sebelumTxImpor func()
 
 var urutanKolomGalat = map[string]int{
-	"nis":   1,
-	"nama":  2,
-	"kelas": 3,
-	"pin":   4,
+	"nis":           1,
+	"nomor_peserta": 1,
+	"nama":          2,
+	"kelas":         3,
+	"jenis_kelamin": 4,
+	"pin":           5,
 }
 
 type infoKelasImpor struct {
@@ -49,19 +51,19 @@ func (l *Layanan) PratinjauImpor(ctx context.Context, baris []BarisImpor) (Hasil
 	for _, b := range baris {
 		adaGalat := false
 
-		nis, _, errNIS := normalisasiSiswa(MasukanSiswa{NIS: b.NIS, Nama: "x", KelasID: 1})
+		nis, _, _, errNIS := normalisasiSiswa(MasukanSiswa{NIS: b.NIS, Nama: "x", KelasID: 1})
 		if errNIS != nil {
 			hasil.Galat = append(hasil.Galat, GalatBaris{
 				Baris: b.Baris,
-				Kolom: "nis",
-				Pesan: "NIS harus 1..32 karakter A-Z, 0-9, ., /, atau -",
+				Kolom: "nomor_peserta",
+				Pesan: "Nomor peserta harus 1..32 karakter A-Z, 0-9, ., /, atau -",
 			})
 			adaGalat = true
 		} else if barisPertama, duplikat := pertamaNIS[nis]; duplikat {
 			hasil.Galat = append(hasil.Galat, GalatBaris{
 				Baris: b.Baris,
-				Kolom: "nis",
-				Pesan: fmt.Sprintf("NIS duplikat dengan baris %d", barisPertama),
+				Kolom: "nomor_peserta",
+				Pesan: fmt.Sprintf("Nomor peserta duplikat dengan baris %d", barisPertama),
 			})
 			adaGalat = true
 		} else {
@@ -69,7 +71,7 @@ func (l *Layanan) PratinjauImpor(ctx context.Context, baris []BarisImpor) (Hasil
 			daftarNIS = append(daftarNIS, nis)
 		}
 
-		_, nama, errNama := normalisasiSiswa(MasukanSiswa{NIS: "1", Nama: b.Nama, KelasID: 1})
+		_, nama, _, errNama := normalisasiSiswa(MasukanSiswa{NIS: "1", Nama: b.Nama, KelasID: 1})
 		if errNama != nil {
 			hasil.Galat = append(hasil.Galat, GalatBaris{
 				Baris: b.Baris,
@@ -90,15 +92,26 @@ func (l *Layanan) PratinjauImpor(ctx context.Context, baris []BarisImpor) (Hasil
 			adaGalat = true
 		}
 
+		jk, jkSah := NormalisasiJenisKelamin(b.JenisKelamin)
+		if !jkSah {
+			hasil.Galat = append(hasil.Galat, GalatBaris{
+				Baris: b.Baris,
+				Kolom: "jenis_kelamin",
+				Pesan: "Jenis kelamin harus L atau P",
+			})
+			adaGalat = true
+		}
+
 		if adaGalat {
 			continue
 		}
 		kandidat = append(kandidat, SiswaImpor{
-			Baris:     b.Baris,
-			NIS:       nis,
-			Nama:      nama,
-			KelasID:   kelas.id,
-			NamaKelas: kelas.nama,
+			Baris:        b.Baris,
+			NIS:          nis,
+			Nama:         nama,
+			JenisKelamin: jk,
+			KelasID:      kelas.id,
+			NamaKelas:    kelas.nama,
 		})
 	}
 
@@ -111,8 +124,8 @@ func (l *Layanan) PratinjauImpor(ctx context.Context, baris []BarisImpor) (Hasil
 		if nisAdaDB[nis] {
 			hasil.Galat = append(hasil.Galat, GalatBaris{
 				Baris: pertamaNIS[nis],
-				Kolom: "nis",
-				Pesan: "NIS sudah terdaftar",
+				Kolom: "nomor_peserta",
+				Pesan: "Nomor peserta sudah terdaftar",
 			})
 		}
 	}
@@ -163,7 +176,7 @@ func (l *Layanan) cekNISAdaDiDB(ctx context.Context, daftarNIS []string) (map[st
 
 	var sb strings.Builder
 	args := make([]any, len(daftarNIS))
-	sb.WriteString(`SELECT nis FROM siswa WHERE nis IN (`)
+	sb.WriteString(`SELECT nomor_peserta FROM siswa WHERE nomor_peserta IN (`)
 	for i, nis := range daftarNIS {
 		if i > 0 {
 			sb.WriteByte(',')
@@ -264,14 +277,14 @@ func (l *Layanan) SimpanImpor(ctx context.Context, pelakuID uint64, baris []Bari
 
 func sisipBatchSiswa(ctx context.Context, tx *sql.Tx, batch []SiswaImpor) error {
 	var sb strings.Builder
-	args := make([]any, 0, len(batch)*3)
-	sb.WriteString(`INSERT INTO siswa (nis, nama, kelas_id) VALUES `)
+	args := make([]any, 0, len(batch)*4)
+	sb.WriteString(`INSERT INTO siswa (nis, nomor_peserta, nama, jenis_kelamin, kelas_id) VALUES `)
 	for i, s := range batch {
 		if i > 0 {
 			sb.WriteByte(',')
 		}
-		sb.WriteString(`(?,?,?)`)
-		args = append(args, s.NIS, s.Nama, s.KelasID)
+		sb.WriteString(`(REPLACE(UUID(),'-',''),?,?,?,?)`)
+		args = append(args, s.NIS, s.Nama, s.JenisKelamin, s.KelasID)
 	}
 	if _, err := tx.ExecContext(ctx, sb.String(), args...); err != nil {
 		switch nomorMySQL(err) {
@@ -289,7 +302,7 @@ func sisipBatchSiswa(ctx context.Context, tx *sql.Tx, batch []SiswaImpor) error 
 func muatIDSiswaTx(ctx context.Context, tx *sql.Tx, valid []SiswaImpor, out map[string]uint64) error {
 	var sb strings.Builder
 	args := make([]any, len(valid))
-	sb.WriteString(`SELECT id, nis FROM siswa WHERE nis IN (`)
+	sb.WriteString(`SELECT id, nomor_peserta FROM siswa WHERE nomor_peserta IN (`)
 	for i, s := range valid {
 		if i > 0 {
 			sb.WriteByte(',')

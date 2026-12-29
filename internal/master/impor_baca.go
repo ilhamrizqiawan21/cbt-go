@@ -25,7 +25,7 @@ type barisMentah struct {
 }
 
 // "pin" berasal dari template lama; nilainya diabaikan.
-var spesImporSiswa = spesImpor{wajib: KolomImpor, boleh: []string{"pin"}, maks: MaksBarisImpor}
+var spesImporSiswa = spesImpor{wajib: KolomImpor, boleh: []string{"pin", "jenis_kelamin"}, maks: MaksBarisImpor}
 
 // BacaImpor membaca berkas CSV atau XLSX menjadi daftar BarisImpor tanpa menyentuh DB.
 func BacaImpor(r io.Reader, f FormatImpor) ([]BarisImpor, error) {
@@ -35,7 +35,13 @@ func BacaImpor(r io.Reader, f FormatImpor) ([]BarisImpor, error) {
 	}
 	var hasil []BarisImpor
 	for _, b := range mentah {
-		hasil = append(hasil, BarisImpor{Baris: b.nomor, NIS: b.nilai["nis"], Nama: b.nilai["nama"], Kelas: b.nilai["kelas"]})
+		hasil = append(hasil, BarisImpor{
+			Baris:        b.nomor,
+			NIS:          b.nilai["nomor_peserta"],
+			Nama:         b.nilai["nama"],
+			Kelas:        b.nilai["kelas"],
+			JenisKelamin: b.nilai["jenis_kelamin"],
+		})
 	}
 	return hasil, nil
 }
@@ -240,8 +246,8 @@ type templateImpor struct {
 }
 
 var templateImporSiswa = templateImpor{
-	lembar: "Siswa", kolom: KolomImpor, teks: []string{"A", "D"},
-	lebar:    map[string]float64{"A": 16, "B": 32, "C": 12, "D": 12},
+	lembar: "Siswa", kolom: []string{"nomor_peserta", "nama", "kelas", "jenis_kelamin"}, teks: []string{"A", "D"},
+	lebar:    map[string]float64{"A": 16, "B": 32, "C": 12, "D": 15},
 	petunjuk: petunjukTemplate,
 }
 
@@ -307,9 +313,10 @@ func tulisTemplate(w io.Writer, f FormatImpor, t templateImpor) error {
 // setelah lembar data karena BacaImpor hanya membaca lembar pertama.
 var petunjukTemplate = [][]string{
 	{"Kolom", "Wajib", "Keterangan", "Contoh"},
-	{"nis", "Ya", "Nomor induk siswa, unik. Dibaca sebagai teks sehingga angka 0 di depan tetap ada.", "0012345"},
+	{"nomor_peserta", "Ya", "Nomor peserta ujian, unik. Dibaca sebagai teks sehingga angka 0 di depan tetap ada.", "0012345"},
 	{"nama", "Ya", "Nama lengkap siswa.", "Ahmad Fauzi"},
 	{"kelas", "Ya", "Nama kelas persis seperti di menu Kelas.", "7A"},
+	{"jenis_kelamin", "Tidak", "Isi L (Laki-laki) atau P (Perempuan).", "L"},
 	{},
 	{"Isi data siswa di lembar \"Siswa\", satu siswa per baris, mulai baris 2. Jangan ubah baris judul."},
 }

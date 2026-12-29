@@ -19,7 +19,7 @@ const (
 
 const lembarEkspor = "Nilai"
 
-var headerEkspor = []string{"No", "NIS", "Nama", "Kelas", "Skor PG", "Skor essay", "Nilai akhir", "Status", "Cara selesai", "Pelanggaran"}
+var headerEkspor = []string{"No", "Nomor peserta", "Nama", "Kelas", "Skor PG", "Skor essay", "Nilai akhir", "Status", "Cara selesai", "Pelanggaran"}
 
 var zonaWIB = func() *time.Location {
 	if wib, err := time.LoadLocation("Asia/Jakarta"); err == nil {
@@ -66,7 +66,7 @@ func tulisCSV(w io.Writer, r Rekap) error {
 			akhir = strconv.Itoa(*b.NilaiAkhir)
 		}
 		_ = cw.Write([]string{
-			strconv.Itoa(i + 1), amanCSV(b.NIS), amanCSV(b.Nama), amanCSV(b.Kelas),
+			strconv.Itoa(i + 1), amanCSV(b.NomorPeserta), amanCSV(b.Nama), amanCSV(b.Kelas),
 			skorDesimal(b.SkorPGSeratus), skorDesimal(b.SkorEssaySeratus), akhir,
 			LabelStatus(b), LabelCaraSelesai(b.CaraSelesai), strconv.Itoa(b.Pelanggaran),
 		})
@@ -100,7 +100,7 @@ func barisEkspor(r Rekap) [][]string {
 			akhir = strconv.Itoa(*b.NilaiAkhir)
 		}
 		baris = append(baris, []string{
-			strconv.Itoa(i + 1), b.NIS, b.Nama, b.Kelas,
+			strconv.Itoa(i + 1), b.NomorPeserta, b.Nama, b.Kelas,
 			skorDesimal(b.SkorPGSeratus), skorDesimal(b.SkorEssaySeratus), akhir,
 			LabelStatus(b), LabelCaraSelesai(b.CaraSelesai), strconv.Itoa(b.Pelanggaran),
 		})

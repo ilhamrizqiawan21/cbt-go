@@ -236,7 +236,7 @@ func (l *Layanan) daftarPelanggaran(ctx context.Context, p auth.Pelaku, f Filter
 	h.Halaman = min(max(f.Halaman, 1), h.JumlahHalaman)
 
 	data := append(append([]any{}, args...), UkuranHalamanPantau, (h.Halaman-1)*UkuranHalamanPantau)
-	rs, err = l.conn.QueryContext(ctx, `SELECT pl.dicatat_pada, sw.nis, sw.nama, k.nama, u.id, u.judul, pl.jenis, COALESCE(pl.device_type, '')`+
+	rs, err = l.conn.QueryContext(ctx, `SELECT pl.dicatat_pada, sw.nomor_peserta, sw.nama, k.nama, u.id, u.judul, pl.jenis, COALESCE(pl.device_type, '')`+
 		dari2+` ORDER BY pl.dicatat_pada DESC, pl.id DESC LIMIT ? OFFSET ?`, data...)
 	if err != nil {
 		return h, fmt.Errorf("laporan: daftar pelanggaran: %w", err)

@@ -37,51 +37,54 @@ type tautanHalaman struct {
 
 type dataSiswa struct {
 	Layout
-	DaftarKelas     []master.Kelas
-	TanpaKelas      bool
-	Daftar          []barisSiswa
-	Total           int
-	MulaiNomor      int
-	AkhirNomor      int
-	HalamanAktif    int
-	JumlahHalaman   int
-	AdaSebelumnya   bool
-	AdaBerikutnya   bool
-	URLSebelumnya   string
-	URLBerikutnya   string
-	DaftarHalaman   []tautanHalaman
-	Filter          master.FilterSiswa
-	AdaFilter       bool
-	GalatCari       string
-	PesanSukses     string
-	ImporBuka       bool
-	URLTambah       string
-	URLHapusFilter  string
-	URLEksporPDF    string
-	URLEksporXLSX   string
-	KepalaNIS       kepalaUrut
-	KepalaNama      kepalaUrut
-	KepalaKelas     kepalaUrut
-	KepalaStatus    kepalaUrut
-	DialogFormBuka  bool
-	FormModeTambah  bool
-	FormAction      string
-	FormNIS         string
-	FormNama        string
-	FormKelasID     uint64
-	FormAktif       bool
-	GalatUmum       string
-	GalatNIS        string
-	GalatNama       string
-	GalatKelas      string
-	DialogHapusBuka bool
-	HapusID         uint64
-	HapusNama       string
-	GalatHapus      string
-	GalatMassal     string
-	MassalAksi      string
-	MassalJumlah    int
-	MassalTerpilih  map[uint64]bool
+	DaftarKelas      []master.Kelas
+	TanpaKelas       bool
+	Daftar           []barisSiswa
+	Total            int
+	MulaiNomor       int
+	AkhirNomor       int
+	HalamanAktif     int
+	JumlahHalaman    int
+	AdaSebelumnya    bool
+	AdaBerikutnya    bool
+	URLSebelumnya    string
+	URLBerikutnya    string
+	DaftarHalaman    []tautanHalaman
+	Filter           master.FilterSiswa
+	AdaFilter        bool
+	GalatCari        string
+	PesanSukses      string
+	ImporBuka        bool
+	URLTambah        string
+	URLHapusFilter   string
+	URLEksporPDF     string
+	URLEksporXLSX    string
+	KepalaNIS        kepalaUrut
+	KepalaNama       kepalaUrut
+	KepalaKelas      kepalaUrut
+	KepalaStatus     kepalaUrut
+	DialogFormBuka   bool
+	FormModeTambah   bool
+	FormAction       string
+	FormNIS          string
+	FormNama         string
+	FormJenisKelamin string
+	FormKelasID      uint64
+	FormAktif        bool
+	GalatUmum        string
+	GalatNIS         string
+
+	GalatNama         string
+	GalatJenisKelamin string
+	GalatKelas        string
+	DialogHapusBuka   bool
+	HapusID           uint64
+	HapusNama         string
+	GalatHapus        string
+	GalatMassal       string
+	MassalAksi        string
+	MassalJumlah      int
+	MassalTerpilih    map[uint64]bool
 }
 
 // kunciUrutSiswa adalah kunci urut yang sah pada URL; "kelas" = bawaan.
@@ -214,17 +217,21 @@ func buatTautanHalaman(f master.FilterSiswa, hal, jumlahHal int) []tautanHalaman
 	return out
 }
 
-func validasiFormSiswa(nisRaw, namaRaw, kelasRaw string, daftarKelas []master.Kelas) (master.MasukanSiswa, string, string, string) {
+func validasiFormSiswa(nisRaw, namaRaw, jkRaw, kelasRaw string, daftarKelas []master.Kelas) (master.MasukanSiswa, string, string, string, string) {
 	nis := strings.TrimSpace(nisRaw)
 	nama := strings.TrimSpace(namaRaw)
+	jk, jkSah := master.NormalisasiJenisKelamin(jkRaw)
 	kelasID, _ := parseIDKelas(strings.TrimSpace(kelasRaw))
 
-	var gNIS, gNama, gKelas string
+	var gNIS, gNama, gJK, gKelas string
 	if !master.NISSah(nis) {
-		gNIS = "NIS 1-32 karakter: huruf, angka, titik, garis miring, atau tanda hubung."
+		gNIS = "Nomor peserta wajib diisi, 1-32 karakter: huruf, angka, titik, garis miring, atau tanda hubung."
 	}
 	if n := utf8.RuneCountInString(nama); n < 1 || n > master.MaksRuneNamaSiswa {
 		gNama = fmt.Sprintf("Nama wajib diisi, maksimal %d karakter.", master.MaksRuneNamaSiswa)
+	}
+	if !jkSah {
+		gJK = "Pilih jenis kelamin yang sah."
 	}
 	kelasAda := false
 	for _, k := range daftarKelas {
@@ -237,10 +244,11 @@ func validasiFormSiswa(nisRaw, namaRaw, kelasRaw string, daftarKelas []master.Ke
 		gKelas = "Pilih kelas."
 	}
 	return master.MasukanSiswa{
-		NIS:     nis,
-		Nama:    nama,
-		KelasID: kelasID,
-	}, gNIS, gNama, gKelas
+		NomorPeserta: &nis,
+		Nama:         nama,
+		JenisKelamin: jk,
+		KelasID:      kelasID,
+	}, gNIS, gNama, gJK, gKelas
 }
 
 func renderHalamanSiswa(w http.ResponseWriter, r *http.Request, d Deps, status int, pelaku auth.Pelaku, daftarKelas []master.Kelas, data dataSiswa, muatDaftar bool) {
@@ -332,7 +340,7 @@ func renderHalamanSiswa(w http.ResponseWriter, r *http.Request, d Deps, status i
 	data.URLBerikutnya = urlBer
 	data.DaftarHalaman = buatTautanHalaman(data.Filter, data.Filter.Halaman, jumlahHal)
 	data.AdaFilter = data.Filter.KelasID > 0 || data.Filter.Cari != "" || data.Filter.Status != ""
-	data.KepalaNIS = kepalaSiswa(data.Filter, "nis", "NIS")
+	data.KepalaNIS = kepalaSiswa(data.Filter, "nis", "Nomor peserta")
 	data.KepalaNama = kepalaSiswa(data.Filter, "nama", "Nama siswa")
 	data.KepalaKelas = kepalaSiswa(data.Filter, "kelas", "Kelas")
 	data.KepalaStatus = kepalaSiswa(data.Filter, "status", "Status")
@@ -398,8 +406,9 @@ func tanganiSiswaDaftar(d Deps) http.HandlerFunc {
 			data.DialogFormBuka = true
 			data.FormModeTambah = false
 			data.FormAction = fmt.Sprintf("/admin/siswa/%d", s.ID)
-			data.FormNIS = s.NIS
+			data.FormNIS = s.NomorPeserta
 			data.FormNama = s.Nama
+			data.FormJenisKelamin = s.JenisKelamin
 			data.FormKelasID = s.KelasID
 			data.FormAktif = s.Aktif
 		} else if rawHapus := q.Get("hapus"); rawHapus != "" {
@@ -452,22 +461,28 @@ func tanganiSiswaBuat(d Deps) http.HandlerFunc {
 			return
 		}
 
-		nisRaw := r.PostFormValue("nis")
+		nisRaw := r.PostFormValue("nomor_peserta")
+		if !r.PostForm.Has("nomor_peserta") {
+			nisRaw = r.PostFormValue("nis")
+		}
 		namaRaw := r.PostFormValue("nama")
+		jkRaw := r.PostFormValue("jenis_kelamin")
 		kelasRaw := r.PostFormValue("kelas_id")
-		masukan, gNIS, gNama, gKelas := validasiFormSiswa(nisRaw, namaRaw, kelasRaw, daftarKelas)
-		if gNIS != "" || gNama != "" || gKelas != "" {
+		masukan, gNIS, gNama, gJK, gKelas := validasiFormSiswa(nisRaw, namaRaw, jkRaw, kelasRaw, daftarKelas)
+		if gNIS != "" || gNama != "" || gJK != "" || gKelas != "" {
 			renderHalamanSiswa(w, r, d, http.StatusBadRequest, pelaku, daftarKelas, dataSiswa{
-				Filter:         filter,
-				DialogFormBuka: true,
-				FormModeTambah: true,
-				FormAction:     "/admin/siswa",
-				FormNIS:        nisRaw,
-				FormNama:       namaRaw,
-				FormKelasID:    masukan.KelasID,
-				GalatNIS:       gNIS,
-				GalatNama:      gNama,
-				GalatKelas:     gKelas,
+				Filter:            filter,
+				DialogFormBuka:    true,
+				FormModeTambah:    true,
+				FormAction:        "/admin/siswa",
+				FormNIS:           nisRaw,
+				FormNama:          namaRaw,
+				FormJenisKelamin:  jkRaw,
+				FormKelasID:       masukan.KelasID,
+				GalatNIS:          gNIS,
+				GalatNama:         gNama,
+				GalatJenisKelamin: gJK,
+				GalatKelas:        gKelas,
 			}, true)
 			return
 		}
@@ -479,27 +494,29 @@ func tanganiSiswaBuat(d Deps) http.HandlerFunc {
 		}
 		if errors.Is(err, master.ErrNISDipakai) {
 			renderHalamanSiswa(w, r, d, http.StatusConflict, pelaku, daftarKelas, dataSiswa{
-				Filter:         filter,
-				DialogFormBuka: true,
-				FormModeTambah: true,
-				FormAction:     "/admin/siswa",
-				FormNIS:        nisRaw,
-				FormNama:       namaRaw,
-				FormKelasID:    masukan.KelasID,
-				GalatNIS:       "NIS sudah terdaftar.",
+				Filter:           filter,
+				DialogFormBuka:   true,
+				FormModeTambah:   true,
+				FormAction:       "/admin/siswa",
+				FormNIS:          nisRaw,
+				FormNama:         namaRaw,
+				FormJenisKelamin: jkRaw,
+				FormKelasID:      masukan.KelasID,
+				GalatNIS:         "Nomor peserta sudah terdaftar.",
 			}, true)
 			return
 		}
 		if errors.Is(err, master.ErrInputSiswa) {
 			renderHalamanSiswa(w, r, d, http.StatusBadRequest, pelaku, daftarKelas, dataSiswa{
-				Filter:         filter,
-				DialogFormBuka: true,
-				FormModeTambah: true,
-				FormAction:     "/admin/siswa",
-				FormNIS:        nisRaw,
-				FormNama:       namaRaw,
-				FormKelasID:    masukan.KelasID,
-				GalatUmum:      "Data siswa tidak sah. Periksa kembali isian Anda.",
+				Filter:           filter,
+				DialogFormBuka:   true,
+				FormModeTambah:   true,
+				FormAction:       "/admin/siswa",
+				FormNIS:          nisRaw,
+				FormNama:         namaRaw,
+				FormJenisKelamin: jkRaw,
+				FormKelasID:      masukan.KelasID,
+				GalatUmum:        "Data siswa tidak sah. Periksa kembali isian Anda.",
 			}, true)
 			return
 		}
@@ -539,24 +556,30 @@ func tanganiSiswaUbah(d Deps) http.HandlerFunc {
 		}
 
 		action := fmt.Sprintf("/admin/siswa/%d", id)
-		nisRaw := r.PostFormValue("nis")
+		nisRaw := r.PostFormValue("nomor_peserta")
+		if !r.PostForm.Has("nomor_peserta") {
+			nisRaw = r.PostFormValue("nis")
+		}
 		namaRaw := r.PostFormValue("nama")
+		jkRaw := r.PostFormValue("jenis_kelamin")
 		kelasRaw := r.PostFormValue("kelas_id")
 		aktif := r.PostFormValue("aktif") == "1"
-		masukan, gNIS, gNama, gKelas := validasiFormSiswa(nisRaw, namaRaw, kelasRaw, daftarKelas)
-		if gNIS != "" || gNama != "" || gKelas != "" {
+		masukan, gNIS, gNama, gJK, gKelas := validasiFormSiswa(nisRaw, namaRaw, jkRaw, kelasRaw, daftarKelas)
+		if gNIS != "" || gNama != "" || gJK != "" || gKelas != "" {
 			renderHalamanSiswa(w, r, d, http.StatusBadRequest, pelaku, daftarKelas, dataSiswa{
-				Filter:         filter,
-				DialogFormBuka: true,
-				FormModeTambah: false,
-				FormAction:     action,
-				FormNIS:        nisRaw,
-				FormNama:       namaRaw,
-				FormKelasID:    masukan.KelasID,
-				FormAktif:      aktif,
-				GalatNIS:       gNIS,
-				GalatNama:      gNama,
-				GalatKelas:     gKelas,
+				Filter:            filter,
+				DialogFormBuka:    true,
+				FormModeTambah:    false,
+				FormAction:        action,
+				FormNIS:           nisRaw,
+				FormNama:          namaRaw,
+				FormJenisKelamin:  jkRaw,
+				FormKelasID:       masukan.KelasID,
+				FormAktif:         aktif,
+				GalatNIS:          gNIS,
+				GalatNama:         gNama,
+				GalatJenisKelamin: gJK,
+				GalatKelas:        gKelas,
 			}, true)
 			return
 		}
@@ -569,7 +592,7 @@ func tanganiSiswaUbah(d Deps) http.HandlerFunc {
 		tampilGalatUbah := func(pesan string) {
 			renderHalamanSiswa(w, r, d, http.StatusConflict, pelaku, daftarKelas, dataSiswa{
 				Filter: filter, DialogFormBuka: true, FormAction: action, FormNIS: nisRaw, FormNama: namaRaw,
-				FormKelasID: masukan.KelasID, FormAktif: aktif, GalatUmum: pesan,
+				FormJenisKelamin: jkRaw, FormKelasID: masukan.KelasID, FormAktif: aktif, GalatUmum: pesan,
 			}, true)
 		}
 		if errors.Is(err, master.ErrSiswaSudahLulus) {
@@ -587,29 +610,31 @@ func tanganiSiswaUbah(d Deps) http.HandlerFunc {
 		}
 		if errors.Is(err, master.ErrNISDipakai) {
 			renderHalamanSiswa(w, r, d, http.StatusConflict, pelaku, daftarKelas, dataSiswa{
-				Filter:         filter,
-				DialogFormBuka: true,
-				FormModeTambah: false,
-				FormAction:     action,
-				FormNIS:        nisRaw,
-				FormNama:       namaRaw,
-				FormKelasID:    masukan.KelasID,
-				FormAktif:      aktif,
-				GalatNIS:       "NIS sudah terdaftar.",
+				Filter:           filter,
+				DialogFormBuka:   true,
+				FormModeTambah:   false,
+				FormAction:       action,
+				FormNIS:          nisRaw,
+				FormNama:         namaRaw,
+				FormJenisKelamin: jkRaw,
+				FormKelasID:      masukan.KelasID,
+				FormAktif:        aktif,
+				GalatNIS:         "Nomor peserta sudah terdaftar.",
 			}, true)
 			return
 		}
 		if errors.Is(err, master.ErrInputSiswa) {
 			renderHalamanSiswa(w, r, d, http.StatusBadRequest, pelaku, daftarKelas, dataSiswa{
-				Filter:         filter,
-				DialogFormBuka: true,
-				FormModeTambah: false,
-				FormAction:     action,
-				FormNIS:        nisRaw,
-				FormNama:       namaRaw,
-				FormKelasID:    masukan.KelasID,
-				FormAktif:      aktif,
-				GalatUmum:      "Data siswa tidak sah. Periksa kembali isian Anda.",
+				Filter:           filter,
+				DialogFormBuka:   true,
+				FormModeTambah:   false,
+				FormAction:       action,
+				FormNIS:          nisRaw,
+				FormNama:         namaRaw,
+				FormJenisKelamin: jkRaw,
+				FormKelasID:      masukan.KelasID,
+				FormAktif:        aktif,
+				GalatUmum:        "Data siswa tidak sah. Periksa kembali isian Anda.",
 			}, true)
 			return
 		}

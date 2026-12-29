@@ -10,7 +10,7 @@
         <div>
           <p class="masuk-sapa">Ujian siswa</p>
           <h1 id="judul-masuk-siswa" class="masuk-judul">Masuk sebagai siswa</h1>
-          <p class="meta">Isi NIS dan PIN mapel dari pengawas ruangan.</p>
+          <p class="meta">Isi nomor peserta ujian dan PIN mapel dari pengawas ruangan.</p>
         </div>
       </header>
       {{if .Galat}}
@@ -18,7 +18,7 @@
       {{end}}
       <form method="post" action="/siswa/login" class="form-login">
         <div class="field">
-          <label class="label" for="nis">NIS</label>
+          <label class="label" for="nis">Nomor peserta ujian</label>
           <input id="nis" name="nis" type="text" class="input input-sentuh" value="{{.NIS}}" autocomplete="off" autocapitalize="off" spellcheck="false" required autofocus>
         </div>
         <div class="field">

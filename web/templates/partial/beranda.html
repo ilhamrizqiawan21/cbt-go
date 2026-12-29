@@ -1,11 +1,18 @@
-{{define "isi-beranda"}}
+{{define "isi-beranda"}}{{if .Admin}}{{template "isi-beranda-admin" .}}{{else}}{{template "isi-beranda-guru" .}}{{end}}{{end}}
+
+{{define "isi-beranda-guru"}}
 {{$ikon := aset "icons/ikon.svg"}}
-<div class="beranda beranda-{{if .Admin}}admin{{else}}guru{{end}}" data-beranda>
+<div class="beranda beranda-{{if .Admin}}admin{{else}}guru{{end}}" data-beranda data-detik-segar="{{.DetikSegar}}">
 <div class="kepala-beranda">
   <div class="kepala-halaman">
     <h1 class="judul-halaman">Beranda</h1>
-    <p class="meta">
-      <span>{{tanggal .TanggalIni}} · diperbarui <time data-jam-segar datetime="{{.TanggalIni.Format "2006-01-02T15:04:05Z07:00"}}">{{jam .TanggalIni}}</time> WIB</span>
+    <p class="meta baris-segar">
+      <span>{{tanggal .TanggalIni}}</span>
+      <span class="status-segar" data-status-segar data-keadaan="segar" role="status">
+        <span class="titik-segar" aria-hidden="true"></span>
+        <span data-teks-segar>{{if .Berlangsung}}Langsung · {{end}}diperbarui <time data-jam-segar datetime="{{.TanggalIni.Format "2006-01-02T15:04:05Z07:00"}}">{{.JamSegar}}</time> WIB</span>
+      </span>
+      <button type="button" class="tombol tombol-kecil tombol-hantu" data-perbarui>Perbarui</button>
     </p>
   </div>
   <div class="aksi-beranda">
@@ -19,11 +26,7 @@
 <div class="grid-utama-beranda">
   <div class="kolom-samping">
     {{if .AdaDasbor}}{{template "beranda-tindakan" .}}{{end}}
-    {{if .Admin}}
-      {{template "beranda-pekan" .}}
-    {{else}}
-      {{template "beranda-selesai" .}}
-    {{end}}
+    {{template "beranda-selesai" .}}
   </div>
   <div class="kolom-utama">
     {{if and (not .Admin) .AdaDasbor (not .GagalDasbor) .EssayMenunggu}}
@@ -36,18 +39,9 @@
     </section>
     {{end}}
     {{template "beranda-live" .}}
-    {{if not .Admin}}{{template "beranda-mendatang" .}}{{end}}
+    {{template "beranda-mendatang" .}}
   </div>
 </div>
-
-{{if .Admin}}
-<div class="grid-beranda">
-  {{template "beranda-mendatang" .}}
-  {{template "beranda-selesai" .}}
-  {{template "beranda-kelas" .}}
-  {{if .AdaDasbor}}{{template "beranda-aktivitas" .}}{{end}}
-</div>
-{{end}}
 </div>
 {{end}}
 
@@ -58,11 +52,11 @@
       <h2 id="judul-berlangsung" class="judul-kartu">Ujian berlangsung</h2>
     </div>
     {{if .Berlangsung}}
-    {{if and .Admin .PesertaLive}}
+    {{if .PesertaLive}}
     <div class="ringkas-live">
       <div class="judul-ringkas-live">
-        <strong class="angka">{{.Mengerjakan}} siswa mengerjakan</strong>
-        <p class="meta">{{if .Online.Ada}}{{.Online.Nilai}} online · {{end}}<a href="{{.Awal}}/pelanggaran">{{.PelanggaranLive}} pelanggaran</a></p>
+        <strong class="angka">{{len .Berlangsung}} ujian berlangsung</strong>
+        <p class="meta">{{if .Online.Ada}}{{.Online.Nilai}} online · {{end}}<a href="{{.Awal}}/pelanggaran">{{.PelanggaranLive}} pelanggaran tercatat</a></p>
       </div>
       <svg class="batang-kemajuan" role="img" aria-label="{{.SelesaiLive}} dari {{.PesertaLive}} peserta selesai di semua ujian berlangsung" focusable="false">{{template "batang-beranda" .BagianLive}}</svg>
       <ul class="legenda-live">
@@ -79,19 +73,20 @@
         <div class="kepala-live">
           <div class="isi-ujian">
             <span class="judul-ujian">{{.Judul}}</span>
-            <span class="meta">{{if .TampilMapel}}{{.NamaMapel}} · {{end}}{{if .Status.NamaKelas}}Kelas {{.Status.NamaKelas}} · {{end}}{{jam .Mulai}}–{{jam .Selesai}}</span>
+            <span class="meta">{{if .TampilMapel}}{{.NamaMapel}} · {{end}}{{if .Status.NamaKelas}}Kelas {{.Status.NamaKelas}} · {{end}}{{.RentangTeks}}</span>
           </div>
           <div class="aksi-baris">
             <span class="badge {{if .Segera}}st-menunggu{{else}}st-berlangsung{{end}}">{{.SisaTeks}}</span>
             <a class="tombol" href="{{.URLPantau}}" aria-label="Monitor {{.Judul}}">Monitor</a>
           </div>
         </div>
-        {{if .AdaStatus}}
+        {{if and .AdaStatus (not .KelasAtas)}}
         {{if .Status.Peserta}}
         <svg class="batang-kemajuan" role="img" aria-label="{{.Status.Selesai}} dari {{.Status.Peserta}} peserta selesai" focusable="false">{{template "batang-beranda" .Bagian}}</svg>
         {{end}}
         <p class="meta angka">{{.Status.Selesai}} selesai · {{.Status.Mengerjakan}} mengerjakan · {{.Status.Terkunci}} terkunci · {{.Status.BelumMulai}} belum mulai</p>
         {{end}}
+        {{template "kelas-papan" .}}
       </li>
       {{end}}
     </ul>
@@ -101,7 +96,7 @@
         <svg class="ikon ikon-24"><use href="{{$ikon}}#i-clipboard-list"></use></svg>
       </div>
       <p class="meta">Belum ada ujian yang berlangsung.</p>
-      {{with .Mendatang}}{{with index . 0}}<p class="meta">Berikutnya: <b>{{.Judul}}</b>, {{tanggal .Mulai}} {{jam .Mulai}} WIB</p>{{end}}{{end}}
+      {{with .Mendatang}}{{with index . 0}}<p class="meta">Berikutnya: <b>{{.Judul}}</b>, {{.MulaiTeks}}{{if .AdaStatus}}{{if not .Siap}} · <span class="teks-perlu">{{if not .Status.JumlahSoal}}belum ada soal{{else}}belum ada kelas{{end}}</span>{{end}}{{end}}</p>{{end}}{{end}}
     </div>
     {{end}}
   </section>
@@ -143,7 +138,7 @@
     {{else}}
     <div class="kosong kosong-ringkas">
       <div class="lencana-ikon kat-soal" aria-hidden="true"><svg class="ikon ikon-24"><use href="{{$ikon}}#i-circle-check"></use></svg></div>
-      <p class="meta">Tidak ada yang perlu ditindaklanjuti. Ujian 7 hari ke depan sudah punya soal dan kelas, dan semua essay sudah dinilai.</p>
+      <p class="meta">{{if .TerkunciLive}}Tidak ada tugas lain.{{else}}Tidak ada yang perlu ditindaklanjuti.{{end}}</p>
     </div>
     {{end}}
   </section>
@@ -200,85 +195,6 @@
     <div class="kosong kosong-ringkas">
       <p class="meta">Belum ada ujian yang selesai.</p>
     </div>
-    {{end}}
-  </section>
-{{end}}
-
-{{define "beranda-pekan"}}
-{{$ikon := aset "icons/ikon.svg"}}
-  <section class="kartu kartu-grafik kartu-jadwal-pekan kat-ujian" aria-labelledby="judul-grafik-jadwal">
-    <div class="kepala-panel">
-      <h2 id="judul-grafik-jadwal" class="judul-kartu">Ujian 7 hari ke depan</h2>
-    </div>
-    {{if .MaksJadwal}}
-    <ol class="grafik-kolom">
-      {{range .GrafikJadwal}}
-      <li class="kolom" title="{{.Label}}, {{.Sub}}: {{.Nilai}} ujian">
-        <span class="nilai-kolom{{if not .Nilai}} nol{{end}}">{{.Nilai}}</span>
-        <svg class="batang-hari{{if not .Nilai}} nol{{end}}" height="{{.Tinggi}}" aria-hidden="true" focusable="false"></svg>
-        <span class="label-kolom">{{.Label}}</span>
-        <span class="sub-kolom">{{.Sub}}</span>
-      </li>
-      {{end}}
-    </ol>
-    {{else}}
-    <div class="kosong kosong-ringkas">
-      <p class="meta">Belum ada ujian terjadwal dalam 7 hari ke depan.</p>
-      {{if .URLTambah}}<a class="tombol tombol-kecil" href="{{.URLTambah}}">Jadwalkan ujian</a>{{else}}<p class="meta">Jadwal ujian diatur oleh admin sekolah.</p>{{end}}
-    </div>
-    {{end}}
-  </section>
-{{end}}
-
-{{define "beranda-kelas"}}
-{{$ikon := aset "icons/ikon.svg"}}
-  <section class="kartu kartu-grafik kat-siswa" aria-labelledby="judul-grafik-kelas">
-    <div class="kepala-panel">
-      <h2 id="judul-grafik-kelas" class="judul-kartu">Siswa per kelas</h2>
-      <a class="tautan-panel" href="/admin/kelas">Kelola kelas</a>
-    </div>
-    {{if .GrafikKelas}}
-    <ul class="grafik-baris">
-      {{range .GrafikKelas}}
-      <li title="{{.Label}}: {{.Nilai}} siswa">
-        <span class="label-baris">{{.Label}}</span>
-        <span class="wadah-baris"><svg class="batang-kelas" width="{{.Persen}}%" height="12" aria-hidden="true" focusable="false"></svg><span class="angka">{{.Nilai}}</span></span>
-      </li>
-      {{end}}
-    </ul>
-    {{else}}
-    <div class="kosong kosong-ringkas">
-      <p class="meta">Belum ada kelas.</p>
-      <a class="tombol tombol-kecil" href="/admin/kelas">Tambah kelas</a>
-    </div>
-    {{end}}
-    <p class="meta master-beranda angka"><span data-angka="siswa">{{if .TotalSiswa.Ada}}{{.TotalSiswa.Nilai}}{{else}}—{{end}}</span> siswa · <span data-angka="kelas">{{if .TotalKelas.Ada}}{{.TotalKelas.Nilai}}{{else}}—{{end}}</span> kelas · <span data-angka="guru">{{if .TotalGuru.Ada}}{{.TotalGuru.Nilai}}{{else}}—{{end}}</span> guru · <span data-angka="mapel">{{if .TotalMapel.Ada}}{{.TotalMapel.Nilai}}{{else}}—{{end}}</span> mapel</p>
-  </section>
-{{end}}
-
-{{define "beranda-aktivitas"}}
-{{$ikon := aset "icons/ikon.svg"}}
-  <section class="kartu kartu-daftar kartu-aktivitas" aria-labelledby="judul-aktivitas">
-    <div class="kepala-panel">
-      <h2 id="judul-aktivitas" class="judul-kartu">Aktivitas terbaru</h2>
-      <a class="tautan-panel" href="/admin/log">Log lengkap</a>
-    </div>
-    {{if .GagalAktivitas}}
-    <p class="meta pesan-galat" role="status">
-      <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-circle-alert"></use></svg>
-      <span>Aktivitas gagal dimuat. Muat ulang halaman ini.</span>
-    </p>
-    {{else if .Aktivitas}}
-    <ol class="daftar-aktivitas">
-      {{range .Aktivitas}}
-      <li>
-        <b>{{.Nama}}</b>
-        <span class="meta">{{.Teks}}{{if gt .Kali 1}} ({{.Kali}} kali){{end}} · <time datetime="{{.Waktu.Format "2006-01-02T15:04:05Z07:00"}}" title="{{tanggal .Waktu}}, {{jam .Waktu}} WIB">{{.Lalu}}</time></span>
-      </li>
-      {{end}}
-    </ol>
-    {{else}}
-    <div class="kosong kosong-ringkas"><p class="meta">Belum ada aktivitas tercatat.</p></div>
     {{end}}
   </section>
 {{end}}

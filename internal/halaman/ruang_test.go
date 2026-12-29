@@ -30,6 +30,7 @@ type ruangPalsu struct {
 	bangku                                   int
 }
 
+func (r *ruangPalsu) JumlahRuang(context.Context) (int, error)            { return len(r.daftar), nil }
 func (r *ruangPalsu) DaftarRuang(context.Context) ([]master.Ruang, error) { return r.daftar, nil }
 func (r *ruangPalsu) AmbilRuang(_ context.Context, id uint64) (master.Ruang, error) {
 	for _, ru := range r.daftar {

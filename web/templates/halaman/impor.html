@@ -11,7 +11,7 @@
   </div>{{end}}
   <section class="kartu">
     <h2 class="judul-kartu">Unggah data siswa</h2>
-    <p class="meta">Unduh template, isi data siswa, lalu unggah dan periksa pratinjau sebelum menyimpan. Kolom: <strong>nis</strong>, <strong>nama</strong>, dan <strong>kelas</strong>. Maksimal 2000 siswa, 5 MB.</p>
+    <p class="meta">Unduh template, isi data siswa, lalu unggah dan periksa pratinjau sebelum menyimpan. Kolom: <strong>nomor_peserta</strong>, <strong>nama</strong>, dan <strong>kelas</strong>. Maksimal 2000 siswa, 5 MB.</p>
     <div class="bilah-alat">
       <a class="tombol" href="/admin/siswa/impor/template.csv">Unduh template CSV</a>
       <a class="tombol" href="/admin/siswa/impor/template.xlsx">Unduh template Excel</a>
@@ -86,7 +86,7 @@
       <thead>
         <tr>
           <th scope="col">No</th>
-          <th scope="col">NIS</th>
+          <th scope="col">Nomor peserta</th>
           <th scope="col">Nama</th>
           <th scope="col">Kelas</th>
         </tr>
@@ -95,7 +95,7 @@
         {{range .BarisPratinjau}}
         <tr>
           <td class="angka no" data-label="No">{{.Nomor}}</td>
-          <td class="tanpa-patah" data-label="NIS">{{.NIS}}</td>
+          <td class="tanpa-patah" data-label="Nomor peserta">{{.NIS}}</td>
           <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
           <td data-label="Kelas">{{.NamaKelas}}</td>
         </tr>
@@ -114,7 +114,7 @@
     <ul class="chip-kelas" aria-label="Siswa per kelas">
       {{range .PerKelas}}<li class="badge st-selesai">{{.Nama}}: {{.Jumlah}} siswa</li>{{end}}
     </ul>
-    <p class="meta">Siswa masuk ujian dengan NIS dan PIN mapel. PIN mapel ada di menu <a href="/admin/pin-ujian">PIN ujian</a>.</p>
+    <p class="meta">Siswa masuk ujian dengan nomor peserta ujian dan PIN mapel. PIN mapel ada di menu <a href="/admin/pin-ujian">PIN ujian</a>.</p>
     <div class="bilah-alat">
       <a class="tombol tombol-utama" href="/admin/siswa">Ke daftar siswa</a>
     </div>
@@ -124,7 +124,7 @@
       <thead>
         <tr>
           <th scope="col">No</th>
-          <th scope="col">NIS</th>
+          <th scope="col">Nomor peserta</th>
           <th scope="col">Nama</th>
           <th scope="col">Kelas</th>
         </tr>
@@ -133,7 +133,7 @@
         {{range .Hasil}}
         <tr>
           <td class="angka no" data-label="No">{{.Nomor}}</td>
-          <td class="tanpa-patah" data-label="NIS">{{.NIS}}</td>
+          <td class="tanpa-patah" data-label="Nomor peserta">{{.NIS}}</td>
           <td class="kiri" data-utama data-label="Nama">{{.Nama}}</td>
           <td data-label="Kelas">{{.NamaKelas}}</td>
         </tr>

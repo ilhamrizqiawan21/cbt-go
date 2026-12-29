@@ -48,7 +48,7 @@ func papanContoh() penilaian.PapanEssay {
 			{ID: 12, Urutan: 4, Pertanyaan: "Uraikan", BobotSeratus: 300},
 		},
 		Baris: []penilaian.BarisEssay{
-			{SesiID: 21, NIS: "1001", Nama: "Ani <i>", Kelas: "8A", StatusKoreksi: "menunggu_essay", Skor: map[uint64]*int{11: &dua}},
+			{SesiID: 21, NIS: "1001", NomorPeserta: "1001", Nama: "Ani <i>", Kelas: "8A", StatusKoreksi: "menunggu_essay", Skor: map[uint64]*int{11: &dua}},
 			{SesiID: 22, NIS: "1002", Nama: "Budi", Kelas: "8A", StatusKoreksi: "final", Skor: map[uint64]*int{}},
 		},
 	}

@@ -16,6 +16,7 @@ const kueriBarisMonitor = `
 SELECT
 	p.id,
 	p.nis,
+ p.nomor_peserta,
 	p.nama,
 	k.nama,
 	COALESCE(su.id, 0),
@@ -41,12 +42,12 @@ SELECT
 	COALESCE(su.putus_jumlah, 0),
 	COALESCE(su.putus_terlama_detik, 0)
 FROM (
-	SELECT s.id, s.nis, s.nama, s.kelas_id
+	SELECT s.id, s.nis, s.nomor_peserta, s.nama, s.kelas_id
 	FROM siswa s
 	JOIN ujian_kelas uk ON uk.kelas_id = s.kelas_id AND uk.ujian_id = ?
 	WHERE s.aktif = TRUE
 	UNION
-	SELECT s.id, s.nis, s.nama, s.kelas_id
+	SELECT s.id, s.nis, s.nomor_peserta, s.nama, s.kelas_id
 	FROM siswa s
 	JOIN sesi_ujian su0 ON su0.siswa_id = s.id AND su0.ujian_id = ?
 ) p
@@ -136,6 +137,7 @@ WHERE u.id = ?`, ujianID).Scan(
 		if err := rows.Scan(
 			&b.SiswaID,
 			&b.NIS,
+			&b.NomorPeserta,
 			&b.Nama,
 			&b.Kelas,
 			&b.SesiID,

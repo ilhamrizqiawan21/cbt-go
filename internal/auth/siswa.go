@@ -16,8 +16,8 @@ type MasukSiswaInput struct {
 	TokenLama string
 }
 
-// MasukSiswa memeriksa NIS dan PIN mapel. PIN dibagi seluruh siswa satu tingkat untuk satu
-// mapel (tabel pin_mapel) dan unik per tingkat, sehingga NIS + PIN menentukan mapel yang
+// MasukSiswa memeriksa nomor peserta dan PIN mapel. PIN dibagi seluruh siswa satu tingkat untuk satu
+// mapel (tabel pin_mapel) dan unik per tingkat, sehingga nomor peserta + PIN menentukan mapel yang
 // boleh dikerjakan. Sesi login yang terbit terikat pada mapel itu.
 func MasukSiswa(ctx context.Context, conn *sql.DB, p Penyimpan, in MasukSiswaInput) (SesiTerbit, error) {
 	if len(in.PIN) != 6 || strings.IndexFunc(in.PIN, func(r rune) bool { return r < '0' || r > '9' }) >= 0 {
@@ -26,7 +26,7 @@ func MasukSiswa(ctx context.Context, conn *sql.DB, p Penyimpan, in MasukSiswaInp
 	var id uint64
 	var aktif bool
 	var tingkat int
-	err := conn.QueryRowContext(ctx, "SELECT s.id,s.aktif,k.tingkat FROM siswa s JOIN kelas k ON k.id=s.kelas_id WHERE s.nis=?", strings.TrimSpace(in.NIS)).Scan(&id, &aktif, &tingkat)
+	err := conn.QueryRowContext(ctx, "SELECT s.id,s.aktif,k.tingkat FROM siswa s JOIN kelas k ON k.id=s.kelas_id WHERE NULLIF(s.nomor_peserta, '')=?", strings.TrimSpace(in.NIS)).Scan(&id, &aktif, &tingkat)
 	if errors.Is(err, sql.ErrNoRows) {
 		return SesiTerbit{}, errNISTidakAda
 	}

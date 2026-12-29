@@ -12,7 +12,7 @@ import (
 )
 
 // Agregat pelanggaran hanya membaca sesi ujian ini.
-const rekapBarisSQL = `SELECT s.id, sw.nis, sw.nama, k.nama, COALESCE(s.status, 'belum_ikut'),
+const rekapBarisSQL = `SELECT s.id, sw.id, sw.nis, sw.nomor_peserta, sw.nama, k.nama, COALESCE(s.status, 'belum_ikut'),
 	CAST(ROUND(s.skor_otomatis*100) AS SIGNED), CAST(ROUND(s.skor_essay*100) AS SIGNED),
 	s.nilai_akhir, s.status_koreksi, s.cara_selesai, COALESCE(p.n, 0)
 FROM (` + peserta.PetaSQL + `) r
@@ -105,7 +105,7 @@ func scanBaris(rs *sql.Rows) (BarisRekap, error) {
 		pg, essay, akhir  sql.NullInt64
 		koreksi, caraSesi sql.NullString
 	)
-	if err := rs.Scan(&sesi, &b.NIS, &b.Nama, &b.Kelas, &b.Status, &pg, &essay, &akhir, &koreksi, &caraSesi, &b.Pelanggaran); err != nil {
+	if err := rs.Scan(&sesi, &b.SiswaID, &b.NIS, &b.NomorPeserta, &b.Nama, &b.Kelas, &b.Status, &pg, &essay, &akhir, &koreksi, &caraSesi, &b.Pelanggaran); err != nil {
 		return BarisRekap{}, fmt.Errorf("laporan: baca baris rekap: %w", err)
 	}
 	if sesi.Valid {

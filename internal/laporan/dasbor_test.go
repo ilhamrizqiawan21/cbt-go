@@ -52,11 +52,17 @@ func TestDasbor_StatusUjian(t *testing.T) {
 	}
 	s := hasil[f.ujian]
 	harap := laporan.StatusUjian{
-		Peserta: 5, BelumMulai: 1, Mengerjakan: 2, Terkunci: 1, Selesai: 1, Online: 2,
+		Peserta: 5, BelumMulai: 1, Mengerjakan: 2, Terkunci: 1, Selesai: 1, Online: 2, Putus: 1,
 		MenungguEssay: 1, Pelanggaran: 3, JumlahSoal: 2, JumlahKelas: 2, NamaKelas: "X-A, X-B", RataNilai: 80, AdaNilai: true,
 	}
 	if s != harap {
 		t.Fatalf("status ujian:\n dapat %+v\n harap %+v", s, harap)
+	}
+	// Siswa terkunci yang berhenti mengirim detak tidak dihitung dua kali.
+	exec(t, c, "UPDATE sesi_ujian SET terakhir_aktif=NOW()-INTERVAL 10 MINUTE WHERE id=?", kunci)
+	ulang, err := l.StatusUjian(ctx, []uint64{f.ujian})
+	if err != nil || ulang[f.ujian].Putus != 1 || ulang[f.ujian].Online != 1 {
+		t.Fatalf("sesi terkunci tanpa detak: %+v %v", ulang, err)
 	}
 	if k := hasil[kosong]; k != (laporan.StatusUjian{}) {
 		t.Fatalf("ujian tanpa soal/kelas harus nol: %+v", k)
@@ -66,6 +72,46 @@ func TestDasbor_StatusUjian(t *testing.T) {
 	}
 
 	if h, err := l.StatusUjian(ctx, nil); err != nil || len(h) != 0 {
+		t.Fatalf("daftar kosong: %v %v", h, err)
+	}
+}
+
+func TestDasbor_StatusKelas(t *testing.T) {
+	t.Parallel()
+	c := testdb.Baru(t)
+	f := fixtureBaru(t, c)
+	l := layanan(c)
+
+	// X-A: 3 aktif (1 selesai, 1 mengerjakan, 1 belum) + 1 nonaktif tanpa sesi; X-B: 2 aktif (1 terkunci).
+	f.sesi(t, f.siswa(t, "A1", f.kelasA), "selesai")
+	f.sesi(t, f.siswa(t, "A2", f.kelasA), "sedang_ujian")
+	f.siswa(t, "A3", f.kelasA)
+	non := f.siswa(t, "A4", f.kelasA)
+	exec(t, c, "UPDATE siswa SET aktif=FALSE WHERE id=?", non)
+	f.sesi(t, f.siswa(t, "B1", f.kelasB), "keluar_paksa")
+	f.siswa(t, "B2", f.kelasB)
+
+	hasil, err := l.StatusKelas(context.Background(), []uint64{f.ujian, 987654})
+	if err != nil {
+		t.Fatal(err)
+	}
+	harap := []laporan.StatusKelas{
+		{KelasID: f.kelasA, NamaKelas: "X-A", Peserta: 3, Selesai: 1, Mengerjakan: 1, BelumMulai: 1},
+		{KelasID: f.kelasB, NamaKelas: "X-B", Peserta: 2, Terkunci: 1, BelumMulai: 1},
+	}
+	dapat := hasil[f.ujian]
+	if len(dapat) != len(harap) {
+		t.Fatalf("jumlah kelas: dapat %+v", dapat)
+	}
+	for i := range harap {
+		if dapat[i] != harap[i] {
+			t.Fatalf("kelas %d:\n dapat %+v\n harap %+v", i, dapat[i], harap[i])
+		}
+	}
+	if _, ada := hasil[987654]; ada {
+		t.Fatal("ujian yang tidak ada tidak boleh muncul")
+	}
+	if h, err := l.StatusKelas(context.Background(), nil); err != nil || len(h) != 0 {
 		t.Fatalf("daftar kosong: %v %v", h, err)
 	}
 }

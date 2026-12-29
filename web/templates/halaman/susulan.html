@@ -58,10 +58,10 @@
 {{if .Peserta}}
 <div class="tabel-bungkus tabel-responsif">
   <table class="tabel">
-    <thead><tr><th scope="col">Nama</th><th scope="col">NIS</th><th scope="col">Kelas</th><th scope="col">Aksi</th></tr></thead>
+    <thead><tr><th scope="col">Nama</th><th scope="col">Nomor peserta</th><th scope="col">Kelas</th><th scope="col">Aksi</th></tr></thead>
     <tbody>
       {{range .Peserta}}<tr>
-        <th scope="row" data-utama data-label="Nama">{{.Nama}}</th><td data-label="NIS">{{.NIS}}</td><td data-label="Kelas">{{.Kelas}}</td>
+        <th scope="row" data-utama data-label="Nama">{{.Nama}}</th><td data-label="Nomor peserta">{{.NIS}}</td><td data-label="Kelas">{{.Kelas}}</td>
         <td data-label="Aksi"><button class="tombol" type="button" data-buka-dialog="dlg-reset-sesi" data-isi-siswa_id="{{.SiswaID}}" data-judul="Reset sesi {{.Nama}}" aria-label="Reset sesi {{.Nama}}"{{if not .SesiID}} disabled{{end}}>Reset sesi</button></td>
       </tr>{{end}}
     </tbody>

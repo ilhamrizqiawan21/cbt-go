@@ -41,9 +41,31 @@
     <p class="meta" id="b-nama-sekolah">Tampil di judul halaman, layar login, dan kartu login siswa.</p>
     {{if .GalatNama}}<p class="galat" id="g-nama-sekolah">{{.GalatNama}}</p>{{end}}
   </div>
+  <div class="pengaturan-baris-ganda">
+    <div class="field"{{if .GalatNPSN}} data-galat{{end}}>
+      <label class="label" for="ps-npsn">NPSN</label>
+      <input class="input angka" id="ps-npsn" name="npsn" maxlength="30" autocomplete="off" value="{{.NPSN}}"{{if .GalatNPSN}} aria-describedby="g-npsn" aria-invalid="true"{{if not .GalatNama}} autofocus{{end}}{{end}}>
+      {{if .GalatNPSN}}<p class="galat" id="g-npsn">{{.GalatNPSN}}</p>{{end}}
+    </div>
+    <div class="field"{{if .GalatAkreditasi}} data-galat{{end}}>
+      <label class="label" for="ps-akreditasi">Akreditasi</label>
+      <input class="input" id="ps-akreditasi" name="akreditasi" maxlength="30" autocomplete="off" value="{{.Akreditasi}}"{{if .GalatAkreditasi}} aria-describedby="g-akreditasi" aria-invalid="true"{{if and (not .GalatNama) (not .GalatNPSN)}} autofocus{{end}}{{end}}>
+      {{if .GalatAkreditasi}}<p class="galat" id="g-akreditasi">{{.GalatAkreditasi}}</p>{{end}}
+    </div>
+  </div>
+  <div class="field"{{if .GalatKepala}} data-galat{{end}}>
+    <label class="label" for="ps-kepala">Kepala sekolah</label>
+    <input class="input" id="ps-kepala" name="kepala_sekolah" maxlength="150" autocomplete="off" value="{{.KepalaSekolah}}"{{if .GalatKepala}} aria-describedby="g-kepala" aria-invalid="true"{{if and (not .GalatNama) (not .GalatNPSN) (not .GalatAkreditasi)}} autofocus{{end}}{{end}}>
+    {{if .GalatKepala}}<p class="galat" id="g-kepala">{{.GalatKepala}}</p>{{end}}
+  </div>
+  <div class="field"{{if .GalatAlamat}} data-galat{{end}}>
+    <label class="label" for="ps-alamat">Alamat sekolah</label>
+    <textarea class="textarea" id="ps-alamat" name="alamat_sekolah" maxlength="300" rows="2"{{if .GalatAlamat}} aria-describedby="g-alamat" aria-invalid="true"{{if and (not .GalatNama) (not .GalatNPSN) (not .GalatAkreditasi) (not .GalatKepala)}} autofocus{{end}}{{end}}>{{.Alamat}}</textarea>
+    {{if .GalatAlamat}}<p class="galat" id="g-alamat">{{.GalatAlamat}}</p>{{end}}
+  </div>
   <div class="field"{{if .GalatKop}} data-galat{{end}}>
     <label class="label" for="ps-kop">Kop laporan</label>
-    <textarea class="textarea" id="ps-kop" name="kop_laporan" maxlength="500" rows="4" aria-describedby="b-kop-laporan{{if .GalatKop}} g-kop-laporan{{end}}"{{if .GalatKop}} aria-invalid="true"{{if not .GalatNama}} autofocus{{end}}{{end}}>{{.Kop}}</textarea>
+    <textarea class="textarea" id="ps-kop" name="kop_laporan" maxlength="500" rows="4" aria-describedby="b-kop-laporan{{if .GalatKop}} g-kop-laporan{{end}}"{{if .GalatKop}} aria-invalid="true"{{if and (not .GalatNama) (not .GalatNPSN) (not .GalatAkreditasi) (not .GalatKepala) (not .GalatAlamat)}} autofocus{{end}}{{end}}>{{.Kop}}</textarea>
     <p class="meta" id="b-kop-laporan">Opsional. Baris teks di atas laporan nilai, misalnya nama yayasan dan alamat.</p>
     {{if .GalatKop}}<p class="galat" id="g-kop-laporan">{{.GalatKop}}</p>{{end}}
   </div>

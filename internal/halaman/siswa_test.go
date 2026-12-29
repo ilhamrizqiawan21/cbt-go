@@ -119,7 +119,7 @@ func TestSiswa_AksesDanEscape(t *testing.T) {
 	sp := &siswaPalsu{
 		halaman: master.HalamanSiswa{
 			Total: 1,
-			Siswa: []master.Siswa{{ID: 1, NIS: "<b>01</b>", Nama: "<script>Nabila</script>", KelasID: 3, NamaKelas: "8A", Aktif: true}},
+			Siswa: []master.Siswa{{ID: 1, NomorPeserta: "<b>01</b>", Nama: "<script>Nabila</script>", KelasID: 3, NamaKelas: "8A", Aktif: true}},
 		},
 	}
 	h := siapkanRouterSiswa(t, sp, nil)
@@ -371,7 +371,7 @@ func TestSiswa_TambahValidasiDanKonflik(t *testing.T) {
 	for _, tc := range []struct {
 		nama, nis, namaSiswa, kelasID, pin, wantErr string
 	}{
-		{"NIS spasi", "a b", "Nabila", "3", "", "NIS 1-32 karakter"},
+		{"NIS spasi", "a b", "Nabila", "3", "", "Nomor peserta wajib diisi"},
 		{"Nama 151 rune", "202601", strings.Repeat("é", 151), "3", "", "Nama wajib diisi, maksimal 150 karakter."},
 		{"Kelas kosong", "202601", "Nabila", "", "", "Pilih kelas."},
 		{"Kelas tak ada", "202601", "Nabila", "999", "", "Pilih kelas."},
@@ -393,6 +393,25 @@ func TestSiswa_TambahValidasiDanKonflik(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("Jenis kelamin tersimpan dan ditolak jika tidak sah", func(t *testing.T) {
+		sp := &siswaPalsu{}
+		h := siapkanRouterSiswa(t, sp, nil)
+
+		form := url.Values{"nomor_peserta": {"202601"}, "nama": {"Nabila"}, "jenis_kelamin": {"P"}, "kelas_id": {"3"}}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, reqAdmin(http.MethodPost, "/admin/siswa", form.Encode()))
+		if rec.Code != http.StatusSeeOther {
+			t.Fatalf("status=%d, harap 303", rec.Code)
+		}
+
+		bad := url.Values{"nomor_peserta": {"202602"}, "nama": {"Budi"}, "jenis_kelamin": {"X"}, "kelas_id": {"3"}}
+		recBad := httptest.NewRecorder()
+		h.ServeHTTP(recBad, reqAdmin(http.MethodPost, "/admin/siswa", bad.Encode()))
+		if recBad.Code != http.StatusBadRequest || !strings.Contains(recBad.Body.String(), "Pilih jenis kelamin yang sah.") {
+			t.Fatalf("status=%d, body tidak memuat galat jenis kelamin", recBad.Code)
+		}
+	})
 
 	t.Run("ErrNISDipakai -> 409", func(t *testing.T) {
 		sp := &siswaPalsu{errBuat: master.ErrNISDipakai}
@@ -502,5 +521,29 @@ func TestSiswa_DialogOpenTanpaJS(t *testing.T) {
 	h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa?tambah=1", ""))
 	if !strings.Contains(rec.Body.String(), `open data-buka-otomatis`) {
 		t.Fatal("dialog ?tambah=1 siswa harus memiliki atribut open")
+	}
+}
+
+func TestSiswa_NomorPesertaForm(t *testing.T) {
+	sp := &siswaPalsu{}
+	h := siapkanRouterSiswa(t, sp, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, reqAdmin(http.MethodGet, "/admin/siswa?tambah=1", ""))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `name="nomor_peserta"`) {
+		t.Fatalf("form nomor peserta tidak ditemukan, status %d", rec.Code)
+	}
+
+	form := url.Values{"nis": {"2026001"}, "nama": {"Siswa Uji"}, "kelas_id": {"3"}, "nomor_peserta": {" 0007/A "}}
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqAdmin(http.MethodPost, "/admin/siswa", form.Encode()))
+	if rec.Code != http.StatusSeeOther || sp.lastMasukan.NomorPeserta == nil || *sp.lastMasukan.NomorPeserta != "0007/A" {
+		t.Fatalf("isian nomor tidak diteruskan, status %d", rec.Code)
+	}
+	sp.panggilBuat = false
+	form.Set("nomor_peserta", "07 A")
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, reqAdmin(http.MethodPost, "/admin/siswa", form.Encode()))
+	if rec.Code != http.StatusBadRequest || sp.panggilBuat || !strings.Contains(rec.Body.String(), `id="g-nis"`) {
+		t.Fatalf("nomor tidak sah harus ditolak pada formulir, status %d", rec.Code)
 	}
 }

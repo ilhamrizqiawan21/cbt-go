@@ -79,7 +79,7 @@
       {{range .Baris}}
       <tr>
         <td data-label="Waktu"><span class="waktu-tgl">{{.Tanggal}}</span><span class="meta sel-potong">{{.Jam}} WIB</span></td>
-        <th scope="row" class="kiri" data-utama data-label="Siswa">{{.Siswa}}<span class="meta sel-potong">{{.Kelas}} · NIS {{.NIS}}</span></th>
+        <th scope="row" class="kiri" data-utama data-label="Siswa">{{.Siswa}}<span class="meta sel-potong">{{.Kelas}}{{if .NIS}} · {{.NIS}}{{end}}</span></th>
         <td class="kiri" data-label="Ujian"><a href="{{$.Awal}}/ujian/{{.UjianID}}/rekap">{{.Ujian}}</a></td>
         <td data-label="Jenis"><span class="badge {{.KelasJenis}}">{{.Jenis}}</span></td>
         <td data-label="Perangkat">{{.Perangkat}}</td>

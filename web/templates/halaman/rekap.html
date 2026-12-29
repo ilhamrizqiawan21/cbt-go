@@ -36,13 +36,13 @@
         {{if .BisaCetak}}<a class="tombol tombol-ikon pdf" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/hasil?format=pdf{{if .Rekap.KelasID}}&amp;kelas={{.Rekap.KelasID}}{{end}}" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>{{end}}
         <a class="tombol tombol-ikon excel" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/rekap/ekspor.xlsx{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
       </div>
-      <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/rekap/ekspor.csv{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Unduh CSV</a>
     </div>
     {{end}}
     {{if .BisaCetak}}
     <div class="grup-aksi" role="group" aria-label="Laporan cetak">
       <span class="label-grup">Cetak</span>
       <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/hasil{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Hasil</a>
+      <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/leger{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Leger nilai</a>
       <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/hadir{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Daftar hadir</a>
       <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/pelanggaran">Pelanggaran</a>
       <a class="tombol" href="{{.Awal}}/ujian/{{.Rekap.UjianID}}/cetak/berita-acara{{if .Rekap.KelasID}}?kelas={{.Rekap.KelasID}}{{end}}">Berita acara</a>
@@ -73,7 +73,7 @@
     <thead>
       <tr>
         <th scope="col">No</th>
-        <th scope="col">NIS</th>
+        <th scope="col">Nomor peserta</th>
         <th scope="col">Nama</th>
         <th scope="col">Kelas</th>
         <th scope="col">Skor PG</th>
@@ -88,7 +88,7 @@
       {{range .Baris}}
       <tr>
         <td class="kanan no" data-label="No">{{.No}}</td>
-        <td class="kiri" data-label="NIS">{{.NIS}}</td>
+        <td class="kiri" data-label="Nomor peserta">{{or .NomorPeserta "—"}}</td>
         <th scope="row" class="kiri" data-utama data-label="Nama">{{if and $.BisaCetak .SesiID (eq .Status "selesai")}}<a href="{{$.Awal}}/ujian/{{$.Rekap.UjianID}}/cetak/jawaban?sesi={{.SesiID}}">{{.Nama}}</a>{{else}}{{.Nama}}{{end}}</th>
         <td class="kiri tahan" data-label="Kelas">{{.Kelas}}</td>
         <td class="kanan" data-label="Skor PG">{{desimal .SkorPG}}</td>
