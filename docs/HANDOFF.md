@@ -14393,3 +14393,9 @@ ok auth 544.610s | bank 369.476s | halaman 66.184s | master 579.791s | penilaian
 `make test-race` tidak dijalankan (hanya JS/templat/label, tanpa perubahan sesi, goroutine, atau `FOR UPDATE`).
 Review terpisah putaran 2 (agen go-reviewer): **LULUS**. Sisa MINOR "font Arab di jawaban papan nilai" sudah diperbaiki (urutan font Plus Jakarta Sans lalu `--font-arab`). BS-18 `[x]`.
 Lanjutan: OP-09 (lepas 5 berkas `data/unggahan/`), lalu UI-17 (F1 berikutnya yang tidak menunggu keputusan; NL-06 menunggu GV-06).
+
+### HO-407 | 2026-12-29 | Claude | OP-09 sisa: lepas 5 gambar uji dari git
+Owner menyetujui (GV-11 sebagian, 2026-12-29) melepas 5 gambar uji `data/unggahan/*` yang ter-commit di `15cf5fb`; `govulncheck` tidak diizinkan sehingga QA-05 tetap menunggu GV-11.
+- `git rm --cached` untuk `312bc11e….png`, `61d54614….png`, `90d5b04f….jpg`, `ba8d47b4….jpg`, `f14cda0c….jpg`; berkas tetap di disk (`data/unggahan/` berisi 12 berkas), sudah diabaikan `.gitignore:25` (OP-08).
+- Tidak ada kode, SQL, atau templat yang merujuk nama berkas itu (grep `*.go`, `*.sql`, `*.html` kosong). Semua kelompok QA-07 sudah ter-commit (lihat `#### OP-09`); OP-09 `[x]`. Tidak push.
+Lanjutan: UI-17 pengingat panitia di beranda admin (F1 berikutnya; NL-06 menunggu GV-06).

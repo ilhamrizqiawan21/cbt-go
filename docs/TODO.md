@@ -99,7 +99,6 @@ Disusun ulang dari analisis kematangan 2026-12-29 (HO-394; rincian item baru di 
 |---|---|---|---|---|---|
 | 1 | F0 Amankan pekerjaan | OP-08 catat pekerjaan tanpa HO + `.gitignore` `data/unggahan/` | Cl | menunggu review | HO-395..HO-400; review ikut QA-07 |
 | 2 | F0 Amankan pekerjaan | QA-07 review tumpukan `[r]` (30 item) dan perubahan belum di-commit | Cl | selesai | HO-401: kelompok 1-5 LULUS (1 MAJOR diperbaiki, 1 ke NL-06); HO-402: kelompok 6 (EB) LULUS; HO-403: kelompok 7 LULUS kecuali BS-08/09 (ke BS-18), 1 MAJOR diperbaiki |
-| 3 | F0 Amankan pekerjaan | OP-09 commit bertahap per kelompok item | Cl | belum | Butuh GV-11; sesudah kelompok terkait LULUS di QA-07 |
 | 6 | F1 Pemblokir hari H | NL-06 satu rumus nilai akhir | Cl | perlu rinci | T1; butuh GV-06 |
 | 7 | F1 Pemblokir hari H | UI-17 pengingat panitia kembali di beranda admin + lencana sidebar | Cl | rinci siap | Regresi desain ulang G-147 |
 | 8 | F2 Alur peran | UJ-11 pemberitahuan revisi dan tenggat untuk guru | Cl | rinci siap | T3 |
@@ -124,7 +123,7 @@ Disusun ulang dari analisis kematangan 2026-12-29 (HO-394; rincian item baru di 
 
 Sesudah P0, putaran kedua dengan urutan tabel yang sama (P1): `pengguna` AU-10; `siswa` MS-04; `ujian` UJ-03; `soal` BS-04, BS-05, BS-06b; `sesi_ujian` SE-07; `jawaban` UI-09; `buka_kunci` PW-04; `log_aktivitas` LP-04; `pengaturan` MS-09b logo; laporan LP-03; pemasangan OP-04; lintas UI-05, UI-00b. P2 (hanya bila dicentang owner): MS-07, BS-08, BS-09, UJ-05, NL-03, PW-03.
 
-Selesai terakhir: BS-18 layar siswa benar/salah + essay ketik (HO-406, G-149), MS-10 nomor peserta kosong (HO-404, review HO-405, G-148), OP-03 + OP-04 (HO-277, G-109, review HO-284), LP-04 (HO-253), OP-07 (HO-251), OP-02 (HO-247), LP-02 (HO-243), G-103 paritas CBT-Sekolah + UI-11b..h (HO-266 s.d. HO-283, review HO-284), LP-01 rekap nilai (HO-240, review HO-241), AC-06 layar penuh laptop (HO-238, review HO-239), AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
+Selesai terakhir: OP-09 commit bertahap + lepas unggahan uji (HO-407), BS-18 layar siswa benar/salah + essay ketik (HO-406, G-149), MS-10 nomor peserta kosong (HO-404, review HO-405, G-148), OP-03 + OP-04 (HO-277, G-109, review HO-284), LP-04 (HO-253), OP-07 (HO-251), OP-02 (HO-247), LP-02 (HO-243), G-103 paritas CBT-Sekolah + UI-11b..h (HO-266 s.d. HO-283, review HO-284), LP-01 rekap nilai (HO-240, review HO-241), AC-06 layar penuh laptop (HO-238, review HO-239), AC-04 + AC-05 pemicu fokus dan input (HO-236, review HO-237), AC-03 klien lapor pelanggaran (HO-234, review HO-235), NL-04a/b/c nilai essay (HO-228 s.d. HO-233), UJ-01b + UJ-02b (HO-202, review HO-203), MS-05 (HO-200, review HO-201), MS-09 (HO-198, review HO-199), MS-03b (HO-195), MS-08b (HO-189), MS-06 (HO-184), PW-02 (HO-179), PW-01 (HO-174, `13308ef`), AU-13 (HO-168), RT-02 (HO-166), UI-03 + UI-04 + UI-07 (HO-163).
 
 Riwayat antrean lama (sampai HO-098) ada di git history file ini.
 
@@ -325,7 +324,7 @@ Sumber: analisis kemudahan, alur, keandalan, keamanan, penilaian, operasional, d
 |---|---|---|---|---|---|
 | [r] OP-08 | Catat pekerjaan sesudah HO-393 yang belum punya entri HO + abaikan `data/unggahan/` di git | Cl | – | P0 | HO-394, HO-395..HO-400 |
 | [x] QA-07 | Review terpisah tumpukan `[r]` dan perubahan belum di-commit, per kelompok item | Cl | OP-08 | P0 | HO-394, HO-401, HO-402, HO-403 |
-| [ ] OP-09 | Commit bertahap per kelompok yang LULUS | Cl | QA-07, GV-11 | P0 | HO-394 |
+| [x] OP-09 | Commit bertahap per kelompok yang LULUS | Cl | QA-07, GV-11 | P0 | HO-394, HO-407 |
 | [x] MS-10 | Nomor peserta kosong: cek kesiapan, peringatan, jalur isi [UI] [DB] | Cl | LP-05b | P0 | K1, G-146, G-148, HO-404, review HO-405; tombol bentuk otomatis menunggu GV-12 |
 | [x] BS-18 | Penjaga tipe soal yang belum didukung layar siswa [UI] [DB] | Cl | BS-12 | P0 | K2, G-107, G-143, G-149, HO-406 (review LULUS putaran 2) |
 | [ ] NL-06 | Satu rumus nilai akhir di rekap, leger, ekspor, KKM [DB] | Cl | GV-06 | P0 | T1 |
@@ -341,7 +340,7 @@ Sumber: analisis kemudahan, alur, keandalan, keamanan, penilaian, operasional, d
 
 #### OP-08 Catat pekerjaan tanpa HO
 - [x] Satu entri HO per kelompok pekerjaan Antigravity sesudah HO-393 (HO-395 beranda lanjutan + data evaluasi, HO-396 verifikasi, HO-397 nilai essay, HO-398 leger dan laporan, HO-399 bank soal) yang belum tercatat: komposisi kelas per ruang di matriks pengawas, lebar penuh beranda admin, perapian halaman Verifikasi soal, nilai essay mode per siswa, titimangsa leger (`OpsiPDF.TandaTanganKananSaja`), leger per ujian (`laporan/leger_ujian.go`), alur halaman Laporan tanpa saringan jenis, isi bank soal demo `guru.demo`, hapus tombol CSV, desain ulang Bank soal. Tiap entri: berkas, bukti yang memang ada, dan "belum diverifikasi" yang jujur
-- [x] `.gitignore`: tambah `data/unggahan/` (7 gambar uji kini tak terlacak dan bisa ikut ter-commit); 5 berkas lama ter-commit di `15cf5fb`, dilepas di OP-09 bila owner setuju
+- [x] `.gitignore`: tambah `data/unggahan/` (7 gambar uji kini tak terlacak dan bisa ikut ter-commit); 5 berkas lama ter-commit di `15cf5fb`, dilepas di OP-09 (HO-407)
 - [x] Data demo di DB dev (ujian 28-32, akun `guru.demo`, 24 butir bank) dicatat sebagai data uji, bukan fitur
 - Di luar lingkup: mengubah kode
 
@@ -352,8 +351,9 @@ Sumber: analisis kemudahan, alur, keandalan, keamanan, penilaian, operasional, d
 - Bukti awal (HO-394): `CBT_WAJIB_DB=1 go test -cover ./...` lulus semua paket, `gofmt` bersih, `go vet` lulus; `make test-race` belum
 
 #### OP-09 Commit bertahap
-- [ ] Satu commit per kelompok QA-07 yang LULUS, format `<ID> <ringkasan>; HO-<n>`; migrasi ikut commit kelompoknya
-- [ ] Tidak push (wewenang owner)
+- [x] Satu commit per kelompok QA-07 yang LULUS, format `<ID> <ringkasan>; HO-<n>`; migrasi ikut commit kelompoknya
+- [x] Tidak push (wewenang owner)
+- [x] Lepas 5 gambar uji `data/unggahan/` (ter-commit di `15cf5fb`) dengan `git rm --cached`; berkas tetap di disk, sudah diabaikan `.gitignore` (owner setuju 2026-12-29, HO-407)
 - Sudah: ca0cab4 (kelompok 4), 8a0b073 (kelompok 1, 2, 3, 5; hunk bertumpuk). Kelompok 6 (EB) sudah ter-commit sebelum QA-07 (dfd9ec1, 4d0a626, f4da8de, d1afa2d), jadi tidak butuh commit kode; hanya docs HO-402 (8093523). Kelompok 7 sudah ter-commit sebelum QA-07 (78fc514, 72f6f08, HO-272/HO-333); perbaikan HO-403 dicommit tersendiri
 
 #### MS-10 Nomor peserta kosong (K1)
