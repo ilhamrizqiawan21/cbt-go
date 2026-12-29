@@ -77,6 +77,10 @@ func (b *PembatasMasuk) BukaStaf(username string) {
 	b.akun.LupakanAwalan(awalanKunciStaf(username))
 }
 
+// maksIdentitasMasuk membatasi username/nomor peserta (byte) sebelum dipakai sebagai kunci
+// penghitung di memori. Kolom DB paling panjang 64 karakter.
+const maksIdentitasMasuk = 256
+
 // MasukSiswaTerbatas membungkus MasukSiswa dengan pembatas per IP dan per akun.
 // Catatan: IP diambil handler dari RemoteAddr/proxy tepercaya, bukan header klien sembarang.
 func MasukSiswaTerbatas(ctx context.Context, conn *sql.DB, p Penyimpan, b *PembatasMasuk, in MasukSiswaInput) (SesiTerbit, error) {
@@ -85,6 +89,9 @@ func MasukSiswaTerbatas(ctx context.Context, conn *sql.DB, p Penyimpan, b *Pemba
 	}
 	if sisa := max(b.tebakPIN.Sisa(in.IP), b.tebakNIS.Sisa(in.IP)); sisa > 0 {
 		return SesiTerbit{}, &GalatTunggu{Sisa: sisa}
+	}
+	if len(in.NIS) > maksIdentitasMasuk {
+		return SesiTerbit{}, ErrKredensialSalah
 	}
 	kunci := kunciSiswa(in.NIS, in.IP)
 	if sisa := b.akun.Sisa(kunci); sisa > 0 {

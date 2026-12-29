@@ -64,6 +64,9 @@ func MasukStafTerbatas(ctx context.Context, conn *sql.DB, p Penyimpan, b *Pembat
 	if sisa := b.ip.Ambil(in.IP); sisa > 0 {
 		return SesiTerbit{}, "", &GalatTunggu{Sisa: sisa}
 	}
+	if len(in.Username) > maksIdentitasMasuk {
+		return SesiTerbit{}, "", ErrKredensialSalah
+	}
 	kunci := kunciStaf(in.Username, in.IP)
 	if sisa := b.akun.Sisa(kunci); sisa > 0 {
 		return SesiTerbit{}, "", &GalatTunggu{Sisa: sisa}
