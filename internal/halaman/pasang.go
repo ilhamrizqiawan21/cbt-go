@@ -192,6 +192,8 @@ func Pasang(mux *http.ServeMux, d Deps) {
 		mux.Handle("POST /admin/ruang", hanyaAdmin(tanganiRuangSimpan(d, true)))
 		mux.Handle("POST /admin/ruang/tempatkan", hanyaAdmin(tanganiRuangTempatkan(d)))
 		mux.Handle("POST /admin/ruang/pindah", hanyaAdmin(tanganiRuangPindah(d)))
+		mux.Handle("POST /admin/ruang/atur-sisi", hanyaAdmin(tanganiRuangAturSisi(d)))
+		mux.Handle("POST /admin/ruang/isi-kelas", hanyaAdmin(tanganiRuangIsiKelas(d)))
 		if pk, ok := d.Ruang.(pengosongKursi); ok {
 			mux.Handle("POST /admin/ruang/lepas", hanyaAdmin(tanganiRuangLepas(d, pk)))
 			mux.Handle("POST /admin/ruang/kosongkan", hanyaAdmin(tanganiRuangKosongkan(d, pk)))

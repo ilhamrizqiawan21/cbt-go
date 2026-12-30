@@ -36,6 +36,8 @@ type PengelolaKelas interface {
 	BuatKelas(ctx context.Context, pelakuID uint64, nama string, tingkat int) (master.Kelas, error)
 	UbahKelas(ctx context.Context, pelakuID, id uint64, nama string, tingkat int) (master.Kelas, error)
 	HapusKelas(ctx context.Context, pelakuID, id uint64) error
+	// HapusKelasBesertaSiswa: G-150, kelas + siswa yang belum pernah ujian, wajib ketik nama kelas.
+	HapusKelasBesertaSiswa(ctx context.Context, pelakuID, id uint64, konfirmasiNama string) error
 }
 
 // PengelolaSandi memisahkan handler AU-10 dari transaksi dan SQL domain.
@@ -404,7 +406,7 @@ type Layout struct {
 //     Jumlah siswa, Aksi (ubah, hapus). Kosong -> state kosong komponen.html + tombol tambah.
 //   - POST /admin/kelas                 -> BuatKelas; sukses 303 /admin/kelas?pesan=kelas-dibuat.
 //   - POST /admin/kelas/{id}            -> UbahKelas; sukses 303 ...?pesan=kelas-diubah.
-//   - POST /admin/kelas/{id}/hapus      -> HapusKelas; sukses 303 ...?pesan=kelas-dihapus.
+//   - POST /admin/kelas/{id}/hapus      -> HapusKelasBesertaSiswa (form konfirmasi_nama, G-150); sukses 303 ...?pesan=kelas-dihapus.
 //     master.ErrKelasDipakai -> 409, dialog hapus terbuka dengan pesan galat di dalamnya.
 //   - {id} bukan bilangan > 0, atau ?ubah/?hapus id tidak ada -> 404 halaman galat.
 //   - Validasi bentuk di handler memakai konstanta master (MaksRuneNamaKelas,

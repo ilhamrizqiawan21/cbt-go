@@ -25,6 +25,10 @@ var (
 	ErrKursiTidakSah       = fmt.Errorf("master: nomor kursi di luar ruang: %w", galat.ErrTidakValid)                  // 400
 	ErrSiswaTanpaKursi     = fmt.Errorf("master: siswa tidak punya kursi: %w", galat.ErrTidakDitemukan)                // 404
 	ErrSiswaTidakAktifUji  = fmt.Errorf("master: siswa tidak aktif tidak bisa diberi kursi: %w", galat.ErrTidakValid)  // 400
+	// ErrKursiSalahSisi: kursi tujuan berada di sisi jenjang lain (G-151).
+	ErrKursiSalahSisi = fmt.Errorf("master: kursi tujuan untuk jenjang lain: %w", galat.ErrKonflik) // 409
+	// ErrInputSisi: aturan sisi tidak sah (G-151).
+	ErrInputSisi = fmt.Errorf("master: aturan sisi tidak sah: %w", galat.ErrTidakValid) // 400
 )
 
 const (
@@ -35,12 +39,29 @@ const (
 )
 
 // Ruang adalah baris tabel ruang. Terisi dan Komposisi hanya diisi DaftarRuang.
+// TingkatKiri/TingkatKanan: jenjang wajib di kursi ganjil/genap; 0 keduanya = bebas (G-151).
 type Ruang struct {
 	ID           uint64
 	Nama         string
 	JumlahBangku int
+	TingkatKiri  int
+	TingkatKanan int
 	Terisi       int
 	Komposisi    []JumlahTingkat // urut tingkat
+}
+
+// Bersisi: ruang punya aturan sisi per jenjang.
+func (r Ruang) Bersisi() bool { return r.TingkatKiri != 0 && r.TingkatKanan != 0 }
+
+// TingkatKursi mengembalikan jenjang wajib untuk nomor kursi (0 = bebas).
+func (r Ruang) TingkatKursi(kursi int) int {
+	if !r.Bersisi() {
+		return 0
+	}
+	if kursi%2 == 1 {
+		return r.TingkatKiri
+	}
+	return r.TingkatKanan
 }
 
 // Kursi adalah jumlah kursi ruang (dua per bangku).
@@ -65,6 +86,7 @@ type SiswaKursi struct {
 	SiswaID uint64
 	NIS     string
 	Nama    string
+	KelasID uint64
 	Kelas   string
 	Tingkat int
 	RuangID uint64
@@ -93,7 +115,21 @@ type RingkasanRuang struct {
 	SiswaAktif  int
 	Ditempatkan int
 	Belum       []SiswaKursi // siswa aktif tanpa kursi, urut kelas lalu nama
+	// PerTingkat: siswa dan kursi sisi per jenjang; KursiBebas: kursi di ruang tanpa aturan sisi (G-151).
+	PerTingkat []RingkasTingkat
+	KursiBebas int
 }
+
+// RingkasTingkat adalah kebutuhan kursi satu jenjang.
+type RingkasTingkat struct {
+	Tingkat   int
+	Siswa     int
+	Belum     int
+	KursiSisi int // kursi di sisi ruang yang khusus jenjang ini
+}
+
+// Kurang: siswa yang tidak muat di kursi sisinya (sebelum memakai kursi ruang bebas).
+func (t RingkasTingkat) Kurang() int { return max(0, t.Siswa-t.KursiSisi) }
 
 // HasilPenempatan adalah ringkasan penempatan otomatis.
 type HasilPenempatan struct {
@@ -104,6 +140,25 @@ type HasilPenempatan struct {
 }
 
 const urutRuang = `CHAR_LENGTH(r.nama), r.nama, r.id`
+
+// validasiSisi: 0 keduanya = bebas; selain itu dua jenjang SMP yang berbeda.
+func validasiSisi(kiri, kanan int) error {
+	if kiri == 0 && kanan == 0 {
+		return nil
+	}
+	sah := func(t int) bool { return t >= TingkatMin && t <= TingkatMaks }
+	if !sah(kiri) || !sah(kanan) || kiri == kanan {
+		return fmt.Errorf("%w: sisi kiri dan kanan harus dua jenjang berbeda, atau keduanya bebas", ErrInputSisi)
+	}
+	return nil
+}
+
+func nullTingkat(t int) any {
+	if t == 0 {
+		return nil
+	}
+	return t
+}
 
 func normalisasiRuang(nama string, bangku int) (string, error) {
 	nama = strings.TrimSpace(nama)
@@ -125,7 +180,8 @@ func catatRuang(ctx context.Context, tx *sql.Tx, pelakuID uint64, aksi audit.Aks
 
 func kunciRuang(ctx context.Context, tx *sql.Tx, id uint64) (Ruang, error) {
 	var r Ruang
-	err := tx.QueryRowContext(ctx, `SELECT id, nama, jumlah_bangku FROM ruang WHERE id = ? FOR UPDATE`, id).Scan(&r.ID, &r.Nama, &r.JumlahBangku)
+	err := tx.QueryRowContext(ctx, `SELECT id, nama, jumlah_bangku, COALESCE(tingkat_kiri, 0), COALESCE(tingkat_kanan, 0) FROM ruang WHERE id = ? FOR UPDATE`, id).
+		Scan(&r.ID, &r.Nama, &r.JumlahBangku, &r.TingkatKiri, &r.TingkatKanan)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Ruang{}, ErrRuangTidakAda
 	}
@@ -135,15 +191,18 @@ func kunciRuang(ctx context.Context, tx *sql.Tx, id uint64) (Ruang, error) {
 	return r, nil
 }
 
-// BuatRuang menambah ruang ujian.
-func (l *Layanan) BuatRuang(ctx context.Context, pelakuID uint64, nama string, bangku int) (Ruang, error) {
+// BuatRuang menambah ruang ujian. kiri/kanan: aturan sisi (0 keduanya = bebas, G-151).
+func (l *Layanan) BuatRuang(ctx context.Context, pelakuID uint64, nama string, bangku, kiri, kanan int) (Ruang, error) {
 	nama, err := normalisasiRuang(nama, bangku)
 	if err != nil {
 		return Ruang{}, err
 	}
+	if err := validasiSisi(kiri, kanan); err != nil {
+		return Ruang{}, err
+	}
 	var r Ruang
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `INSERT INTO ruang (nama, jumlah_bangku) VALUES (?, ?)`, nama, bangku)
+		res, err := tx.ExecContext(ctx, `INSERT INTO ruang (nama, jumlah_bangku, tingkat_kiri, tingkat_kanan) VALUES (?, ?, ?, ?)`, nama, bangku, nullTingkat(kiri), nullTingkat(kanan))
 		if nomorMySQL(err) == kodeDuplikat {
 			return ErrNamaRuangDipakai
 		}
@@ -154,8 +213,8 @@ func (l *Layanan) BuatRuang(ctx context.Context, pelakuID uint64, nama string, b
 		if err != nil {
 			return fmt.Errorf("master: id ruang: %w", err)
 		}
-		r = Ruang{ID: uint64(id), Nama: nama, JumlahBangku: bangku}
-		return catatRuang(ctx, tx, pelakuID, audit.AksiRuangBuat, objekRuang, r.ID, map[string]any{"nama": nama, "jumlah_bangku": bangku})
+		r = Ruang{ID: uint64(id), Nama: nama, JumlahBangku: bangku, TingkatKiri: kiri, TingkatKanan: kanan}
+		return catatRuang(ctx, tx, pelakuID, audit.AksiRuangBuat, objekRuang, r.ID, map[string]any{"nama": nama, "jumlah_bangku": bangku, "kiri": kiri, "kanan": kanan})
 	})
 	if err != nil {
 		return Ruang{}, err
@@ -163,11 +222,15 @@ func (l *Layanan) BuatRuang(ctx context.Context, pelakuID uint64, nama string, b
 	return r, nil
 }
 
-// UbahRuang mengganti nama dan jumlah bangku. Mengurangi bangku ditolak bila kursi yang
-// hilang masih ditempati siswa.
-func (l *Layanan) UbahRuang(ctx context.Context, pelakuID, id uint64, nama string, bangku int) (Ruang, error) {
+// UbahRuang mengganti nama, jumlah bangku, dan aturan sisi. Mengurangi bangku ditolak bila
+// kursi yang hilang masih ditempati siswa. Mengubah sisi tidak memindah siswa; denah menandai
+// kursi yang tidak cocok lagi (G-151).
+func (l *Layanan) UbahRuang(ctx context.Context, pelakuID, id uint64, nama string, bangku, kiri, kanan int) (Ruang, error) {
 	nama, err := normalisasiRuang(nama, bangku)
 	if err != nil {
+		return Ruang{}, err
+	}
+	if err := validasiSisi(kiri, kanan); err != nil {
 		return Ruang{}, err
 	}
 	err = db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
@@ -182,7 +245,7 @@ func (l *Layanan) UbahRuang(ctx context.Context, pelakuID, id uint64, nama strin
 		if terjauh > bangku*2 {
 			return ErrRuangTerisi
 		}
-		_, err = tx.ExecContext(ctx, `UPDATE ruang SET nama = ?, jumlah_bangku = ? WHERE id = ?`, nama, bangku, id)
+		_, err = tx.ExecContext(ctx, `UPDATE ruang SET nama = ?, jumlah_bangku = ?, tingkat_kiri = ?, tingkat_kanan = ? WHERE id = ?`, nama, bangku, nullTingkat(kiri), nullTingkat(kanan), id)
 		if nomorMySQL(err) == kodeDuplikat {
 			return ErrNamaRuangDipakai
 		}
@@ -191,12 +254,13 @@ func (l *Layanan) UbahRuang(ctx context.Context, pelakuID, id uint64, nama strin
 		}
 		return catatRuang(ctx, tx, pelakuID, audit.AksiRuangUbah, objekRuang, id, map[string]any{
 			"nama_lama": lama.Nama, "bangku_lama": lama.JumlahBangku, "nama": nama, "jumlah_bangku": bangku,
+			"kiri_lama": lama.TingkatKiri, "kanan_lama": lama.TingkatKanan, "kiri": kiri, "kanan": kanan,
 		})
 	})
 	if err != nil {
 		return Ruang{}, err
 	}
-	return Ruang{ID: id, Nama: nama, JumlahBangku: bangku}, nil
+	return Ruang{ID: id, Nama: nama, JumlahBangku: bangku, TingkatKiri: kiri, TingkatKanan: kanan}, nil
 }
 
 // HapusRuang menghapus ruang; siswa di dalamnya kehilangan kursi (dicatat di audit).
@@ -224,7 +288,8 @@ func (l *Layanan) HapusRuang(ctx context.Context, pelakuID, id uint64) error {
 // AmbilRuang mengembalikan satu ruang tanpa hitungan isi.
 func (l *Layanan) AmbilRuang(ctx context.Context, id uint64) (Ruang, error) {
 	var r Ruang
-	err := l.conn.QueryRowContext(ctx, `SELECT id, nama, jumlah_bangku FROM ruang WHERE id = ?`, id).Scan(&r.ID, &r.Nama, &r.JumlahBangku)
+	err := l.conn.QueryRowContext(ctx, `SELECT id, nama, jumlah_bangku, COALESCE(tingkat_kiri, 0), COALESCE(tingkat_kanan, 0) FROM ruang WHERE id = ?`, id).
+		Scan(&r.ID, &r.Nama, &r.JumlahBangku, &r.TingkatKiri, &r.TingkatKanan)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Ruang{}, ErrRuangTidakAda
 	}
@@ -236,7 +301,7 @@ func (l *Layanan) AmbilRuang(ctx context.Context, id uint64) (Ruang, error) {
 
 // DaftarRuang mengembalikan semua ruang (urut nama alami) beserta isi per tingkat.
 func (l *Layanan) DaftarRuang(ctx context.Context) ([]Ruang, error) {
-	rows, err := l.conn.QueryContext(ctx, `SELECT r.id, r.nama, r.jumlah_bangku FROM ruang r ORDER BY `+urutRuang)
+	rows, err := l.conn.QueryContext(ctx, `SELECT r.id, r.nama, r.jumlah_bangku, COALESCE(r.tingkat_kiri, 0), COALESCE(r.tingkat_kanan, 0) FROM ruang r ORDER BY `+urutRuang)
 	if err != nil {
 		return nil, fmt.Errorf("master: daftar ruang: %w", err)
 	}
@@ -244,7 +309,7 @@ func (l *Layanan) DaftarRuang(ctx context.Context) ([]Ruang, error) {
 	indeks := map[uint64]int{}
 	for rows.Next() {
 		var r Ruang
-		if err := rows.Scan(&r.ID, &r.Nama, &r.JumlahBangku); err != nil {
+		if err := rows.Scan(&r.ID, &r.Nama, &r.JumlahBangku, &r.TingkatKiri, &r.TingkatKanan); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("master: baca ruang: %w", err)
 		}
@@ -308,14 +373,14 @@ ORDER BY p.ruang_id, k.tingkat, k.nama`)
 	return hasil, nil
 }
 
-const kolomSiswaKursi = `s.id, s.nomor_peserta, s.nama, k.nama, k.tingkat, COALESCE(p.ruang_id, 0), COALESCE(r.nama, ''), COALESCE(p.kursi, 0)`
+const kolomSiswaKursi = `s.id, s.nomor_peserta, s.nama, k.id, k.nama, k.tingkat, COALESCE(p.ruang_id, 0), COALESCE(r.nama, ''), COALESCE(p.kursi, 0)`
 
 func pindaiSiswaKursi(rows *sql.Rows) ([]SiswaKursi, error) {
 	defer rows.Close()
 	var out []SiswaKursi
 	for rows.Next() {
 		var s SiswaKursi
-		if err := rows.Scan(&s.SiswaID, &s.NIS, &s.Nama, &s.Kelas, &s.Tingkat, &s.RuangID, &s.Ruang, &s.Kursi); err != nil {
+		if err := rows.Scan(&s.SiswaID, &s.NIS, &s.Nama, &s.KelasID, &s.Kelas, &s.Tingkat, &s.RuangID, &s.Ruang, &s.Kursi); err != nil {
 			return nil, fmt.Errorf("master: baca siswa kursi: %w", err)
 		}
 		out = append(out, s)
@@ -386,7 +451,63 @@ WHERE s.aktif = TRUE AND p.siswa_id IS NULL ORDER BY k.tingkat, k.nama, s.nama, 
 	if out.Belum, err = pindaiSiswaKursi(rows); err != nil {
 		return out, err
 	}
-	return out, nil
+	return out, l.isiRingkasTingkat(ctx, &out)
+}
+
+// isiRingkasTingkat menghitung siswa, siswa tanpa kursi, dan kursi sisi per jenjang (G-151).
+func (l *Layanan) isiRingkasTingkat(ctx context.Context, out *RingkasanRuang) error {
+	per := map[int]*RingkasTingkat{}
+	ambil := func(t int) *RingkasTingkat {
+		if per[t] == nil {
+			per[t] = &RingkasTingkat{Tingkat: t}
+		}
+		return per[t]
+	}
+	rows, err := l.conn.QueryContext(ctx, `SELECT k.tingkat, COUNT(*), COUNT(*) - COUNT(p.siswa_id)
+FROM siswa s JOIN kelas k ON k.id = s.kelas_id LEFT JOIN penempatan_ruang p ON p.siswa_id = s.id
+WHERE s.aktif = TRUE GROUP BY k.tingkat`)
+	if err != nil {
+		return fmt.Errorf("master: siswa per tingkat: %w", err)
+	}
+	for rows.Next() {
+		var t, n, belum int
+		if err := rows.Scan(&t, &n, &belum); err != nil {
+			rows.Close()
+			return fmt.Errorf("master: baca siswa per tingkat: %w", err)
+		}
+		r := ambil(t)
+		r.Siswa, r.Belum = n, belum
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("master: siswa per tingkat: %w", err)
+	}
+	rows, err = l.conn.QueryContext(ctx, `SELECT COALESCE(tingkat_kiri, 0), COALESCE(tingkat_kanan, 0), SUM(jumlah_bangku) FROM ruang GROUP BY 1, 2`)
+	if err != nil {
+		return fmt.Errorf("master: kursi per sisi: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var kiri, kanan, bangku int
+		if err := rows.Scan(&kiri, &kanan, &bangku); err != nil {
+			return fmt.Errorf("master: baca kursi per sisi: %w", err)
+		}
+		if kiri == 0 || kanan == 0 {
+			out.KursiBebas += bangku * 2
+			continue
+		}
+		ambil(kiri).KursiSisi += bangku
+		ambil(kanan).KursiSisi += bangku
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("master: kursi per sisi: %w", err)
+	}
+	for t := TingkatMin; t <= TingkatMaks; t++ {
+		if r := per[t]; r != nil {
+			out.PerTingkat = append(out.PerTingkat, *r)
+		}
+	}
+	return nil
 }
 
 // adaUjianBerjalan memeriksa sesi yang sedang dikerjakan atau terkunci.
@@ -411,14 +532,14 @@ func (l *Layanan) TempatkanOtomatis(ctx context.Context, pelakuID uint64) (Hasil
 		if berjalan {
 			return ErrPenempatanSaatUjian
 		}
-		rows, err := tx.QueryContext(ctx, `SELECT r.id, r.jumlah_bangku FROM ruang r ORDER BY `+urutRuang+` FOR UPDATE`)
+		rows, err := tx.QueryContext(ctx, `SELECT r.id, r.jumlah_bangku, COALESCE(r.tingkat_kiri, 0), COALESCE(r.tingkat_kanan, 0) FROM ruang r ORDER BY `+urutRuang+` FOR UPDATE`)
 		if err != nil {
 			return fmt.Errorf("master: kunci ruang penempatan: %w", err)
 		}
 		var ruang []ruangSusun
 		for rows.Next() {
 			var r ruangSusun
-			if err := rows.Scan(&r.ID, &r.Bangku); err != nil {
+			if err := rows.Scan(&r.ID, &r.Bangku, &r.Kiri, &r.Kanan); err != nil {
 				rows.Close()
 				return fmt.Errorf("master: baca ruang penempatan: %w", err)
 			}
@@ -493,7 +614,8 @@ func (l *Layanan) PindahKursi(ctx context.Context, pelakuID, siswaID, ruangID ui
 			return ErrKursiTidakSah
 		}
 		var aktif bool
-		err = tx.QueryRowContext(ctx, `SELECT aktif FROM siswa WHERE id = ? FOR UPDATE`, siswaID).Scan(&aktif)
+		var tingkat int
+		err = tx.QueryRowContext(ctx, `SELECT s.aktif, k.tingkat FROM siswa s JOIN kelas k ON k.id = s.kelas_id WHERE s.id = ? FOR UPDATE`, siswaID).Scan(&aktif, &tingkat)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrSiswaTidakAda
 		}
@@ -513,6 +635,9 @@ func (l *Layanan) PindahKursi(ctx context.Context, pelakuID, siswaID, ruangID ui
 		if punyaKursi && asalRuang == ruangID && asalKursi == kursi {
 			return nil
 		}
+		if t := r.TingkatKursi(kursi); t != 0 && t != tingkat {
+			return ErrKursiSalahSisi
+		}
 		var penghuni uint64
 		err = tx.QueryRowContext(ctx, `SELECT siswa_id FROM penempatan_ruang WHERE ruang_id = ? AND kursi = ? FOR UPDATE`, ruangID, kursi).Scan(&penghuni)
 		terisi := err == nil
@@ -521,6 +646,23 @@ func (l *Layanan) PindahKursi(ctx context.Context, pelakuID, siswaID, ruangID ui
 		}
 		if terisi && !punyaKursi {
 			return ErrKursiTerisi
+		}
+		if terisi {
+			// Siswa yang ditukar harus cocok dengan sisi kursi asal.
+			asal, err := r, error(nil)
+			if asalRuang != ruangID {
+				asal, err = kunciRuang(ctx, tx, asalRuang)
+				if err != nil {
+					return err
+				}
+			}
+			var tingkatPenghuni int
+			if err := tx.QueryRowContext(ctx, `SELECT k.tingkat FROM siswa s JOIN kelas k ON k.id = s.kelas_id WHERE s.id = ?`, penghuni).Scan(&tingkatPenghuni); err != nil {
+				return fmt.Errorf("master: tingkat penghuni kursi: %w", err)
+			}
+			if t := asal.TingkatKursi(asalKursi); t != 0 && t != tingkatPenghuni {
+				return ErrKursiSalahSisi
+			}
 		}
 		ids := []any{siswaID}
 		if terisi {

@@ -38,22 +38,24 @@
     <p class="judul-cetak-sub">{{.Denah.Ruang.Nama}} · {{.Denah.Ruang.Terisi}} peserta</p>
   </div>
 
-  {{if .Isi}}
   <section class="tanpa-cetak" aria-labelledby="judul-denah">
     <h2 class="judul-kartu" id="judul-denah">Denah bangku</h2>
-    <p class="meta">Kursi ganjil di kiri, genap di kanan. Bangku bergaris kuning berisi dua siswa satu jenjang.</p>
+    <p class="meta">Kursi ganjil di kiri, genap di kanan. Klik kursi kosong untuk mengisinya. Bangku bergaris kuning berisi dua siswa satu jenjang.</p>
+    <p class="lajur-ruang">{{if .Denah.Ruang.Bersisi}}<span class="tag-jenjang" data-tingkat="{{.Denah.Ruang.TingkatKiri}}">Lajur kiri: kelas {{.Denah.Ruang.TingkatKiri}}</span><span class="tag-jenjang" data-tingkat="{{.Denah.Ruang.TingkatKanan}}">Lajur kanan: kelas {{.Denah.Ruang.TingkatKanan}}</span>{{else}}<span class="meta">Ruang bebas: jenjang apa saja boleh di kiri atau kanan. Atur sisi lewat tombol ubah di halaman Ruang ujian.</span>{{end}}</p>
+    <p class="meta denah-depan">Depan (meja pengawas)</p>
     <p class="legenda-jenjang meta"><span>Warna jenjang:</span><span class="tag-jenjang" data-tingkat="7">Kelas 7</span><span class="tag-jenjang" data-tingkat="8">Kelas 8</span><span class="tag-jenjang" data-tingkat="9">Kelas 9</span></p>
     <ol class="denah-ruang">
       {{range .Bangku}}
       <li class="bangku"{{if .Sejenjang}} data-sejenjang{{end}}>
         <div class="bangku-kepala"><span>Bangku <span class="angka">{{.Nomor}}</span></span>{{if .Sejenjang}}<span class="status-peringatan">Satu jenjang</span>{{end}}</div>
-        {{template "kursi-denah" (dict "S" .Kiri "Nomor" .NomorKiri "Sisi" "kiri" "Kembali" $.Kembali "Ruang" $.Denah.Ruang.ID)}}
-        {{template "kursi-denah" (dict "S" .Kanan "Nomor" .NomorKanan "Sisi" "kanan" "Kembali" $.Kembali "Ruang" $.Denah.Ruang.ID)}}
+        {{template "kursi-denah" (dict "S" .Kiri "Nomor" .NomorKiri "Sisi" "kiri" "Wajib" .WajibKiri "Kembali" $.Kembali "Ruang" $.Denah.Ruang.ID)}}
+        {{template "kursi-denah" (dict "S" .Kanan "Nomor" .NomorKanan "Sisi" "kanan" "Wajib" .WajibKanan "Kembali" $.Kembali "Ruang" $.Denah.Ruang.ID)}}
       </li>
       {{end}}
     </ol>
   </section>
 
+  {{if .Isi}}
   <h2 class="judul-kartu">Daftar peserta</h2>
   <div class="tabel-bungkus tabel-responsif">
     <table class="tabel">
@@ -77,7 +79,7 @@
       <svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-users"></use></svg>
     </div>
     <p>Ruang ini belum berisi siswa</p>
-    <p class="meta">Jalankan penempatan otomatis di halaman Ruang ujian, atau beri kursi satu per satu dari daftar siswa yang belum punya kursi.</p>
+    <p class="meta">Klik kursi kosong di denah di atas untuk mengisinya, isi per kelas di halaman Ruang ujian, atau jalankan penempatan otomatis.</p>
     <a class="tombol tombol-utama" href="/admin/ruang">Ke halaman Ruang ujian</a>
   </div>
   {{end}}
@@ -85,6 +87,29 @@
 
 {{if .PesanSukses}}{{template "toast-sukses" .PesanSukses}}{{end}}
 {{template "dialog-pindah-kursi" .}}
+<dialog class="dialog" id="dlg-isi-kursi" aria-labelledby="dik-judul">
+  <form method="post" action="/admin/ruang/pindah">
+    <input type="hidden" name="ruang_id" value="{{.Denah.Ruang.ID}}" data-tetap>
+    <input type="hidden" name="kursi">
+    <input type="hidden" name="kembali" value="{{.Kembali}}" data-tetap>
+    <div class="isi">
+      <h2 class="judul-kartu" id="dik-judul" data-judul-dialog>Isi kursi</h2>
+      <div class="field">
+        <label class="label wajib" for="fik-siswa">Siswa yang belum punya kursi</label>
+        <select class="select" id="fik-siswa" name="siswa_id" required aria-describedby="bik-siswa" data-pilih-siswa>
+          <option value="">Pilih siswa</option>
+          {{range .Belum}}<optgroup label="{{.Nama}}" data-tingkat="{{.Tingkat}}">{{range .Siswa}}<option value="{{.SiswaID}}">{{.Nama}} · {{.NIS}}</option>{{end}}</optgroup>
+          {{end}}
+        </select>
+        <p class="meta" id="bik-siswa" data-pilih-info>{{if .Belum}}Hanya siswa sesuai jenjang lajur yang ditampilkan.{{else}}Semua siswa aktif sudah punya kursi.{{end}}</p>
+      </div>
+    </div>
+    <div class="kaki">
+      <button class="tombol" type="button" data-tutup-dialog>Batal</button>
+      <button class="tombol tombol-utama" type="submit" data-kirim>Simpan kursi</button>
+    </div>
+  </form>
+</dialog>
 <dialog class="dialog dialog-konfirmasi" id="dlg-lepas-kursi" aria-labelledby="dlk-judul">
   <div class="isi">
     <h2 class="judul-kartu" id="dlk-judul" data-judul-dialog>Kosongkan kursi?</h2>
@@ -100,20 +125,23 @@
   </div>
 </dialog>
 {{end}}
-{{define "kursi-denah"}}
-<div class="kursi"{{with .S}} data-tingkat="{{.Tingkat}}"{{end}}>
+{{define "kursi-denah"}}{{$wajib := .Wajib}}
+<div class="kursi"{{with .S}} data-tingkat="{{.Tingkat}}"{{if and $wajib (ne $wajib .Tingkat)}} data-salah-sisi{{end}}{{else}}{{if $wajib}} data-wajib="{{$wajib}}"{{end}}{{end}}>
   <span class="kursi-nomor angka" aria-label="Kursi {{.Nomor}}, {{.Sisi}}">{{.Nomor}}</span>
   {{with .S}}
-  <span class="kursi-isi"><span class="kursi-nama">{{.Nama}}</span><span class="meta">{{.Kelas}} · <span class="angka">{{.NIS}}</span></span></span>
-  <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-pindah" data-judul="Pindahkan {{.Nama}}" data-isi-siswa_id="{{.SiswaID}}" data-isi-ruang_id="{{$.Ruang}}" aria-label="Pindahkan {{.Nama}} dari kursi {{$.Nomor}}" title="Pindahkan atau tukar kursi">
+  <span class="kursi-isi"><span class="kursi-nama">{{.Nama}}</span><span class="meta">{{.Kelas}} · <span class="angka">{{.NIS}}</span></span>{{if and $wajib (ne $wajib .Tingkat)}}<span class="status-peringatan">Tidak sesuai sisi (untuk kelas {{$wajib}})</span>{{end}}</span>
+  <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-pindah" data-judul="Pindahkan {{.Nama}}" data-isi-siswa_id="{{.SiswaID}}" data-isi-ruang_id="{{$.Ruang}}" data-tingkat="{{.Tingkat}}" data-asal-ruang="{{$.Ruang}}" data-asal-kursi="{{$.Nomor}}" aria-label="Pindahkan {{.Nama}} dari kursi {{$.Nomor}}" title="Pindahkan atau tukar kursi">
     <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
   </button>
   <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-lepas-kursi" data-judul="Kosongkan kursi {{.Nama}}?" data-isi-siswa_id="{{.SiswaID}}" aria-label="Kosongkan kursi {{$.Nomor}}, {{.Nama}}" title="Kosongkan kursi">
     <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-x"></use></svg>
   </button>
   {{else}}
-  <span class="kursi-isi kursi-kosong">Kosong</span>
+  <button class="tombol tombol-kecil kursi-isi-tombol" type="button" data-buka-dialog="dlg-isi-kursi" data-judul="Isi kursi {{.Nomor}} ({{.Sisi}})" data-isi-kursi="{{.Nomor}}" data-tingkat="{{$wajib}}" aria-label="Isi kursi {{.Nomor}}, {{.Sisi}}{{if $wajib}}, untuk kelas {{$wajib}}{{end}}">
+    <span class="kursi-kosong">Kosong{{if $wajib}} · untuk kelas {{$wajib}}{{end}}</span>
+    <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-plus"></use></svg>
+  </button>
   {{end}}
 </div>
 {{end}}
-{{define "skrip"}}<script src="{{aset "js/kartu.js"}}" defer></script>{{end}}
+{{define "skrip"}}<script src="{{aset "js/kartu.js"}}" defer></script><script src="{{aset "js/ruang.js"}}" defer></script>{{end}}

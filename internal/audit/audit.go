@@ -95,6 +95,8 @@ const (
 	AksiRuangLepas         Aksi = "ruang.lepas"        // G-137: objek siswa, detail {ruang_id, kursi}
 	AksiRuangKosongkan     Aksi = "ruang.kosongkan"    // G-137: seluruh penempatan, detail {siswa}
 	AksiRuangPindah        Aksi = "ruang.pindah"       // RU-01: objek siswa, detail {ruang_id, kursi, tukar_dengan}
+	AksiRuangAturSisi      Aksi = "ruang.atur_sisi"    // G-151: aturan sisi semua ruang otomatis, detail {ruang}
+	AksiRuangIsiKelas      Aksi = "ruang.isi_kelas"    // G-151: objek ruang, detail {kelas_id, ditempatkan, sisa}
 	AksiPengawasAtur       Aksi = "pengawas.atur"      // Beranda admin: penugasan pengawas per ruang dan slot jam
 )
 

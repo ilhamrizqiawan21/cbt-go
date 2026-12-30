@@ -50,6 +50,11 @@ func (p *Penyimpan) SimpanLatar(ctx context.Context, r io.Reader) (string, error
 	if cfg.Width > 8000 || cfg.Height > 8000 || cfg.Width*cfg.Height > 16_000_000 {
 		return "", fmt.Errorf("%w: dimensi terlalu besar", ErrInput)
 	}
+	selesai, err := ambilGiliranOlah(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer selesai()
 	if err := ctx.Err(); err != nil {
 		return "", fmt.Errorf("sebelum decode foto latar: %w", err)
 	}

@@ -357,6 +357,10 @@ func tanganiKelasUbah(d Deps) http.HandlerFunc {
 // pesanKelasDipakai menjelaskan sebab kelas tidak bisa dihapus dan langkah berikutnya.
 func pesanKelasDipakai(err error) string {
 	switch {
+	case errors.Is(err, master.ErrKonfirmasiNamaKelas):
+		return "Nama kelas yang diketik tidak sama. Ketik persis seperti di judul."
+	case errors.Is(err, master.ErrSiswaKelasPernahUjian):
+		return "Siswa kelas ini sudah pernah ujian, jadi kelas tidak bisa dihapus agar nilainya tetap tersimpan. Pindahkan siswanya ke kelas lain bila kelas ini tidak dipakai lagi."
 	case errors.Is(err, master.ErrKelasPunyaSiswa):
 		return "Kelas ini masih punya siswa. Pindahkan siswanya ke kelas lain dulu."
 	case errors.Is(err, master.ErrKelasDipakaiUjian):
@@ -382,7 +386,7 @@ func tanganiKelasHapus(d Deps) http.HandlerFunc {
 			return
 		}
 
-		err := d.Kelas.HapusKelas(r.Context(), pelaku.ID, id)
+		err := d.Kelas.HapusKelasBesertaSiswa(r.Context(), pelaku.ID, id, r.PostFormValue("konfirmasi_nama"))
 		if err == nil {
 			http.Redirect(w, r, urlSelesai(r, "/admin/kelas", spesKelas, "kelas-dihapus"), http.StatusSeeOther)
 			return
@@ -391,12 +395,16 @@ func tanganiKelasHapus(d Deps) http.HandlerFunc {
 			d.Renderer.Galat(w, http.StatusNotFound)
 			return
 		}
-		if errors.Is(err, master.ErrKelasDipakai) {
+		if errors.Is(err, master.ErrKelasDipakai) || errors.Is(err, master.ErrKonfirmasiNamaKelas) {
 			var nama string
 			if k, errAmbil := d.Kelas.AmbilKelas(r.Context(), id); errAmbil == nil {
 				nama = k.Nama
 			}
-			renderHalamanKelas(w, r, d, http.StatusConflict, pelaku, dataKelas{
+			status := http.StatusConflict
+			if errors.Is(err, master.ErrKonfirmasiNamaKelas) {
+				status = http.StatusBadRequest
+			}
+			renderHalamanKelas(w, r, d, status, pelaku, dataKelas{
 				DialogHapusBuka: true,
 				HapusID:         id,
 				HapusNama:       nama,

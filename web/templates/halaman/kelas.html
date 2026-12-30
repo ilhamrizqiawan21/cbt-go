@@ -46,7 +46,7 @@
             <button class="tombol tombol-ikon tombol-kecil" type="button" data-buka-dialog="dlg-kelas-form" data-mode="ubah" data-aksi="/admin/kelas/{{.ID}}" data-judul="Ubah kelas" data-tombol="Simpan kelas" data-isi-nama="{{.Nama}}" data-isi-tingkat="{{.Tingkat}}" aria-label="Ubah kelas {{.Nama}}" title="Ubah kelas {{.Nama}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-pencil"></use></svg>
             </button>
-            <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-kelas-hapus" data-aksi="/admin/kelas/{{.ID}}/hapus" data-judul="Hapus kelas {{.Nama}}?" aria-label="Hapus kelas {{.Nama}}" title="Hapus kelas {{.Nama}}">
+            <button class="tombol tombol-ikon tombol-kecil hapus" type="button" data-buka-dialog="dlg-kelas-hapus" data-aksi="/admin/kelas/{{.ID}}/hapus" data-judul="Hapus kelas {{.Nama}}{{if .JumlahSiswa}} beserta {{.JumlahSiswa}} siswa{{end}}?" aria-label="Hapus kelas {{.Nama}}" title="Hapus kelas {{.Nama}}">
               <svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-trash-2"></use></svg>
             </button>
           </span>
@@ -111,5 +111,6 @@
   </form>
 </dialog>
 
-{{template "dialog-hapus" (dict "ID" "dlg-kelas-hapus" "Kueri" .Tabel.Kueri.Bawa "Buka" .DialogHapusBuka "Judul" (printf "Hapus kelas %s?" .HapusNama) "Teks" "Kelas yang masih punya siswa atau dipakai ujian tidak dapat dihapus." "Galat" .GalatHapus "Aksi" (printf "/admin/kelas/%d/hapus" .HapusID) "Tombol" "Hapus kelas")}}
+{{/* G-150: hapus kelas beserta siswanya; wajib ketik nama kelas. Ditolak bila siswanya sudah pernah ujian. */}}
+{{template "dialog-hapus" (dict "ID" "dlg-kelas-hapus" "Kueri" .Tabel.Kueri.Bawa "Buka" .DialogHapusBuka "Judul" (printf "Hapus kelas %s?" .HapusNama) "Teks" "Siswa di kelas ini ikut terhapus, dan kelasnya dilepas dari ujian serta dari pembagian guru. Guru yang hanya dibagi ke kelas ini juga dilepas dari mapelnya. Kelas yang siswanya sudah pernah ujian tidak dapat dihapus agar nilainya tetap tersimpan." "Galat" .GalatHapus "Aksi" (printf "/admin/kelas/%d/hapus" .HapusID) "Tombol" "Hapus kelas" "Konfirmasi" "Ketik nama kelas untuk konfirmasi" "KonfirmasiNama" "konfirmasi_nama" "KonfirmasiBantu" "Tulis persis seperti di judul, misalnya VII-A.")}}
 {{end}}

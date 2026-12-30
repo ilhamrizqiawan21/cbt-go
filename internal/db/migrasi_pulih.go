@@ -14,8 +14,10 @@ import (
 
 var (
 	tabelDDL      = regexp.MustCompile(`^(CREATE|ALTER) TABLE ([a-z0-9_]+)`)
+	indeksDDL     = regexp.MustCompile(`^CREATE UNIQUE INDEX ([a-z0-9_]+) ON ([a-z0-9_]+)`)
+	komentarAwal  = regexp.MustCompile(`^(?:[ \t]*(?:--[^\n]*)?\n)*`)
 	tambahanDDL   = regexp.MustCompile(`(?m)^[ \t]*(?:ALTER TABLE [a-z0-9_]+ )?ADD (COLUMN|INDEX|CONSTRAINT) ([a-z0-9_]+)`)
-	definisiDDL   = regexp.MustCompile("^(?:(?:KEY|CONSTRAINT) )?" + "`([a-z0-9_]+)`")
+	definisiDDL   = regexp.MustCompile("^(?:(?:KEY|UNIQUE KEY|CONSTRAINT) )?" + "`([a-z0-9_]+)`")
 	autoIncrement = regexp.MustCompile(` AUTO_INCREMENT=[0-9]+`)
 	kolasiBawaan  = regexp.MustCompile(` DEFAULT CHARSET=[a-zA-Z0-9_]+(?: COLLATE=[a-zA-Z0-9_]+)?$`)
 )
@@ -27,11 +29,16 @@ func ddlSudahTerpasang(ctx context.Context, conn *sql.Conn, versi, stmt string, 
 	if !errors.As(sebab, &mysqlErr) {
 		return false, nil
 	}
-	tabel := tabelDDL.FindStringSubmatch(stmt)
-	if tabel == nil {
+	// Komentar di atas pernyataan pertama ikut terbawa SplitStatements.
+	stmt = komentarAwal.ReplaceAllString(stmt, "")
+	jenis, nama, indeks := "", "", ""
+	if m := tabelDDL.FindStringSubmatch(stmt); m != nil {
+		jenis, nama = m[1], m[2]
+	} else if m := indeksDDL.FindStringSubmatch(stmt); m != nil {
+		jenis, nama, indeks = "INDEX", m[2], m[1]
+	} else {
 		return false, nil
 	}
-	nama := tabel[2]
 
 	if mysqlErr.Number == 1091 && versi == "00011_hapus_pin_siswa.sql" {
 		var ada bool
@@ -42,9 +49,10 @@ func ddlSudahTerpasang(ctx context.Context, conn *sql.Conn, versi, stmt string, 
 		return !ada, nil
 	}
 
-	bacaCreate := tabel[1] == "CREATE" && mysqlErr.Number == 1050
-	bacaAlter := tabel[1] == "ALTER" && (mysqlErr.Number == 1060 || mysqlErr.Number == 1061 || mysqlErr.Number == 1826 || mysqlErr.Number == 3822)
-	if !bacaCreate && !bacaAlter {
+	bacaCreate := jenis == "CREATE" && mysqlErr.Number == 1050
+	bacaAlter := jenis == "ALTER" && (mysqlErr.Number == 1060 || mysqlErr.Number == 1061 || mysqlErr.Number == 1826 || mysqlErr.Number == 3822)
+	bacaIndeks := jenis == "INDEX" && mysqlErr.Number == 1061
+	if !bacaCreate && !bacaAlter && !bacaIndeks {
 		return false, nil
 	}
 
@@ -71,6 +79,10 @@ func ddlSudahTerpasang(ctx context.Context, conn *sql.Conn, versi, stmt string, 
 		if m := definisiDDL.FindStringSubmatch(baris); m != nil {
 			aktual[m[1]] = baris
 		}
+	}
+	if bacaIndeks {
+		acuan, ada := kolomReferensiDDL[versi+":"+nama+":"+indeks]
+		return ada && acuan == aktual[indeks], nil
 	}
 	tambahan := tambahanDDL.FindAllStringSubmatch(stmt, -1)
 	for _, item := range tambahan {
