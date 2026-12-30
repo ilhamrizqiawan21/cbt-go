@@ -2,6 +2,7 @@ package db_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -76,8 +77,17 @@ func TestMigrasi_PulihSetelahDDL(t *testing.T) {
 	conn := testdb.Baru(t)
 	ctx := context.Background()
 	// Bentuk keadaan setelah DDL commit tetapi proses berhenti sebelum mencatat migrasi.
-	if _, err := conn.ExecContext(ctx, "DELETE FROM schema_migrations WHERE versi IN (?,?,?,?,?,?)",
-		"00010_pin_mapel.sql", "00011_hapus_pin_siswa.sql", "00012_bank_soal.sql", "00014_sesi_jejak_perangkat.sql", "00015_riwayat_peserta_ujian.sql", "00016_ruang.sql"); err != nil {
+	// 00016 tidak ikut: ruang diubah lagi oleh 00025, padahal pemulihan CREATE membandingkan
+	// tabel dengan bentuk tepat setelah migrasinya. Keadaan itu tidak terjadi di lapangan karena
+	// 00025 baru berjalan setelah 00016 tercatat.
+	versi := []any{
+		"00010_pin_mapel.sql", "00011_hapus_pin_siswa.sql", "00012_bank_soal.sql", "00014_sesi_jejak_perangkat.sql",
+		"00015_riwayat_peserta_ujian.sql", "00017_sesi_login_bukti_aplikasi.sql", "00018_mapel_bobot.sql",
+		"00019_verifikasi_soal.sql", "00020_huruf_opsi.sql", "00021_nomor_peserta.sql", "00022_nomor_peserta_unik.sql",
+		"00023_jenis_kelamin.sql", "00024_pengawas_ruang.sql", "00025_ruang_sisi.sql",
+	}
+	ph := strings.TrimSuffix(strings.Repeat("?,", len(versi)), ",")
+	if _, err := conn.ExecContext(ctx, "DELETE FROM schema_migrations WHERE versi IN ("+ph+")", versi...); err != nil {
 		t.Fatal(err)
 	}
 	selesai := make(chan error, 2)

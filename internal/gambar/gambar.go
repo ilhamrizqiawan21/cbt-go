@@ -25,6 +25,20 @@ var (
 	polaNama = regexp.MustCompile(`^[0-9a-f]{32}\.(jpg|png)$`)
 )
 
+// antreOlah membatasi decode dan enkode ulang (gambar soal dan foto latar) menjadi satu per satu. Satu PNG 16 megapiksel
+// 16-bit memakan sekitar 140 MB saat diolah, sedangkan layanan dibatasi 256 MB, jadi beberapa
+// unggahan sekaligus dapat menghentikan aplikasi di tengah ujian.
+var antreOlah = make(chan struct{}, 1)
+
+func ambilGiliranOlah(ctx context.Context) (func(), error) {
+	select {
+	case antreOlah <- struct{}{}:
+		return func() { <-antreOlah }, nil
+	case <-ctx.Done():
+		return nil, fmt.Errorf("menunggu giliran olah gambar: %w", ctx.Err())
+	}
+}
+
 type Penyimpan struct {
 	dir string
 }
@@ -58,6 +72,11 @@ func (p *Penyimpan) Simpan(ctx context.Context, r io.Reader) (string, error) {
 	if cfg.Width < 1 || cfg.Height < 1 || cfg.Width > 8000 || cfg.Height > 8000 || cfg.Width*cfg.Height > 16_000_000 {
 		return "", fmt.Errorf("%w: dimensi terlalu besar", ErrInput)
 	}
+	selesai, err := ambilGiliranOlah(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer selesai()
 	if err := ctx.Err(); err != nil {
 		return "", fmt.Errorf("sebelum decode gambar: %w", err)
 	}

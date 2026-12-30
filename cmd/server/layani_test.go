@@ -97,3 +97,14 @@ func TestLayani_AlamatTerpakai(t *testing.T) {
 		t.Fatal("alamat biasa tetap terbuka padahal server gagal start")
 	}
 }
+
+func TestBuatServer_BatasWaktu(t *testing.T) {
+	for _, srv := range buatServer(":8080", ":8081", http.NotFoundHandler()) {
+		if srv.ReadHeaderTimeout <= 0 || srv.ReadTimeout <= 0 || srv.IdleTimeout <= 0 {
+			t.Fatalf("%s tanpa batas waktu: header=%v baca=%v anggur=%v", srv.Addr, srv.ReadHeaderTimeout, srv.ReadTimeout, srv.IdleTimeout)
+		}
+		if srv.WriteTimeout != 0 {
+			t.Fatalf("%s: WriteTimeout memutus unduhan besar", srv.Addr)
+		}
+	}
+}

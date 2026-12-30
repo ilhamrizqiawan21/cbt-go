@@ -194,7 +194,8 @@ func (l *Layanan) HapusKelas(ctx context.Context, pelakuID, id uint64) error {
 // HapusKelasBesertaSiswa menghapus kelas sekaligus siswanya (G-150). Admin wajib mengetik nama
 // kelas persis. Ditolak bila ada siswa kelas itu yang sudah punya sesi ujian atau kelas tercatat
 // di riwayat peserta, agar nilai tidak hilang. Penugasan kelas ke ujian dan ke guru mapel ikut
-// dilepas; sesi login, penempatan ruang, dan riwayat siswa terhapus lewat ON DELETE CASCADE.
+// dilepas; guru yang hanya dibatasi ke kelas ini dilepas dari mapelnya agar aksesnya tidak meluas
+// ke semua rombel. Sesi login, penempatan ruang, dan riwayat siswa terhapus lewat ON DELETE CASCADE.
 func (l *Layanan) HapusKelasBesertaSiswa(ctx context.Context, pelakuID, id uint64, konfirmasiNama string) error {
 	return db.DalamTx(ctx, l.conn, func(tx *sql.Tx) error {
 		k, err := kunciKelas(ctx, tx, id)
@@ -220,6 +221,13 @@ func (l *Layanan) HapusKelasBesertaSiswa(ctx context.Context, pelakuID, id uint6
 		if pernahUjian || riwayat {
 			return ErrSiswaKelasPernahUjian
 		}
+		// Guru tanpa baris guru_mapel_kelas dianggap mengampu semua rombel mapelnya (akses.SyaratRombel).
+		// Bila kelas ini rombel terakhir guru di suatu mapel, lepaskan guru dari mapel itu juga; kalau
+		// tidak, menghapus barisnya justru memperluas akses guru ke seluruh rombel.
+		guruDilepas, err := lepasGuruRombelTerakhir(ctx, tx, id)
+		if err != nil {
+			return err
+		}
 		for _, q := range []string{
 			`DELETE FROM ujian_kelas WHERE kelas_id = ?`,
 			`DELETE FROM guru_mapel_kelas WHERE kelas_id = ?`,
@@ -238,8 +246,51 @@ func (l *Layanan) HapusKelasBesertaSiswa(ctx context.Context, pelakuID, id uint6
 			"nama":         k.Nama,
 			"tingkat":      k.Tingkat,
 			"jumlah_siswa": jumlahSiswa,
+			"guru_dilepas": guruDilepas,
 		})
 	})
+}
+
+// guruMapelDilepas mencatat penugasan guru_mapel yang dihapus bersama kelas.
+type guruMapelDilepas struct {
+	GuruID  uint64 `json:"guru_id"`
+	MapelID uint64 `json:"mapel_id"`
+}
+
+// lepasGuruRombelTerakhir menghapus guru_mapel yang pembatasan rombelnya hanya tersisa kelas id.
+func lepasGuruRombelTerakhir(ctx context.Context, tx *sql.Tx, kelasID uint64) ([]guruMapelDilepas, error) {
+	rows, err := tx.QueryContext(ctx,
+		`SELECT gmk.pengguna_id, gmk.mapel_id FROM guru_mapel_kelas gmk
+		 WHERE gmk.kelas_id = ? AND NOT EXISTS (
+		   SELECT 1 FROM guru_mapel_kelas lain
+		   WHERE lain.pengguna_id = gmk.pengguna_id AND lain.mapel_id = gmk.mapel_id AND lain.kelas_id <> gmk.kelas_id
+		 )
+		 ORDER BY gmk.pengguna_id, gmk.mapel_id
+		 FOR UPDATE`, kelasID)
+	if err != nil {
+		return nil, fmt.Errorf("master: cari guru rombel terakhir: %w", err)
+	}
+	dilepas := []guruMapelDilepas{}
+	for rows.Next() {
+		var g guruMapelDilepas
+		if err := rows.Scan(&g.GuruID, &g.MapelID); err != nil {
+			rows.Close()
+			return nil, fmt.Errorf("master: baca guru rombel terakhir: %w", err)
+		}
+		dilepas = append(dilepas, g)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, fmt.Errorf("master: tutup guru rombel terakhir: %w", err)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("master: guru rombel terakhir: %w", err)
+	}
+	for _, g := range dilepas {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM guru_mapel WHERE pengguna_id = ? AND mapel_id = ?`, g.GuruID, g.MapelID); err != nil {
+			return nil, fmt.Errorf("master: lepas guru mapel: %w", err)
+		}
+	}
+	return dilepas, nil
 }
 
 // DaftarKelas mengembalikan semua kelas urut tingkat lalu nama, beserta jumlah siswa per kelas.

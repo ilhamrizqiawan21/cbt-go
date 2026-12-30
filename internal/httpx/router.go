@@ -72,9 +72,23 @@ func NewRouter(d Deps) http.Handler {
 	return ipProxyLokal(RequestLog(d.Log, Recover(d.Log, securityHeaders(d.Cfg.CookieSecure, batasiBody(cop.Handler(muxLuar))))))
 }
 
+type kunciHTTPSProxy struct{}
+
+// HTTPS melaporkan apakah klien terhubung lewat HTTPS: TLS langsung ke aplikasi, atau TLS yang
+// diakhiri reverse proxy lokal tepercaya (lihat ipProxyLokal).
+func HTTPS(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
+	v, _ := r.Context().Value(kunciHTTPSProxy{}).(bool)
+	return v
+}
+
 // ipProxyLokal (G-152), untuk pemasangan di belakang reverse proxy: bila CBT_PROXY_LOKAL=1 dan koneksi
 // datang dari reverse proxy di 127.0.0.1, IP klien diambil dari entri TERAKHIR
 // X-Forwarded-For (yang ditambahkan Apache sendiri, tidak bisa dipalsukan klien).
+// X-Forwarded-Proto dari proxy yang sama menandai HTTPS (HTTPS), dipakai bukti aplikasi
+// agar asal server sama dengan URL https yang dipakai APK.
 func ipProxyLokal(h http.Handler) http.Handler {
 	if os.Getenv("CBT_PROXY_LOKAL") != "1" {
 		return h
@@ -86,6 +100,12 @@ func ipProxyLokal(h http.Handler) http.Handler {
 				bagian := strings.Split(xff, ",")
 				if ip := net.ParseIP(strings.TrimSpace(bagian[len(bagian)-1])); ip != nil {
 					r.RemoteAddr = net.JoinHostPort(ip.String(), "0")
+				}
+			}
+			if proto := r.Header.Get("X-Forwarded-Proto"); proto != "" {
+				bagian := strings.Split(proto, ",")
+				if strings.EqualFold(strings.TrimSpace(bagian[len(bagian)-1]), "https") {
+					r = r.WithContext(context.WithValue(r.Context(), kunciHTTPSProxy{}, true))
 				}
 			}
 		}

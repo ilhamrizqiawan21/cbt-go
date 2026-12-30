@@ -13,12 +13,31 @@ import (
 
 const batasBerhenti = 15 * time.Second
 
+// Batas waktu koneksi, terutama untuk pemasangan LAN tanpa reverse proxy. Body terbesar 10 MiB
+// (httpx.MaksBodyMultipart): 2 menit cukup untuk unggahan di jaringan sekolah yang lambat.
+// WriteTimeout sengaja tidak dipasang agar unduhan besar (APK, cadangan) tidak terputus.
+const (
+	batasBacaHeader = 5 * time.Second
+	batasBaca       = 2 * time.Minute
+	batasMenganggur = 2 * time.Minute
+)
+
+func serverBaru(addr string, h http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           h,
+		ReadHeaderTimeout: batasBacaHeader,
+		ReadTimeout:       batasBaca,
+		IdleTimeout:       batasMenganggur,
+	}
+}
+
 // buatServer menyiapkan server alamat biasa dan, bila addrLaptop diisi, alamat khusus laptop
 // (G-135). Keduanya memakai handler yang sama; yang kedua menandai permintaannya.
 func buatServer(addr, addrLaptop string, h http.Handler) []*http.Server {
-	srvs := []*http.Server{{Addr: addr, Handler: h, ReadHeaderTimeout: 5 * time.Second}}
+	srvs := []*http.Server{serverBaru(addr, h)}
 	if addrLaptop != "" {
-		srvs = append(srvs, &http.Server{Addr: addrLaptop, Handler: perangkat.TandaiAlamatLaptop(h), ReadHeaderTimeout: 5 * time.Second})
+		srvs = append(srvs, serverBaru(addrLaptop, perangkat.TandaiAlamatLaptop(h)))
 	}
 	return srvs
 }

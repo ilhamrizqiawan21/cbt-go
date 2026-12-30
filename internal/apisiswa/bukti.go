@@ -155,7 +155,7 @@ func (a api) pasangBukti(pasang func(string, http.HandlerFunc)) {
 			}
 			rantai[i] = der
 		}
-		asal := perangkat.AsalServer(r.Host, r.TLS != nil)
+		asal := perangkat.AsalServer(r.Host, httpx.HTTPS(r))
 		tantangan := perangkat.TantanganBukti(asal, nonce)
 		var err error
 		if b.Periksa != nil {
