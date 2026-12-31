@@ -12,7 +12,10 @@
         <span class="titik-segar" aria-hidden="true"></span>
         <span data-teks-segar>{{if .Berlangsung}}Langsung · {{end}}diperbarui <time data-jam-segar datetime="{{.TanggalIni.Format "2006-01-02T15:04:05Z07:00"}}">{{.JamSegar}}</time> WIB</span>
       </span>
-      <button type="button" class="tombol tombol-kecil tombol-hantu" data-perbarui>Perbarui</button>
+      <button type="button" class="tombol tombol-kecil tombol-hantu" data-perbarui>
+        <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-refresh-cw"></use></svg>
+        <span>Segarkan</span>
+      </button>
     </p>
   </div>
   <div class="aksi-beranda">
@@ -35,7 +38,7 @@
       <strong class="angka">{{.EssayMenunggu}} lembar lagi</strong>
       <svg class="batang-kemajuan" role="img" aria-label="{{.EssayDinilai}} dari {{.EssayTotal}} lembar sudah dinilai" focusable="false">{{template "batang-beranda" .BagianEssay}}</svg>
       <p class="meta">{{.EssayDinilai}} dari {{.EssayTotal}} lembar sudah dinilai.</p>
-      <a class="tombol tombol-utama" href="{{.Awal}}/perlu-dinilai">Lanjutkan menilai</a>
+      <a class="tombol tombol-aksen" href="{{.Awal}}/perlu-dinilai">Lanjutkan menilai</a>
     </section>
     {{end}}
     {{template "beranda-live" .}}
@@ -72,7 +75,7 @@
       <li class="ujian-live">
         <div class="kepala-live">
           <div class="isi-ujian">
-            <span class="judul-ujian">{{.Judul}}</span>
+            <span class="judul-ujian" dir="auto">{{.Judul}}</span>
             <span class="meta">{{if .TampilMapel}}{{.NamaMapel}} · {{end}}{{if .Status.NamaKelas}}Kelas {{.Status.NamaKelas}} · {{end}}{{.RentangTeks}}</span>
           </div>
           <div class="aksi-baris">

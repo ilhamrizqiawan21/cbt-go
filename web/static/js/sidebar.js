@@ -97,6 +97,7 @@
     pembuka.setAttribute("aria-label", pembuka.title);
   }
 
+  var timerTransisi = 0;
   function alihMenu(id) {
     var s = document.getElementById(id);
     if (!s) return;
@@ -107,6 +108,9 @@
       try { localStorage.setItem("sidebar", ringkas ? "ringkas" : "lebar"); } catch (e) { /* abaikan */ }
       sinkronPembuka(id);
     } else {
+      akar.setAttribute("data-sidebar-transisi", "");
+      clearTimeout(timerTransisi);
+      timerTransisi = setTimeout(function () { akar.removeAttribute("data-sidebar-transisi"); }, 380);
       var buka = !s.hasAttribute("data-buka");
       s.toggleAttribute("data-buka", buka);
       sinkronPembuka(id);

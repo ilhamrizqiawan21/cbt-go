@@ -110,7 +110,7 @@
       {{range .Daftar}}
       <tr>
         <td class="kiri" data-utama data-label="Ujian">
-          <a class="sel-potong tautan-judul" href="{{$.Awal}}/ujian/{{.ID}}" title="{{.Judul}}"><strong>{{.Judul}}</strong></a>
+          <a class="sel-potong tautan-judul" href="{{$.Awal}}/ujian/{{.ID}}" title="{{.Judul}}" dir="auto"><strong>{{.Judul}}</strong></a>
           <span class="meta">{{.NamaMapel}}{{if .Jenis}} · {{.Jenis}}{{end}}</span>
         </td>
         {{$mulai := tanggalRingkas .Mulai}}{{$selesai := tanggalRingkas .Selesai}}

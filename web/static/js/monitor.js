@@ -275,6 +275,7 @@
     var nama = document.createElement("button");
     nama.type = "button";
     nama.className = "kartu-monitor-nama";
+    nama.dir = "auto";
     nama.setAttribute("aria-haspopup", "dialog");
     nama.addEventListener("click", function () {
       tombolPemicu = nama;

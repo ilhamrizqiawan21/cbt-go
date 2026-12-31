@@ -121,5 +121,20 @@
     } else if (el.dataset.tutupDialog) { var dialog = el.closest("dialog"); if (dialog) dialog.close(); }
     else tutup(el.closest(".toast"));
   });
+  document.addEventListener("change", function (e) {
+    var input = e.target.closest('.pilih-berkas input[type="file"]');
+    if (!input) return;
+    var bungkus = input.closest(".pilih-berkas");
+    var label = bungkus && bungkus.querySelector("[data-nama-berkas]");
+    if (!label) return;
+    var berkas = input.files && input.files[0];
+    if (berkas) {
+      label.textContent = berkas.name;
+      bungkus.setAttribute("data-terisi", "");
+    } else {
+      label.textContent = "Belum ada berkas dipilih";
+      bungkus.removeAttribute("data-terisi");
+    }
+  });
   document.addEventListener("close", function (e) { var d = e.target; if (d instanceof HTMLDialogElement && d._cbtPemicu && d._cbtPemicu.isConnected) d._cbtPemicu.focus(); }, true);
 })();

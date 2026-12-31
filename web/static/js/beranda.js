@@ -41,6 +41,13 @@
       pewaktu = setTimeout(function () { segarkan(false); }, ms);
     }
 
+    var fmtAngka = (typeof Intl !== 'undefined' && Intl.NumberFormat) ? new Intl.NumberFormat('id-ID') : null;
+    function ribuan(n) {
+      var num = Number(n);
+      if (isNaN(num)) return String(n);
+      return fmtAngka ? fmtAngka.format(num) : String(num);
+    }
+
     function el(tag, kelas, teks) {
       var node = document.createElement(tag);
       if (kelas) node.className = kelas;
@@ -129,36 +136,36 @@
       if (namaEl && s.nama) namaEl.textContent = s.nama;
 
       var siswaEl = root.querySelector('[data-angka="siswa"]');
-      setTeksDenganAnimasi(siswaEl, 'siswa', s.total_siswa.ada ? String(s.total_siswa.nilai) : '—', s.total_siswa.ada ? s.total_siswa.nilai : null);
+      setTeksDenganAnimasi(siswaEl, 'siswa', s.total_siswa.ada ? ribuan(s.total_siswa.nilai) : '—', s.total_siswa.ada ? s.total_siswa.nilai : null);
       var subSiswa = root.querySelector('[data-sub="siswa"]');
       if (subSiswa) {
-        if (s.ada_gender) subSiswa.textContent = s.siswa_laki + ' L · ' + s.siswa_perempuan + ' P';
-        else if (s.siswa_aktif.ada) subSiswa.textContent = s.siswa_aktif.nilai + ' aktif';
+        if (s.ada_gender) subSiswa.textContent = ribuan(s.siswa_laki) + ' L · ' + ribuan(s.siswa_perempuan) + ' P';
+        else if (s.siswa_aktif.ada) subSiswa.textContent = ribuan(s.siswa_aktif.nilai) + ' aktif';
         else subSiswa.textContent = 'Terdaftar';
       }
 
       var kelasEl = root.querySelector('[data-angka="kelas"]');
-      setTeksDenganAnimasi(kelasEl, 'kelas', s.total_kelas.ada ? String(s.total_kelas.nilai) : '—', s.total_kelas.ada ? s.total_kelas.nilai : null);
+      setTeksDenganAnimasi(kelasEl, 'kelas', s.total_kelas.ada ? ribuan(s.total_kelas.nilai) : '—', s.total_kelas.ada ? s.total_kelas.nilai : null);
       var subKelas = root.querySelector('[data-sub="kelas"]');
       if (subKelas) {
         if (s.jenjang && s.jenjang.length) {
-          subKelas.textContent = s.jenjang.map(function (j) { return j.label + ': ' + j.kelas; }).join(' · ');
+          subKelas.textContent = s.jenjang.map(function (j) { return j.label + ': ' + ribuan(j.kelas); }).join(' · ');
         } else {
           subKelas.textContent = 'Rombel aktif';
         }
       }
 
       var guruEl = root.querySelector('[data-angka="guru"]');
-      setTeksDenganAnimasi(guruEl, 'guru', s.total_guru.ada ? String(s.total_guru.nilai) : '—', s.total_guru.ada ? s.total_guru.nilai : null);
+      setTeksDenganAnimasi(guruEl, 'guru', s.total_guru.ada ? ribuan(s.total_guru.nilai) : '—', s.total_guru.ada ? s.total_guru.nilai : null);
 
       var mapelEl = root.querySelector('[data-angka="mapel"]');
-      setTeksDenganAnimasi(mapelEl, 'mapel', s.total_mapel.ada ? String(s.total_mapel.nilai) : '—', s.total_mapel.ada ? s.total_mapel.nilai : null);
+      setTeksDenganAnimasi(mapelEl, 'mapel', s.total_mapel.ada ? ribuan(s.total_mapel.nilai) : '—', s.total_mapel.ada ? s.total_mapel.nilai : null);
 
       var ruangEl = root.querySelector('[data-angka="ruang"]');
-      setTeksDenganAnimasi(ruangEl, 'ruang', s.total_ruang.ada ? String(s.total_ruang.nilai) : '—', s.total_ruang.ada ? s.total_ruang.nilai : null);
+      setTeksDenganAnimasi(ruangEl, 'ruang', s.total_ruang.ada ? ribuan(s.total_ruang.nilai) : '—', s.total_ruang.ada ? s.total_ruang.nilai : null);
       var subRuang = root.querySelector('[data-sub="ruang"]');
       if (subRuang) {
-        subRuang.textContent = s.ada_kapasitas ? (s.kursi_terisi + '/' + s.kapasitas_kursi + ' kursi terisi') : 'Ruang ujian';
+        subRuang.textContent = s.ada_kapasitas ? (ribuan(s.kursi_terisi) + '/' + ribuan(s.kapasitas_kursi) + ' kursi terisi') : 'Ruang ujian';
       }
     }
 
@@ -365,17 +372,28 @@
           var kepala = el('div', 'kepala-item-ujian');
 
           var waktu = el('div', 'waktu-item');
-          waktu.appendChild(el('span', 'jam-item angka', u.jam_mulai));
+          waktu.appendChild(el('span', 'stempel-waktu angka', u.jam_mulai));
           waktu.appendChild(el('span', 'badge ' + (u.segera ? 'st-menunggu' : 'st-berlangsung'), u.sisa_teks));
           kepala.appendChild(waktu);
 
           var isi = el('div', 'isi-item-ujian');
-          isi.appendChild(el('span', 'judul-ujian', u.judul));
+          var barisJudul = el('div', 'judul-item-baris');
+          var judulEl = el('span', 'judul-ujian', u.judul);
+          judulEl.setAttribute('dir', 'auto');
+          barisJudul.appendChild(judulEl);
+          if (u.token) {
+            var tokEl = el('span', 'stempel-token');
+            tokEl.title = 'Token ujian';
+            tokEl.appendChild(el('span', 'stempel-token-label', 'Token'));
+            tokEl.appendChild(document.createTextNode(u.token));
+            barisJudul.appendChild(tokEl);
+          }
+          isi.appendChild(barisJudul);
           var bagianMeta = [];
           if (u.tampil_mapel && u.nama_mapel) bagianMeta.push(u.nama_mapel);
           bagianMeta.push(u.rentang);
           if (u.nama_kelas) bagianMeta.push('Kelas ' + u.nama_kelas);
-          if (u.ada_status) bagianMeta.push(u.pelanggaran + ' pelanggaran');
+          if (u.ada_status) bagianMeta.push(ribuan(u.pelanggaran) + ' pelanggaran');
           isi.appendChild(el('span', 'meta', bagianMeta.join(' · ')));
           kepala.appendChild(isi);
 
@@ -430,17 +448,19 @@
         hariIni.forEach(function (h) {
           var li = el('li', 'item-akan-datang');
           var w = el('div', 'waktu-datang');
-          w.appendChild(el('span', 'jam-item angka', h.jam_mulai));
+          w.appendChild(el('span', 'stempel-waktu angka', h.jam_mulai));
           w.appendChild(el('span', 'meta', h.rentang));
           li.appendChild(w);
 
           var isi = el('div', 'isi-item-ujian');
-          isi.appendChild(el('span', 'judul-ujian', h.judul));
+          var judulDatang = el('span', 'judul-ujian', h.judul);
+          judulDatang.setAttribute('dir', 'auto');
+          isi.appendChild(judulDatang);
           var metaBag = [];
           if (h.tampil_mapel && h.nama_mapel) metaBag.push(h.nama_mapel);
           if (h.ada_status) {
-            metaBag.push(h.peserta + ' peserta');
-            metaBag.push(h.jumlah_soal + ' soal');
+            metaBag.push(ribuan(h.peserta) + ' peserta');
+            metaBag.push(ribuan(h.jumlah_soal) + ' soal');
           } else {
             metaBag.push('Terjadwal hari ini');
           }
@@ -541,7 +561,11 @@
         var bdgKelas = sl.status === 'berlangsung' ? 'st-berlangsung' : (sl.status === 'selesai' ? 'st-selesai' : 'st-menunggu');
         kp.appendChild(el('span', 'badge ' + bdgKelas, sl.status_label));
         th.appendChild(kp);
-        if (sl.mapel) th.appendChild(el('span', 'slot-mapel', sl.mapel));
+        if (sl.mapel) {
+          var sm = el('span', 'slot-mapel', sl.mapel);
+          sm.title = sl.mapel;
+          th.appendChild(sm);
+        }
         trH.appendChild(th);
       });
       thead.appendChild(trH);
@@ -576,17 +600,21 @@
             btn.setAttribute('data-ruang-id', String(b.ruang.id));
             btn.setAttribute('aria-label', 'Atur pengawas ' + b.ruang.nama + ' pukul ' + s.jam_mulai + ' sampai ' + s.jam_selesai);
             if (s.nama_guru) {
-              btn.appendChild(el('span', 'nama-pengawas', s.nama_guru));
+              var ng = el('span', 'nama-pengawas', s.nama_guru);
+              ng.setAttribute('dir', 'auto');
+              btn.appendChild(ng);
               if (s.bentrok) btn.appendChild(el('span', 'tanda-bentrok', 'Ganda'));
             } else {
-              btn.appendChild(el('span', 'pengawas-kosong', '—'));
+              btn.appendChild(el('span', 'pengawas-kosong', 'Belum diatur'));
             }
             td.appendChild(btn);
           } else if (s.nama_guru) {
-            td.appendChild(el('span', 'nama-pengawas', s.nama_guru));
+            var ng2 = el('span', 'nama-pengawas', s.nama_guru);
+            ng2.setAttribute('dir', 'auto');
+            td.appendChild(ng2);
             if (s.bentrok) td.appendChild(el('span', 'tanda-bentrok', 'Ganda'));
           } else {
-            td.appendChild(el('span', 'pengawas-kosong', '—'));
+            td.appendChild(el('span', 'pengawas-kosong', 'Belum diatur'));
           }
           tr.appendChild(td);
         });
@@ -595,6 +623,44 @@
       tabel.appendChild(tbody);
       gulir.appendChild(tabel);
       wadahP.replaceChildren(gulir);
+    }
+
+    function perbaruiPitaTindakan(data) {
+      var pita = root.querySelector('[data-pita-tindakan]');
+      if (!pita) return;
+      var daftar = pita.querySelector('[data-pita-daftar]');
+      var jumlahEl = pita.querySelector('[data-pita-jumlah]');
+      var terkunci = (data.ringkasan && data.ringkasan.terkunci) || 0;
+      var tindakan = data.tindakan || [];
+      var total = tindakan.length + (terkunci > 0 ? 1 : 0);
+      if (total === 0) {
+        pita.hidden = true;
+        if (daftar) daftar.replaceChildren();
+        return;
+      }
+      pita.hidden = false;
+      if (jumlahEl) jumlahEl.textContent = ribuan(total);
+      if (!daftar) return;
+      var frag = document.createDocumentFragment();
+      if (terkunci > 0) {
+        var liK = el('li');
+        var aK = el('a', 'chip-tindakan mendesak');
+        aK.href = '/admin/pemantauan';
+        aK.appendChild(buatIkon('i-lock'));
+        aK.appendChild(el('span', '', ribuan(terkunci) + ' siswa terkunci · Buka monitor'));
+        liK.appendChild(aK);
+        frag.appendChild(liK);
+      }
+      tindakan.forEach(function (t) {
+        var li = el('li');
+        var a = el('a', 'chip-tindakan' + (t.mendesak ? ' mendesak' : ''));
+        a.href = t.href;
+        a.appendChild(buatIkon(t.ikon || 'i-triangle-alert'));
+        a.appendChild(el('span', '', t.teks + (t.ujian ? ' · ' + t.ujian : '')));
+        li.appendChild(a);
+        frag.appendChild(li);
+      });
+      daftar.replaceChildren(frag);
     }
 
     function terapkanData(data) {
@@ -606,6 +672,7 @@
       var adaLive = data.berlangsung && data.berlangsung.length > 0;
       tandaiStatus('segar', adaLive ? 'Langsung · Diperbarui ' : 'Diperbarui ', data.jam_segar, data.iso, adaLive);
 
+      perbaruiPitaTindakan(data);
       perbaruiSekolah(data.sekolah);
       perbaruiJadwal(data);
       perbaruiPengawas(data.pengawas);

@@ -154,6 +154,7 @@ func TestBerandaAdmin_ProfilLiveDanMatriksPengawas(t *testing.T) {
 		for _, harap := range []string{
 			"MTs Al-Ihsan", "20278901", "Akreditasi A", "H. Ridwan, S.Ag.", "Jl. Raya Batujajar No. 12",
 			"62 L · 58 P", "58/64 kursi terisi",
+			"Perlu tindakan", "1 siswa terkunci",
 			"PAS Matematika", "PAS Bahasa Indonesia", "Akan datang hari ini",
 			"VII B: 10 dari 30 selesai", "Selesai semua",
 			`data-pantau="pelanggaran">4<`,

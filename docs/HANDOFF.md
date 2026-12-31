@@ -14407,3 +14407,35 @@ Owner: "uji live dengan pelan setiap fitur", "kalau ada eror langsung perbaiki s
 - Dicatat, tidak diubah: kop rekap ("Kop laporan") dan alamat profil di beranda berbeda di data dev (dua isian Pengaturan); target soal tiga kolom kosong ditolak tetapi 0/0/0 diterima (keputusan review HO-386); ujian 32 berisi sesi sintetis tanpa jawaban dengan nilai akhir terisi langsung.
 - Data dev dikembalikan: nomor UJI-0001/0002 dikosongkan, ujian uji 33/34/35 dihapus, tenggat/target ujian 26 dan bobot mapel CONTOH dikembalikan, pengampu CONTOH dikembalikan, nilai essay sesi 244 (ujian 32) dikembalikan. Tersisa: entri `log_aktivitas` dari aksi uji.
 Lanjutan: merge PR #7 setelah CI; UI-17 atau GV-06.
+
+### HO-409 | 2026-12-30 | Codex | Pemetaan fitur untuk bahan promosi
+Status: pemetaan awal selesai atas permintaan owner. Di luar antrean implementasi.
+Bukti: telusur rute `internal/halaman/pasang.go`, layanan ruang `internal/master/ruang_sisi.go`, monitor dan aksi staf, antrean lokal `web/static/js/antrean.js` dan sinkronisasi di `ujian.js`, penilaian dan laporan, serta aplikasi Android. Cocokkan dengan catatan uji HO-408 dan gerbang di TODO bagian C.
+Temuan: bahan promosi yang didukung kode meliputi persiapan dan penempatan ruang, monitor dengan tindakan saat ujian, antrean jawaban saat koneksi putus sementara, koreksi esai dan analisis butir, serta dokumen ujian. Status fondasi di README tertinggal dari implementasi.
+Berkas diubah: entri HANDOFF ini. DoD implementasi tidak berlaku untuk pemetaan baca kode.
+Belum diverifikasi dalam sesi ini: demo live, kapasitas LAN, ketahanan terhadap gangguan, kompatibilitas perangkat nyata, dan kesiapan produksi. Memora tidak tersedia.
+
+### HO-410 | 2026-12-30 | Codex | Tangkapan layar promosi CBT Go
+Status: selesai atas permintaan owner, di luar antrean implementasi.
+Hasil: 10 PNG 1600 × 1000 di /home/ilhamzp/Pictures/Promosi/cbt-go, dari Chrome lokal dengan server demo dan data sintetis. Tampilan mencakup masuk staf, beranda panitia, denah bangku, kesiapan, bank soal, monitor, ujian siswa, koreksi esai, analisis, dan laporan. Token ujian dan PIN keluar pada gambar monitor disamarkan. Tidak ada perubahan kode aplikasi.
+Verifikasi: buka rute asli, tinjau lembar kontak, periksa jumlah, dimensi, dan integritas PNG. Tangkapan diambil pada ukuran desktop; tampilan perangkat fisik tidak termasuk.
+
+### HO-411 | 2026-12-30 | Codex | Versi biru muda untuk screenshot promosi
+Status: selesai atas permintaan owner. Lingkup hanya materi promosi.
+Hasil: 10 PNG 1600 × 1000 di /home/ilhamzp/Pictures/Promosi/cbt-go/Biru Muda. Palet biru muda dipasang sementara pada browser demo. Halaman masuk memakai gambar fasad sekolah Indonesia fiktif dari ImageGen. Kode aplikasi tidak diubah.
+Verifikasi: tinjau visual, hitung dan dekode 10 PNG, cek foto termuat dan lebar dokumen pas di 360/1280 px. Lima pasangan teks utama menghasilkan kontras 5,17:1–9,99:1; acuan WCAG 1.4.3. Belum diverifikasi: audit aksesibilitas menyeluruh dan perangkat fisik.
+
+### HO-412 | 2026-12-30 | Codex | Pamflet promosi CBT Go
+Status: selesai atas permintaan owner. Berkas /home/ilhamzp/Pictures/Promosi/cbt-go/Pamflet-CBT-Go.png, 2160 × 2700 px.
+Isi: source code saja Rp300.000; source code + VPS 1 bulan Rp800.000 termasuk pemasangan dan instalasi. Kontak WhatsApp dan alamat katalog dicantumkan sesuai masukan owner. Visual dari tangkapan monitor demo dan gambar fasad sekolah fiktif yang dibuat sebelumnya.
+Verifikasi: ukuran dan integritas PNG, tinjau keterbacaan pada pratinjau 540 px, cocokkan paket dan kontak dengan permintaan, cek situs katalog HTTP 200. Publikasi dan cetak tidak termasuk.
+
+### HO-413 | 2026-12-31 | Antigravity | Audit & perancangan ulang karakter panel staf (Impeccable, Antislop UI, Break UI)
+Status: selesai atas permintaan owner ("oke kerjakan" -> "oke cukup commit push merge").
+Perubahan:
+- Sistem permukaan panel staf terpadu (`var(--background)` kanvas + `var(--card)` border 1 px, radius 10/8 px, batas lebar 1424 px); hapus *side-tab* `border-left: 3px` dan *nested box*; kembalikan ikon empty state.
+- Karakter khas cbt-go: motif kotak 6 px pada stempel jam, token ujian, dan lencana tindakan; aksen amber (`--accent`) untuk tindakan manusia di Beranda Admin (pita Perlu tindakan live + token cepat + urutan papan komando hari ujian), Beranda Guru, dan Siswa.
+- Konsistensi komponen: ekspor PDF/Excel di header Siswa, 1 tombol primer per layar, Bank Soal kosong tanpa strip/filter 0, input berkas berbahasa Indonesia (`.pilih-berkas`), penggantian em-dash sel kosong di Siswa/Rekap/Beranda, ikon `i-refresh-cw` pada tombol Segarkan.
+- Perbaikan Break UI: transisi laci mobile hanya saat diklik (tidak meluncur saat resize), ikon sidebar ciut tepat di tengah, tooltip `title` teks terpotong, format pemisah ribuan `ribuan` / `id-ID`, `dir="auto"` teks Arab/campuran, filter Monitor 1 baris geser di 360 px, hover kolom aksi sticky Ujian 1280 px.
+- Berkas diubah: `docs/DESIGN.md`, `internal/halaman/beranda.go`, `internal/halaman/beranda_admin_live.go`, `internal/halaman/beranda_admin_live_test.go`, `internal/tampilan/renderer.go`, `internal/tampilan/renderer_test.go`, `web/static/css/app.css`, `web/static/icons/ikon.svg`, `web/static/js/{admin-dasar,beranda,monitor,sidebar}.js`, `web/templates/partial/{sidebar,beranda-admin,beranda}.html`, `web/templates/halaman/{bank-soal,monitor,pengaturan,rekap,siswa,ujian}.html`.
+Verifikasi: `go vet ./...`, `gofmt -l`, 24/24 paket Go lulus dengan `CBT_WAJIB_DB=1`, Playwright 1280/360/sidebar ciut/resize, `impeccable detect` bebas `side-tab` & `em-dash-overuse`. Belum diverifikasi: tema gelap (dikunci terang G-140) dan halaman cetak.

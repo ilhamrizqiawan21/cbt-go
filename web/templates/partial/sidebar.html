@@ -1,7 +1,7 @@
 {{define "sidebar"}}
 <aside id="sidebar-utama" class="sidebar" aria-label="Navigasi utama">
   <div class="sidebar-kepala">
-    <div class="merek">
+    <div class="merek" title="{{namaSekolah}}">
       <span class="sidebar-logo" aria-hidden="true">
         {{if logoSekolahAda}}<img class="logo-sekolah" src="/logo-sekolah" width="24" height="24" alt="">
         {{else}}<svg class="ikon ikon-24"><use href="{{aset "icons/ikon.svg"}}#i-school"></use></svg>{{end}}
@@ -43,7 +43,7 @@
       <span class="sidebar-peran sidebar-teks">Guru · Lihat profil</span>
     </a>
     {{else}}
-    <div class="sidebar-pengguna sidebar-teks">{{.Pelaku.Nama}}</div>
+    <div class="sidebar-pengguna sidebar-teks" title="{{.Pelaku.Nama}}">{{.Pelaku.Nama}}</div>
     <div class="sidebar-peran sidebar-teks">{{if eq .Pelaku.Peran "admin"}}Administrator{{else}}{{.Pelaku.Peran}}{{end}}</div>
     {{end}}
     {{end}}

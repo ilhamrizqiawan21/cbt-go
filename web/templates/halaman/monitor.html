@@ -3,7 +3,7 @@
 <div id="akar-monitor" class="monitor-wadah" data-ujian-id="{{.Monitor.UjianID}}" data-jeda-monitor="{{.JedaMonitor}}">
   <div class="kepala-monitor">
     <div class="kepala-monitor-kiri">
-      <h1 class="judul-halaman">{{.Monitor.Judul}}</h1>
+      <h1 class="judul-halaman" dir="auto">{{.Monitor.Judul}}</h1>
       <p class="meta"><span id="nama-kelas-monitor">{{if .DaftarKelas}}Kelas {{.DaftarKelas}} · {{end}}</span>{{.Monitor.JumlahSoal}} soal · terkunci otomatis setelah {{.Monitor.BatasPelanggaran}} pelanggaran</p>
     </div>
     <div class="kepala-monitor-kanan">
@@ -57,7 +57,7 @@
       <div class="input-grup input-grup-cari">
         <svg class="ikon ikon-cari" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
         <label class="sr-only" for="cari-monitor">Cari nama atau nomor peserta</label>
-        <input class="input input-cari" id="cari-monitor" type="search" placeholder="Cari nama atau nomor peserta" autocomplete="off">
+        <input class="input input-cari" id="cari-monitor" type="search" placeholder="Cari nama / nomor peserta" autocomplete="off">
       </div>
       <label class="sr-only" for="kelas-monitor">Kelas</label>
       <select class="select select-auto" id="kelas-monitor"{{if lt (len .KelasList) 2}} hidden{{end}}>

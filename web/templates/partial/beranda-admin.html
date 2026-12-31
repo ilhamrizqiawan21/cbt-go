@@ -18,7 +18,7 @@
     </div>
     <div class="aksi-beranda-baru">
       <button type="button" class="tombol tombol-hantu" data-perbarui>
-        <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-activity"></use></svg>
+        <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-refresh-cw"></use></svg>
         <span>Segarkan</span>
       </button>
       <a class="tombol tombol-lembut" href="{{.Awal}}/pemantauan">
@@ -32,69 +32,34 @@
     </div>
   </header>
 
-  {{/* 1. Informasi lengkap data sekolah */}}
-  <section class="panel-beranda panel-sekolah" aria-label="Data sekolah">
-    <div class="sekolah-atas">
-      <div class="sekolah-identitas">
-        <span class="sekolah-logo" aria-hidden="true">
-          {{if logoSekolahAda}}<img src="/logo-sekolah" width="48" height="48" alt="">
-          {{else}}<svg class="ikon ikon-24"><use href="{{$ikon}}#i-school"></use></svg>{{end}}
-        </span>
-        <div class="sekolah-teks">
-          <div class="sekolah-judul-baris">
-            <h2 class="sekolah-nama" data-sekolah="nama">{{if .ProfilSekolah.NamaSekolah}}{{.ProfilSekolah.NamaSekolah}}{{else}}{{namaSekolah}}{{end}}</h2>
-            {{if .TahunAktif}}<span class="badge st-berlangsung" data-sekolah="tahun">{{.TahunAktif.Nama}} · Semester {{.TahunAktif.Semester}}</span>{{end}}
-            {{if .ProfilSekolah.Akreditasi}}<span class="badge st-selesai" data-sekolah="akreditasi">Akreditasi {{.ProfilSekolah.Akreditasi}}</span>{{end}}
-          </div>
-          <div class="sekolah-detail-wadah" data-sekolah="detail">
-            {{if .AdaProfilLengkap}}
-            <dl class="sekolah-meta">
-              {{if .ProfilSekolah.NPSN}}<div><dt>NPSN</dt><dd class="angka">{{.ProfilSekolah.NPSN}}</dd></div>{{end}}
-              {{if .ProfilSekolah.KepalaSekolah}}<div><dt>Kepala sekolah</dt><dd>{{.ProfilSekolah.KepalaSekolah}}</dd></div>{{end}}
-              {{if .ProfilSekolah.Alamat}}<div class="sekolah-meta-alamat"><dt>Alamat</dt><dd>{{.ProfilSekolah.Alamat}}</dd></div>{{end}}
-            </dl>
-            {{else}}
-            <p class="meta">NPSN, akreditasi, kepala sekolah, dan alamat belum diisi.</p>
-            {{end}}
-          </div>
-        </div>
-      </div>
-      <a class="tombol tombol-kecil tombol-hantu" href="/admin/pengaturan">
-        <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-settings"></use></svg>
-        <span>{{if .AdaProfilLengkap}}Ubah profil{{else}}Lengkapi profil{{end}}</span>
-      </a>
+  {{/* Pita pengingat panitia & tindakan segera (aksen amber hanya untuk aksi manusia). */}}
+  {{$adaPita := or (gt .TerkunciLive 0) (gt (len .Tindakan) 0)}}
+  <section class="pita-tindakan" data-pita-tindakan aria-label="Perlu tindakan panitia"{{if not $adaPita}} hidden{{end}}>
+    <div class="pita-tindakan-kepala">
+      <span class="lencana-aksen" data-pita-jumlah>{{.JumlahPitaTindakan}}</span>
+      <span>Perlu tindakan</span>
     </div>
-
-    <div class="sekolah-statistik">
-      <a class="stat-item" href="/admin/siswa">
-        <span class="stat-label">Siswa</span>
-        <strong class="stat-nilai angka" data-angka="siswa">{{if .TotalSiswa.Ada}}{{.TotalSiswa.Nilai}}{{else}}—{{end}}</strong>
-        <span class="stat-sub" data-sub="siswa">{{if .AdaGender}}{{.SiswaLaki}} L · {{.SiswaPerempuan}} P{{else if .SiswaAktif.Ada}}{{.SiswaAktif.Nilai}} aktif{{else}}Terdaftar{{end}}</span>
-      </a>
-      <a class="stat-item" href="/admin/kelas">
-        <span class="stat-label">Kelas</span>
-        <strong class="stat-nilai angka" data-angka="kelas">{{if .TotalKelas.Ada}}{{.TotalKelas.Nilai}}{{else}}—{{end}}</strong>
-        <span class="stat-sub" data-sub="kelas">{{if .Jenjang}}{{range $i, $j := .Jenjang}}{{if $i}} · {{end}}{{$j.Label}}: {{$j.Kelas}}{{end}}{{else}}Rombel aktif{{end}}</span>
-      </a>
-      <a class="stat-item" href="/admin/guru">
-        <span class="stat-label">Guru</span>
-        <strong class="stat-nilai angka" data-angka="guru">{{if .TotalGuru.Ada}}{{.TotalGuru.Nilai}}{{else}}—{{end}}</strong>
-        <span class="stat-sub">Pengampu dan pengawas</span>
-      </a>
-      <a class="stat-item" href="/admin/mapel">
-        <span class="stat-label">Mapel</span>
-        <strong class="stat-nilai angka" data-angka="mapel">{{if .TotalMapel.Ada}}{{.TotalMapel.Nilai}}{{else}}—{{end}}</strong>
-        <span class="stat-sub">Mata pelajaran</span>
-      </a>
-      <a class="stat-item" href="/admin/ruang">
-        <span class="stat-label">Ruang</span>
-        <strong class="stat-nilai angka" data-angka="ruang">{{if .TotalRuang.Ada}}{{.TotalRuang.Nilai}}{{else}}—{{end}}</strong>
-        <span class="stat-sub" data-sub="ruang">{{if .AdaKapasitas}}{{.KursiTerisi}}/{{.KapasitasKursi}} kursi terisi{{else}}Ruang ujian{{end}}</span>
-      </a>
-    </div>
+    <ul class="daftar-chip-tindakan" data-pita-daftar>
+      {{if gt .TerkunciLive 0}}
+      <li>
+        <a class="chip-tindakan mendesak" href="{{.Awal}}/pemantauan">
+          <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-lock"></use></svg>
+          <span>{{ribuan .TerkunciLive}} siswa terkunci · Buka monitor</span>
+        </a>
+      </li>
+      {{end}}
+      {{range .Tindakan}}
+      <li>
+        <a class="chip-tindakan{{if .Mendesak}} mendesak{{end}}" href="{{.Href}}">
+          <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#{{.Ikon}}"></use></svg>
+          <span>{{.Teks}}{{if .Ujian}} · {{.Ujian}}{{end}}</span>
+        </a>
+      </li>
+      {{end}}
+    </ul>
   </section>
 
-  {{/* 2, 3, 4. Jadwal hari ini (sedang berlangsung + akan datang), progres selesai per kelas, dan pelanggaran */}}
+  {{/* 1. Jadwal hari ini (sedang berlangsung + akan datang), progres selesai per kelas, dan pelanggaran */}}
   <section class="panel-beranda panel-jadwal" aria-labelledby="judul-berlangsung">
     <div class="panel-kepala">
       <div class="panel-judul-grup">
@@ -179,12 +144,15 @@
           <li class="item-ujian-aktif">
             <div class="kepala-item-ujian">
               <div class="waktu-item">
-                <span class="jam-item angka">{{jam .Mulai}}</span>
+                <span class="stempel-waktu angka">{{jam .Mulai}}</span>
                 <span class="badge {{if .Segera}}st-menunggu{{else}}st-berlangsung{{end}}">{{.SisaTeks}}</span>
               </div>
               <div class="isi-item-ujian">
-                <span class="judul-ujian">{{.Judul}}</span>
-                <span class="meta">{{if .TampilMapel}}{{.NamaMapel}} · {{end}}{{.RentangTeks}}{{if .Status.NamaKelas}} · Kelas {{.Status.NamaKelas}}{{end}}{{if .AdaStatus}} · <span class="angka">{{.Status.Pelanggaran}} pelanggaran</span>{{end}}</span>
+                <div class="judul-item-baris">
+                  <span class="judul-ujian" dir="auto">{{.Judul}}</span>
+                  {{if .Token}}<span class="stempel-token" title="Token ujian"><span class="stempel-token-label">Token</span>{{.Token}}</span>{{end}}
+                </div>
+                <span class="meta">{{if .TampilMapel}}{{.NamaMapel}} · {{end}}{{.RentangTeks}}{{if .Status.NamaKelas}} · Kelas {{.Status.NamaKelas}}{{end}}{{if .AdaStatus}} · <span class="angka">{{ribuan .Status.Pelanggaran}} pelanggaran</span>{{end}}</span>
               </div>
               <div class="aksi-item-ujian">
                 <a class="tombol tombol-kecil tombol-lembut" href="{{.URLPantau}}" aria-label="Monitor {{.Judul}}">
@@ -214,12 +182,12 @@
           {{range .HariIni}}
           <li class="item-akan-datang">
             <div class="waktu-datang">
-              <span class="jam-item angka">{{jam .Mulai}}</span>
+              <span class="stempel-waktu angka">{{jam .Mulai}}</span>
               <span class="meta">{{.RentangTeks}}</span>
             </div>
             <div class="isi-item-ujian">
-              <span class="judul-ujian">{{.Judul}}</span>
-              <span class="meta">{{if .TampilMapel}}{{.NamaMapel}} · {{end}}{{if .AdaStatus}}{{.Status.Peserta}} peserta · {{.Status.JumlahSoal}} soal{{else}}Terjadwal hari ini{{end}}</span>
+              <span class="judul-ujian" dir="auto">{{.Judul}}</span>
+              <span class="meta">{{if .TampilMapel}}{{.NamaMapel}} · {{end}}{{if .AdaStatus}}{{ribuan .Status.Peserta}} peserta · {{ribuan .Status.JumlahSoal}} soal{{else}}Terjadwal hari ini{{end}}</span>
             </div>
             <div class="status-datang">
               {{template "kesiapan-papan" .}}
@@ -292,7 +260,7 @@
                   <span class="slot-jam angka">{{.Rentang}}</span>
                   <span class="badge {{if eq .Status "berlangsung"}}st-berlangsung{{else if eq .Status "selesai"}}st-selesai{{else}}st-menunggu{{end}}">{{.StatusLabel}}</span>
                 </div>
-                {{if .Mapel}}<span class="slot-mapel">{{.Mapel}}</span>{{end}}
+                {{if .Mapel}}<span class="slot-mapel" title="{{.Mapel}}">{{.Mapel}}</span>{{end}}
               </th>
               {{end}}
             </tr>
@@ -311,18 +279,18 @@
                 {{if $.Pengawas.BisaAtur}}
                 <button type="button" class="tombol-sel-pengawas" data-ubah-sel data-jam-mulai="{{.JamMulai}}" data-jam-selesai="{{.JamSelesai}}" data-ruang-id="{{$ruang.ID}}" aria-label="Atur pengawas {{$ruang.Nama}} pukul {{.JamMulai}} sampai {{.JamSelesai}}">
                   {{if .NamaGuru}}
-                  <span class="nama-pengawas">{{.NamaGuru}}</span>
+                  <span class="nama-pengawas" dir="auto">{{.NamaGuru}}</span>
                   {{if .Bentrok}}<span class="tanda-bentrok">Ganda</span>{{end}}
                   {{else}}
-                  <span class="pengawas-kosong">—</span>
+                  <span class="pengawas-kosong">Belum diatur</span>
                   {{end}}
                 </button>
                 {{else}}
                   {{if .NamaGuru}}
-                  <span class="nama-pengawas">{{.NamaGuru}}</span>
+                  <span class="nama-pengawas" dir="auto">{{.NamaGuru}}</span>
                   {{if .Bentrok}}<span class="tanda-bentrok">Ganda</span>{{end}}
                   {{else}}
-                  <span class="pengawas-kosong">—</span>
+                  <span class="pengawas-kosong">Belum diatur</span>
                   {{end}}
                 {{end}}
               </td>
@@ -376,7 +344,7 @@
               <span class="meta angka">{{.Terisi}}/{{.Kursi}} kursi{{if .Komposisi}} · {{.Komposisi}}{{end}}</span>
             </label>
             <select class="select" id="pilih-ruang-{{.ID}}" name="ruang_{{.ID}}" data-ruang-select="{{.ID}}">
-              <option value="0">— Belum ditugaskan —</option>
+              <option value="0">Belum ditugaskan</option>
               {{range $.Pengawas.GuruAktif}}
               <option value="{{.ID}}">{{.Nama}}</option>
               {{end}}
@@ -392,6 +360,68 @@
     </form>
   </dialog>
   {{end}}
+
+  {{/* 3. Pita identitas & statistik data master sekolah (jajaran bawah, tenang) */}}
+  <section class="panel-beranda panel-sekolah" aria-label="Data sekolah">
+    <div class="sekolah-atas">
+      <div class="sekolah-identitas">
+        <span class="sekolah-logo" aria-hidden="true">
+          {{if logoSekolahAda}}<img src="/logo-sekolah" width="40" height="40" alt="">
+          {{else}}<svg class="ikon ikon-20"><use href="{{$ikon}}#i-school"></use></svg>{{end}}
+        </span>
+        <div class="sekolah-teks">
+          <div class="sekolah-judul-baris">
+            <h2 class="sekolah-nama" data-sekolah="nama" dir="auto">{{if .ProfilSekolah.NamaSekolah}}{{.ProfilSekolah.NamaSekolah}}{{else}}{{namaSekolah}}{{end}}</h2>
+            {{if .TahunAktif}}<span class="badge st-berlangsung" data-sekolah="tahun">{{.TahunAktif.Nama}} · Semester {{.TahunAktif.Semester}}</span>{{end}}
+            {{if .ProfilSekolah.Akreditasi}}<span class="badge st-selesai" data-sekolah="akreditasi">Akreditasi {{.ProfilSekolah.Akreditasi}}</span>{{end}}
+          </div>
+          <div class="sekolah-detail-wadah" data-sekolah="detail">
+            {{if .AdaProfilLengkap}}
+            <dl class="sekolah-meta">
+              {{if .ProfilSekolah.NPSN}}<div><dt>NPSN</dt><dd class="angka">{{.ProfilSekolah.NPSN}}</dd></div>{{end}}
+              {{if .ProfilSekolah.KepalaSekolah}}<div><dt>Kepala sekolah</dt><dd dir="auto">{{.ProfilSekolah.KepalaSekolah}}</dd></div>{{end}}
+              {{if .ProfilSekolah.Alamat}}<div class="sekolah-meta-alamat"><dt>Alamat</dt><dd>{{.ProfilSekolah.Alamat}}</dd></div>{{end}}
+            </dl>
+            {{else}}
+            <p class="meta">NPSN, akreditasi, kepala sekolah, dan alamat belum diisi.</p>
+            {{end}}
+          </div>
+        </div>
+      </div>
+      <a class="tombol tombol-kecil tombol-hantu" href="/admin/pengaturan">
+        <svg class="ikon" aria-hidden="true"><use href="{{$ikon}}#i-settings"></use></svg>
+        <span>{{if .AdaProfilLengkap}}Ubah profil{{else}}Lengkapi profil{{end}}</span>
+      </a>
+    </div>
+
+    <div class="sekolah-statistik">
+      <a class="stat-item" href="/admin/siswa">
+        <span class="stat-label">Siswa</span>
+        <strong class="stat-nilai angka" data-angka="siswa">{{if .TotalSiswa.Ada}}{{ribuan .TotalSiswa.Nilai}}{{else}}—{{end}}</strong>
+        <span class="stat-sub" data-sub="siswa">{{if .AdaGender}}{{ribuan .SiswaLaki}} L · {{ribuan .SiswaPerempuan}} P{{else if .SiswaAktif.Ada}}{{ribuan .SiswaAktif.Nilai}} aktif{{else}}Terdaftar{{end}}</span>
+      </a>
+      <a class="stat-item" href="/admin/kelas">
+        <span class="stat-label">Kelas</span>
+        <strong class="stat-nilai angka" data-angka="kelas">{{if .TotalKelas.Ada}}{{ribuan .TotalKelas.Nilai}}{{else}}—{{end}}</strong>
+        <span class="stat-sub" data-sub="kelas">{{if .Jenjang}}{{range $i, $j := .Jenjang}}{{if $i}} · {{end}}{{$j.Label}}: {{ribuan $j.Kelas}}{{end}}{{else}}Rombel aktif{{end}}</span>
+      </a>
+      <a class="stat-item" href="/admin/guru">
+        <span class="stat-label">Guru</span>
+        <strong class="stat-nilai angka" data-angka="guru">{{if .TotalGuru.Ada}}{{ribuan .TotalGuru.Nilai}}{{else}}—{{end}}</strong>
+        <span class="stat-sub">Pengampu dan pengawas</span>
+      </a>
+      <a class="stat-item" href="/admin/mapel">
+        <span class="stat-label">Mapel</span>
+        <strong class="stat-nilai angka" data-angka="mapel">{{if .TotalMapel.Ada}}{{ribuan .TotalMapel.Nilai}}{{else}}—{{end}}</strong>
+        <span class="stat-sub">Mata pelajaran</span>
+      </a>
+      <a class="stat-item" href="/admin/ruang">
+        <span class="stat-label">Ruang</span>
+        <strong class="stat-nilai angka" data-angka="ruang">{{if .TotalRuang.Ada}}{{ribuan .TotalRuang.Nilai}}{{else}}—{{end}}</strong>
+        <span class="stat-sub" data-sub="ruang">{{if .AdaKapasitas}}{{ribuan .KursiTerisi}}/{{ribuan .KapasitasKursi}} kursi terisi{{else}}Ruang ujian{{end}}</span>
+      </a>
+    </div>
+  </section>
 
 </div>
 {{end}}
