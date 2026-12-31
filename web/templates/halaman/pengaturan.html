@@ -105,7 +105,11 @@
   </div>
   <div class="field">
     <label class="label wajib" for="ps-logo">Berkas logo</label>
-    <input class="input" id="ps-logo" type="file" name="logo" accept="image/png,image/jpeg" aria-describedby="b-logo{{if .GalatLogo}} g-logo{{end}}"{{if .GalatLogo}} aria-invalid="true" autofocus{{end}} required>
+    <div class="pilih-berkas" data-pilih-berkas>
+      <input id="ps-logo" type="file" name="logo" accept="image/png,image/jpeg" aria-describedby="b-logo{{if .GalatLogo}} g-logo{{end}}"{{if .GalatLogo}} aria-invalid="true" autofocus{{end}} required>
+      <span class="pilih-berkas-tombol" aria-hidden="true">Pilih berkas</span>
+      <span class="pilih-berkas-nama" data-nama-berkas>Belum ada berkas dipilih</span>
+    </div>
     <p class="meta" id="b-logo">PNG atau JPEG, maksimal 512 × 512 piksel dan 2 MiB.</p>
   </div>
   <div class="bilah-alat">
@@ -130,7 +134,11 @@
     </div>
     <div class="field">
       <label class="label wajib" for="ps-latar-berkas">Berkas foto</label>
-      <input class="input" id="ps-latar-berkas" type="file" name="latar" accept="image/png,image/jpeg" aria-describedby="b-latar{{if .GalatLatar}} g-latar{{end}}"{{if .GalatLatar}} aria-invalid="true" autofocus{{end}} required>
+      <div class="pilih-berkas" data-pilih-berkas>
+        <input id="ps-latar-berkas" type="file" name="latar" accept="image/png,image/jpeg" aria-describedby="b-latar{{if .GalatLatar}} g-latar{{end}}"{{if .GalatLatar}} aria-invalid="true" autofocus{{end}} required>
+        <span class="pilih-berkas-tombol" aria-hidden="true">Pilih berkas</span>
+        <span class="pilih-berkas-nama" data-nama-berkas>Belum ada berkas dipilih</span>
+      </div>
       <p class="meta" id="b-latar">JPEG atau PNG, mendatar (landscape), minimal 1600 × 900 piksel dianjurkan, maksimal 8 MiB. Ukuran diperkecil otomatis.</p>
     </div>
   </div>

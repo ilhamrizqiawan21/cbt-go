@@ -6,6 +6,10 @@
     {{if .Total}}<p class="meta"><span class="angka">{{.Total}}</span> siswa</p>{{end}}
   </div>
   <div class="aksi-kepala">
+    {{if .Total}}<div class="aksi-ekspor" role="group" aria-label="Unduh daftar siswa">
+      <a class="tombol tombol-ikon pdf" href="{{.URLEksporPDF}}" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
+      <a class="tombol tombol-ikon excel" href="{{.URLEksporXLSX}}" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
+    </div>{{end}}
     {{if .TanpaKelas}}
     <a class="tombol tombol-utama" href="/admin/kelas?tambah=1">Buat kelas dulu</a>
     {{else}}
@@ -24,7 +28,7 @@
   {{if .BisaIsiNomor}}Unduh daftarnya, isi kolom nomor peserta di Excel, lalu unggah kembali. Siswa satuan bisa diisi lewat tombol ubah.{{else}}Isi lewat tombol ubah pada tiap siswa.{{end}}</p>
   <div class="aksi-catatan">
     {{if not .Filter.TanpaNomor}}<a class="tombol" href="{{.URLTanpaNomor}}">Lihat siswanya</a>{{end}}
-    {{if .BisaIsiNomor}}<a class="tombol tombol-utama" href="/admin/siswa/nomor">Isi nomor peserta</a>{{end}}
+    {{if .BisaIsiNomor}}<a class="tombol tombol-aksen" href="/admin/siswa/nomor">Isi nomor peserta</a>{{end}}
   </div>
 </div>
 {{end}}
@@ -36,7 +40,7 @@
       <div class="input-grup input-grup-cari">
         <svg class="ikon ikon-cari" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-search"></use></svg>
         <label class="sr-only" for="f-cari">Cari nama atau nomor peserta</label>
-        <input class="input input-cari" id="f-cari" name="cari" placeholder="Cari nama atau nomor peserta" value="{{.Filter.Cari}}"{{if .GalatCari}} aria-invalid="true" aria-describedby="g-cari"{{end}}>
+        <input class="input input-cari" id="f-cari" name="cari" placeholder="Cari nama / nomor peserta" value="{{.Filter.Cari}}"{{if .GalatCari}} aria-invalid="true" aria-describedby="g-cari"{{end}}>
       </div>
       {{if .GalatCari}}<p class="galat" id="g-cari">{{.GalatCari}}</p>{{end}}
     </div>
@@ -71,12 +75,6 @@
     <a class="tombol tombol-hantu" href="{{.URLHapusFilter}}">Hapus filter</a>
     {{end}}
   </form>
-  <div class="dorong">
-    <div class="aksi-ekspor" role="group" aria-label="Unduh daftar siswa">
-      <a class="tombol tombol-ikon pdf" href="{{.URLEksporPDF}}" aria-label="Ekspor PDF" title="Ekspor PDF"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-pdf"></use></svg></a>
-      <a class="tombol tombol-ikon excel" href="{{.URLEksporXLSX}}" aria-label="Ekspor Excel" title="Ekspor Excel"><svg class="ikon" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-file-spreadsheet"></use></svg></a>
-    </div>
-  </div>
 </div>
 
 {{if not .TanpaKelas}}
@@ -98,7 +96,11 @@
     <form method="post" action="/admin/siswa/impor" enctype="multipart/form-data" class="bilah-alat bilah-unggah">
       <div class="field">
         <label class="label" for="f-berkas-impor">File siswa (.csv atau .xlsx)</label>
-        <input class="input" id="f-berkas-impor" type="file" name="berkas" accept=".csv,.xlsx" required>
+        <div class="pilih-berkas" data-pilih-berkas>
+          <input id="f-berkas-impor" type="file" name="berkas" accept=".csv,.xlsx" required>
+          <span class="pilih-berkas-tombol" aria-hidden="true">Pilih berkas</span>
+          <span class="pilih-berkas-nama" data-nama-berkas>Belum ada berkas dipilih</span>
+        </div>
       </div>
       <button class="tombol tombol-utama" type="submit" data-kirim>Unggah dan pratinjau</button>
     </form>
@@ -164,9 +166,9 @@
           </label>
         </td>
         <td class="no" data-label="No">{{.Nomor}}</td>
-        <td data-label="Nomor peserta">{{or .NomorPeserta "—"}}</td>
-        <td class="kiri" data-utama data-label="Nama siswa">{{.Nama}}</td>
-        <td data-label="Jenis kelamin">{{if eq .JenisKelamin "L"}}Laki-laki{{else if eq .JenisKelamin "P"}}Perempuan{{else}}—{{end}}</td>
+        <td data-label="Nomor peserta">{{if .NomorPeserta}}{{.NomorPeserta}}{{else}}<span class="meta">Belum diisi</span>{{end}}</td>
+        <td class="kiri" data-utama data-label="Nama siswa" dir="auto">{{.Nama}}</td>
+        <td data-label="Jenis kelamin">{{if eq .JenisKelamin "L"}}Laki-laki{{else if eq .JenisKelamin "P"}}Perempuan{{else}}<span class="meta">-</span>{{end}}</td>
         <td class="tanpa-patah" data-label="Kelas">{{.NamaKelas}}</td>
         <td data-label="Status">
           {{if .Lulus}}

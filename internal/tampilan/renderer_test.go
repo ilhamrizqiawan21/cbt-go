@@ -200,6 +200,25 @@ func TestNamaSekolah_SumberDibacaSaatEksekusi(t *testing.T) {
 	}
 }
 
+func TestFormatRibuan(t *testing.T) {
+	kasus := []struct {
+		in   any
+		want string
+	}{
+		{0, "0"},
+		{999, "999"},
+		{1000, "1.000"},
+		{12840, "12.840"},
+		{-12840, "-12.840"},
+		{uint64(1000000), "1.000.000"},
+	}
+	for _, k := range kasus {
+		if got := formatRibuan(k.in); got != k.want {
+			t.Errorf("formatRibuan(%v) = %q, harap %q", k.in, got, k.want)
+		}
+	}
+}
+
 func TestNamaSekolah_Race(t *testing.T) {
 	r, err := Baru(fsNamaSekolah(), false, "abc12345")
 	if err != nil {

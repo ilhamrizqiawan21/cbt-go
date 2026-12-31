@@ -194,6 +194,15 @@ type dataBeranda struct {
 	KelasKosong  int
 }
 
+// JumlahPitaTindakan menghitung jumlah item pada pita pengingat panitia di beranda admin.
+func (d dataBeranda) JumlahPitaTindakan() int {
+	n := len(d.Tindakan)
+	if d.TerkunciLive > 0 {
+		n++
+	}
+	return n
+}
+
 func tanganiBeranda(d Deps, templat string, pathAktif string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		pelaku, ok := auth.PelakuDari(r.Context())

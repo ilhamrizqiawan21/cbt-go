@@ -60,6 +60,7 @@
 </div>
 {{else}}
 <div class="blok-daftar bank-ruang">
+{{if or .Total .Kueri.AdaFilter}}
 <dl class="kartu strip-ringkas strip-tipe bank-strip-tipe" aria-label="Jumlah soal per tipe{{if .Kueri.AdaFilter}} sesuai filter{{end}}">
   {{range .PerTipe}}
   <div class="bank-strip-sel{{if .Aktif}} aktif{{end}}" data-tipe="{{.Tipe}}">
@@ -98,7 +99,7 @@
         <span>Filter lainnya{{if .JumlahFilterLanjut}} ({{.JumlahFilterLanjut}}){{end}}</span>
         <svg class="ikon ikon-panah" aria-hidden="true"><use href="{{aset "icons/ikon.svg"}}#i-chevron-down"></use></svg>
       </button>
-      <button class="tombol tombol-utama" type="submit">Terapkan</button>
+      <button class="tombol" type="submit">Terapkan</button>
       {{if .Kueri.AdaFilter}}<a class="tombol tombol-hantu" href="{{.Dasar}}{{if .UntukUjian}}?untuk={{.UntukUjian}}{{end}}">Hapus filter</a>{{end}}
     </div>
   </div>
@@ -127,6 +128,7 @@
   </div>
   {{if .GalatSaring}}<p class="galat" role="alert">{{.GalatSaring}}</p>{{end}}
 </form>
+{{end}}
 
 {{if .Butir}}
 <div class="bank-baris-info">
@@ -342,7 +344,7 @@
   <p>Bank soal masih kosong.</p>
   <p class="meta">Simpan soal per mapel dan tingkat, beri level kognitif dan tag, lalu pakai ulang di ujian berikutnya.</p>
   <div class="aksi-kosong">
-    <a class="tombol tombol-utama" href="{{.TautTambahPG}}">Tambah soal pilihan ganda</a>
+    <a class="tombol tombol-lembut" href="{{.TautTambahPG}}">Tambah soal pilihan ganda</a>
     <a class="tombol" href="{{.TautTambahJodoh}}">Tambah soal menjodohkan</a>
     <a class="tombol" href="{{.TautTambahEssay}}">Tambah soal essay kertas</a>
   </div>

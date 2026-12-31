@@ -298,6 +298,7 @@ func buatFuncMap(versiAset string) template.FuncMap {
 		"hari":           func(t time.Time) string { return namaHari[t.In(zonaWIB).Weekday()] },
 		"jam":            formatJam,
 		"desimal":        formatDesimal,
+		"ribuan":         formatRibuan,
 		"aset": func(p string) string {
 			bersih := strings.TrimPrefix(p, "/")
 			return "/static/" + bersih + "?v=" + versiAset
@@ -310,6 +311,56 @@ func buatFuncMap(versiAset string) template.FuncMap {
 			return "ltr"
 		},
 	}
+}
+
+// formatRibuan memformat bilangan bulat dengan pemisah ribuan titik khas Indonesia (12.840).
+func formatRibuan(v any) string {
+	var n int64
+	switch x := v.(type) {
+	case int:
+		n = int64(x)
+	case int64:
+		n = x
+	case int32:
+		n = int64(x)
+	case uint:
+		n = int64(x)
+	case uint64:
+		n = int64(x)
+	default:
+		s := strings.TrimSpace(fmt.Sprint(v))
+		parsed, err := strconv.ParseInt(s, 10, 64)
+		if err != nil {
+			return s
+		}
+		n = parsed
+	}
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	s := strconv.FormatInt(n, 10)
+	if len(s) <= 3 {
+		if neg {
+			return "-" + s
+		}
+		return s
+	}
+	var b strings.Builder
+	if neg {
+		b.WriteByte('-')
+	}
+	awal := len(s) % 3
+	if awal > 0 {
+		b.WriteString(s[:awal])
+	}
+	for i := awal; i < len(s); i += 3 {
+		if i > 0 {
+			b.WriteByte('.')
+		}
+		b.WriteString(s[i : i+3])
+	}
+	return b.String()
 }
 
 // formatDesimal menampilkan angka dengan dua tempat desimal dan koma Indonesia.

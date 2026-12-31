@@ -26,10 +26,13 @@ Alasan dial:
 | Beranda admin | Ujian yang sedang berlangsung |
 
 ## Motif identitas
-**Penanda nomor soal berbentuk kotak bersudut 6 px** (A/B/C/D di pilihan, grid navigasi soal, nomor di monitor). Bentuk yang sama muncul di layar siswa, editor soal guru, dan monitor pengawas, sehingga tiga peran "membaca" ujian dengan bahasa yang sama. Warnanya mengikuti status jawaban: primary = dijawab, aksen amber = ragu-ragu, garis = belum.
+**Penanda kotak bersudut 6 px** dipakai lintas layar siswa dan panel staf: pilihan A/B/C/D dan grid navigasi soal di layar siswa, editor soal guru, serta stempel jam jadwal (`.stempel-waktu`), token ujian (`.stempel-token`), dan lencana hitungan tindakan (`.lencana-aksen`) di panel admin/guru. Warnanya mengikuti status: primary = dijawab/aktif, aksen amber = menunggu tindakan manusia, garis = belum.
 
 ## Aksen
-Satu aksen, **amber** (`--accent`), hanya untuk hal yang menunggu tindakan manusia: soal ragu-ragu, tombol "Buka kunci", angka yang perlu ditindaklanjuti. Tidak dipakai sebagai warna status dan tidak dipakai sebagai dekorasi.
+Satu aksen, **amber** (`--accent`), hanya untuk hal yang menunggu tindakan manusia: soal ragu-ragu, pita "Perlu tindakan" dan lencana hitungannya di beranda admin/guru, tombol "Isi nomor peserta" pada peringatan siswa, tombol "Lanjutkan menilai", serta tombol "Buka kunci". Tidak dipakai sebagai dekorasi.
+
+## Permukaan panel staf
+Kanvas panel staf memakai `var(--background)` (tint indigo halus) agar panel kerja, tabel, dan bilah filter putih (`var(--card)`, border 1 px, radius 10 px, kontrol 8 px) terpisah tegas secara figur-latar tanpa *nested box* maupun *side-tab* (`border-left: 3px` pada kotak ber-radius). Lebar konten dibatasi `1424 px` untuk kenyamanan baca layar ultrawide.
 
 ## Keputusan dan alasannya (R-31)
 | Keputusan | Alasan |

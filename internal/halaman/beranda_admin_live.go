@@ -426,6 +426,7 @@ type jsonUjianBerlangsung struct {
 	NamaMapel   string           `json:"nama_mapel"`
 	TampilMapel bool             `json:"tampil_mapel"`
 	NamaKelas   string           `json:"nama_kelas"`
+	Token       string           `json:"token"`
 	JamMulai    string           `json:"jam_mulai"`
 	Rentang     string           `json:"rentang"`
 	SisaTeks    string           `json:"sisa_teks"`
@@ -442,6 +443,17 @@ type jsonUjianBerlangsung struct {
 	GagalKelas  bool             `json:"gagal_kelas"`
 	KelasAtas   []jsonKelasUjian `json:"kelas_atas"`
 	KelasLain   []jsonKelasUjian `json:"kelas_lain"`
+}
+
+type jsonTindakan struct {
+	Ikon     string `json:"ikon"`
+	Jenis    string `json:"jenis"`
+	Teks     string `json:"teks"`
+	Ujian    string `json:"ujian"`
+	Tanggal  string `json:"tanggal"`
+	Href     string `json:"href"`
+	Tombol   string `json:"tombol"`
+	Mendesak bool   `json:"mendesak"`
 }
 
 type jsonUjianHariIni struct {
@@ -494,6 +506,7 @@ type responsBerandaAdmin struct {
 	DetikSegar  int                    `json:"detik_segar"`
 	Sekolah     jsonSekolah            `json:"sekolah"`
 	Ringkasan   jsonRingkasanLive      `json:"ringkasan"`
+	Tindakan    []jsonTindakan         `json:"tindakan"`
 	Berlangsung []jsonUjianBerlangsung `json:"berlangsung"`
 	HariIni     []jsonUjianHariIni     `json:"hari_ini"`
 	Berikutnya  *jsonBerikutnya        `json:"berikutnya,omitempty"`
@@ -551,6 +564,7 @@ func buatResponsBerandaAdmin(data dataBeranda) responsBerandaAdmin {
 			NamaMapel:   b.NamaMapel,
 			TampilMapel: b.TampilMapel,
 			NamaKelas:   b.Status.NamaKelas,
+			Token:       b.Token,
 			JamMulai:    formatJamWIB(b.Mulai),
 			Rentang:     b.RentangTeks,
 			SisaTeks:    b.SisaTeks,
@@ -567,6 +581,20 @@ func buatResponsBerandaAdmin(data dataBeranda) responsBerandaAdmin {
 			GagalKelas:  b.GagalKelas,
 			KelasAtas:   konversiKelas(b.KelasAtas),
 			KelasLain:   konversiKelas(b.KelasLain),
+		})
+	}
+
+	tindakanList := make([]jsonTindakan, 0, len(data.Tindakan))
+	for _, t := range data.Tindakan {
+		tindakanList = append(tindakanList, jsonTindakan{
+			Ikon:     t.Ikon,
+			Jenis:    t.Jenis,
+			Teks:     t.Teks,
+			Ujian:    t.Ujian,
+			Tanggal:  t.Tanggal,
+			Href:     t.Href,
+			Tombol:   t.Tombol,
+			Mendesak: t.Mendesak,
 		})
 	}
 
@@ -647,6 +675,7 @@ func buatResponsBerandaAdmin(data dataBeranda) responsBerandaAdmin {
 			MapelLive:             data.MapelLive,
 			Bagian:                konversiBagian(data.BagianLive),
 		},
+		Tindakan:    tindakanList,
 		Berlangsung: berlangsung,
 		HariIni:     hariIni,
 		Berikutnya:  berikut,
