@@ -35,11 +35,17 @@ var pesanUjianMap = map[string]string{
 	"ujian-token":      "Token diperbarui",
 }
 
+type itemKelasUjian struct {
+	Nama  string
+	Rapat bool
+}
+
 type barisUjian struct {
 	ujian.Ujian
-	NamaMapel string
-	KelasTeks string
-	Status    string // "Belum mulai" | "Berlangsung" | "Selesai"
+	NamaMapel   string
+	KelasTeks   string
+	KelasDaftar []itemKelasUjian
+	Status      string // "Belum mulai" | "Berlangsung" | "Selesai"
 	KelasSt   string // kelas CSS lencana
 	URLUbah   string
 	URLKelas  string
@@ -253,13 +259,21 @@ func muatDaftarUjian(r *http.Request, d Deps, pelaku auth.Pelaku, awal string, d
 		for _, kid := range peta[u.ID] {
 			nama = append(nama, namaKelas[kid])
 		}
+		sort.SliceStable(nama, func(i, j int) bool {
+			return urutanNamaKelas(nama[i], nama[j])
+		})
 		kelasTeks := "Belum ada"
+		var kelasDaftar []itemKelasUjian
 		if len(nama) > 0 {
 			kelasTeks = strings.Join(nama, ", ")
+			kelasDaftar = make([]itemKelasUjian, len(nama))
+			for i, kn := range nama {
+				kelasDaftar[i] = itemKelasUjian{Nama: kn, Rapat: strings.ContainsAny(kn, "- ")}
+			}
 		}
 		st, cls := statusUjian(u, kini)
 		data.Daftar = append(data.Daftar, barisUjian{
-			Ujian: u, NamaMapel: namaMapel[u.MapelID], KelasTeks: kelasTeks, Status: st, KelasSt: cls,
+			Ujian: u, NamaMapel: namaMapel[u.MapelID], KelasTeks: kelasTeks, KelasDaftar: kelasDaftar, Status: st, KelasSt: cls,
 			URLUbah:   kueri.Aksi(awal+"/ujian", "ubah", strconv.FormatUint(u.ID, 10)),
 			URLKelas:  kueri.Aksi(awal+"/ujian", "kelas", strconv.FormatUint(u.ID, 10)),
 			URLToken:  kueri.Aksi(awal+"/ujian", "token", strconv.FormatUint(u.ID, 10)),
@@ -457,4 +471,39 @@ func isiDialogKelas(w http.ResponseWriter, r *http.Request, d Deps, pelaku auth.
 		data.PilihanKelas[i] = opsiKelasUjian{ID: k.ID, Nama: k.Nama, Tercentang: pilih[k.ID]}
 	}
 	return true
+}
+
+var tingkatRomawi = map[string]int{
+	"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6,
+	"VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11, "XII": 12,
+}
+
+func angkaTingkatKelas(nama string) (int, string) {
+	s := strings.TrimSpace(nama)
+	pref, sisa, _ := strings.Cut(s, "-")
+	if pref == s {
+		pref, sisa, _ = strings.Cut(s, " ")
+	}
+	if n, ok := tingkatRomawi[strings.ToUpper(strings.TrimSpace(pref))]; ok {
+		return n, strings.ToLower(strings.TrimSpace(sisa))
+	}
+	return 0, strings.ToLower(s)
+}
+
+func urutanNamaKelas(a, b string) bool {
+	na, sa := angkaTingkatKelas(a)
+	nb, sb := angkaTingkatKelas(b)
+	if na != 0 && nb != 0 && na != nb {
+		return na < nb
+	}
+	if na != 0 && nb == 0 {
+		return true
+	}
+	if na == 0 && nb != 0 {
+		return false
+	}
+	if sa != sb {
+		return sa < sb
+	}
+	return strings.ToLower(a) < strings.ToLower(b)
 }

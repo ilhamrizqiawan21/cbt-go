@@ -14439,3 +14439,15 @@ Perubahan:
 - Perbaikan Break UI: transisi laci mobile hanya saat diklik (tidak meluncur saat resize), ikon sidebar ciut tepat di tengah, tooltip `title` teks terpotong, format pemisah ribuan `ribuan` / `id-ID`, `dir="auto"` teks Arab/campuran, filter Monitor 1 baris geser di 360 px, hover kolom aksi sticky Ujian 1280 px.
 - Berkas diubah: `docs/DESIGN.md`, `internal/halaman/beranda.go`, `internal/halaman/beranda_admin_live.go`, `internal/halaman/beranda_admin_live_test.go`, `internal/tampilan/renderer.go`, `internal/tampilan/renderer_test.go`, `web/static/css/app.css`, `web/static/icons/ikon.svg`, `web/static/js/{admin-dasar,beranda,monitor,sidebar}.js`, `web/templates/partial/{sidebar,beranda-admin,beranda}.html`, `web/templates/halaman/{bank-soal,monitor,pengaturan,rekap,siswa,ujian}.html`.
 Verifikasi: `go vet ./...`, `gofmt -l`, 24/24 paket Go lulus dengan `CBT_WAJIB_DB=1`, Playwright 1280/360/sidebar ciut/resize, `impeccable detect` bebas `side-tab` & `em-dash-overuse`. Belum diverifikasi: tema gelap (dikunci terang G-140) dan halaman cetak.
+
+### HO-414 | 2026-12-31 | Antigravity | Perbaikan tampilan dan urutan Kelas peserta di daftar ujian (`/admin/ujian`)
+Status: selesai (kode sudah di-build di server demo; deploy ke `/opt/cbt-go` menunggu/siap via `deploy-update.sh`).
+Dikerjakan:
+- Menghapus `overflow-wrap: anywhere;` dari kolom `Kelas peserta` di [app.css](web/static/css/app.css) dan memperlebar sel menjadi `grid-column: 1 / -1;` pada mode kartu responsif (601–1279 px) agar daftar kelas banyak (14 kelas MTs Al-Ihsan) tidak terhimpit di 1 dari 4 kolom.
+- Membungkus tiap nama kelas yang mengandung `-` atau spasi (seperti `VII-A`, `VIII-A`) dengan `<span class="tanpa-patah">` di `web/templates/halaman/ujian.html` dan `internal/halaman/ujian.go` (`itemKelasUjian`) agar tidak terpotong menjadi `VII-` / `A` sambil menjaga format teks polos (`7A, 7B`) tetap kompatibel dengan `TestUjian_Daftar`.
+- Menambahkan pengurutan tingkat kelas berdasarkan angka Romawi (`urutanNamaKelas`, `angkaTingkatKelas`) di `internal/halaman/ujian.go` sehingga urutan tampil `VII-A..VII-E, VIII-A..VIII-D, IX-A..IX-E` (bukan `IX` lebih dulu).
+File: `internal/halaman/ujian.go`, `web/static/css/app.css`, `web/templates/halaman/ujian.html`, `docs/HANDOFF.md`.
+Bukti: `go test -count=1 ./internal/halaman -run TestUjian` lulus (`ok cbt-go/internal/halaman 10.393s`), build `CGO_ENABLED=0` menghasilkan `bin/cbt-go` (26M, Go 1.27.5).
+Belum diverifikasi: pengecekan visual langsung di browser setelah deploy ulang binary `e05e581-kelas` ke `/opt/cbt-go`; pengaturan `CBT_PROXY_LOKAL=1` di `/opt/cbt-go/app.env` masih opsional/belum diubah.
+Keputusan terkait: tidak ada.
+Lanjutan: jalankan `sudo bash /home/dzakir/cbt-go-src/deploy-update.sh` di server demo dan hard refresh `/admin/ujian`.

@@ -1092,7 +1092,7 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
 .filter-ujian .filter-lanjut[open] { display: block; }
 .filter-ujian .filter-lanjut-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--background); }
 .filter-ujian-aksi { grid-column: 2; justify-content: flex-end; }
-.tabel-daftar-ujian td:is([data-utama], [data-label="Kelas peserta"]) { overflow-wrap: anywhere; }
+.tabel-daftar-ujian td[data-utama] { overflow-wrap: anywhere; }
 @media (min-width: 1280px) {
   .tabel-daftar-ujian :is(thead th, tbody td) { padding-inline: var(--s-2); }
 }
@@ -1113,6 +1113,7 @@ dialog[open]:not(:modal) { position: fixed; inset: 50% auto auto 50%; transform:
   .tabel-daftar-ujian tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); margin-bottom: var(--s-3); padding: var(--s-3); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); }
   .tabel-daftar-ujian tbody td { display: block; min-width: 0; height: auto; border: 0; padding: 0; text-align: left; }
   .tabel-daftar-ujian td[data-utama] { width: 100%; grid-column: 1 / -1; }
+  .tabel-daftar-ujian td[data-label="Kelas peserta"] { grid-column: 1 / -1; }
   .tabel-daftar-ujian td:not([data-utama], .kolom-aksi)::before { content: attr(data-label); display: block; margin-bottom: var(--s-1); color: var(--muted-foreground); font-size: var(--text-xs); font-weight: 600; }
   .tabel-daftar-ujian td.kolom-aksi { align-self: end; justify-self: end; }
 }

@@ -118,7 +118,7 @@
         <td data-label="Tanggal"><span class="tanpa-patah">{{$mulai}}</span>{{if ne $mulai $selesai}} – <span class="tanpa-patah">{{$selesai}}</span>{{end}}</td>
         <td class="tanpa-patah" data-label="Jam (WIB)">{{jam .Mulai}} – {{jam .Selesai}}</td>
         <td class="tanpa-patah" data-label="Durasi">{{.DurasiMenit}} menit</td>
-        <td data-label="Kelas peserta">{{.KelasTeks}}</td>
+        <td data-label="Kelas peserta">{{if .KelasDaftar}}{{range $i, $k := .KelasDaftar}}{{if $i}}, {{end}}{{if $k.Rapat}}<span class="tanpa-patah">{{$k.Nama}}</span>{{else}}{{$k.Nama}}{{end}}{{end}}{{else}}Belum ada{{end}}</td>
         <td data-label="Token">{{if .Token}}<span class="kode">{{.Token}}</span>{{else}}Tanpa token{{end}}</td>
         <td data-label="Status"><span class="badge {{.KelasSt}}">{{.Status}}</span></td>
         <td class="kolom-aksi" data-label="Aksi">
