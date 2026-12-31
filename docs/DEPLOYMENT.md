@@ -145,6 +145,7 @@ Profil produksi membaca variabel berikut dari environment:
 | `DATABASE_DSN` | DSN `cbt_app` ke `127.0.0.1:3306/cbt_sekolah_go` | Koneksi aplikasi ke MySQL. Pertahankan `parseTime=true`, `loc=Asia%2FJakarta`, `multiStatements=false`, dan `time_zone=%27%2B07%3A00%27`. |
 | `AUTO_MIGRATE` | `true` | Menjalankan migrasi yang tertanam saat aplikasi mulai. |
 | `COOKIE_SECURE` | `false` | Cookie login tetap dikirim melalui HTTP LAN. |
+| `CBT_PROXY_LOKAL` | kosong | G-152: `1` hanya bila aplikasi berada di belakang reverse proxy pada mesin yang sama. Lihat catatan IP klien di bawah tabel. |
 | `BUKTI_APLIKASI` | `wajib` | EB-07 (G-127): siswa hanya bisa ujian lewat APK sekolah yang lolos key attestation. `ua` = hanya HP wajib APK, laptop boleh browser (lab komputer). `bebas` (G-142) = tanpa gerbang, browser apa pun boleh ujian. |
 | `BOBOT_SOAL` | `guru` | G-143: `guru` = guru mengisi bobot tiap soal. `admin` = admin menetapkan poin per tipe soal untuk tiap mapel (halaman Mapel, kolom "Bobot soal"); editor soal guru tidak menampilkan bobot. Mengubah bobot mapel ikut mengubah soal ujian yang belum dimulai; ujian yang sedang berjalan atau selesai tidak berubah. |
 | `APK_SIDIK` | kosong | Sidik SHA-256 penanda tangan APK yang diterima; kosong = kunci rilis sekolah. |
@@ -155,6 +156,8 @@ Jangan menyalin `TEST_DATABASE_DSN` ke server sekolah. Pastikan hanya ada satu `
 `COOKIE_SECURE=false` wajib untuk topologi G-008 karena akses siswa adalah `http://`. Jika diubah menjadi `true` tanpa HTTPS, browser tidak mengirim cookie login sehingga login gagal. Nilai `false` juga berarti cookie melintas pada HTTP tanpa enkripsi, sehingga akses jaringan harus dibatasi oleh WiFi bersandi, pemisahan jaringan tamu, dan firewall.
 
 IP klien diambil dari koneksi langsung sesuai topologi G-008 tanpa reverse proxy.
+
+Bila aplikasi dipasang di belakang reverse proxy HTTPS pada mesin yang sama (G-152), isi `ADDR=127.0.0.1:<port>`, `COOKIE_SECURE=true`, dan `CBT_PROXY_LOKAL=1`. IP klien lalu dibaca dari entri terakhir `X-Forwarded-For`, hanya untuk koneksi dari loopback, sehingga proxy wajib menambahkan header itu (`mod_proxy_http` Apache melakukannya secara bawaan). Tanpa `CBT_PROXY_LOKAL=1`, semua siswa terbaca sebagai satu IP dan berbagi batas percobaan login.
 
 ## 5. Atur firewall
 
